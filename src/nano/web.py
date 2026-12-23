@@ -13,3 +13,5 @@ async def health(_request: Request) -> JSONResponse:
 
 
 app = Starlette(routes=[Route("/healthz", health)])
+
+UNUSED: int = "text"
