@@ -20,10 +20,14 @@
 
 ## Decisions
 
-- **The files stay separate in the repository and are embedded when publishing.**
-  The realm or the Caddyfile inside the YAML would be hard to read and review.
-  `compose.yaml` uses `configs` with files, and a script replaces each one with its
-  content, escaping `$`.
+- **A Compose file only for publishing, `compose.release.yaml`.** The development one
+  builds the image, mounts files of the repository and includes a test model and a
+  test identity provider. A deployment needs none of that. One file for both would
+  need overrides that make each of them harder to read.
+- **The configuration of the services is shared, and embedded when publishing.** The
+  realm or the Caddyfile inside the YAML would be hard to read and review.
+  `compose.release.yaml` uses `configs` that point to the same files in `config/` as
+  development, and a script replaces each one with its content, escaping `$`.
 - **The configuration is an `.env` file in a directory that the person chooses.**
   It is what Compose reads by default, it is easy to back up, and it survives
   upgrades. A volume would hide it, and Compose cannot take variables from there.
@@ -42,3 +46,5 @@
   change the `.env` file instead.
 - The data created on the first start (the realm, the databases) does not change
   with the `.env` file. The guide lists which options can change later.
+- Two Compose files can drift apart. A test checks that the services they share use the
+  same images, and the integration tests also start the published one.

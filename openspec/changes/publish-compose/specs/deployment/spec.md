@@ -17,7 +17,7 @@ start from it without any file of the repository.
 
 #### Scenario: File that cannot be published
 
-- **WHEN** a change adds to the Compose file something that would not work from the
+- **WHEN** a change adds to the published Compose file something that would not work from the
   registry, such as a bind mount or a local file
 - **THEN** continuous integration fails
 
