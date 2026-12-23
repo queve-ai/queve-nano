@@ -1,0 +1,10 @@
+max_retries = 3
+retry_wait_time = 5
+timeout = 20
+accept = ["200..=299", "429"]
+exclude = [
+  "^https?://(127\\.0\\.0\\.1|localhost|[^/]*example\\.org)",
+  # Needs a signed-in user.
+  "^https://github\\.com/queve-ai/queve-nano/security/advisories/new",
+]
+exclude_path = ["CHANGELOG.md", ".agents", ".claude"]

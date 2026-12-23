@@ -11,6 +11,7 @@ or newer (for OpenSpec).
 
 ```bash
 npm install -g @fission-ai/openspec
+uv sync
 uv tool install pre-commit
 pre-commit install
 ```
@@ -44,6 +45,13 @@ Changes of type `chore`, `ci`, `docs` and `test` do not need steps 3 and 5.
 | `test` | Tests only | `test` |
 | `ci` | Continuous integration and delivery | `ci` |
 | `build`, `chore`, `revert` | Everything else | `chore` |
+
+## Checks
+
+`uv run pytest tests/unit` runs the unit tests. Continuous integration also runs
+`ruff`, `mypy`, `gitleaks`, `openspec validate`, the Markdown style, the links and
+the content checks on every pull request. The tests and the image build are skipped
+when only documentation changes. `ci-ok` sums up all of them.
 
 ## Principles
 

@@ -65,6 +65,8 @@ jobs:
           persist-credentials: false
       - name: Files
         run: python3 scripts/check_content.py ${REQUIRE:+--require}
+      - name: English
+        run: python3 scripts/check_english.py
       - name: Pull request title, description and branch
         if: github.event_name == 'pull_request'
         env:
@@ -73,11 +75,135 @@ jobs:
           PR_BRANCH: ${{ github.head_ref }}
         run: python3 scripts/check_content.py ${REQUIRE:+--require} --env PR_TITLE --env PR_BODY --env PR_BRANCH
 
+  python:
+    name: Style and types
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+      - run: uv sync --locked
+      - run: uv run ruff check --output-format=github
+      - run: uv run ruff format --check
+      - run: uv run mypy
+
+  workflows:
+    name: Workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: >-
+          docker run --rm -v "$PWD:/repo:ro" -w /repo
+          rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: >-
+          docker run --rm -v "$PWD:/repo:ro"
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git --redact --no-banner /repo
+
+  markdown:
+    name: Markdown and links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npx --yes markdownlint-cli2@0.25.0 "**/*.md"
+      - if: always()
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" -w /repo
+          lycheeverse/lychee:0.24.2@sha256:e2d19e57cf6ab037026f20b8e449a1f30d9d7f81eef4194763aab2eab20bd28d
+          --no-progress "**/*.md"
+
+  openspec:
+    name: OpenSpec
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: npx --yes @fission-ai/openspec@2.4.2 validate --all --strict --no-interactive
+        env:
+          OPENSPEC_TELEMETRY: "0"
+      - name: Code comes with its archived change
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -o pipefail
+          git diff --name-only --no-renames -z "$BASE...HEAD" | python3 scripts/check_openspec_change.py
+
+  # From here on, jobs that are skipped when only documentation changes.
+  unit:
+    name: Unit tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+      - run: uv sync --locked
+      - run: uv run pytest tests/unit
+
+  image:
+    name: Image
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build for every platform
+        run: docker buildx build --platform linux/amd64,linux/arm64 .
+      - name: Run it
+        run: |
+          docker buildx build --load --tag nano:ci .
+          docker run --rm nano:ci --version
+
   # The only check required by the branch rules.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, pr-title, content]
+    needs:
+      - changes
+      - pr-title
+      - content
+      - python
+      - workflows
+      - secrets
+      - markdown
+      - openspec
+      - unit
+      - image
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
