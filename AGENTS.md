@@ -1,0 +1,44 @@
+# Instructions for coding agents
+
+queve-nano is an AI gateway with budgets for a whole community, built from
+open-source components with the minimum amount of own code. Read
+[docs/requirements.md](docs/requirements.md) before proposing a change: it is the
+only source of the requirements. The process is in
+[CONTRIBUTING.md](CONTRIBUTING.md) and applies to agents too.
+
+## Rules that are never broken
+
+- **English only**: code, user interface, documentation, commits, issues and pull
+  requests.
+- **No reference to a specific organization or deployment**: no names of
+  institutions, people, hosts, domains or addresses. Use `example.org` and the
+  documentation ranges (`192.0.2.0/24`). The content check enforces part of this;
+  if it fails, remove the text and do not try to print or guess the term.
+- **No secrets** in the repository, not even for development: they are generated
+  or read from an ignored `.env`.
+- **No prompt or response content** in logs, metrics or usage records.
+- **Open source only**: nothing may depend on a component's commercial licence.
+
+## How to work
+
+- Configure before coding. Look for the feature in a component's configuration;
+  own code only glues components together, in small modules of `src/nano`.
+- Write the failing test first, and see it fail for the right reason.
+- Every task has an issue and a branch `N-<change-id>`. A change in behaviour has
+  an OpenSpec change, archived in the same pull request.
+- Keep pull requests small. Do not mix unrelated clean-ups.
+- Pin versions: images by digest, GitHub Actions by commit.
+- Publish ports on `127.0.0.1` in development. Docker bypasses host firewalls.
+- Do not assume a GPU: everything must run on CPU for development and tests.
+- Use the public documentation of each component for the pinned version, not
+  memory: their options change often.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `src/nano/` | The own Python package |
+| `tests/unit/`, `tests/integration/` | Tests; the integration ones need Docker |
+| `scripts/` | Checks used by continuous integration and pre-commit |
+| `openspec/` | Specifications (`specs/`) and changes (`changes/`) |
+| `docs/` | Requirements and guides |

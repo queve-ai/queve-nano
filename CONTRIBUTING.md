@@ -1,0 +1,63 @@
+# Contributing
+
+Thank you for your interest in queve-nano. By taking part you accept the
+[code of conduct](CODE_OF_CONDUCT.md). To report a vulnerability, follow the
+[security policy](SECURITY.md) instead of opening an issue.
+
+## Set up
+
+You need Git, Docker with Compose, [uv](https://docs.astral.sh/uv/) and Node.js 22
+or newer (for OpenSpec).
+
+```bash
+npm install -g @fission-ai/openspec
+uv tool install pre-commit
+pre-commit install
+```
+
+## The process
+
+1. **Issue.** Every task starts with an issue in English, with the label of its
+   type and the IDs of the [requirements](docs/requirements.md) it covers.
+2. **Branch.** `main` is always releasable. Work in a short-lived branch named
+   `N-<change-id>`, where `N` is the issue number.
+3. **OpenSpec change.** Describe the change in `openspec/changes/<change-id>/`
+   (proposal, tasks and specification deltas) and check it with
+   `openspec validate --all`.
+4. **Test first.** Write the test that fails, then the implementation. A bug fix
+   always starts with a failing test.
+5. **Archive.** Run `openspec archive <change-id>` in the same pull request, so
+   that `openspec/specs/` is up to date when it is merged.
+6. **Pull request.** Its title follows [Conventional Commits][cc]
+   (`feat(keys): add the keys page`) and its description includes `Closes #N`.
+   It is squash-merged once continuous integration passes, and the title becomes
+   the commit subject.
+
+Changes of type `chore`, `ci`, `docs` and `test` do not need steps 3 and 5.
+
+| Type | Use it for | Label |
+|---|---|---|
+| `feat` | New behaviour | `feat` |
+| `fix` | Correcting behaviour | `fix` |
+| `perf`, `refactor` | Same behaviour, better code | `refactor` |
+| `docs` | Documentation only | `docs` |
+| `test` | Tests only | `test` |
+| `ci` | Continuous integration and delivery | `ci` |
+| `build`, `chore`, `revert` | Everything else | `chore` |
+
+## Principles
+
+- **Configure before coding.** A change that adds significant own code explains
+  why the configuration of a component was not enough.
+- **Open source only**, on any infrastructure and any hardware.
+- **English only**, with no reference to a specific organization or deployment.
+
+## The content check
+
+Continuous integration and pre-commit look for terms of a private list, to keep
+details of real deployments out of the repository. The failure shows only the file
+and the line. You do not need the list: without it, the hook is skipped. If you
+operate a deployment, you can keep your own terms, one per line, in
+`~/.config/queve-nano/blocklist`.
+
+[cc]: https://www.conventionalcommits.org/
