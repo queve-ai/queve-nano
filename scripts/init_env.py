@@ -7,6 +7,14 @@ from pathlib import Path
 
 # Changing LITELLM_SALT_KEY makes the credentials stored by LiteLLM unreadable.
 PREFIXES = {
+    "CHAT_API_KEY": "sk-",
+    "CHAT_CLIENT_SECRET": "",
+    "CHAT_CREDS_IV": "",
+    "CHAT_CREDS_KEY": "",
+    "CHAT_DB_PASSWORD": "",
+    "CHAT_JWT_REFRESH_SECRET": "",
+    "CHAT_JWT_SECRET": "",
+    "CHAT_SESSION_SECRET": "",
     "DEV_USER_PASSWORD": "",
     "IDP_CLIENT_SECRET": "",
     "KEYCLOAK_ADMIN_PASSWORD": "",
@@ -15,6 +23,8 @@ PREFIXES = {
     "LITELLM_SALT_KEY": "sk-",
     "POSTGRES_PASSWORD": "",
 }
+# The chat encrypts with AES-256-CBC, whose initialization vector has 16 bytes.
+BYTES = {"CHAT_CREDS_IV": 16}
 
 
 def main() -> None:
@@ -23,7 +33,9 @@ def main() -> None:
     lines = path.read_text(encoding="utf-8").splitlines()
     existing = {line.split("=", 1)[0].strip() for line in lines}
     missing = [name for name in PREFIXES if name not in existing]
-    lines += [f"{name}={PREFIXES[name]}{secrets.token_hex(32)}" for name in missing]
+    lines += [
+        f"{name}={PREFIXES[name]}{secrets.token_hex(BYTES.get(name, 32))}" for name in missing
+    ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"{path}: {len(missing)} secrets added, {len(PREFIXES) - len(missing)} kept.")
 

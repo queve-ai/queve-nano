@@ -11,9 +11,13 @@ services:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     ports:
       - "127.0.0.1:${HTTP_PORT:-8080}:80"
+      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
     volumes:
       - ./config/caddy:/etc/caddy:ro
+      - caddy:/data
     depends_on:
+      chat:
+        condition: service_healthy
       keycloak:
         condition: service_healthy
       litellm:
@@ -27,6 +31,110 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
 
+  chat:
+    image: librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
+    environment:
+      HOST: 0.0.0.0
+      DOMAIN_CLIENT: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
+      DOMAIN_SERVER: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
+      MONGO_URI: mongodb://chat:${CHAT_DB_PASSWORD}@ferretdb:27017/LibreChat
+      CREDS_IV: ${CHAT_CREDS_IV:?run scripts/init_env.py}
+      CREDS_KEY: ${CHAT_CREDS_KEY:?run scripts/init_env.py}
+      JWT_REFRESH_SECRET: ${CHAT_JWT_REFRESH_SECRET:?run scripts/init_env.py}
+      JWT_SECRET: ${CHAT_JWT_SECRET:?run scripts/init_env.py}
+      # The single sign-on is the only way in.
+      ALLOW_EMAIL_LOGIN: "false"
+      ALLOW_REGISTRATION: "false"
+      ALLOW_SOCIAL_LOGIN: "true"
+      ALLOW_SOCIAL_REGISTRATION: "true"
+      # Attempts per address in five minutes. Many people can share an address, and it
+      # is the external provider that checks the passwords.
+      LOGIN_MAX: "1000"
+      OPENID_AUTO_REDIRECT: "true"
+      OPENID_CALLBACK_URL: /oauth/openid/callback
+      OPENID_CLIENT_ID: chat
+      OPENID_CLIENT_SECRET: ${CHAT_CLIENT_SECRET}
+      # The whole address, because the issuer has the public one.
+      OPENID_ISSUER: https://keycloak:8443/auth/realms/nano/.well-known/openid-configuration
+      OPENID_SCOPE: openid profile email
+      OPENID_SESSION_SECRET: ${CHAT_SESSION_SECRET:?run scripts/init_env.py}
+      OPENID_USE_END_SESSION_ENDPOINT: "true"
+      OPENID_USE_PKCE: "true"
+      NODE_EXTRA_CA_CERTS: /ca/keycloak.crt
+      CHAT_API_KEY: ${CHAT_API_KEY}
+      ENDPOINTS: custom
+      # Privacy: conversations are not public, and no content in the logs.
+      ALLOW_SHARED_LINKS: "false"
+      DEBUG_LOGGING: "false"
+      LOG_TO_FILE: "false"
+      SEARCH: "false"
+    volumes:
+      - ./config/librechat/librechat.yaml:/app/librechat.yaml:ro
+      - ca:/ca:ro
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3080/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      start_interval: 2s
+    depends_on:
+      chat-key:
+        condition: service_completed_successfully
+      ferretdb:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  # The key of the chat in the gateway, and the budget of each person.
+  chat-key:
+    image: &litellm ghcr.io/berriai/litellm:v1.115.0@sha256:985c86adab944dc7d8dc88ff8a1b8d325c221b196c965ab1747f29eb5a33fc07
+    entrypoint: [python3, /config/create-chat-key.py]
+    environment:
+      CHAT_API_KEY: ${CHAT_API_KEY:?run scripts/init_env.py}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
+      PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
+    volumes:
+      - ./config/litellm:/config:ro
+    depends_on:
+      litellm:
+        condition: service_healthy
+
+  # The database of the chat: the protocol of MongoDB over PostgreSQL, because the
+  # licence of MongoDB is not open source.
+  ferretdb:
+    image: ghcr.io/ferretdb/ferretdb:2.7.0@sha256:5706414241eb84f0515512c37b46db0f1b1eac9e5ceb7e4c2523211c184b1985
+    environment:
+      FERRETDB_POSTGRESQL_URL: postgres://chat:${CHAT_DB_PASSWORD}@documentdb:5432/postgres
+      FERRETDB_TELEMETRY: disable
+    healthcheck:
+      test: [CMD, /ferretdb, ping]
+      interval: 10s
+      retries: 6
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      documentdb:
+        condition: service_healthy
+
+  documentdb:
+    image: &documentdb ghcr.io/ferretdb/postgres-documentdb:17-0.107.0-ferretdb-2.7.0@sha256:2386795ec2aa7ae559304361979f1dc5708d383ee9020ae63dadc2940dfe58f7
+    # Privacy: a statement in the logs can carry a conversation.
+    command: [postgres, -c, log_min_messages=fatal, -c, log_min_error_statement=panic]
+    environment:
+      POSTGRES_USER: chat
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${CHAT_DB_PASSWORD:?run scripts/init_env.py}
+    volumes:
+      - documentdb:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, chat, -d, postgres]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
     command: [start, --import-realm]
@@ -39,20 +147,24 @@ services:
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run scripts/init_env.py}
       KC_HTTP_RELATIVE_PATH: /auth
       KC_HTTP_ENABLED: "true"
+      KC_HTTPS_CERTIFICATE_FILE: /tls/keycloak.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /tls/keycloak.key
       KC_PROXY_HEADERS: xforwarded
-      KC_HOSTNAME: ${BASE_URL:-http://127.0.0.1:${HTTP_PORT:-8080}}/auth
+      KC_HOSTNAME: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}/auth
       KC_HOSTNAME_ADMIN: http://127.0.0.1:${KEYCLOAK_PORT:-8081}/auth
       # The other containers reach it by its internal name.
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
+      KC_HTTP_MANAGEMENT_SCHEME: http
       # Variables of the realms. The external provider of development is the
       # realm `organization` of this same server.
-      BASE_URL: ${BASE_URL:-http://127.0.0.1:${HTTP_PORT:-8080}}
-      IDP_ISSUER: ${BASE_URL:-http://127.0.0.1:${HTTP_PORT:-8080}}/auth/realms/organization
-      IDP_AUTHORIZATION_URL: ${BASE_URL:-http://127.0.0.1:${HTTP_PORT:-8080}}/auth/realms/organization/protocol/openid-connect/auth
-      IDP_LOGOUT_URL: ${BASE_URL:-http://127.0.0.1:${HTTP_PORT:-8080}}/auth/realms/organization/protocol/openid-connect/logout
+      BASE_URL: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
+      IDP_ISSUER: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}/auth/realms/organization
+      IDP_AUTHORIZATION_URL: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}/auth/realms/organization/protocol/openid-connect/auth
+      IDP_LOGOUT_URL: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}/auth/realms/organization/protocol/openid-connect/logout
       IDP_TOKEN_URL: http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect/token
       IDP_JWKS_URL: http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect/certs
+      CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?run scripts/init_env.py}
       IDP_CLIENT_ID: queve-nano
       IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET:?run scripts/init_env.py}
       DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?run scripts/init_env.py}
@@ -61,6 +173,7 @@ services:
       - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
     volumes:
       - ./config/keycloak:/opt/keycloak/data/import:ro
+      - tls:/tls:ro
     healthcheck:
       # The image has no HTTP client.
       test:
@@ -77,11 +190,21 @@ services:
       start_period: 180s
       start_interval: 2s
     depends_on:
+      certificate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
 
+  certificate:
+    image: *documentdb
+    entrypoint: [sh, /config/create-certificate.sh]
+    volumes:
+      - ./config/tls:/config:ro
+      - ca:/ca
+      - tls:/tls
+
   litellm:
-    image: ghcr.io/berriai/litellm:v1.115.0@sha256:985c86adab944dc7d8dc88ff8a1b8d325c221b196c965ab1747f29eb5a33fc07
+    image: *litellm
     command: [--config, /etc/litellm/config.yaml]
     environment:
       DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/litellm
@@ -178,6 +301,10 @@ services:
       - models:/models
 
 volumes:
+  ca:
+  caddy:
+  documentdb:
   models:
   postgres:
   redis:
+  tls:

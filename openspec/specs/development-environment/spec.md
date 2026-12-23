@@ -48,3 +48,13 @@ Every third-party image MUST be pinned by digest.
 
 - **WHEN** the resolved Compose configuration is inspected
 - **THEN** every image that is not built from the repository has a digest
+
+### Requirement: HTTPS entry point
+
+The development environment SHALL offer the platform over HTTPS, and without TLS it
+MUST only offer the API and the health check.
+
+#### Scenario: Page without TLS
+
+- **WHEN** a client requests the chat or the sign-in pages from the port without TLS
+- **THEN** the response is 404

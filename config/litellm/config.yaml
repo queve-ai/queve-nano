@@ -17,6 +17,8 @@ general_settings:
   disable_error_logs: true
 
 litellm_settings:
+  # The budget of each person in the chat. config/litellm/create-chat-key.py creates it.
+  max_end_user_budget_id: personal
   # Privacy: no content in the logging callbacks. There is no response cache
   # either, because it would keep the content in Redis.
   turn_off_message_logging: true

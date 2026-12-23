@@ -17,6 +17,8 @@ def test_generates_different_secrets_only_readable_by_the_owner(tmp_path):
     assert values["LITELLM_MASTER_KEY"].startswith("sk-")
     assert all(len(value) >= 32 for value in values.values())
     assert len(set(values.values())) == len(values)
+    assert len(bytes.fromhex(values["CHAT_CREDS_KEY"])) == 32
+    assert len(bytes.fromhex(values["CHAT_CREDS_IV"])) == 16
     assert run(tmp_path / "other.env") != values
     assert stat.S_IMODE((tmp_path / ".env").stat().st_mode) == 0o600
 

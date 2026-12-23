@@ -1,0 +1,38 @@
+version: 1.3.19
+cache: true
+
+# Only the chat with the models of the gateway. The rest needs services that the
+# platform does not have, or stores content in other places.
+interface:
+  customWelcome: Welcome
+  fileSearch: false
+  fileCitations: false
+  webSearch: false
+  runCode: false
+  memories: false
+  agents: false
+  marketplace:
+    use: false
+
+registration:
+  socialLogins: [openid]
+
+endpoints:
+  custom:
+    - name: Models
+      apiKey: ${CHAT_API_KEY}
+      baseURL: http://litellm:4000/v1
+      # The gateway records the spend of each person, and applies their budget.
+      headers:
+        x-litellm-end-user-id: "{{LIBRECHAT_USER_EMAIL}}"
+      models:
+        # Shown only if the gateway does not answer.
+        default: [unavailable]
+        fetch: true
+      # The gateway already retries. Here, a person without budget would wait for
+      # minutes before seeing the error.
+      addParams:
+        maxRetries: 0
+      titleConvo: true
+      titleModel: current_model
+      modelDisplayLabel: Assistant

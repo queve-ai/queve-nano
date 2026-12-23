@@ -1,16 +1,36 @@
 {
 	admin off
+	# Browsers do not send the name of the server when it is an IP address.
+	default_sni 127.0.0.1
+	skip_install_trust
+	# Port 80 has its own site.
+	auto_https disable_redirects
 }
 
-:80 {
+(api) {
 	# Only the paths that use a model. Others under /v1 administer LiteLLM or store
 	# content (files, memory, conversations, traces).
 	@models path /v1/chat/completions /v1/completions /v1/embeddings /v1/models /v1/models/*
 	handle @models {
+		# Only the chat can say who the person is: with the field `user`, a key could
+		# spend the budget of somebody else. This header has priority over the body.
+		request_header -x-litellm-*
 		reverse_proxy litellm:4000 {
+			header_up x-litellm-customer-id api
 			flush_interval -1
 		}
 	}
+
+	handle /healthz {
+		reverse_proxy nano:8000
+	}
+}
+
+# The chat only signs people in over HTTPS.
+https://127.0.0.1 {
+	tls internal
+
+	import api
 
 	# The sign-in pages. The administration of Keycloak and its master realm are private.
 	@sign_in {
@@ -21,9 +41,22 @@
 		reverse_proxy keycloak:8080
 	}
 
-	handle /healthz {
-		reverse_proxy nano:8000
+	# The rest of these services is private.
+	@private path /auth /auth/* /v1 /v1/*
+	handle @private {
+		respond 404
 	}
+
+	handle {
+		reverse_proxy chat:3080 {
+			flush_interval -1
+		}
+	}
+}
+
+# Without TLS, only for programs on the same machine.
+:80 {
+	import api
 
 	handle {
 		respond 404
