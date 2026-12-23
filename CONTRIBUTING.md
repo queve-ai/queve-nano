@@ -16,6 +16,15 @@ uv tool install pre-commit
 pre-commit install
 ```
 
+Start the development environment and open <http://127.0.0.1:8080/healthz> (set
+`HTTP_PORT` to use another port):
+
+```bash
+docker compose up --build --wait
+```
+
+It only listens on `127.0.0.1`. On a remote machine, use an SSH tunnel.
+
 ## The process
 
 1. **Issue.** Every task starts with an issue in English, with the label of its
@@ -48,7 +57,9 @@ Changes of type `chore`, `ci`, `docs` and `test` do not need steps 3 and 5.
 
 ## Checks
 
-`uv run pytest tests/unit` runs the unit tests. Continuous integration also runs
+`uv run pytest tests/unit` runs the unit tests, and `uv run pytest
+tests/integration` the integration tests, which start the Compose file on a random
+port and need Docker. Continuous integration also runs
 `ruff`, `mypy`, `gitleaks`, `openspec validate`, the Markdown style, the links and
 the content checks on every pull request. The tests and the image build are skipped
 when only documentation changes. `ci-ok` sums up all of them.
