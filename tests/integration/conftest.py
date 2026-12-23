@@ -12,6 +12,7 @@ import httpx2
 import pytest
 
 ROOT = Path(__file__).parents[2]
+MODEL = "smollm2-135m-instruct"
 
 
 class Stack:
@@ -37,6 +38,18 @@ class Stack:
     def config(self) -> dict[str, Any]:
         config: dict[str, Any] = json.loads(self.compose("config", "--format", "json"))
         return config
+
+
+def chat(client: httpx2.Client, key: str, text: str, model: str = MODEL) -> httpx2.Response:
+    return client.post(
+        "/v1/chat/completions",
+        headers={"Authorization": f"Bearer {key}"},
+        json={
+            "model": model,
+            "messages": [{"role": "user", "content": text}],
+            "max_tokens": 16,
+        },
+    )
 
 
 @pytest.fixture(scope="session")

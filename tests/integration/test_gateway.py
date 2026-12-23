@@ -5,21 +5,7 @@ from typing import Any
 import httpx2
 import pytest
 
-from .conftest import Stack
-
-MODEL = "smollm2-135m-instruct"
-
-
-def chat(client: httpx2.Client, key: str, text: str, model: str = MODEL) -> httpx2.Response:
-    return client.post(
-        "/v1/chat/completions",
-        headers={"Authorization": f"Bearer {key}"},
-        json={
-            "model": model,
-            "messages": [{"role": "user", "content": text}],
-            "max_tokens": 16,
-        },
-    )
+from .conftest import MODEL, Stack, chat
 
 
 @pytest.fixture

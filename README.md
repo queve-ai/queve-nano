@@ -23,6 +23,8 @@ It will offer:
 - models published under stable aliases, with a managed life cycle;
 - GPU and CPU nodes that join and leave the platform.
 
+To use the platform, see the [API guide](docs/guides/api.md).
+
 The [product requirements](docs/requirements.md) describe it in full.
 
 ## How it is developed
