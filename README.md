@@ -13,6 +13,13 @@ It will offer:
 - models published under stable aliases, with a managed life cycle;
 - GPU and CPU nodes that join and leave the platform.
 
+The [product requirements](docs/requirements.md) describe it in full.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and, for vulnerabilities, the
+[security policy](SECURITY.md).
+
 ## License
 
 [Apache License 2.0](LICENSE)
