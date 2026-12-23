@@ -13,7 +13,7 @@ amount of own code.
 > yourself, above all if you are going to expose it or give it real data. It comes
 > [without warranty](LICENSE).
 
-> **Status:** early development. Only the skeleton of the service exists.
+**Status:** early development. Only the skeleton of the service exists.
 
 It will offer:
 
