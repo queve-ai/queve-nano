@@ -23,8 +23,9 @@ scripts/init_env.py
 docker compose up --build --wait
 ```
 
-It has the gateway (LiteLLM, with PostgreSQL and Redis) and a small model on CPU
-(llama.cpp), which is downloaded on the first start. Create a key with the
+It has the gateway (LiteLLM, with PostgreSQL and Redis), a small model on CPU
+(llama.cpp), which is downloaded on the first start, and the single sign-on
+(Keycloak). Create a key with the
 administration API and use the model:
 
 ```bash
@@ -40,8 +41,14 @@ curl http://127.0.0.1:8080/v1/chat/completions \
 |---|---|---|
 | <http://127.0.0.1:8080> | The platform, as people see it | `HTTP_PORT` |
 | <http://127.0.0.1:4000/ui> | Administration of LiteLLM (user `admin`, password `LITELLM_MASTER_KEY`) | `LITELLM_PORT` |
+| <http://127.0.0.1:8081/auth/admin> | Administration of Keycloak (user `admin`, password `KEYCLOAK_ADMIN_PASSWORD`) | `KEYCLOAK_PORT` |
 
-They only listen on `127.0.0.1`. On a remote machine, use an SSH tunnel.
+The realm `organization` of Keycloak plays the part of the external identity
+provider. It has two people, `alice` and `bob`, with the password
+`DEV_USER_PASSWORD`. The realms and the databases are only created on the first
+start: after changing their files, start again with `docker compose down --volumes`.
+
+The three addresses only listen on `127.0.0.1`. On a remote machine, use an SSH tunnel.
 
 ## The process
 
@@ -114,7 +121,9 @@ the description if an agent wrote the change.
 
 `uv run pytest tests/unit` runs the unit tests, and `uv run pytest
 tests/integration` the integration tests, which start the Compose file on a random
-port and need Docker. Continuous integration also runs
+port and need Docker. With `KEEP_STACK=1` they keep the environment for the next run,
+which then takes less than a minute; `docker compose --project-name nano-test down
+--volumes` removes it. Continuous integration also runs
 `ruff`, `mypy`, `gitleaks`, `openspec validate`, the Markdown style, the links and
 the content checks on every pull request. The tests and the image build are skipped
 when only documentation changes. `ci-ok` sums up all of them.

@@ -14,6 +14,8 @@ services:
     volumes:
       - ./config/caddy:/etc/caddy:ro
     depends_on:
+      keycloak:
+        condition: service_healthy
       litellm:
         condition: service_healthy
       nano:
@@ -24,6 +26,59 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    command: [start, --import-realm]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run scripts/init_env.py}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run scripts/init_env.py}
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME: ${BASE_URL:-http://127.0.0.1:${HTTP_PORT:-8080}}/auth
+      KC_HOSTNAME_ADMIN: http://127.0.0.1:${KEYCLOAK_PORT:-8081}/auth
+      # The other containers reach it by its internal name.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      # Variables of the realms. The external provider of development is the
+      # realm `organization` of this same server.
+      BASE_URL: ${BASE_URL:-http://127.0.0.1:${HTTP_PORT:-8080}}
+      IDP_ISSUER: ${BASE_URL:-http://127.0.0.1:${HTTP_PORT:-8080}}/auth/realms/organization
+      IDP_AUTHORIZATION_URL: ${BASE_URL:-http://127.0.0.1:${HTTP_PORT:-8080}}/auth/realms/organization/protocol/openid-connect/auth
+      IDP_LOGOUT_URL: ${BASE_URL:-http://127.0.0.1:${HTTP_PORT:-8080}}/auth/realms/organization/protocol/openid-connect/logout
+      IDP_TOKEN_URL: http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect/token
+      IDP_JWKS_URL: http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect/certs
+      IDP_CLIENT_ID: queve-nano
+      IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET:?run scripts/init_env.py}
+      DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?run scripts/init_env.py}
+    ports:
+      # Administration console.
+      - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
+    volumes:
+      - ./config/keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      # The image has no HTTP client.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /auth/health/ready HTTP/1.0\r\n\r\n' >&3 &&
+          read -r _ status _ <&3 && [[ $$status == 200 ]]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 180s
+      start_interval: 2s
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   litellm:
     image: ghcr.io/berriai/litellm:v1.115.0@sha256:985c86adab944dc7d8dc88ff8a1b8d325c221b196c965ab1747f29eb5a33fc07
@@ -69,7 +124,9 @@ services:
       POSTGRES_USER: litellm
       POSTGRES_DB: litellm
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/init_env.py}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run scripts/init_env.py}
     volumes:
+      - ./config/postgres:/docker-entrypoint-initdb.d:ro
       - postgres:/var/lib/postgresql
     healthcheck:
       # Over TCP: the server that initializes the database only uses the socket.

@@ -7,6 +7,10 @@ from pathlib import Path
 
 # Changing LITELLM_SALT_KEY makes the credentials stored by LiteLLM unreadable.
 PREFIXES = {
+    "DEV_USER_PASSWORD": "",
+    "IDP_CLIENT_SECRET": "",
+    "KEYCLOAK_ADMIN_PASSWORD": "",
+    "KEYCLOAK_DB_PASSWORD": "",
     "LITELLM_MASTER_KEY": "sk-",
     "LITELLM_SALT_KEY": "sk-",
     "POSTGRES_PASSWORD": "",
