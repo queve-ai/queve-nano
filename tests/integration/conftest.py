@@ -6,9 +6,11 @@ With KEEP_STACK=1 it is not removed, and the next run uses it again.
 import json
 import os
 import socket
+import ssl
 import subprocess
 import sys
 from collections.abc import Iterator
+from http.cookiejar import CookieJar
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +36,8 @@ class Stack:
             cwd=ROOT,
             env={
                 **os.environ,
-                "HTTP_PORT": self.secrets.get("HTTP_PORT", "0"),
+                "HTTP_PORT": "0",
+                "HTTPS_PORT": self.secrets.get("HTTPS_PORT", "0"),
                 "KEYCLOAK_PORT": "0",
                 "LITELLM_PORT": "0",
             },
@@ -45,6 +48,20 @@ class Stack:
 
     def url(self, service: str, port: int) -> str:
         return f"http://{self.compose('port', service, str(port)).strip()}"
+
+    @property
+    def base_url(self) -> str:
+        return f"https://127.0.0.1:{self.secrets['HTTPS_PORT']}"
+
+    def client(self) -> httpx2.Client:
+        """A client of the platform, with its own cookies, that trusts its certificate."""
+        root = "/data/caddy/pki/authorities/local/root.crt"
+        context = ssl.create_default_context(
+            cadata=self.compose("exec", "-T", "caddy", "cat", root)
+        )
+        return httpx2.Client(
+            base_url=self.base_url, verify=context, cookies=CookieJar(), timeout=60
+        )
 
     def config(self) -> dict[str, Any]:
         config: dict[str, Any] = json.loads(self.compose("config", "--format", "json"))
@@ -70,7 +87,7 @@ def configured(tmp_path_factory: pytest.TempPathFactory) -> Stack:
     if not env_file.exists():
         # Fixed beforehand, because the addresses of the sign-in include it.
         with socket.create_server(("127.0.0.1", 0)) as server:
-            env_file.write_text(f"HTTP_PORT={server.getsockname()[1]}\n", encoding="utf-8")
+            env_file.write_text(f"HTTPS_PORT={server.getsockname()[1]}\n", encoding="utf-8")
     subprocess.run([sys.executable, ROOT / "scripts" / "init_env.py", env_file], check=True)
     return Stack(env_file)
 
@@ -91,7 +108,7 @@ def stack(configured: Stack) -> Iterator[Stack]:
 @pytest.fixture(scope="session")
 def public(stack: Stack) -> Iterator[httpx2.Client]:
     """The platform as people see it."""
-    with httpx2.Client(base_url=stack.url("caddy", 80), timeout=60) as client:
+    with stack.client() as client:
         yield client
 
 

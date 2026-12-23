@@ -24,8 +24,8 @@ docker compose up --build --wait
 ```
 
 It has the gateway (LiteLLM, with PostgreSQL and Redis), a small model on CPU
-(llama.cpp), which is downloaded on the first start, and the single sign-on
-(Keycloak). Create a key with the
+(llama.cpp), which is downloaded on the first start, the single sign-on (Keycloak)
+and the web chat (LibreChat, with FerretDB). Create a key with the
 administration API and use the model:
 
 ```bash
@@ -39,7 +39,8 @@ curl http://127.0.0.1:8080/v1/chat/completions \
 
 | Address | What it is | Variable to change the port |
 |---|---|---|
-| <http://127.0.0.1:8080> | The platform, as people see it | `HTTP_PORT` |
+| <https://127.0.0.1:8443> | The platform, as people see it: the chat and the API | `HTTPS_PORT` |
+| <http://127.0.0.1:8080/v1> | Only the API, without TLS | `HTTP_PORT` |
 | <http://127.0.0.1:4000/ui> | Administration of LiteLLM (user `admin`, password `LITELLM_MASTER_KEY`) | `LITELLM_PORT` |
 | <http://127.0.0.1:8081/auth/admin> | Administration of Keycloak (user `admin`, password `KEYCLOAK_ADMIN_PASSWORD`) | `KEYCLOAK_PORT` |
 
@@ -48,7 +49,8 @@ provider. It has two people, `alice` and `bob`, with the password
 `DEV_USER_PASSWORD`. The realms and the databases are only created on the first
 start: after changing their files, start again with `docker compose down --volumes`.
 
-The three addresses only listen on `127.0.0.1`. On a remote machine, use an SSH tunnel.
+The browser warns about the certificate of the first address, because Caddy issues it
+itself. The addresses only listen on `127.0.0.1`. On a remote machine, use an SSH tunnel.
 
 ## The process
 

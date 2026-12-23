@@ -32,7 +32,8 @@ memory, conversations).
 
 - **WHEN** a client requests one of those paths through the entry point, even with the
   administrator's key
-- **THEN** the response is 404
+- **THEN** the gateway does not receive the request: the response is 404 or the page
+  of the chat
 
 ### Requirement: Usage log
 

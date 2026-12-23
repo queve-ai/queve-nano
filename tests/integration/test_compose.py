@@ -11,6 +11,13 @@ def test_health_through_caddy(public: httpx2.Client) -> None:
     assert public.get("/healthz").json()["status"] == "ok"
 
 
+def test_only_the_api_without_tls(stack: Stack) -> None:
+    with httpx2.Client(base_url=stack.url("caddy", 80), timeout=30) as client:
+        assert client.get("/v1/models").status_code == 401
+        assert client.get("/").status_code == 404
+        assert client.get("/auth/realms/nano").status_code == 404
+
+
 def test_ports_are_only_published_on_loopback(configured: Stack) -> None:
     services = configured.config()["services"]
     ports = [port for service in services.values() for port in service.get("ports", [])]
@@ -23,6 +30,12 @@ def test_third_party_images_are_pinned_by_digest(configured: Stack) -> None:
     images = [service["image"] for service in services.values() if "build" not in service]
     assert images
     assert [image for image in images if "@sha256:" not in image] == []
+
+
+def test_no_database_without_an_open_source_licence(configured: Stack) -> None:
+    images = [service.get("image", "") for service in configured.config()["services"].values()]
+    assert any("ferretdb" in image for image in images)
+    assert not any(image.split(":")[0].split("/")[-1].startswith("mongo") for image in images)
 
 
 def test_does_not_start_without_secrets(tmp_path: Path) -> None:

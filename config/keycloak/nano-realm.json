@@ -32,6 +32,22 @@
   "authenticatorConfig": [
     { "alias": "external provider", "config": { "defaultProvider": "organization" } }
   ],
+  "clients": [
+    {
+      "clientId": "chat",
+      "name": "Chat",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${CHAT_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["${BASE_URL}/oauth/openid/callback"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${BASE_URL}/*"
+      }
+    }
+  ],
   "identityProviders": [
     {
       "alias": "organization",

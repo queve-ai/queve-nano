@@ -1,21 +1,18 @@
 import base64
-import html
 import json
-import re
 import uuid
 from collections.abc import Callable, Iterator
-from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import httpx2
 import pytest
 
+from .browser import Browser
 from .conftest import Stack
 
 CALLBACK = "http://component.example.org/callback"
 REALM = "/auth/admin/realms/nano"
-LOGIN_FORM = re.compile(r'<form[^>]*action="([^"]+)"')
 
 
 @pytest.fixture(scope="module")
@@ -48,77 +45,48 @@ def component(keycloak: httpx2.Client) -> Callable[[], str]:
     return register
 
 
-class Browser:
-    def __init__(self, stack: Stack) -> None:
-        self.stack = stack
-        # As browsers do, accept secure cookies from the loopback interface without TLS.
-        cookies = CookieJar(DefaultCookiePolicy(secure_protocols=("http", "https")))
-        self.http = httpx2.Client(base_url=stack.url("caddy", 80), cookies=cookies, timeout=30)
-        self.passwords_typed = 0
-
-    def open(self, client_id: str, username: str) -> dict[str, Any]:
-        """Open a component, sign in if asked to, and return the claims of the token."""
-        response = self.http.get(
-            "/auth/realms/nano/protocol/openid-connect/auth",
-            params={
-                "client_id": client_id,
-                "redirect_uri": CALLBACK,
-                "response_type": "code",
-                "scope": "openid",
-            },
-        )
-        for _ in range(10):
-            location = response.headers.get("location", "")
-            if location.startswith(CALLBACK):
-                return self.token(client_id, parse_qs(urlsplit(location).query)["code"][0])
-            if response.is_redirect:
-                response = self.http.get(location)
-                continue
-            form = LOGIN_FORM.search(response.text)
-            assert form, "Not a sign-in form"
-            action = html.unescape(form[1])
-            assert "/realms/organization/" in action, "Not the form of the external provider"
-            self.passwords_typed += 1
-            password = self.stack.secrets["DEV_USER_PASSWORD"]
-            response = self.http.post(action, data={"username": username, "password": password})
-        pytest.fail("Too many redirections")
-
-    def token(self, client_id: str, code: str) -> dict[str, Any]:
-        response = self.http.post(
-            "/auth/realms/nano/protocol/openid-connect/token",
-            data={
-                "grant_type": "authorization_code",
-                "client_id": client_id,
-                "redirect_uri": CALLBACK,
-                "code": code,
-            },
-        )
-        payload = response.json()["access_token"].split(".")[1]
-        claims: dict[str, Any] = json.loads(base64.urlsafe_b64decode(payload + "=="))
-        return claims
+def claims(browser: Browser, client_id: str) -> dict[str, Any]:
+    """Open a component and return the claims of the token that it receives."""
+    request = {
+        "client_id": client_id,
+        "redirect_uri": CALLBACK,
+        "response_type": "code",
+        "scope": "openid",
+    }
+    protocol = "/auth/realms/nano/protocol/openid-connect"
+    arrival = browser.open(f"{protocol}/auth", CALLBACK, request)
+    data = {
+        "grant_type": "authorization_code",
+        "client_id": client_id,
+        "redirect_uri": CALLBACK,
+        "code": parse_qs(urlsplit(arrival).query)["code"][0],
+    }
+    token = browser.http.post(f"{protocol}/token", data=data).json()["access_token"]
+    payload: dict[str, Any] = json.loads(base64.urlsafe_b64decode(token.split(".")[1] + "=="))
+    return payload
 
 
 def test_one_sign_in_for_every_component(stack: Stack, component: Callable[[], str]) -> None:
-    browser = Browser(stack)
-    first = browser.open(component(), "alice")
+    browser = Browser(stack, "alice")
+    first = claims(browser, component())
     assert first["email"] == "alice@example.org"
     assert browser.passwords_typed == 1
-    second = browser.open(component(), "alice")
+    second = claims(browser, component())
     assert second["sub"] == first["sub"]
     assert browser.passwords_typed == 1
 
 
 def test_roles(stack: Stack, keycloak: httpx2.Client, component: Callable[[], str]) -> None:
     client_id = component()
-    claims = Browser(stack).open(client_id, "bob")
-    assert not {"admin", "viewer"} & set(claims["realm_access"]["roles"])
+    token = claims(Browser(stack, "bob"), client_id)
+    assert not {"admin", "viewer"} & set(token["realm_access"]["roles"])
 
     role = keycloak.get(f"{REALM}/roles/admin").json()
     assert keycloak.get(f"{REALM}/roles/viewer").status_code == 200
-    path = f"{REALM}/users/{claims['sub']}/role-mappings/realm"
+    path = f"{REALM}/users/{token['sub']}/role-mappings/realm"
     keycloak.post(path, json=[role]).raise_for_status()
     try:
-        assert "admin" in Browser(stack).open(client_id, "bob")["realm_access"]["roles"]
+        assert "admin" in claims(Browser(stack, "bob"), client_id)["realm_access"]["roles"]
     finally:
         keycloak.request("DELETE", path, json=[role]).raise_for_status()
 

@@ -5,3 +5,7 @@ services:
     tmpfs: [/var/lib/postgresql]
     volumes: !override
       - ./config/postgres:/docker-entrypoint-initdb.d:ro
+  documentdb:
+    command: [postgres, -c, log_min_messages=fatal, -c, log_min_error_statement=panic, -c, fsync=off, -c, synchronous_commit=off, -c, full_page_writes=off]
+    tmpfs: [/var/lib/postgresql/data]
+    volumes: !reset []
