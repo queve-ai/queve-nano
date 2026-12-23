@@ -1,0 +1,24 @@
+model_list:
+  - model_name: smollm2-135m-instruct
+    litellm_params:
+      model: openai/smollm2-135m-instruct
+      api_base: http://llama-cpp:8080/v1
+      api_key: none
+    model_info:
+      mode: chat
+      input_cost_per_token: 0.000001
+      output_cost_per_token: 0.000002
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  # Privacy: no content in the database. Errors can quote the prompt.
+  store_prompts_in_spend_logs: false
+  disable_error_logs: true
+
+litellm_settings:
+  # Privacy: no content in the logging callbacks. There is no response cache
+  # either, because it would keep the content in Redis.
+  turn_off_message_logging: true
+  request_timeout: 600
+  telemetry: false
