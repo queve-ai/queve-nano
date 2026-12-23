@@ -1,0 +1,49 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Language: en. All artifacts are written in English. Keep OpenSpec structural
+  headings and SHALL/MUST keywords.
+
+  Purpose: queve-nano is an AI gateway with budgets for a whole community (a
+  university, a research centre, a company): a web chat and an OpenAI-compatible
+  API with single sign-on, API keys per person and per project with a weekly
+  budget, models published under stable aliases, and GPU and CPU nodes that join
+  and leave the platform. The requirements and milestones are in
+  docs/requirements.md, which is their only source.
+
+  Components: Caddy, Keycloak, LiteLLM (open-source edition) with PostgreSQL and
+  Redis, LibreChat, GPUStack, Headscale, vLLM, SGLang, llama.cpp, Prometheus,
+  Grafana, GlitchTip, and `nano`, the own glue code.
+
+  Constraints:
+  - Configure before coding. Look for every feature in the configuration of a
+    component first; own code lives in the `nano` package, in small modules.
+  - Open source only (Apache-2.0); never depend on a commercial or enterprise
+    licence of a component.
+  - Any infrastructure: Docker Compose on any Linux host, without Kubernetes.
+    Domain, certificates, identity provider and storage are configuration.
+  - Hardware-agnostic: no assumption about a GPU; everything runs CPU-only for
+    development and tests.
+  - Privacy: prompts and responses are never logged or stored in usage records.
+  - Python for own code; server-rendered HTML with minimal JavaScript.
+  - Component versions are pinned, with images pinned by digest.
+  - Secrets are configuration and never enter the repository.
+  - No reference to any specific organization or deployment.
+
+  Conventions:
+  - Trunk-based: every task has an issue and a short branch `N-<change-id>`; the
+    pull request title follows Conventional Commits and its description says
+    `Closes #N`.
+  - The failing test comes first. Unit tests, integration tests against real
+    components in containers, and end-to-end tests of the web pages.
+  - The change is archived in the same pull request that implements it.
+
+rules:
+  proposal:
+    - Cite the requirement IDs of docs/requirements.md that the change covers.
+    - If the change adds significant own code, explain why configuration of a component was not enough (NFR-01).
+    - State what is out of scope.
+  tasks:
+    - Start each behaviour with the task that writes its failing test.
+    - End with the documentation the change affects.
