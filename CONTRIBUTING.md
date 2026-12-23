@@ -53,6 +53,13 @@ Changes of type `chore`, `ci`, `docs` and `test` do not need steps 3 and 5.
 the content checks on every pull request. The tests and the image build are skipped
 when only documentation changes. `ci-ok` sums up all of them.
 
+## Delivery
+
+Merging to `main` publishes the `queveai/queve-nano:edge` image on Docker Hub,
+unless only documentation changed. release-please keeps a pull request open with
+the next version and its changelog; merging it creates the tag, the GitHub release
+and the `:X.Y.Z` and `:latest` images.
+
 ## Principles
 
 - **Configure before coding.** A change that adds significant own code explains
