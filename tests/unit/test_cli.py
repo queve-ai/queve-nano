@@ -10,3 +10,10 @@ def test_version(capsys):
         main(["--version"])
     assert stop.value.code == 0
     assert capsys.readouterr().out.strip() == f"nano {version('nano')}"
+
+
+def test_serve(monkeypatch):
+    calls = []
+    monkeypatch.setattr("uvicorn.run", lambda app, **options: calls.append((app, options)))
+    main(["serve", "--port", "9000"])
+    assert calls == [("nano.web:app", {"host": "127.0.0.1", "port": 9000})]

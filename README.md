@@ -4,7 +4,7 @@ An AI gateway with budgets for a whole community, such as a university, a
 research centre or a company, built from open-source components with the minimum
 amount of own code.
 
-> **Status:** early development. There is nothing to deploy yet.
+> **Status:** early development. Only the skeleton of the service exists.
 
 It will offer:
 
