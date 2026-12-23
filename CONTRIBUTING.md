@@ -71,6 +71,10 @@ unless only documentation changed. release-please keeps a pull request open with
 the next version and its changelog; merging it creates the tag, the GitHub release
 and the `:X.Y.Z` and `:latest` images.
 
+The release pull request is opened by GitHub Actions, so its CI run waits until a
+maintainer approves it ("Approve workflows to run"). Approve it only when you are
+about to release, because every merge updates the pull request.
+
 ## Principles
 
 - **Configure before coding.** A change that adds significant own code explains
