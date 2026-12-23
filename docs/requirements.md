@@ -1,6 +1,6 @@
 # queve-nano — Product requirements
 
-*Draft 0.1. This document is the input for the first OpenSpec changes of the queve-nano repository. Once the repository exists, its copy (`docs/requirements.md`) is the only source and this draft is no longer edited.*
+*This document is the only source of the requirements. OpenSpec changes cite the IDs they cover, and a change of scope edits this document in the same pull request.*
 
 ## 1. Purpose
 
