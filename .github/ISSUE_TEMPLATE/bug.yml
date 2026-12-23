@@ -1,0 +1,35 @@
+name: Bug
+description: Something does not work as specified
+title: "fix: "
+labels: [fix, triage]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Remove secrets, prompts, host names and any detail of your organization
+        before pasting logs or configuration.
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happens
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Release, image tag or commit
+    validations:
+      required: true

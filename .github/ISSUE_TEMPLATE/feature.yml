@@ -1,0 +1,25 @@
+name: Feature
+description: Propose new behaviour
+title: "feat: "
+labels: [feat, triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who needs this, and what can they not do today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should happen? Say whether a component can already do it through configuration.
+    validations:
+      required: true
+  - type: input
+    id: requirements
+    attributes:
+      label: Requirements
+      description: IDs from docs/requirements.md, if any
+      placeholder: MOD-05, NFR-01
