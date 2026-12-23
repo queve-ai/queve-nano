@@ -139,9 +139,11 @@ and the `:X.Y.Z` and `:latest` images.
 
 Before merging a release pull request:
 
-1. Update the README in its own pull request: the features of the new release, the
-   installation, the first steps and the documentation of each service. Try the
+1. Update the README in its own pull request, just before the release: the features,
+   the installation, the first steps and the documentation of each service. Try the
    instructions as they are written. release-please changes the version number.
+   The README only describes the latest release: what is in `main` or planned does
+   not go there.
 2. Read the generated notes. A change that needs an action to upgrade must be under
    *BREAKING CHANGES*. If it is missing, edit the description of its merged pull
    request with a [`BEGIN_COMMIT_OVERRIDE`][override] block.

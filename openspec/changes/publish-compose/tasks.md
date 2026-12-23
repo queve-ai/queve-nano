@@ -7,8 +7,8 @@
 
 ## 2. Compose file
 
-- [ ] 2.1 Write the failing test that the publishable file has no bind mounts, no builds and no files
-- [ ] 2.2 Replace the bind mounts with `configs`, and write the script that embeds them
+- [ ] 2.1 Write the failing tests: `compose.release.yaml` shares its images with `compose.yaml`, and once embedded has no bind mounts, no builds and no files
+- [ ] 2.2 Write `compose.release.yaml`, and the script that embeds its `configs`
 - [ ] 2.3 Write the integration test: publish to a local registry and start from an empty directory
 
 ## 3. Delivery

@@ -16,7 +16,8 @@ commands and upgraded by changing a number.
   `scripts/init_env.py`.
 - Starting, stopping and upgrading read that directory. An upgrade never changes a
   value that already exists.
-- The Compose file no longer needs any other file of the repository.
+- A new Compose file, `compose.release.yaml`, is only for publishing. `compose.yaml`
+  stays as the development environment.
 
 Requirement: NFR-13. Also NFR-03 and NFR-12.
 
@@ -35,6 +36,6 @@ provider, which are options that the deployment guide adds (OPS-03).
 
 ## Impact
 
-- `compose.yaml`, the delivery workflow and the installation in the README.
+- `compose.release.yaml`, the delivery workflow and the installation in the README.
 - A second repository on Docker Hub, `queveai/queve-nano-compose`.
 - Docker Compose 2.34 or newer on the machines that deploy from Docker Hub.
