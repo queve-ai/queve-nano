@@ -7,6 +7,8 @@ on:
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
+  # The release pull request: see cd.yml.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,7 +31,7 @@ jobs:
           persist-credentials: false
       - id: classify
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
         run: |
           set -o pipefail
           git diff --name-only --no-renames -z "$BASE...HEAD" \
