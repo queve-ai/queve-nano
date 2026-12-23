@@ -21,8 +21,11 @@ commands and upgraded by changing a number.
 
 Requirement: NFR-13. Also NFR-03 and NFR-12.
 
-Out of scope: a web page to configure the platform; TLS and the external identity
-provider, which are options that the deployment guide adds (OPS-03).
+Without options, the result is a trial on the machine itself, with two test people
+and a small model. With the identity provider of the organization there is neither.
+
+Out of scope: a web page to configure the platform, and changing the realm of Keycloak
+after the first start.
 
 ## Capabilities
 

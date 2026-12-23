@@ -6,6 +6,8 @@ from importlib.metadata import version
 
 import uvicorn
 
+from nano import init
+
 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="nano", description="Glue code of queve-nano")
@@ -14,8 +16,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     serve = commands.add_parser("serve", help="start the HTTP service")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
+    init.add_arguments(commands.add_parser("init", help="create or complete the configuration"))
     args = parser.parse_args(argv)
 
+    if args.command == "init":
+        init.run(args)
+        return
     uvicorn.run("nano.web:app", host=args.host, port=args.port)
 
 

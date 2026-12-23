@@ -9,6 +9,7 @@ permissions:
 
 env:
   IMAGE: queveai/queve-nano
+  COMPOSE: docker.io/queveai/queve-nano-compose
 
 jobs:
   changes:
@@ -60,6 +61,11 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=edge
+      # Older versions cannot publish.
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: v5.8.1
+      - run: scripts/publish_compose.sh edge "$COMPOSE:edge"
 
   release-please:
     name: Release pull request
@@ -102,6 +108,7 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          build-args: RELEASE=${{ needs.release-please.outputs.version }}
           tags: |
             ${{ env.IMAGE }}:${{ needs.release-please.outputs.version }}
             ${{ env.IMAGE }}:latest
@@ -109,3 +116,10 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ needs.release-please.outputs.sha }}
             org.opencontainers.image.version=${{ needs.release-please.outputs.version }}
+      # Older versions cannot publish.
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: v5.8.1
+      - env:
+          VERSION: ${{ needs.release-please.outputs.version }}
+        run: scripts/publish_compose.sh "$VERSION" "$COMPOSE:$VERSION" "$COMPOSE:latest"

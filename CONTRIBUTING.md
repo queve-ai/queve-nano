@@ -19,7 +19,7 @@ pre-commit install
 Generate the secrets, only the first time, and start the development environment:
 
 ```bash
-scripts/init_env.py
+uv run nano init --secrets-only
 docker compose up --build --wait
 ```
 
@@ -127,7 +127,9 @@ the description if an agent wrote the change.
 tests/integration` the integration tests, which start the Compose file on a random
 port and need Docker. With `KEEP_STACK=1` they keep the environment for the next run,
 which then takes less than a minute; `docker compose --project-name nano-test down
---volumes` removes it. Continuous integration also runs
+--volumes` removes it, together with the directory `.test-stack`.
+`tests/integration/test_release.py` publishes `compose.release.yaml` in a local registry
+and deploys it: a change in `compose.yaml` usually needs another one there. Continuous integration also runs
 `ruff`, `mypy`, `gitleaks`, `openspec validate`, the Markdown style, the links and
 the content checks on every pull request. The tests and the image build are skipped
 when only documentation changes. `ci-ok` sums up all of them.
@@ -145,7 +147,7 @@ Before merging a release pull request:
    the installation, the first steps and the documentation of each service. Try the
    instructions as they are written. release-please changes the version number.
    The README only describes the latest release: what is in `main` or planned does
-   not go there.
+   not go there. The installation comes from `docs/guides/deployment.md`.
 2. Read the generated notes. A change that needs an action to upgrade must be under
    *BREAKING CHANGES*. If it is missing, edit the description of its merged pull
    request with a [`BEGIN_COMMIT_OVERRIDE`][override] block.

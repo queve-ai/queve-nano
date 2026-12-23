@@ -27,8 +27,9 @@
 }
 
 # The chat only signs people in over HTTPS.
-https://127.0.0.1 {
-	tls internal
+{$SITE_ADDRESS:https://127.0.0.1} {
+	# `internal` for a certificate of its own, or an email to get one from Let's Encrypt.
+	tls {$TLS:internal}
 
 	import api
 

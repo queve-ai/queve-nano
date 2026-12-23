@@ -22,8 +22,8 @@
 
 - **A Compose file only for publishing, `compose.release.yaml`.** The development one
   builds the image, mounts files of the repository and includes a test model and a
-  test identity provider. A deployment needs none of that. One file for both would
-  need overrides that make each of them harder to read.
+  test identity provider. In a deployment, the last two are only for the trial. One
+  file for both would need overrides that make each of them harder to read.
 - **The configuration of the services is shared, and embedded when publishing.** The
   realm or the Caddyfile inside the YAML would be hard to read and review.
   `compose.release.yaml` uses `configs` that point to the same files in `config/` as
@@ -34,6 +34,12 @@
 - **`nano init` runs from the image** (`docker run --volume "$PWD:/config" …`), so
   nothing is installed on the machine. It has options for scripts, and never
   overwrites a value.
+- **A local `compose.yaml` that only includes the published one**, so that every
+  command is a plain `docker compose …` in that directory. `nano init` writes it, and
+  an upgrade changes the version in it. Naming the published file in the variable
+  `COMPOSE_FILE` was simpler, but then `docker compose exec` fails.
+- **A trial by default.** Somebody who wants to see the platform does not have an
+  identity provider at hand. It has test people, so it only listens on the machine.
 - **Compose refuses to start without the configuration**, naming the command to run.
 - **A separate repository on Docker Hub.** The same tag cannot be an image and a
   Compose file, and people expect `queve-nano:0.2.0` to be the image.
@@ -48,3 +54,5 @@
   with the `.env` file. The guide lists which options can change later.
 - Two Compose files can drift apart. A test checks that the services they share use the
   same images, and the integration tests also start the published one.
+- Compose cannot write embedded files in a read-only container, so LiteLLM is not
+  read-only in a deployment. It still has no capabilities.

@@ -1,0 +1,377 @@
+# Only for publishing on Docker Hub: scripts/embed_configs.py replaces each file with
+# its content. The development environment is compose.yaml.
+#
+# The configuration is in the .env file that `nano init` creates.
+name: queve-nano
+
+# Publishing needs the long format of the ports.
+services:
+  caddy:
+    restart: unless-stopped
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - host_ip: 127.0.0.1
+        published: ${HTTP_PORT:-8080}
+        target: 80
+      - host_ip: ${BIND_ADDRESS:-127.0.0.1}
+        published: ${HTTPS_PORT:-443}
+        target: 443
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+      TLS: ${TLS:-internal}
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy:/data
+    depends_on:
+      chat:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      litellm:
+        condition: service_healthy
+      nano:
+        condition: service_healthy
+
+  nano:
+    restart: unless-stopped
+    # The script writes the version of the release.
+    image: queveai/queve-nano:edge
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  chat:
+    restart: unless-stopped
+    image: librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
+    environment:
+      HOST: 0.0.0.0
+      DOMAIN_CLIENT: ${BASE_URL:?create the configuration with nano init, see the README}
+      DOMAIN_SERVER: ${BASE_URL:?create the configuration with nano init, see the README}
+      MONGO_URI: mongodb://chat:${CHAT_DB_PASSWORD}@ferretdb:27017/LibreChat
+      CREDS_IV: ${CHAT_CREDS_IV:?create the configuration with nano init, see the README}
+      CREDS_KEY: ${CHAT_CREDS_KEY:?create the configuration with nano init, see the README}
+      JWT_REFRESH_SECRET: ${CHAT_JWT_REFRESH_SECRET:?create the configuration with nano init, see the README}
+      JWT_SECRET: ${CHAT_JWT_SECRET:?create the configuration with nano init, see the README}
+      # The single sign-on is the only way in.
+      ALLOW_EMAIL_LOGIN: "false"
+      ALLOW_REGISTRATION: "false"
+      ALLOW_SOCIAL_LOGIN: "true"
+      ALLOW_SOCIAL_REGISTRATION: "true"
+      # Attempts per address in five minutes. Many people can share an address, and it
+      # is the external provider that checks the passwords.
+      LOGIN_MAX: "1000"
+      OPENID_AUTO_REDIRECT: "true"
+      OPENID_CALLBACK_URL: /oauth/openid/callback
+      OPENID_CLIENT_ID: chat
+      OPENID_CLIENT_SECRET: ${CHAT_CLIENT_SECRET}
+      # The whole address, because the issuer has the public one.
+      OPENID_ISSUER: https://keycloak:8443/auth/realms/nano/.well-known/openid-configuration
+      OPENID_SCOPE: openid profile email
+      OPENID_SESSION_SECRET: ${CHAT_SESSION_SECRET:?create the configuration with nano init, see the README}
+      OPENID_USE_END_SESSION_ENDPOINT: "true"
+      OPENID_USE_PKCE: "true"
+      NODE_EXTRA_CA_CERTS: /ca/keycloak.crt
+      CHAT_API_KEY: ${CHAT_API_KEY}
+      ENDPOINTS: custom
+      # Privacy: conversations are not public, and no content in the logs.
+      ALLOW_SHARED_LINKS: "false"
+      DEBUG_LOGGING: "false"
+      LOG_TO_FILE: "false"
+      SEARCH: "false"
+    configs:
+      - source: librechat
+        target: /app/librechat.yaml
+    volumes:
+      - ca:/ca:ro
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3080/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      start_interval: 2s
+    depends_on:
+      chat-key:
+        condition: service_completed_successfully
+      ferretdb:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  # The key of the chat in the gateway, and the budget of each person.
+  chat-key:
+    image: &litellm ghcr.io/berriai/litellm:v1.115.0@sha256:985c86adab944dc7d8dc88ff8a1b8d325c221b196c965ab1747f29eb5a33fc07
+    entrypoint: [python3, /config/create-chat-key.py]
+    environment:
+      CHAT_API_KEY: ${CHAT_API_KEY:?create the configuration with nano init, see the README}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
+      PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
+    configs:
+      - source: create-chat-key
+        target: /config/create-chat-key.py
+    depends_on:
+      litellm:
+        condition: service_healthy
+
+  # The database of the chat: the protocol of MongoDB over PostgreSQL, because the
+  # licence of MongoDB is not open source.
+  ferretdb:
+    restart: unless-stopped
+    image: ghcr.io/ferretdb/ferretdb:2.7.0@sha256:5706414241eb84f0515512c37b46db0f1b1eac9e5ceb7e4c2523211c184b1985
+    environment:
+      FERRETDB_POSTGRESQL_URL: postgres://chat:${CHAT_DB_PASSWORD}@documentdb:5432/postgres
+      FERRETDB_TELEMETRY: disable
+    healthcheck:
+      test: [CMD, /ferretdb, ping]
+      interval: 10s
+      retries: 6
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      documentdb:
+        condition: service_healthy
+
+  documentdb:
+    restart: unless-stopped
+    image: &documentdb ghcr.io/ferretdb/postgres-documentdb:17-0.107.0-ferretdb-2.7.0@sha256:2386795ec2aa7ae559304361979f1dc5708d383ee9020ae63dadc2940dfe58f7
+    # Privacy: a statement in the logs can carry a conversation.
+    command: [postgres, -c, log_min_messages=fatal, -c, log_min_error_statement=panic]
+    environment:
+      POSTGRES_USER: chat
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${CHAT_DB_PASSWORD:?create the configuration with nano init, see the README}
+    volumes:
+      - documentdb:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, chat, -d, postgres]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  keycloak:
+    restart: unless-stopped
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    command: [start, --import-realm]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?create the configuration with nano init, see the README}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?create the configuration with nano init, see the README}
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HTTP_ENABLED: "true"
+      KC_HTTPS_CERTIFICATE_FILE: /tls/keycloak.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /tls/keycloak.key
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME: ${BASE_URL:?create the configuration with nano init, see the README}/auth
+      KC_HOSTNAME_ADMIN: http://127.0.0.1:${KEYCLOAK_PORT:-8081}/auth
+      # The other containers reach it by its internal name.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_MANAGEMENT_SCHEME: http
+      # Variables of the realms.
+      BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
+      IDP_ISSUER: ${IDP_ISSUER}
+      IDP_AUTHORIZATION_URL: ${IDP_AUTHORIZATION_URL}
+      IDP_LOGOUT_URL: ${IDP_LOGOUT_URL}
+      IDP_TOKEN_URL: ${IDP_TOKEN_URL}
+      IDP_JWKS_URL: ${IDP_JWKS_URL}
+      CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      IDP_CLIENT_ID: ${IDP_CLIENT_ID}
+      IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?create the configuration with nano init, see the README}
+    ports:
+      # Administration console.
+      - host_ip: 127.0.0.1
+        published: ${KEYCLOAK_PORT:-8081}
+        target: 8080
+    configs:
+      - source: realm
+        target: /opt/keycloak/data/import/nano-realm.json
+      # The identity provider of the trial: a deployment does not import it.
+      - source: trial-realm
+        target: /opt/keycloak/data/${TRIAL_REALM:-unused}/organization-realm.json
+    volumes:
+      - tls:/tls:ro
+    healthcheck:
+      # The image has no HTTP client.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /auth/health/ready HTTP/1.0\r\n\r\n' >&3 &&
+          read -r _ status _ <&3 && [[ $$status == 200 ]]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 180s
+      start_interval: 2s
+    depends_on:
+      certificate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+
+  certificate:
+    image: *documentdb
+    entrypoint: [sh, /config/create-certificate.sh]
+    configs:
+      - source: create-certificate
+        target: /config/create-certificate.sh
+    volumes:
+      - ca:/ca
+      - tls:/tls
+
+  litellm:
+    restart: unless-stopped
+    image: *litellm
+    command: [--config, /etc/litellm/config.yaml]
+    environment:
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/litellm
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?create the configuration with nano init, see the README}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?create the configuration with nano init, see the README}
+      LITELLM_MIGRATION_DIR: /tmp/litellm-migrations
+      LITELLM_MODE: PRODUCTION
+      LITELLM_LOG: ERROR
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    ports:
+      # Administration API and interface.
+      - host_ip: 127.0.0.1
+        published: ${LITELLM_PORT:-4000}
+        target: 4000
+    configs:
+      - source: litellm
+        target: /etc/litellm/config.yaml
+      - source: models-${SETUP:-external}
+        target: /etc/litellm/models.yaml
+    # Not read-only: Compose could not write the embedded configuration.
+    tmpfs:
+      - /tmp:mode=1777
+      - /app/.cache:mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/readiness')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 180s
+      start_interval: 2s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      llama-cpp:
+        condition: service_healthy
+        required: false
+
+  postgres:
+    restart: unless-stopped
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_DB: litellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?create the configuration with nano init, see the README}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?create the configuration with nano init, see the README}
+    configs:
+      - source: create-databases
+        target: /docker-entrypoint-initdb.d/create-databases.sh
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the server that initializes the database only uses the socket.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, litellm]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  redis:
+    restart: unless-stopped
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  # Only in the trial: a small model on CPU, whose answers are poor.
+  llama-cpp:
+    restart: unless-stopped
+    profiles: [trial]
+    image: &llama-cpp ghcr.io/ggml-org/llama.cpp:server-b13642@sha256:f023d5250214d4f28efa3edba6d095d8fe60cd8717d18f195135bf51827c4170
+    command: >-
+      --model /models/smollm2-135m-instruct.gguf
+      --alias smollm2-135m-instruct
+      --host 0.0.0.0
+      --ctx-size 4096
+      --parallel 2
+      --threads 2
+    volumes:
+      - models:/models:ro
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, "http://127.0.0.1:8080/health"]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      llama-cpp-model:
+        condition: service_completed_successfully
+
+  llama-cpp-model:
+    profiles: [trial]
+    image: *llama-cpp
+    entrypoint: [sh, /config/download-model.sh]
+    environment:
+      MODEL_URL: https://huggingface.co/unsloth/SmolLM2-135M-Instruct-GGUF/resolve/9e6855bc4be717fca1ef21360a1db4b29d5c559a/SmolLM2-135M-Instruct-Q4_K_M.gguf
+      MODEL_SHA256: ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747
+      MODEL_PATH: /models/smollm2-135m-instruct.gguf
+    configs:
+      - source: download-model
+        target: /config/download-model.sh
+    volumes:
+      - models:/models
+
+volumes:
+  ca:
+  caddy:
+  documentdb:
+  models:
+  postgres:
+  redis:
+  tls:
+
+configs:
+  caddyfile:
+    file: config/caddy/Caddyfile
+  create-certificate:
+    file: config/tls/create-certificate.sh
+  create-chat-key:
+    file: config/litellm/create-chat-key.py
+  create-databases:
+    file: config/postgres/create-databases.sh
+  download-model:
+    file: config/llama-cpp/download-model.sh
+  librechat:
+    file: config/librechat/librechat.yaml
+  litellm:
+    file: config/litellm/config.yaml
+  models-external:
+    content: |
+      model_list: []
+  models-trial:
+    file: config/litellm/models.yaml
+  realm:
+    file: config/keycloak/nano-realm.json
+  trial-realm:
+    file: config/keycloak/organization-realm.json
