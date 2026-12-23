@@ -176,13 +176,14 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | NFR-10 | **Tests:** unit tests; integration tests against real LiteLLM, Keycloak (and GPUStack) in containers and against fake OpenAI-compatible servers; end-to-end tests of the web pages; a GPU test suite, marked and run manually on a GPU machine. Every bug fix starts with a failing test |
 | NFR-11 | **Visual style:** the own pages use the project's stylesheet (copied once from the design it is based on, maintained here) |
 | NFR-12 | **Secrets** never live in the repository; every secret is configuration |
+| NFR-13 | **Deployable from Docker Hub.** Every release publishes its Compose file on Docker Hub, and it can be deployed from there without the repository. The configuration is chosen at the first start and persists on the machine: later starts and upgrades keep it |
 
 ## 6. Milestones
 
 | Milestone | Content | Acceptance |
 |---|---|---|
 | **M0. Foundation** | Repository, OpenSpec, continuous integration and delivery, development Compose, contribution rules | A pull request runs all checks; merging publishes images |
-| **M1. Base: identity, gateway and chat** | IDN-01–03, GW-01–03, GW-05–07, GW-09, ENG-05, OPS-03 (deployment), OPS-05 | A person signs in with an external identity provider account, chats, and their spend appears in LiteLLM under their name |
+| **M1. Base: identity, gateway and chat** | IDN-01–03, GW-01–03, GW-05–07, GW-09, ENG-05, OPS-03 (deployment), OPS-05, NFR-13 | A person signs in with an external identity provider account, chats, and their spend appears in LiteLLM under their name |
 | **M2. Models, aliases and priority** | MOD-01–10, MOD-12–13, ENG-01–04, GW-08, GW-10 | Switching the model of an alias in place; a retired name answers with its successor; with the engine full, a `-batch` request waits behind interactive ones (measured on a real vLLM) |
 | **M3. Projects, members and keys** | PRJ-01–10, PRJ-12–15, IDN-04–05, GW-04, GW-11 | An owner adds someone to their group; after the next synchronization that person creates a project key; member limits are recomputed and the project's spend stops at its budget |
 | **M4. Nodes** | NOD-01–11, MOD-11, PRJ-11, ENG-02 (SGLang) | NOD-01 passes; a time-windowed node is drained and stopped at the end of its window without cutting in-flight requests |

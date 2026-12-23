@@ -1,0 +1,54 @@
+## Purpose
+
+How a release is installed, configured and upgraded on a machine.
+
+## ADDED Requirements
+
+### Requirement: Compose file on Docker Hub
+
+Every release SHALL publish its Compose file on Docker Hub, and the platform SHALL
+start from it without any file of the repository.
+
+#### Scenario: Deploy a release
+
+- **WHEN** a person with only Docker creates the configuration and starts the
+  published Compose file of a release
+- **THEN** the platform starts with the images of that release
+
+#### Scenario: File that cannot be published
+
+- **WHEN** a change adds to the Compose file something that would not work from the
+  registry, such as a bind mount or a local file
+- **THEN** continuous integration fails
+
+### Requirement: Configuration at the first start
+
+A command of the image SHALL create the configuration in a directory of the machine,
+generating the secrets and saving the options that the person gives.
+
+#### Scenario: First configuration
+
+- **WHEN** a person runs the command in an empty directory with a base URL
+- **THEN** the directory has a configuration file, readable only by its owner, with
+  that base URL and new secrets
+
+#### Scenario: Start without configuration
+
+- **WHEN** the published Compose file starts in a directory without configuration
+- **THEN** it fails and names the command to run
+
+### Requirement: Persistent configuration
+
+The configuration MUST persist on the machine, and starting or upgrading MUST NOT
+change the values that already exist.
+
+#### Scenario: Restart
+
+- **WHEN** the platform is stopped and started again from the same directory
+- **THEN** it has the same configuration and data
+
+#### Scenario: Upgrade that needs a new secret
+
+- **WHEN** a person runs the command of a newer release in a directory that already
+  has a configuration
+- **THEN** only the missing values are added
