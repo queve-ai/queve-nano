@@ -13,19 +13,68 @@ amount of own code.
 > yourself, above all if you are going to expose it or give it real data. It comes
 > [without warranty](LICENSE).
 
-**Status:** early development. For now there is a gateway with a
-small test model, for development only.
+## Features
 
-It will offer:
+**Latest release: [0.1.0](https://github.com/queve-ai/queve-nano/releases/tag/v0.1.0)** <!-- x-release-please-version -->
 
-- a web chat and an OpenAI-compatible API, with single sign-on;
-- API keys per person and per project, with a weekly budget;
-- models published under stable aliases, with a managed life cycle;
-- GPU and CPU nodes that join and leave the platform.
+It only has the skeleton of the service and its container image. There is nothing to
+use in it yet.
 
-To use the platform, see the [API guide](docs/guides/api.md).
+**In `main`, for the next release:**
 
-The [product requirements](docs/requirements.md) describe it in full.
+- An API compatible with OpenAI's, with keys, for every model (LiteLLM).
+- Budgets and limits of requests and tokens per minute, per key and per team.
+- Single sign-on with the identity provider of the organization (Keycloak).
+- A small test model that runs on CPU (llama.cpp).
+- No prompt or response is stored in the databases or the logs.
+
+**Planned:** a web chat, stable aliases for models, projects with their own members and
+weekly budget, and GPU nodes that join and leave the platform. See the
+[product requirements](docs/requirements.md).
+
+## Installation
+
+For now it can only be installed to try it, on one machine and without TLS. You need
+Linux, Git, Python 3, [Docker with Compose](https://docs.docker.com/engine/install/),
+about 4 GB of free memory and 10 GB of disk. No GPU is needed.
+
+```bash
+git clone https://github.com/queve-ai/queve-nano.git
+cd queve-nano
+scripts/init_env.py                  # generates the passwords and keys in .env
+docker compose up --build --wait     # a few minutes the first time
+```
+
+Everything listens on `127.0.0.1` only. If it runs on another machine, open a tunnel:
+`ssh -L 8080:127.0.0.1:8080 -L 8081:127.0.0.1:8081 -L 4000:127.0.0.1:4000 user@machine`.
+
+To upgrade, read the [release notes](CHANGELOG.md) first: they say whether the data has
+to be created again. To remove it with all its data, run
+`docker compose down --volumes`.
+
+## First steps
+
+1. Open the administration of the gateway, <http://127.0.0.1:4000/ui>, with the user
+   `admin` and the password `LITELLM_MASTER_KEY` of `.env`.
+2. In *Virtual Keys*, create a key with a budget.
+3. Use the key:
+
+   ```bash
+   curl http://127.0.0.1:8080/v1/chat/completions \
+     -H "Authorization: Bearer <your key>" -H "Content-Type: application/json" \
+     -d '{"model": "smollm2-135m-instruct", "messages": [{"role": "user", "content": "Hello"}]}'
+   ```
+
+   Any program that lets you change the address of the OpenAI API also works, with
+   `http://127.0.0.1:8080/v1`.
+
+## Documentation
+
+| Service | Who uses it | Where | Its documentation |
+|---|---|---|---|
+| API | Everyone | `http://127.0.0.1:8080/v1` | [Our guide](docs/guides/api.md) and the [OpenAI API reference](https://platform.openai.com/docs/api-reference/chat) |
+| LiteLLM: keys, budgets and spend | Administrators | <http://127.0.0.1:4000/ui> | [Admin UI](https://docs.litellm.ai/docs/proxy/ui) and [virtual keys](https://docs.litellm.ai/docs/proxy/virtual_keys) |
+| Keycloak: people and roles | Administrators | <http://127.0.0.1:8081/auth/admin> | [Server administration guide](https://www.keycloak.org/docs/latest/server_admin/) |
 
 ## How it is developed
 

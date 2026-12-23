@@ -66,7 +66,9 @@ The three addresses only listen on `127.0.0.1`. On a remote machine, use an SSH 
 6. **Pull request.** Its title follows [Conventional Commits][cc]
    (`feat(keys): add the keys page`) and its description includes `Closes #N`.
    It is squash-merged once continuous integration passes, and the title becomes
-   the commit subject.
+   the commit subject. If people have to do something to upgrade, the description
+   ends with a paragraph `BREAKING CHANGE: what changes and what to do`, which
+   reaches the release notes.
 
 Changes of type `chore`, `ci`, `docs` and `test` do not need steps 3 and 5.
 
@@ -135,6 +137,17 @@ unless only documentation changed. release-please keeps a pull request open with
 the next version and its changelog; merging it creates the tag, the GitHub release
 and the `:X.Y.Z` and `:latest` images.
 
+Before merging a release pull request:
+
+1. Update the README in its own pull request: the features of the new release, the
+   installation, the first steps and the documentation of each service. Try the
+   instructions as they are written. release-please changes the version number.
+2. Read the generated notes. A change that needs an action to upgrade must be under
+   *BREAKING CHANGES*. If it is missing, edit the description of its merged pull
+   request with a [`BEGIN_COMMIT_OVERRIDE`][override] block.
+3. After publishing, start the summary of the GitHub release with one or two
+   sentences on what people can do now that they could not do before.
+
 The release pull request is opened by GitHub Actions, so its CI run waits until a
 maintainer approves it ("Approve workflows to run"). Approve it only when you are
 about to release, because every merge updates the pull request.
@@ -155,3 +168,4 @@ operate a deployment, you can keep your own terms, one per line, in
 `~/.config/queve-nano/blocklist`.
 
 [cc]: https://www.conventionalcommits.org/
+[override]: https://github.com/googleapis/release-please#how-can-i-fix-release-notes
