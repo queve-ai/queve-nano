@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 SCRIPT = Path(__file__).parents[2] / "scripts" / "check_content.py"
-TERMS = "Acme Widgets\nÁlamo\nxyz\n10.9.8.\n"
+TERMS = "Acme Widgets\n\u00c1lamo\nxyz\n10.9.8.\n"
 
 
 @pytest.fixture
@@ -37,7 +37,14 @@ def test_clean_file_passes(run):
 
 @pytest.mark.parametrize(
     "text",
-    ["by ACME widgets", "by Acme\nWidgets", "in alamo", "in Álamo", "an XYZ b", "http://10.9.8.7/"],
+    [
+        "by ACME widgets",
+        "by Acme\nWidgets",
+        "in alamo",
+        "in \u00c1lamo",
+        "an XYZ b",
+        "http://10.9.8.7/",
+    ],
 )
 def test_blocked_terms_fail(run, text):
     assert run(content=f"first line\n{text}\n").returncode == 1
