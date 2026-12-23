@@ -1,0 +1,73 @@
+import time
+from typing import Any
+
+import httpx2
+import pytest
+
+from .conftest import Stack, chat
+
+# The price of one token of the test model is at least 1e-6: a few requests exceed it.
+SMALL_BUDGET = 0.00005
+# LiteLLM writes the spend to PostgreSQL in batches.
+SPEND_WRITE_SECONDS = 15
+
+
+def create(admin: httpx2.Client, path: str, **options: Any) -> dict[str, Any]:
+    response = admin.post(path, json=options)
+    assert response.status_code == 200, response.text
+    created: dict[str, Any] = response.json()
+    return created
+
+
+def keys(admin: httpx2.Client, scope: str, **limits: Any) -> list[str]:
+    """A key with the limits, or two keys of a team that has them."""
+    if scope == "key":
+        return [create(admin, "/key/generate", **limits)["key"]]
+    team = create(admin, "/team/new", **limits)["team_id"]
+    return [create(admin, "/key/generate", team_id=team)["key"] for _ in range(2)]
+
+
+def first_rejection(client: httpx2.Client, keys: list[str]) -> tuple[int, httpx2.Response]:
+    """Use the keys in turn. Return how many requests were served, and the rejection."""
+    for served in range(20):
+        response = chat(client, keys[served % len(keys)], "Hello")
+        if response.status_code != 200:
+            return served, response
+    pytest.fail("No request was rejected")
+
+
+@pytest.mark.parametrize("scope", ["key", "team"])
+def test_budget(public: httpx2.Client, admin: httpx2.Client, scope: str) -> None:
+    _, rejection = first_rejection(public, keys(admin, scope, max_budget=SMALL_BUDGET))
+    error = rejection.json()["error"]
+    assert (rejection.status_code, error["type"]) == (422, "budget_exceeded"), rejection.text
+    assert "budget" in error["message"].lower()
+
+
+@pytest.mark.parametrize("scope", ["key", "team"])
+def test_requests_per_minute(public: httpx2.Client, admin: httpx2.Client, scope: str) -> None:
+    served, rejection = first_rejection(public, keys(admin, scope, rpm_limit=2))
+    assert (served, rejection.status_code) == (2, 429), rejection.text
+    assert int(rejection.headers["retry-after"]) > 0
+
+
+@pytest.mark.parametrize("scope", ["key", "team"])
+def test_tokens_per_minute(public: httpx2.Client, admin: httpx2.Client, scope: str) -> None:
+    served, rejection = first_rejection(public, keys(admin, scope, tpm_limit=100))
+    assert served >= 1
+    assert rejection.status_code == 429, rejection.text
+
+
+def test_budgets_hold_without_redis(
+    stack: Stack, public: httpx2.Client, admin: httpx2.Client
+) -> None:
+    (exhausted,) = keys(admin, "key", max_budget=SMALL_BUDGET)
+    first_rejection(public, [exhausted])
+    (available,) = keys(admin, "key", max_budget=1)
+    time.sleep(SPEND_WRITE_SECONDS)
+    stack.compose("stop", "redis")
+    try:
+        assert chat(public, exhausted, "Hello").status_code == 422
+        assert chat(public, available, "Hello").status_code == 200
+    finally:
+        stack.compose("start", "--wait", "redis")
