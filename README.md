@@ -36,7 +36,7 @@ weekly budget, and GPU nodes that join and leave the platform. See the
 
 For now it can only be installed to try it, on one machine and without TLS. You need
 Linux, Git, Python 3, [Docker with Compose](https://docs.docker.com/engine/install/),
-about 6 GB of memory and 10 GB of disk. No GPU is needed.
+about 4 GB of free memory and 10 GB of disk. No GPU is needed.
 
 ```bash
 git clone https://github.com/queve-ai/queve-nano.git
