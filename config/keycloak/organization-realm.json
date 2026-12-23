@@ -1,0 +1,35 @@
+{
+  "realm": "organization",
+  "displayName": "External identity provider (development only)",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "${IDP_CLIENT_ID}",
+      "secret": "${IDP_CLIENT_SECRET}",
+      "redirectUris": ["${BASE_URL}/auth/realms/nano/broker/organization/endpoint"],
+      "attributes": {
+        "post.logout.redirect.uris": "${BASE_URL}/auth/realms/nano/broker/organization/endpoint/logout_response"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "email": "alice@example.org",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Example",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEV_USER_PASSWORD}" }]
+    },
+    {
+      "username": "bob",
+      "email": "bob@example.org",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Example",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${DEV_USER_PASSWORD}" }]
+    }
+  ]
+}

@@ -12,6 +12,15 @@
 		}
 	}
 
+	# The sign-in pages. The administration of Keycloak and its master realm are private.
+	@sign_in {
+		path /auth/realms/* /auth/resources/*
+		not path /auth/realms/master /auth/realms/master/*
+	}
+	handle @sign_in {
+		reverse_proxy keycloak:8080
+	}
+
 	handle /healthz {
 		reverse_proxy nano:8000
 	}

@@ -1,7 +1,11 @@
-"""One environment for all the tests, with its own project name, secrets and ports."""
+"""One environment for all the tests, with its own project name, secrets and ports.
+
+With KEEP_STACK=1 it is not removed, and the next run uses it again.
+"""
 
 import json
 import os
+import socket
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -12,6 +16,7 @@ import httpx2
 import pytest
 
 ROOT = Path(__file__).parents[2]
+KEEP = "KEEP_STACK" in os.environ
 MODEL = "smollm2-135m-instruct"
 
 
@@ -22,11 +27,17 @@ class Stack:
         self.secrets = dict(line.split("=", 1) for line in lines if line)
 
     def compose(self, *args: str) -> str:
-        project = ["--project-name", "nano-test", "--env-file", str(self.env_file)]
+        files = ["--file", "compose.yaml", "--file", "tests/integration/compose.tests.yaml"]
+        project = ["--project-name", "nano-test", "--env-file", str(self.env_file), *files]
         return subprocess.run(
             ["docker", "compose", *project, *args],  # noqa: S607
             cwd=ROOT,
-            env={**os.environ, "HTTP_PORT": "0", "LITELLM_PORT": "0"},
+            env={
+                **os.environ,
+                "HTTP_PORT": self.secrets.get("HTTP_PORT", "0"),
+                "KEYCLOAK_PORT": "0",
+                "LITELLM_PORT": "0",
+            },
             check=True,
             capture_output=True,
             text=True,
@@ -55,7 +66,11 @@ def chat(client: httpx2.Client, key: str, text: str, model: str = MODEL) -> http
 @pytest.fixture(scope="session")
 def configured(tmp_path_factory: pytest.TempPathFactory) -> Stack:
     """The Compose file with its secrets, without starting it."""
-    env_file = tmp_path_factory.mktemp("stack") / ".env"
+    env_file = ROOT / ".env.test" if KEEP else tmp_path_factory.mktemp("stack") / ".env"
+    if not env_file.exists():
+        # Fixed beforehand, because the addresses of the sign-in include it.
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            env_file.write_text(f"HTTP_PORT={server.getsockname()[1]}\n", encoding="utf-8")
     subprocess.run([sys.executable, ROOT / "scripts" / "init_env.py", env_file], check=True)
     return Stack(env_file)
 
@@ -69,7 +84,8 @@ def stack(configured: Stack) -> Iterator[Stack]:
         print(error.stderr, configured.compose("logs", "--tail", "50"))
         raise
     finally:
-        configured.compose("down", "--volumes")
+        if not KEEP:
+            configured.compose("down", "--volumes")
 
 
 @pytest.fixture(scope="session")
