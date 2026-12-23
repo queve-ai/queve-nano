@@ -59,6 +59,10 @@
           "type": "toml",
           "path": "uv.lock",
           "jsonpath": "$.package[?(@.name.value=='nano')].version"
+        },
+        {
+          "type": "generic",
+          "path": "README.md"
         }
       ]
     }
