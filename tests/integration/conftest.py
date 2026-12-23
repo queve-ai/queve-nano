@@ -83,12 +83,15 @@ def chat(client: httpx2.Client, key: str, text: str, model: str = MODEL) -> http
 @pytest.fixture(scope="session")
 def configured(tmp_path_factory: pytest.TempPathFactory) -> Stack:
     """The Compose file with its secrets, without starting it."""
-    env_file = ROOT / ".env.test" if KEEP else tmp_path_factory.mktemp("stack") / ".env"
+    env_file = ROOT / ".test-stack" / ".env" if KEEP else tmp_path_factory.mktemp("stack") / ".env"
+    env_file.parent.mkdir(exist_ok=True)
     if not env_file.exists():
         # Fixed beforehand, because the addresses of the sign-in include it.
         with socket.create_server(("127.0.0.1", 0)) as server:
             env_file.write_text(f"HTTPS_PORT={server.getsockname()[1]}\n", encoding="utf-8")
-    subprocess.run([sys.executable, ROOT / "scripts" / "init_env.py", env_file], check=True)
+    subprocess.run(
+        [sys.executable, "-m", "nano", "init", "--secrets-only"], cwd=env_file.parent, check=True
+    )
     return Stack(env_file)
 
 

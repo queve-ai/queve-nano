@@ -1,0 +1,73 @@
+# Deployment
+
+You need Docker with Compose 2.34 or newer, about 4 GB of free memory and 15 GB of
+disk. Nothing else is installed on the machine.
+
+## Install
+
+Choose a directory for the configuration. In these commands, `latest` can also be a
+version, such as `0.2.0`, or `edge` for what is in development.
+
+```bash
+mkdir queve-nano && cd queve-nano
+docker run --rm --pull always --user "$(id -u):$(id -g)" \
+  --volume "$PWD:/config" --workdir /config queveai/queve-nano:latest init
+docker compose up --detach --wait
+```
+
+The first start takes several minutes, to download the images. Without options it is a
+**trial**: it only listens on this machine, at <https://127.0.0.1:8443>, with two test
+people, `alice` and `bob`, and a small model whose answers are poor. The browser warns
+about the certificate.
+
+`init` creates two files. `.env` has the options and the generated secrets: **keep a
+copy in a safe place**, because without it the data cannot be read. `compose.yaml`
+only points to the release on Docker Hub. Run every `docker compose` command in this
+directory.
+
+## Install for an organization
+
+First, register a client in the identity provider of the organization (OpenID
+Connect), with this redirect address:
+`https://ai.example.org/auth/realms/nano/broker/organization/endpoint`. Then add these
+options to `init`, and `--interactive --tty` to `docker run`, because it asks for the
+secret of the client:
+
+```bash
+init --base-url https://ai.example.org --bind 0.0.0.0 --tls-email admin@example.org \
+  --idp-issuer https://login.example.org/realms/people --idp-client-id queve-nano
+```
+
+- The name must point to the machine, and port 443 must be reachable from the
+  Internet, to get the certificate from Let's Encrypt. Without `--tls-email`, Caddy
+  creates one that browsers do not know.
+- Docker publishes port 443 even if the firewall of the machine closes it.
+- There are no test people and no model. Add the models in the administration of the
+  gateway, in *Models*.
+
+## Administration
+
+It only listens on the machine itself. From another one, open a tunnel with `ssh -L`.
+
+| Service | Address | User and password | Documentation |
+|---|---|---|---|
+| LiteLLM: models, keys, budgets and spend | <http://127.0.0.1:4000/ui> | `admin`, `LITELLM_MASTER_KEY` | [Admin UI](https://docs.litellm.ai/docs/proxy/ui) |
+| Keycloak: people and roles | <http://127.0.0.1:8081/auth/admin> | `admin`, `KEYCLOAK_ADMIN_PASSWORD` | [Administration guide](https://www.keycloak.org/docs/latest/server_admin/) |
+
+## Change the configuration
+
+`init` never changes a value that exists. Edit `.env` and run
+`docker compose up --detach --wait` again. These values only have effect on the first
+start, because they are stored in the databases: the base URL, the identity provider,
+the passwords of the databases and of Keycloak, and the personal budget.
+
+## Upgrade
+
+Read the [release notes](../../CHANGELOG.md) first. Then run the two commands of the
+installation again, in the same directory: `init` adds what is missing and points to
+the new release, and keeps everything else.
+
+## Remove
+
+`docker compose down` stops the platform and keeps the data. With `--volumes` it also
+deletes the data.

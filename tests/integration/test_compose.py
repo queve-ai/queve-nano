@@ -43,7 +43,7 @@ def test_does_not_start_without_secrets(tmp_path: Path) -> None:
     empty.touch()
     with pytest.raises(subprocess.CalledProcessError) as failure:
         Stack(empty).compose("config", "--quiet")
-    assert "scripts/init_env.py" in failure.value.stderr
+    assert "nano init" in failure.value.stderr
 
 
 def test_model_with_a_wrong_checksum_is_discarded(stack: Stack) -> None:

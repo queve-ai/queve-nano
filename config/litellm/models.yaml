@@ -1,0 +1,10 @@
+model_list:
+  - model_name: smollm2-135m-instruct
+    litellm_params:
+      model: openai/smollm2-135m-instruct
+      api_base: http://llama-cpp:8080/v1
+      api_key: none
+    model_info:
+      mode: chat
+      input_cost_per_token: 0.000001
+      output_cost_per_token: 0.000002

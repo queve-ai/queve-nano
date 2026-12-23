@@ -1,6 +1,6 @@
 # Development environment. The first time, generate the secrets:
 #
-#   scripts/init_env.py
+#   uv run nano init --secrets-only
 #   docker compose up --build --wait
 #
 # Publish ports on 127.0.0.1 only: Docker bypasses the host firewall.
@@ -38,10 +38,10 @@ services:
       DOMAIN_CLIENT: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
       DOMAIN_SERVER: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
       MONGO_URI: mongodb://chat:${CHAT_DB_PASSWORD}@ferretdb:27017/LibreChat
-      CREDS_IV: ${CHAT_CREDS_IV:?run scripts/init_env.py}
-      CREDS_KEY: ${CHAT_CREDS_KEY:?run scripts/init_env.py}
-      JWT_REFRESH_SECRET: ${CHAT_JWT_REFRESH_SECRET:?run scripts/init_env.py}
-      JWT_SECRET: ${CHAT_JWT_SECRET:?run scripts/init_env.py}
+      CREDS_IV: ${CHAT_CREDS_IV:?run uv run nano init --secrets-only}
+      CREDS_KEY: ${CHAT_CREDS_KEY:?run uv run nano init --secrets-only}
+      JWT_REFRESH_SECRET: ${CHAT_JWT_REFRESH_SECRET:?run uv run nano init --secrets-only}
+      JWT_SECRET: ${CHAT_JWT_SECRET:?run uv run nano init --secrets-only}
       # The single sign-on is the only way in.
       ALLOW_EMAIL_LOGIN: "false"
       ALLOW_REGISTRATION: "false"
@@ -57,7 +57,7 @@ services:
       # The whole address, because the issuer has the public one.
       OPENID_ISSUER: https://keycloak:8443/auth/realms/nano/.well-known/openid-configuration
       OPENID_SCOPE: openid profile email
-      OPENID_SESSION_SECRET: ${CHAT_SESSION_SECRET:?run scripts/init_env.py}
+      OPENID_SESSION_SECRET: ${CHAT_SESSION_SECRET:?run uv run nano init --secrets-only}
       OPENID_USE_END_SESSION_ENDPOINT: "true"
       OPENID_USE_PKCE: "true"
       NODE_EXTRA_CA_CERTS: /ca/keycloak.crt
@@ -92,7 +92,7 @@ services:
     image: &litellm ghcr.io/berriai/litellm:v1.115.0@sha256:985c86adab944dc7d8dc88ff8a1b8d325c221b196c965ab1747f29eb5a33fc07
     entrypoint: [python3, /config/create-chat-key.py]
     environment:
-      CHAT_API_KEY: ${CHAT_API_KEY:?run scripts/init_env.py}
+      CHAT_API_KEY: ${CHAT_API_KEY:?run uv run nano init --secrets-only}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
       PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
@@ -126,7 +126,7 @@ services:
     environment:
       POSTGRES_USER: chat
       POSTGRES_DB: postgres
-      POSTGRES_PASSWORD: ${CHAT_DB_PASSWORD:?run scripts/init_env.py}
+      POSTGRES_PASSWORD: ${CHAT_DB_PASSWORD:?run uv run nano init --secrets-only}
     volumes:
       - documentdb:/var/lib/postgresql/data
     healthcheck:
@@ -140,11 +140,11 @@ services:
     command: [start, --import-realm]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run scripts/init_env.py}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run uv run nano init --secrets-only}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak
-      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run scripts/init_env.py}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run uv run nano init --secrets-only}
       KC_HTTP_RELATIVE_PATH: /auth
       KC_HTTP_ENABLED: "true"
       KC_HTTPS_CERTIFICATE_FILE: /tls/keycloak.crt
@@ -164,10 +164,10 @@ services:
       IDP_LOGOUT_URL: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}/auth/realms/organization/protocol/openid-connect/logout
       IDP_TOKEN_URL: http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect/token
       IDP_JWKS_URL: http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect/certs
-      CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?run scripts/init_env.py}
+      CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?run uv run nano init --secrets-only}
       IDP_CLIENT_ID: queve-nano
-      IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET:?run scripts/init_env.py}
-      DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?run scripts/init_env.py}
+      IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET:?run uv run nano init --secrets-only}
+      DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?run uv run nano init --secrets-only}
     ports:
       # Administration console.
       - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
@@ -208,8 +208,8 @@ services:
     command: [--config, /etc/litellm/config.yaml]
     environment:
       DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/litellm
-      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run scripts/init_env.py}
-      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?run scripts/init_env.py}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run uv run nano init --secrets-only}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?run uv run nano init --secrets-only}
       LITELLM_MIGRATION_DIR: /tmp/litellm-migrations
       LITELLM_MODE: PRODUCTION
       LITELLM_LOG: ERROR
@@ -246,8 +246,8 @@ services:
     environment:
       POSTGRES_USER: litellm
       POSTGRES_DB: litellm
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/init_env.py}
-      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run scripts/init_env.py}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run uv run nano init --secrets-only}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run uv run nano init --secrets-only}
     volumes:
       - ./config/postgres:/docker-entrypoint-initdb.d:ro
       - postgres:/var/lib/postgresql

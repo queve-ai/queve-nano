@@ -12,7 +12,9 @@ RUN uv sync --frozen --no-dev --no-editable
 FROM python:3.13-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 RUN useradd --system --uid 10001 nano
 COPY --from=build /opt/nano /opt/nano
-ENV PATH=/opt/nano/bin:$PATH PYTHONUNBUFFERED=1
+# The tag of this image: `nano init` configures the Compose file with the same one.
+ARG RELEASE=edge
+ENV PATH=/opt/nano/bin:$PATH PYTHONUNBUFFERED=1 NANO_RELEASE=$RELEASE
 USER 10001
 ENTRYPOINT ["nano"]
 EXPOSE 8000
