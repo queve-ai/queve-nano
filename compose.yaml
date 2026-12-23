@@ -1,4 +1,7 @@
-# Development environment: docker compose up --build --wait
+# Development environment. The first time, generate the secrets:
+#
+#   scripts/init_env.py
+#   docker compose up --build --wait
 #
 # Publish ports on 127.0.0.1 only: Docker bypasses the host firewall.
 name: queve-nano
@@ -11,6 +14,8 @@ services:
     volumes:
       - ./config/caddy:/etc/caddy:ro
     depends_on:
+      litellm:
+        condition: service_healthy
       nano:
         condition: service_healthy
 
@@ -19,3 +24,103 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.115.0@sha256:985c86adab944dc7d8dc88ff8a1b8d325c221b196c965ab1747f29eb5a33fc07
+    command: [--config, /etc/litellm/config.yaml]
+    environment:
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/litellm
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run scripts/init_env.py}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?run scripts/init_env.py}
+      LITELLM_MIGRATION_DIR: /tmp/litellm-migrations
+      LITELLM_MODE: PRODUCTION
+      LITELLM_LOG: ERROR
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    ports:
+      # Administration API and interface.
+      - "127.0.0.1:${LITELLM_PORT:-4000}:4000"
+    volumes:
+      - ./config/litellm:/etc/litellm:ro
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+      - /app/.cache:mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/readiness')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 180s
+      start_interval: 2s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      llama-cpp:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_DB: litellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/init_env.py}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the server that initializes the database only uses the socket.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, litellm]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  redis:
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  # A small model on CPU, to check the path of a request, not the answers.
+  llama-cpp:
+    image: &llama-cpp ghcr.io/ggml-org/llama.cpp:server-b13642@sha256:f023d5250214d4f28efa3edba6d095d8fe60cd8717d18f195135bf51827c4170
+    command: >-
+      --model /models/smollm2-135m-instruct.gguf
+      --alias smollm2-135m-instruct
+      --host 0.0.0.0
+      --ctx-size 4096
+      --parallel 2
+      --threads 2
+    volumes:
+      - models:/models:ro
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, "http://127.0.0.1:8080/health"]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      llama-cpp-model:
+        condition: service_completed_successfully
+
+  llama-cpp-model:
+    image: *llama-cpp
+    entrypoint: [sh, /config/download-model.sh]
+    environment:
+      MODEL_URL: https://huggingface.co/unsloth/SmolLM2-135M-Instruct-GGUF/resolve/9e6855bc4be717fca1ef21360a1db4b29d5c559a/SmolLM2-135M-Instruct-Q4_K_M.gguf
+      MODEL_SHA256: ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747
+      MODEL_PATH: /models/smollm2-135m-instruct.gguf
+    volumes:
+      - ./config/llama-cpp:/config:ro
+      - models:/models
+
+volumes:
+  models:
+  postgres:
+  redis:

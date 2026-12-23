@@ -3,5 +3,20 @@
 }
 
 :80 {
-	reverse_proxy nano:8000
+	# Only the paths that use a model. Others under /v1 administer LiteLLM or store
+	# content (files, memory, conversations, traces).
+	@models path /v1/chat/completions /v1/completions /v1/embeddings /v1/models /v1/models/*
+	handle @models {
+		reverse_proxy litellm:4000 {
+			flush_interval -1
+		}
+	}
+
+	handle /healthz {
+		reverse_proxy nano:8000
+	}
+
+	handle {
+		respond 404
+	}
 }

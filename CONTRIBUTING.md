@@ -16,14 +16,32 @@ uv tool install pre-commit
 pre-commit install
 ```
 
-Start the development environment and open <http://127.0.0.1:8080/healthz> (set
-`HTTP_PORT` to use another port):
+Generate the secrets, only the first time, and start the development environment:
 
 ```bash
+scripts/init_env.py
 docker compose up --build --wait
 ```
 
-It only listens on `127.0.0.1`. On a remote machine, use an SSH tunnel.
+It has the gateway (LiteLLM, with PostgreSQL and Redis) and a small model on CPU
+(llama.cpp), which is downloaded on the first start. Create a key with the
+administration API and use the model:
+
+```bash
+. ./.env
+key=$(curl -s http://127.0.0.1:4000/key/generate -d '{"user_id": "me"}' \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H "Content-Type: application/json" | jq -r .key)
+curl http://127.0.0.1:8080/v1/chat/completions \
+  -H "Authorization: Bearer $key" -H "Content-Type: application/json" \
+  -d '{"model": "smollm2-135m-instruct", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+| Address | What it is | Variable to change the port |
+|---|---|---|
+| <http://127.0.0.1:8080> | The platform, as people see it | `HTTP_PORT` |
+| <http://127.0.0.1:4000/ui> | Administration of LiteLLM (user `admin`, password `LITELLM_MASTER_KEY`) | `LITELLM_PORT` |
+
+They only listen on `127.0.0.1`. On a remote machine, use an SSH tunnel.
 
 ## The process
 

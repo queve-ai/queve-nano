@@ -1,0 +1,94 @@
+import time
+import uuid
+from typing import Any
+
+import httpx2
+import pytest
+
+from .conftest import Stack
+
+MODEL = "smollm2-135m-instruct"
+
+
+def chat(client: httpx2.Client, key: str, text: str, model: str = MODEL) -> httpx2.Response:
+    return client.post(
+        "/v1/chat/completions",
+        headers={"Authorization": f"Bearer {key}"},
+        json={
+            "model": model,
+            "messages": [{"role": "user", "content": text}],
+            "max_tokens": 16,
+        },
+    )
+
+
+@pytest.fixture
+def key(admin: httpx2.Client) -> dict[str, Any]:
+    response = admin.post("/key/generate", json={"user_id": f"user-{uuid.uuid4()}"})
+    response.raise_for_status()
+    created: dict[str, Any] = response.json()
+    return created
+
+
+def test_a_key_is_needed(public: httpx2.Client) -> None:
+    assert public.get("/v1/models").status_code == 401
+    assert chat(public, "sk-wrong", "Hello").status_code == 401
+
+
+def test_completion(public: httpx2.Client, key: dict[str, Any]) -> None:
+    response = chat(public, key["key"], "Say hello")
+    assert response.status_code == 200, response.text
+    assert response.json()["choices"][0]["message"]["content"]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/ui/",
+        "/key/info",
+        "/user/list",
+        "/health/readiness",
+        "/v1/model/info",
+        "/v1/files",
+        "/v1/memory",
+        "/v1/litellm-chat/conversations",
+        "/v1/../key/info",
+        "//key/info",
+    ],
+)
+def test_only_the_use_of_models_is_public(
+    public: httpx2.Client, admin: httpx2.Client, path: str
+) -> None:
+    response = public.get(path, headers={"Authorization": admin.headers["Authorization"]})
+    assert response.status_code == 404
+
+
+def test_usage_log_without_content(
+    stack: Stack, public: httpx2.Client, admin: httpx2.Client, key: dict[str, Any]
+) -> None:
+    marker = f"marker{uuid.uuid4().hex}"
+    assert chat(public, key["key"], f"Repeat this: {marker}").status_code == 200
+    assert chat(public, key["key"], marker, model="missing").status_code >= 400
+    # An error of the engine itself: the prompt does not fit in its context.
+    assert chat(public, key["key"], f"{marker} " * 3000).status_code >= 400
+
+    rows: list[dict[str, Any]] = []
+    deadline = time.monotonic() + 45
+    while not rows and time.monotonic() < deadline:
+        time.sleep(1)
+        logs = admin.get("/spend/logs", params={"user_id": key["user_id"], "summarize": "false"})
+        rows = [row for row in logs.json() if float(row["spend"]) > 0]
+    assert len(rows) == 1
+    assert rows[0]["user"] == key["user_id"]
+    assert rows[0]["model_group"] == MODEL
+    assert rows[0]["model_id"]
+    assert rows[0]["total_tokens"] > 0
+
+    dump = stack.compose("exec", "-T", "postgres", "pg_dump", "-U", "litellm", "litellm")
+    assert key["user_id"] in dump
+    assert marker not in dump
+    stack.compose("exec", "-T", "redis", "redis-cli", "config", "set", "rdbcompression", "no")
+    stack.compose("exec", "-T", "redis", "redis-cli", "save")
+    assert marker not in stack.compose("exec", "-T", "redis", "sh", "-c", "strings /data/dump.rdb")
+    assert marker not in stack.compose("logs")
