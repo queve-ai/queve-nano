@@ -22,8 +22,8 @@ The guiding principle is **"configure before coding"**: every feature is first s
 | Keycloak | Identity: single sign-on, federated with the organization's identity provider |
 | LiteLLM (open-source edition), with PostgreSQL and Redis | The single gateway for all model use: keys, teams, budgets, prices, aliases, rate limits and spend log |
 | LibreChat | Web chat, with OpenID Connect against Keycloak |
-| GPUStack | Nodes: workers in tunnel mode, placement by labels, scheduled scaling |
-| Headscale | Private overlay network for nodes that must not run a privileged worker |
+| Chisel | Nodes: the outgoing tunnel through which the gateway reaches their engines |
+| Komodo | Nodes: starting on them the engines that the administrator chooses (on trial) |
 | Inference engines | vLLM, SGLang and llama.cpp (built-in recipes); any OpenAI-compatible engine can be added |
 | Prometheus, Grafana, GlitchTip | Metrics, dashboards and error tracking |
 | `nano` | The own glue code (Python), plus server-rendered web pages |
@@ -118,17 +118,18 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
-| NOD-01 | **First, a deciding test:** that a GPUStack worker in tunnel mode serves with no inbound connection and through Caddy; what happens to an in-flight request when the worker goes into maintenance or its replicas are scaled down; and the server's memory use. If it fails, nodes join through the overlay network (NOD-08) | Must | M4 |
-| NOD-02 | Nodes register with a registration token and open **outbound connections only** (HTTPS/443) | Must | M4 |
-| NOD-03 | Nodes carry **labels**; each model deployment has a label selector | Must | M4 |
-| NOD-04 | LiteLLM has one deployment per model pointing to GPUStack's OpenAI-compatible API, with its own key; people and projects only see LiteLLM | Must | M4 |
-| NOD-05 | **Time-windowed nodes:** deployments for them scale on a schedule (cron); a script, before the window closes minus a margin, puts the worker into maintenance, scales its replicas to zero, waits until in-flight requests reach zero or a timeout, and stops the worker; when the window opens, the reverse. Non-working days come from a calendar file | Must | M4 |
-| NOD-06 | Workers on time-windowed nodes are started **without automatic restart**, so that they do not come back when the machine is powered on outside the window | Must | M4 |
-| NOD-07 | The registration token is rotated after a batch of nodes has been enrolled | Should | M4 |
-| NOD-08 | Nodes whose owners do not accept a privileged worker join through the **overlay network** (Headscale), run their engine from a recipe, and are registered in LiteLLM as deployments | Should | M4 |
+| NOD-01 | **First, a deciding test** of how nodes join: serving with no inbound connection and through Caddy, what happens to an in-flight request when a node is withdrawn, and the memory of the server. Done: see [the study](nodes-study.md) | Must | M4 |
+| NOD-02 | Each node has its own password and opens **outbound connections only** (HTTPS/443), which only give the platform its engine, and give it nothing of the platform | Must | M4 |
+| NOD-03 | An administrator can choose the engine and the model of a node from the platform, or the owner of the machine can bring their own | Must | M4 |
+| NOD-04 | LiteLLM has one deployment for each model and node, only while the node can serve it; people and projects only see LiteLLM. An administrator approves each model of a node | Must | M4 |
+| NOD-05 | **Time-windowed nodes:** before the window closes minus a margin, the node is withdrawn from the gateway, its in-flight requests end or a timeout passes, and its engine stops; when the window opens, the reverse. Non-working days come from a calendar file | Must | M4 |
+| NOD-06 | The engines of time-windowed nodes are started **without automatic restart**, so that they do not come back when the machine is powered on outside the window | Must | M4 |
+| NOD-07 | The password of a node can be changed, and a node can be removed | Should | M4 |
+| NOD-08 | Nodes whose owners do not accept that the platform controls Docker join with their own engine, without privileges | Must | M4 |
 | NOD-09 | Models served on lower-trust nodes are only available to projects whose sensitivity allows them (MOD-11, PRJ-11) | Should | M4 |
 | NOD-10 | A node provider can keep a node private to their own project (a model group granted only to that team) | Could | M4 |
-| NOD-11 | Node and model state is visible to administrators (GPUStack UI and dashboards) | Should | M4 |
+| NOD-11 | Node and model state is visible to administrators | Should | M4 |
+| NOD-12 | The owner of a machine goes first on it: they can take it back for their own programs and files, without cutting answers, and their own requests go first on their node | Should | M4 |
 
 ### 4.7 Deferred work (DEF)
 
@@ -147,7 +148,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
-| OPS-01 | Backups of every database and object store (Keycloak, LiteLLM, GPUStack, batches), with a **tested restore** procedure | Must | M6 |
+| OPS-01 | Backups of every database and object store (Keycloak, LiteLLM, batches), with a **tested restore** procedure | Must | M6 |
 | OPS-02 | Grafana dashboards, alerts and error tracking (GlitchTip) | Must | M6 |
 | OPS-03 | Guides in the repository: user, owner, administrator, operations and **deployment on any infrastructure** | Must | M1 (deployment), M6 (all) |
 | OPS-04 | A procedure to upgrade LiteLLM without losing in-flight work | Must | M6 |
@@ -167,7 +168,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | NFR-07 | **English only** in the repository: code, documentation, commit messages and issues. The only exception is the translations of the user interface. No reference to any specific organization or deployment |
 | NFR-08 | **Privacy:** no prompt or response content is stored by the platform outside the chat history and the deferred results, which expire; logs and usage records carry no content |
 | NFR-09 | **Pinned versions** of every component, upgraded through a reviewed change with the integration tests passing against the new version |
-| NFR-10 | **Tests:** unit tests; integration tests against real LiteLLM, Keycloak (and GPUStack) in containers and against fake OpenAI-compatible servers; end-to-end tests of the web pages; a GPU test suite, marked and run manually on a GPU machine. Every bug fix starts with a failing test |
+| NFR-10 | **Tests:** unit tests; integration tests against real LiteLLM and Keycloak in containers and against fake OpenAI-compatible servers; end-to-end tests of the web pages; a GPU test suite, marked and run manually on a GPU machine. Every bug fix starts with a failing test |
 | NFR-11 | **Visual style:** the own pages use the project's stylesheet and logo (copied once from the design they are based on, maintained here) |
 | NFR-12 | **Secrets** never live in the repository; every secret is configuration |
 | NFR-13 | **Deployable with one script.** Every release has a script that installs, upgrades and operates the platform with only Docker, without the repository. The configuration is chosen at the first start and persists on the machine: later starts and upgrades keep it |
@@ -181,7 +182,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | **M1. Base: identity, gateway and chat** | IDN-01–03, GW-01–03, GW-05–07, GW-09, ENG-05, OPS-03 (deployment), OPS-05, NFR-13 | A person signs in with an external identity provider account, chats, and their spend appears in LiteLLM under their name |
 | **M2. Models, aliases and priority** | MOD-01–03, MOD-06, MOD-10 (flexible), MOD-12–13, ENG-01–04, GW-08, GW-10 | Switching the model of an alias in place; with the engine full, a flexible request waits behind interactive ones (measured on a real vLLM) |
 | **M3. Projects, members and keys** | PRJ-01–10, PRJ-12–15, IDN-04–05, GW-11 | An owner adds someone to their project, and that person creates a project key; the limit that the owner sets for a member is applied, and the project's spend stops at its budget |
-| **M4. Nodes** | NOD-01–11, DEF-06, MOD-11, PRJ-11 | NOD-01 passes; a time-windowed node is drained and stopped at the end of its window without cutting in-flight requests |
+| **M4. Nodes** | NOD-01–12, DEF-06, MOD-11, PRJ-11 | NOD-01 passes; a time-windowed node is drained and stopped at the end of its window without cutting in-flight requests |
 | **M5. Deferred work** | DEF-01–02, DEF-04–05, DEF-07–08, MOD-10 (batch) | A 50,000-line batch completes and survives a gateway restart; each call is charged to the person's key. Developed together with M2 |
 | **M6. Operations and documentation** | OPS-01–04, IDN-06 | Restore from backup tested; all guides published |
 
@@ -195,12 +196,11 @@ queve-nano deliberately does **not** provide the following, because each would n
 - project priorities and reserved time slots (for example, for exams);
 - delegated tokens so that services spend from a person's quota;
 - a separate chat history per project;
-- isolation of lent machines from the platform when they run the GPUStack worker (it is privileged; NOD-08 is the alternative);
-- absolute priority of a node's owner over other users;
+- isolation of lent machines from the platform when the platform controls their Docker (NOD-08 is the alternative);
 - calibration of each model on each node against a service-level objective;
 - automatic notification of alias changes to the affected people (announced outside the platform).
 
 ## 8. Open questions
 
 - Whether non-technical owners can manage their members in the Keycloak admin console, and whether a person who has never signed in can be added (M3; tested with a real owner before the milestone is accepted).
-- Whether GPUStack's tunnel mode passes NOD-01 (M4).
+- Whether the control of Komodo over the nodes is acceptable, or an agent of our own is needed (M4).
