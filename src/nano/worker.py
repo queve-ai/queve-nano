@@ -1,0 +1,359 @@
+"""The worker of the batches: it sends their requests to the gateway, as one more application.
+
+What is running is only in its memory. In the database a request is either pending or done,
+so after a restart it only has to go on with the pending ones.
+"""
+
+import asyncio
+import contextlib
+import json
+import logging
+import signal
+import time
+from collections import Counter, deque
+from dataclasses import dataclass, field
+from typing import Any
+
+import httpx2
+
+from nano.batch_file import Request, error, parse
+from nano.crypto import decrypt
+from nano.database import Pool, create_pool, migrate
+from nano.settings import Settings
+
+log = logging.getLogger("nano.batch")
+
+LOCK = 2  # there is only one worker
+IDLE = 1.0  # seconds between two looks at the database
+BUFFER = 50  # requests of each batch in memory
+MAX_WAIT = 300  # seconds between two attempts
+# After these attempts, a request that fails while others succeed is the problem.
+PATIENCE = 8
+UNAUTHORIZED, TIMEOUT, BUDGET, BUSY = 401, 408, 422, 429
+Row = dict[str, Any]
+
+
+@dataclass
+class Batch:
+    """A batch that is running."""
+
+    id: str
+    model: str
+    endpoint: str
+    key: str
+    waiting: deque[Row] = field(default_factory=deque)
+    running: set[int] = field(default_factory=set)
+
+
+def result_line(batch: Batch, row: Row, response: Row | None, problem: Row | None) -> str:
+    """A line of the files with the results, in the format of OpenAI."""
+    name = f"batch_req_{batch.id.removeprefix('batch_')}_{row['line']}"
+    line = {"id": name, "custom_id": row["custom_id"], "response": response, "error": problem}
+    # PostgreSQL does not store this character, and JSON escapes it.
+    return json.dumps(line)
+
+
+class Worker:
+    def __init__(self, settings: Settings, pool: Pool, gateway: httpx2.AsyncClient) -> None:
+        self.settings = settings
+        self.pool = pool
+        self.gateway = gateway
+        self.batches: dict[str, Batch] = {}
+        self.running: Counter[str] = Counter()
+        self.tasks: set[asyncio.Task[None]] = set()
+        self.last_success: dict[str, float] = {}
+        self.active: set[str] = set()
+        self.wake = asyncio.Event()
+
+    def slots(self, model: str) -> int:  # noqa: ARG002
+        """How many requests to this model can be running now.
+
+        This is the only place that decides it: here would go holding the batches at peak
+        hours, when the engine has a queue or when there are fewer engines.
+        """
+        return self.settings.parallel
+
+    async def execute(self, query: str, values: tuple[Any, ...] = ()) -> list[Row]:
+        async with self.pool.connection() as connection:
+            cursor = await connection.execute(query.encode(), values)
+            return await cursor.fetchall() if cursor.description else []
+
+    async def run(self, stop: asyncio.Event) -> None:
+        cleaned = 0.0
+        while not stop.is_set():
+            self.wake.clear()
+            try:
+                if time.monotonic() - cleaned > 3600 or not cleaned:  # noqa: PLR2004
+                    await self.clean()
+                    cleaned = time.monotonic()
+                await self.validate()
+                await self.refresh()
+                await self.finish()
+                await self.send_waiting()
+            except Exception as problem:
+                # Without the message, which can have content.
+                log.error("The worker failed: %s", type(problem).__name__)
+                await asyncio.sleep(IDLE)
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self.wake.wait(), IDLE)
+        for task in self.tasks:
+            task.cancel()
+        await asyncio.gather(*self.tasks, return_exceptions=True)
+
+    async def validate(self) -> None:
+        """Turn the file of each new batch into its requests."""
+        rows = await self.execute(
+            "SELECT b.id, b.endpoint, f.content FROM batches b"
+            " LEFT JOIN files f ON f.id = b.input_file_id"
+            " WHERE b.status = 'validating' ORDER BY b.created_at LIMIT 1"
+        )
+        for row in rows:
+            if row["content"] is None:
+                requests: list[Request] = []
+                errors = [error("missing_file", "The file was deleted.")]
+            else:
+                limit = self.settings.max_requests
+                requests, errors = await asyncio.to_thread(
+                    parse, bytes(row["content"]), row["endpoint"], limit
+                )
+            if errors:
+                await self.end(row["id"], "failed", errors)
+                continue
+            async with self.pool.connection() as connection, connection.transaction():
+                cursor = await connection.execute(
+                    "UPDATE batches SET status = 'in_progress', started_at = now(), model = %s,"
+                    " total = %s WHERE id = %s AND status = 'validating'",
+                    (requests[0].model, len(requests), row["id"]),
+                )
+                if not cursor.rowcount:  # it has just been cancelled
+                    continue
+                copy = "COPY requests (batch_id, line, custom_id, body) FROM STDIN"
+                async with connection.cursor().copy(copy) as rows_in:
+                    for item in requests:
+                        await rows_in.write_row((row["id"], item.line, item.custom_id, item.body))
+            log.info("Batch %s: %d requests", row["id"], len(requests))
+            self.wake.set()
+
+    async def refresh(self) -> None:
+        """The batches that can send requests now."""
+        rows = await self.execute(
+            "SELECT id, model, endpoint, key FROM batches WHERE status = 'in_progress'"
+            " AND expires_at > now() AND (paused_until IS NULL OR paused_until <= now())"
+            " ORDER BY created_at"
+        )
+        found = {row["id"] for row in rows}
+        for name in [name for name in self.batches if name not in found]:
+            if self.batches[name].running:
+                self.batches[name].waiting.clear()
+            else:
+                del self.batches[name]
+        for row in rows:
+            if row["id"] not in self.batches:
+                key = decrypt(self.settings.encryption_key, bytes(row["key"]))
+                self.batches[row["id"]] = Batch(row["id"], row["model"], row["endpoint"], key)
+        self.active = found
+
+    async def finish(self) -> None:
+        """End the batches that are complete, cancelled or out of time."""
+        rows = await self.execute(
+            "SELECT id, status, expires_at <= now() AS late, NOT EXISTS"
+            " (SELECT FROM requests WHERE batch_id = batches.id AND ok IS NULL) AS complete"
+            " FROM batches WHERE status IN ('in_progress', 'cancelling')"
+        )
+        for row in rows:
+            batch = self.batches.get(row["id"])
+            if batch and batch.running:
+                continue
+            if row["status"] == "cancelling":
+                await self.end(row["id"], "cancelled")
+            elif row["complete"]:
+                await self.end(row["id"], "completed")
+            elif row["late"]:
+                await self.end(row["id"], "expired")
+
+    async def end(self, name: str, status: str, errors: list[Row] | None = None) -> None:
+        """What was not done goes to the file of errors, as OpenAI does."""
+        reason = {"expired": "The deadline of the batch arrived before this request.",
+                  "cancelled": "The batch was cancelled before this request."}.get(
+            status, "The batch ended before this request.")  # fmt: skip
+        problem = json.dumps({"code": f"batch_{status}", "message": reason})
+        async with self.pool.connection() as connection, connection.transaction():
+            await connection.execute(
+                "UPDATE requests SET ok = false, result = json_build_object("
+                "'id', 'batch_req_' || substr(batch_id, 7) || '_' || line,"
+                " 'custom_id', custom_id, 'response', NULL, 'error', %s::json)::text"
+                " WHERE batch_id = %s AND ok IS NULL",
+                (problem, name),
+            )
+            await connection.execute(
+                "UPDATE batches SET status = %s, errors = %s, ended_at = now(), key = NULL,"
+                " paused_until = NULL WHERE id = %s",
+                (status, json.dumps(errors) if errors else None, name),
+            )
+        self.batches.pop(name, None)
+        log.info("Batch %s: %s", name, status)
+
+    async def refill(self, batch: Batch) -> None:
+        batch.waiting.extend(
+            await self.execute(
+                "SELECT line, custom_id, body, attempts FROM requests WHERE batch_id = %s"
+                " AND ok IS NULL AND next_at <= now() AND line <> ALL(%s) ORDER BY line LIMIT %s",
+                (batch.id, list(batch.running), BUFFER),
+            )
+        )
+
+    async def send_waiting(self) -> None:
+        """Fill the slots of each model, taking one request of each batch in turns."""
+        for model in {batch.model for batch in self.batches.values()}:
+            turns = deque(
+                batch
+                for name, batch in self.batches.items()
+                if batch.model == model and name in self.active
+            )
+            while turns and self.running[model] < self.slots(model):
+                batch = turns.popleft()
+                if not batch.waiting:
+                    await self.refill(batch)
+                if not batch.waiting:
+                    continue
+                row = batch.waiting.popleft()
+                batch.running.add(row["line"])
+                self.running[model] += 1
+                task = asyncio.create_task(self.process(batch, row))
+                self.tasks.add(task)
+                task.add_done_callback(self.tasks.discard)
+                turns.append(batch)
+            # The next time, another batch goes first.
+            if turns:
+                first = turns[0].id
+                names = list(self.batches)
+                start = names.index(first)
+                self.batches = {n: self.batches[n] for n in names[start:] + names[:start]}
+
+    async def process(self, batch: Batch, row: Row) -> None:
+        try:
+            await self.send(batch, row)
+        except Exception as problem:
+            log.error("Batch %s, line %d: %s", batch.id, row["line"], type(problem).__name__)
+            await asyncio.sleep(IDLE)
+        finally:
+            batch.running.discard(row["line"])
+            self.running[batch.model] -= 1
+            self.wake.set()
+
+    async def send(self, batch: Batch, row: Row) -> None:
+        headers = {
+            "Authorization": f"Bearer {batch.key}",
+            "Content-Type": "application/json",
+            "x-nano-batch": self.settings.batch_token,
+            # As the entry point does: the budget of the chat is not for the keys.
+            "x-litellm-customer-id": "api",
+        }
+        body = json.dumps({**json.loads(row["body"]), "service_tier": "batch"})
+        try:
+            answer = await self.gateway.post(batch.endpoint, content=body, headers=headers)
+        except httpx2.TransportError:
+            await self.retry(batch, row)
+            return
+        status = answer.status_code
+        try:
+            content = answer.json()
+        except ValueError:
+            content = {"error": {"message": "The answer is not JSON."}}
+        kind = content.get("error") if isinstance(content, dict) else None
+        kind = kind.get("type") if isinstance(kind, dict) else None
+
+        if status == BUDGET and kind == "budget_exceeded":
+            await self.execute(
+                "UPDATE batches SET paused_until = now() + make_interval(secs => %s) WHERE id = %s",
+                (self.settings.budget_wait, batch.id),
+            )
+            batch.waiting.clear()
+            self.active.discard(batch.id)
+        elif status == UNAUTHORIZED and await self.is_revoked(batch.key):
+            await self.stop(batch)
+        elif status in {UNAUTHORIZED, TIMEOUT, BUSY} or answer.is_server_error:
+            alive = time.monotonic() - self.last_success.get(batch.model, -MAX_WAIT) < MAX_WAIT
+            if answer.is_server_error and row["attempts"] >= PATIENCE and alive:
+                await self.store(batch, row, answer, content)
+            else:
+                await self.retry(batch, row)
+        else:
+            if answer.is_success:
+                self.last_success[batch.model] = time.monotonic()
+            await self.store(batch, row, answer, content)
+
+    async def store(self, batch: Batch, row: Row, answer: httpx2.Response, content: Any) -> None:
+        request_id = answer.headers.get("x-litellm-call-id", "")
+        response = {"status_code": answer.status_code, "request_id": request_id, "body": content}
+        await self.execute(
+            "UPDATE requests SET ok = %s, result = %s"
+            " WHERE batch_id = %s AND line = %s AND ok IS NULL",
+            (
+                answer.is_success,
+                result_line(batch, row, response, None),
+                batch.id,
+                row["line"],
+            ),
+        )
+
+    async def retry(self, batch: Batch, row: Row) -> None:
+        wait = min(2 ** min(row["attempts"], 10), MAX_WAIT)
+        await self.execute(
+            "UPDATE requests SET attempts = attempts + 1,"
+            " next_at = now() + make_interval(secs => %s) WHERE batch_id = %s AND line = %s",
+            (wait, batch.id, row["line"]),
+        )
+
+    async def is_revoked(self, key: str) -> bool:
+        """The engine can also answer 401, if its own key is wrong."""
+        answer = await self.gateway.get("/key/info", headers={"Authorization": f"Bearer {key}"})
+        return answer.status_code == UNAUTHORIZED
+
+    async def stop(self, batch: Batch) -> None:
+        """The key no longer works. It ends when its other requests do."""
+        batch.waiting.clear()
+        self.active.discard(batch.id)
+        if len(batch.running) > 1:
+            await self.execute(
+                "UPDATE batches SET paused_until = now() + interval '5 seconds' WHERE id = %s",
+                (batch.id,),
+            )
+            return
+        message = "The key that created the batch is no longer valid."
+        await self.end(batch.id, "failed", [error("invalid_key", message)])
+
+    async def clean(self) -> None:
+        """Delete what has expired, with its content."""
+        days = self.settings.retention_days
+        await self.execute(
+            "DELETE FROM batches WHERE ended_at < now() - make_interval(days => %s)", (days,)
+        )
+        await self.execute(
+            "DELETE FROM files WHERE created_at < now() - make_interval(days => %s) AND id NOT IN"
+            " (SELECT input_file_id FROM batches WHERE status = 'validating')",
+            (days,),
+        )
+
+
+async def work(settings: Settings) -> None:
+    stop = asyncio.Event()
+    for name in (signal.SIGTERM, signal.SIGINT):
+        asyncio.get_running_loop().add_signal_handler(name, stop.set)
+    pool = create_pool(settings.database_url)
+    async with (
+        pool,
+        # An answer of a batch can take long: the gateway has its own limit.
+        httpx2.AsyncClient(base_url=settings.gateway_url, timeout=900) as gateway,
+    ):
+        await migrate(pool)
+        async with pool.connection() as connection:
+            await connection.execute("SELECT pg_advisory_lock(%s)", (LOCK,))
+            log.info("Waiting for batches")
+            await Worker(settings, pool, gateway).run(stop)
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
+    log.setLevel(logging.INFO)
+    asyncio.run(work(Settings()))

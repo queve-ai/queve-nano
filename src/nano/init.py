@@ -34,6 +34,9 @@ SECRETS = {
     "KEYCLOAK_DB_PASSWORD": "",
     "LITELLM_MASTER_KEY": "sk-",
     "LITELLM_SALT_KEY": "sk-",
+    "NANO_BATCH_TOKEN": "",
+    "NANO_DB_PASSWORD": "",
+    "NANO_ENCRYPTION_KEY": "",
     "POSTGRES_PASSWORD": "",
 }
 # The chat encrypts with AES-256-CBC, whose initialization vector has 16 bytes.

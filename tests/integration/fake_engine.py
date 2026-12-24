@@ -1,32 +1,59 @@
 """An engine that answers with the request that it receives, as JSON.
 
-The first time, it answers with an error to a text that starts with `fail once`.
+The first time, it answers with an error to a text that starts with `fail once` or `busy`. It
+always rejects one that starts with `wrong`, and takes 3 seconds with `slow`.
 """
 
 import json
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
 
 # Texts that have already been answered with an error.
 failed: set[str] = set()
 
 
+def embedding(body: dict[str, Any]) -> dict[str, Any]:
+    data = [{"object": "embedding", "index": 0, "embedding": [float(body.get("priority", 0))]}]
+    usage = {"prompt_tokens": 20, "total_tokens": 20}
+    return {"object": "list", "model": body["model"], "data": data, "usage": usage}
+
+
 class Engine(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        text = body["messages"][-1]["content"]
+        if "input" in body:
+            self.answer(embedding(body))
+            return
+        text = body["messages"][-1]["content"] if "messages" in body else body["prompt"]
+        if text.startswith("slow"):
+            time.sleep(3)
+        if text.startswith("wrong"):
+            self.send_error(400)
+            return
+        if text.startswith("busy") and text not in failed:
+            failed.add(text)
+            self.send_error(429)
+            return
         if text.startswith("fail once") and text not in failed:
             failed.add(text)
             self.send_error(503)
             return
         message = {"role": "assistant", "content": json.dumps(body)}
+        choice = {"index": 0, "finish_reason": "stop", "message": message}
+        if "prompt" in body:
+            choice = {"index": 0, "finish_reason": "stop", "text": message["content"]}
         answer = {
             "id": "answer",
             "object": "chat.completion",
             "created": 1,
             "model": body["model"],
-            "choices": [{"index": 0, "finish_reason": "stop", "message": message}],
+            "choices": [choice],
             "usage": {"prompt_tokens": 10, "completion_tokens": 10, "total_tokens": 20},
         }
+        self.answer(answer)
+
+    def answer(self, answer: dict[str, Any]) -> None:
         content = json.dumps(answer).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

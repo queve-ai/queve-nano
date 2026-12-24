@@ -36,7 +36,7 @@ def test_completion(public: httpx2.Client, key: dict[str, Any]) -> None:
         "/user/list",
         "/health/readiness",
         "/v1/model/info",
-        "/v1/files",
+        "/v1/files/../../key/info",
         "/v1/memory",
         "/v1/litellm-chat/conversations",
         "/v1/../key/info",

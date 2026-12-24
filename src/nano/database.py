@@ -1,0 +1,79 @@
+"""The database of `nano`, and its schema."""
+
+from typing import Any
+
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow, dict_row
+from psycopg_pool import AsyncConnectionPool
+
+# Each one runs once, in this order. A released one never changes: add another.
+MIGRATIONS = (
+    """
+    CREATE TABLE files (
+        id text PRIMARY KEY,
+        owner text NOT NULL,
+        filename text NOT NULL,
+        content bytea NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX ON files (owner, created_at);
+
+    CREATE TABLE batches (
+        id text PRIMARY KEY,
+        owner text NOT NULL,
+        -- The key of the person, encrypted, only while the batch runs.
+        key bytea,
+        endpoint text NOT NULL,
+        input_file_id text NOT NULL,
+        completion_window text NOT NULL,
+        metadata jsonb,
+        status text NOT NULL DEFAULT 'validating',
+        model text,
+        errors jsonb,
+        total integer NOT NULL DEFAULT 0,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        expires_at timestamptz NOT NULL,
+        started_at timestamptz,
+        cancelling_at timestamptz,
+        ended_at timestamptz,
+        -- With the budget exhausted, it does nothing until then.
+        paused_until timestamptz
+    );
+    CREATE INDEX ON batches (owner, created_at);
+    CREATE INDEX ON batches (created_at) WHERE ended_at IS NULL;
+
+    CREATE TABLE requests (
+        batch_id text NOT NULL REFERENCES batches ON DELETE CASCADE,
+        line integer NOT NULL,
+        custom_id text NOT NULL,
+        body text NOT NULL,
+        attempts integer NOT NULL DEFAULT 0,
+        next_at timestamptz NOT NULL DEFAULT '-infinity',
+        -- With a result, it is done: `ok` says in which of the two files it goes.
+        ok boolean,
+        result text,
+        PRIMARY KEY (batch_id, line)
+    );
+    CREATE INDEX ON requests (batch_id, line) WHERE ok IS NULL;
+    """,
+)
+LOCK = 1  # of the migrations; the worker has another
+
+Pool = AsyncConnectionPool[AsyncConnection[DictRow]]
+
+
+def create_pool(url: str) -> Pool:
+    options: dict[str, Any] = {"row_factory": dict_row, "autocommit": True}
+    return AsyncConnectionPool(url, min_size=1, max_size=8, open=False, kwargs=options)
+
+
+async def migrate(pool: Pool) -> None:
+    async with pool.connection() as connection, connection.transaction():
+        await connection.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
+        await connection.execute("CREATE TABLE IF NOT EXISTS migrations (id integer PRIMARY KEY)")
+        cursor = await connection.execute("SELECT count(*) AS done FROM migrations")
+        row = await cursor.fetchone()
+        done = row["done"] if row else 0
+        for number, migration in enumerate(MIGRATIONS[done:], start=done):
+            await connection.execute(migration)
+            await connection.execute("INSERT INTO migrations VALUES (%s)", (number,))
