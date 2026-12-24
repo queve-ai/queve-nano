@@ -42,7 +42,9 @@ and running `start` renews them.
 
 ## Engines
 
-The engine of the same machine is optional. The remote ones are added in LiteLLM, as now. With
+The engine of the same machine is optional. It is the same recipe that is published for other
+machines: `nano init` copies it as `engine.yaml`, and Compose joins both files (`COMPOSE_FILE`).
+Its model is in the configuration of LiteLLM. The remote ones are added in LiteLLM, as now. With
 `ENGINE=none` neither LiteLLM nor Prometheus know any engine.
 
 In the trial, the script looks for an NVIDIA GPU that Docker can use. With one, it takes the
@@ -54,4 +56,5 @@ image of llama.cpp for CUDA and a better model; otherwise, a smaller model on CP
 - Each release only upgrades from the previous one, and its migrations are removed in the next
   one. An installation from scratch does not run them.
 - Continuous integration installs the last release with data, upgrades it and looks for the data.
+- A trial of 0.2.0 is not upgraded: its people are in a simulated provider that no longer exists.
 - A new major version of PostgreSQL needs its own change: its files are not compatible.
