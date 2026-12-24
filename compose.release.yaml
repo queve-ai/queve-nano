@@ -44,6 +44,10 @@ services:
       NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?create the configuration with nano init, see the README}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
+      PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
+      PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
+      # Without it, nobody has a key for the chat.
+      CHAT_PERSON_SECRET: ${CHAT_PERSON_SECRET:?create the configuration with nano init, see the README}
       PEOPLE_CHECK_SECONDS: ${PEOPLE_CHECK_SECONDS:-300}
       BATCH_MAX_MEGABYTES: ${BATCH_MAX_MEGABYTES:-100}
       BATCH_MAX_REQUESTS: ${BATCH_MAX_REQUESTS:-50000}
@@ -120,6 +124,7 @@ services:
       OPENID_USE_PKCE: "true"
       NODE_EXTRA_CA_CERTS: /ca/keycloak.crt
       CHAT_API_KEY: ${CHAT_API_KEY}
+      CHAT_PERSON_SECRET: ${CHAT_PERSON_SECRET}
       ENDPOINTS: custom
       # Privacy: conversations are not public, and no content in the logs.
       ALLOW_SHARED_LINKS: "false"
@@ -154,8 +159,6 @@ services:
     environment:
       CHAT_API_KEY: ${CHAT_API_KEY:?create the configuration with nano init, see the README}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
-      PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
-      PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
       SETUP: ${SETUP:-external}
     configs:
       - source: create-chat-key

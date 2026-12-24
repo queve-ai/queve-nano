@@ -9,3 +9,8 @@ scrape_configs:
     metrics_path: /metrics/
     static_configs:
       - targets: [litellm:4000]
+    # Without the labels that identify people, these mix everybody and mean nothing.
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: litellm_(.*_)?(api_key|team|user)_.*
+        action: drop

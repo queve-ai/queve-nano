@@ -27,6 +27,7 @@ SECRETS = {
     "CHAT_DB_PASSWORD": "",
     "CHAT_JWT_REFRESH_SECRET": "",
     "CHAT_JWT_SECRET": "",
+    "CHAT_PERSON_SECRET": "",
     "CHAT_SESSION_SECRET": "",
     "DEV_USER_PASSWORD": "",
     "IDP_CLIENT_SECRET": "",

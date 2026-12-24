@@ -182,6 +182,47 @@ def test_does_not_touch_other_users(
     assert works(public, secret)
 
 
+def test_personal_project(
+    admin: httpx2.Client,
+    keycloak: Keycloak,
+    name: str,
+    nano: Callable[..., str],
+) -> None:
+    ann, ben = keycloak.person(f"ann-{name}"), keycloak.person(f"ben-{name}")
+    nano("people", "check")
+    info = team(admin, f"personal-{ann}")["team_info"]
+    assert (info["max_budget"], info["budget_duration"]) == (5, "7d")
+    assert members(admin, f"personal-{ann}") == {ann}
+    # Who has a budget of their own keeps it when the default changes.
+    special = {"team_id": f"personal-{ben}", "max_budget": 30}
+    admin.post("/team/update", json=special).raise_for_status()
+    nano("people", "check", PERSONAL_BUDGET="8")
+    assert team(admin, f"personal-{ann}")["team_info"]["max_budget"] == 8
+    assert team(admin, f"personal-{ben}")["team_info"]["max_budget"] == 30
+    nano("people", "check")
+    assert team(admin, f"personal-{ann}")["team_info"]["max_budget"] == 5
+
+
+def test_without_chat(  # noqa: PLR0913, PLR0917
+    stack: Stack,
+    admin: httpx2.Client,
+    public: httpx2.Client,
+    keycloak: Keycloak,
+    name: str,
+    nano: Callable[..., str],
+) -> None:
+    """The personal project does not need the chat, which can also be added later."""
+    keycloak.person(f"ann-{name}")
+    nano("projects", "create", name, "--budget", "20", "--owner", f"ann-{name}@example.org",
+         CHAT_PERSON_SECRET="")  # fmt: skip
+    (ann,) = members(admin, name)
+    chat_key = f"sk-{stack.secrets['CHAT_PERSON_SECRET']}-{ann}"
+    assert works(public, key(admin, ann, f"personal-{ann}"))
+    assert not works(public, chat_key)
+    nano("people", "check")
+    assert works(public, chat_key)
+
+
 def test_identity_service_without_an_answer(
     admin: httpx2.Client,
     public: httpx2.Client,

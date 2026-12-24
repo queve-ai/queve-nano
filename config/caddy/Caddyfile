@@ -12,8 +12,8 @@
 	# content (files, memory, conversations, traces).
 	@models path /v1/chat/completions /v1/completions /v1/embeddings /v1/models /v1/models/*
 	handle @models {
-		# Only the chat can say who the person is: with the field `user`, a key could
-		# spend the budget of somebody else. This header has priority over the body.
+		# Whose the spend is depends only on the key. This header has priority over the
+		# field `user` of the body, which could be anybody.
 		request_header -x-litellm-*
 		reverse_proxy litellm:4000 {
 			header_up x-litellm-customer-id api
@@ -54,6 +54,14 @@
 	@private path /auth /auth/* /v1 /v1/*
 	handle @private {
 		respond 404
+	}
+
+	# Somebody has signed in, perhaps for the first time: before the chat receives them,
+	# `nano` creates their personal project.
+	@signed_in path /oauth/openid/callback
+	forward_auth @signed_in nano:8000 {
+		# Without the parameters, which have the code of the sign-in.
+		uri /internal/sign-in?
 	}
 
 	handle {

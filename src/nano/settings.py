@@ -19,6 +19,14 @@ class Settings:
         default_factory=lambda: os.environ.get("IDENTITY_URL", "http://keycloak:8080/auth")
     )
     identity_secret: str = field(default_factory=lambda: os.environ["NANO_CLIENT_SECRET"])
+    personal_budget: float = field(
+        default_factory=lambda: float(os.environ.get("PERSONAL_BUDGET") or 5)
+    )
+    personal_period: str = field(
+        default_factory=lambda: os.environ.get("PERSONAL_BUDGET_PERIOD") or "7d"
+    )
+    # Empty: there is no chat.
+    chat_secret: str = field(default_factory=lambda: os.environ.get("CHAT_PERSON_SECRET", ""))
     # Empty: all of them.
     email_domains: tuple[str, ...] = field(
         default_factory=lambda: tuple(

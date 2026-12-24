@@ -1,14 +1,18 @@
-"""People, who are in Keycloak, and their keys, which are in LiteLLM.
+"""People, who are in Keycloak, and their keys and personal projects, which are in LiteLLM.
 
-LiteLLM does not know when somebody is disabled in Keycloak: the worker looks at it
-periodically, and blocks their keys. The account of `nano` in Keycloak can only read people.
+Each person has a personal project with their own budget, for the chat and for their keys.
+LiteLLM does not know when somebody arrives, or is disabled, in Keycloak: it is looked at in
+each sign-in of the chat, and periodically by the worker. The account of `nano` in Keycloak
+can only read people.
 """
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator
+import time
+from collections.abc import AsyncIterator, Collection
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from http import HTTPStatus
 from typing import Any
 
 import httpx2
@@ -20,6 +24,10 @@ log = logging.getLogger("nano.people")
 
 LOCK = 3  # one check at a time
 PAGE = 100
+RECENT = 600  # seconds since somebody arrived
+PERSONAL = "personal-"  # the start of the identifiers of the personal projects
+# What the members of a project can do with its keys, and only with their own.
+PERMISSIONS = ["/key/generate", "/key/delete", "/key/info", "/key/list"]
 Row = dict[str, Any]
 
 
@@ -35,8 +43,8 @@ def allowed(person: Person, domains: tuple[str, ...]) -> bool:
     return person.enabled and (not domains or person.email.rpartition("@")[2] in domains)
 
 
-async def read_people(settings: Settings, email: str | None = None) -> dict[str, Person]:
-    """Everybody who has signed in at least once, or only who has that email."""
+async def read_people(settings: Settings, **search: str) -> dict[str, Person]:
+    """Everybody who has signed in at least once, or only those of the search."""
     url = settings.identity_url
     credentials = {
         "grant_type": "client_credentials",
@@ -48,7 +56,6 @@ async def read_people(settings: Settings, email: str | None = None) -> dict[str,
         path = f"{url}/realms/nano/protocol/openid-connect/token"
         answer = (await client.post(path, data=credentials)).raise_for_status()
         headers = {"Authorization": f"Bearer {answer.json()['access_token']}"}
-        search = {"email": email, "exact": "true"} if email else {}
         first = 0
         while True:
             answer = await client.get(
@@ -71,8 +78,13 @@ class Gateway:
     def __init__(self, client: httpx2.AsyncClient) -> None:
         self.client = client
 
-    async def post(self, path: str, **body: Any) -> Any:
-        return (await self.client.post(path, json=body)).raise_for_status().json()
+    async def get(self, path: str, **options: str) -> Any:
+        return (await self.client.get(path, params=options)).raise_for_status().json()
+
+    async def post(self, path: str, body: Row, allow: Collection[int] = ()) -> None:
+        answer = await self.client.post(path, json=body)
+        if answer.status_code not in allow:
+            answer.raise_for_status()
 
     async def pages(self, path: str, name: str, **options: str) -> list[Row]:
         found: list[Row] = []
@@ -112,17 +124,85 @@ async def set_blocked(gateway: Gateway, person: str, metadata: Row, *, blocked: 
         new = [key["token"] for key in await gateway.keys(person) if not key["blocked"]]
         if new:
             metadata = {**metadata, "blocked_keys": sorted({*ours, *new})}
-            await gateway.post("/user/update", user_id=person, metadata=metadata)
+            await gateway.post("/user/update", {"user_id": person, "metadata": metadata})
             log.info("Person %s: %d keys blocked", person, len(new))
         for key in new:
-            await gateway.post("/key/block", key=key)
+            await gateway.post("/key/block", {"key": key})
     elif ours:
         for key in {key["token"] for key in await gateway.keys(person)} & set(ours):
-            await gateway.post("/key/unblock", key=key)
-        await gateway.post(
-            "/user/update", user_id=person, metadata={**metadata, "blocked_keys": []}
-        )
+            await gateway.post("/key/unblock", {"key": key})
+        metadata = {**metadata, "blocked_keys": []}
+        await gateway.post("/user/update", {"user_id": person, "metadata": metadata})
         log.info("Person %s: keys unblocked", person)
+
+
+def chat_key(settings: Settings, person: str) -> str:
+    """The key that the chat uses for a person. See `config/librechat/librechat.yaml`."""
+    return f"sk-{settings.chat_secret}-{person}"
+
+
+def is_complete(settings: Settings, metadata: Row) -> bool:
+    return "personal" in metadata and bool(metadata.get("chat") or not settings.chat_secret)
+
+
+async def welcome(gateway: Gateway, settings: Settings, person: Person) -> Row:
+    """Create the personal project of a person, or what is missing of it.
+
+    Return the metadata of the person, which says that it is complete.
+    """
+    exists = {HTTPStatus.BAD_REQUEST, HTTPStatus.CONFLICT}
+    user: Row = {"user_id": person.id, "user_alias": person.email, "metadata": {"person": True}}
+    user |= {"user_role": "internal_user", "auto_create_key": False}
+    await gateway.post("/user/new", user, allow=exists)
+    saved = await gateway.get("/user/info", user_id=person.id)
+    metadata: Row = saved["user_info"]["metadata"] or {}
+    if is_complete(settings, metadata):
+        return metadata
+
+    quota: Row = {
+        "max_budget": settings.personal_budget,
+        "budget_duration": settings.personal_period,
+    }
+    team: Row = {"team_id": PERSONAL + person.id, "team_alias": person.email, **quota}
+    team |= {"metadata": {"personal": True}, "team_member_permissions": PERMISSIONS}
+    team |= {"members_with_roles": [{"role": "user", "user_id": person.id}]}
+    await gateway.post("/team/new", team, allow=exists)
+    # If it neither existed nor could be created, this fails.
+    await gateway.get("/team/info", team_id=PERSONAL + person.id)
+    if settings.chat_secret:
+        secret = chat_key(settings, person.id)
+        key: Row = {"key": secret, "key_alias": f"chat-{person.id}", "metadata": {"chat": True}}
+        key |= {"user_id": person.id, "team_id": PERSONAL + person.id}
+        await gateway.post("/key/generate", key, allow=exists)
+        await gateway.get("/key/info", key=secret)
+    metadata = {"personal": quota, **metadata, "person": True, "chat": bool(settings.chat_secret)}
+    await gateway.post("/user/update", {"user_id": person.id, "metadata": metadata})
+    log.info("Person %s: personal project ready", person.id)
+    return metadata
+
+
+async def welcome_recent(settings: Settings) -> None:
+    """The person who is signing in now is already in Keycloak."""
+    since = int((time.time() - RECENT) * 1000)
+    people = await read_people(settings, createdAfter=str(since))
+    async with administer(settings) as gateway:
+        for person in people.values():
+            if allowed(person, settings.email_domains):
+                await welcome(gateway, settings, person)
+
+
+async def update_quota(gateway: Gateway, settings: Settings, person: str, metadata: Row) -> Row:
+    """Carry a new default to who still has the previous one, and not a budget of their own."""
+    quota = {"max_budget": settings.personal_budget, "budget_duration": settings.personal_period}
+    if metadata["personal"] == quota:
+        return metadata
+    team = PERSONAL + person
+    current = (await gateway.get("/team/info", team_id=team))["team_info"]
+    if all(current[name] == value for name, value in metadata["personal"].items()):
+        await gateway.post("/team/update", {"team_id": team, **quota})
+    metadata = {**metadata, "personal": quota}
+    await gateway.post("/user/update", {"user_id": person, "metadata": metadata})
+    return metadata
 
 
 async def check(settings: Settings, pool: Pool) -> None:
@@ -131,15 +211,16 @@ async def check(settings: Settings, pool: Pool) -> None:
         # If this fails, nobody is blocked.
         people = await read_people(settings)
         async with administer(settings) as gateway:
-            for user in await gateway.users():
-                name, metadata = user["user_id"], user["metadata"] or {}
-                if name in people and not metadata.get("person"):
-                    # To recognize them if they are deleted from Keycloak.
-                    metadata = {**metadata, "person": True}
-                    await gateway.post("/user/update", user_id=name, metadata=metadata)
-                # Any other was added by an administrator, and is not touched.
-                if metadata.get("person"):
-                    usable = name in people and allowed(people[name], settings.email_domains)
+            users = {user["user_id"]: user["metadata"] or {} for user in await gateway.users()}
+            for name in users.keys() | people.keys():
+                metadata = users.get(name, {})
+                usable = name in people and allowed(people[name], settings.email_domains)
+                if usable and not is_complete(settings, metadata):
+                    metadata = await welcome(gateway, settings, people[name])
+                elif usable:
+                    metadata = await update_quota(gateway, settings, name, metadata)
+                # Any other user was added by an administrator, and is not touched.
+                if metadata.get("person") or name in (users.keys() & people.keys()):
                     await set_blocked(gateway, name, metadata, blocked=not usable)
 
 

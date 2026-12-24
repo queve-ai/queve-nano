@@ -1,6 +1,6 @@
-"""Create the key of the chat, the personal budget and the alias of the trial, if missing.
+"""Create the key of the chat and the alias of the trial, if missing.
 
-They can be changed later in the administration of LiteLLM.
+The key only lists the models: each person spends with their own (`src/nano/people.py`).
 """
 
 import http.client
@@ -26,24 +26,7 @@ def administer(path: str, body: dict[str, Any]) -> Any:
     return result
 
 
-def create_budget(name: str, limits: dict[str, Any]) -> bool:
-    if administer("/budget/info", {"budgets": [name]}):
-        return False
-    administer("/budget/new", {"budget_id": name, **limits})
-    print(f"Budget created: {name} {limits}")
-    return True
-
-
 def main() -> None:
-    amount = float(os.environ["PERSONAL_BUDGET"])
-    period = os.environ["PERSONAL_BUDGET_PERIOD"]
-    create_budget("personal", {"max_budget": amount, "budget_duration": period})
-
-    # Caddy attributes to `api` every request made with a key, which has its own
-    # budget. An empty one prevents the personal budget from applying to all of them.
-    if create_budget("api", {}):
-        administer("/customer/new", {"user_id": "api", "budget_id": "api"})
-
     # In the configuration file it could not be changed later.
     master_key = os.environ["LITELLM_MASTER_KEY"]
     aliases = call("GET", "/router/settings", master_key)[1]["current_values"]["model_group_alias"]
@@ -52,10 +35,15 @@ def main() -> None:
         administer("/config/update", {"router_settings": settings})
         print("Alias created: llm-chat")
 
-    chat_key = os.environ["CHAT_API_KEY"]
+    chat_key = os.environ.get("CHAT_API_KEY")
+    if not chat_key:
+        return
     status, _ = call("GET", "/v1/models", chat_key)
     if status == HTTPStatus.UNAUTHORIZED:
-        administer("/key/generate", {"key": chat_key, "key_alias": "chat"})
+        administer(
+            "/key/generate",
+            {"key": chat_key, "key_alias": "chat", "allowed_routes": ["/v1/models"]},
+        )
         print("Key of the chat created.")
     elif status != HTTPStatus.OK:
         message = f"/v1/models: status {status}"

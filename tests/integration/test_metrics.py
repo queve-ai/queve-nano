@@ -38,19 +38,24 @@ def test_the_gateway_and_the_engine_are_measured(prometheus: httpx2.Client) -> N
 def test_a_request_is_measured_without_its_content(
     public: httpx2.Client, admin: httpx2.Client, prometheus: httpx2.Client
 ) -> None:
-    alias = f"metrics-{secrets.token_hex(4)}"
     text = secrets.token_hex(8)
-    key = admin.post("/key/generate", json={"key_alias": alias}).raise_for_status().json()["key"]
+    key = admin.post("/key/generate", json={}).raise_for_status().json()["key"]
+    # The first request creates the series, and the second one is a change in them.
     assert chat(public, key, text).status_code == 200
-
-    selector = f'{{api_key_alias="{alias}", requested_model="{MODEL}"}}'
-    for name in (
+    names = (
         "litellm_proxy_total_requests_metric_total",
         "litellm_total_tokens_metric_total",
         "litellm_request_total_latency_metric_count",
-    ):
+    )
+    selector = f'{{requested_model="{MODEL}"}}'
+    before = {}
+    for name in names:
         assert wait_for_series(prometheus, name + selector), name
-    assert text not in json.dumps(query(prometheus, f'{{api_key_alias="{alias}"}}'))
+        before[name] = float(query(prometheus, f"sum({name}{selector})")[0]["value"][1])
+    assert chat(public, key, text).status_code == 200
+    for name in names:
+        assert wait_for_series(prometheus, f"sum({name}{selector}) > {before[name]}"), name
+    assert text not in json.dumps(query(prometheus, '{job="litellm"}'))
     assert wait_for_series(prometheus, "llamacpp:prompt_tokens_total > 0")
 
 
@@ -63,6 +68,7 @@ def test_people_are_not_in_the_metrics(stack: Stack, admin: httpx2.Client) -> No
     metrics = admin.get("/metrics/").raise_for_status().text
     assert "litellm_proxy_total_requests_metric_total{" in metrics
     assert "alice" not in metrics
+    assert person.user["openidId"] not in metrics
     assert text not in metrics
 
 

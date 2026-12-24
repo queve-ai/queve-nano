@@ -70,8 +70,9 @@ because LiteLLM only sees the administration key of `nano`.
   understand, and nothing changes when somebody joins or leaves. In exchange, one person can
   exhaust it: every member sees what is left, the owner sees who spends it, and can set a
   weekly limit for a member. That limit lives in LiteLLM, which applies it.
-- **The personal quota is on every page**, with what is spent and when it is renewed. Before,
-  nobody could see it. It only pays for the chat.
+- **The personal project is one more project** on the page, without members, and what is left
+  of it is on every page. The chat spends from it. If there is no chat, the page does not
+  mention it.
 - **Languages with gettext**, the standard of Python, through Babel: the texts are in English
   in the code, and each language is one file `messages.po`. Adding a language is adding its
   file, and a test fails if a text has no translation. The page follows the browser, and a
@@ -91,5 +92,5 @@ because LiteLLM only sees the administration key of `nano`.
   little more than its budget.
 - An invitation trusts the email that the identity provider sends. The guide says that it
   must be a provider that verifies it.
-- The chat always spends from the personal budget, also for whoever is in several projects.
+- The chat always spends from the personal project, also for whoever is in several projects.
   Nobody has to choose, and a project never pays for something by mistake.

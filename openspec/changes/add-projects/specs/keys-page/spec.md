@@ -60,15 +60,20 @@ but not the one of each person.
 - **WHEN** a project passes its warning threshold, 80 % by default
 - **THEN** all its members see a warning on the page, with what is left
 
-### Requirement: Personal quota
+### Requirement: Personal project
 
-Each person SHALL see on the page what they have spent of their personal quota, its total and
-when it is renewed.
+Each person SHALL see on the page their personal project, with its keys, what they have spent
+of it, its total and when it is renewed. Nobody can be added to it.
 
-#### Scenario: Person without projects
+#### Scenario: Person without other projects
 
-- **WHEN** somebody who is in no project opens the page
-- **THEN** they see their personal quota, and how to join a project
+- **WHEN** somebody who is in no other project opens the page
+- **THEN** they can create keys in their personal project, and see how to join another
+
+#### Scenario: Deployment without the chat
+
+- **WHEN** the platform does not have the chat
+- **THEN** the page does not mention it, and the personal project works the same
 
 ### Requirement: Languages
 

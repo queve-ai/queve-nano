@@ -13,24 +13,18 @@ not in the usage records.
 
 ## Budget
 
-Everyone has a budget that is renewed every week. When it is exhausted, the chat shows
-an error with *over budget*, and trying again does not help until it is renewed. The
-keys of the API have their own budget.
+Everyone has a personal project, with a budget that is renewed every week. The chat spends
+from it, and so do the API keys that you create in it: a program that exhausts it also stops
+your chat until it is renewed. Then the chat shows an error with *Budget*, and trying again
+does not help. The chat never spends from your other projects.
 
 ## For administrators
 
-The variables `PERSONAL_BUDGET` (5 by default) and `PERSONAL_BUDGET_PERIOD` (`7d`) set
-the budget of each person on the first start. Later, change the budget `personal` in
-the administration of LiteLLM.
+The personal project is created when a person signs in for the first time. In the
+administration of LiteLLM it is a team with the email of the person.
 
-To give one person their own budget, use the administration API. The person exists
-after their first message, and is identified by their email:
-
-```bash
-. ./.env
-curl http://127.0.0.1:4000/customer/update \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H "Content-Type: application/json" \
-  -d '{"user_id": "person@example.org", "max_budget": 20}'
-```
+`PERSONAL_BUDGET` (5 credits by default) and `PERSONAL_BUDGET_PERIOD` (`7d`) in `.env` set the
+budget of everybody. To give one person another one, change it in their team: it is kept when
+the default changes.
 
 [librechat]: https://www.librechat.ai/docs
