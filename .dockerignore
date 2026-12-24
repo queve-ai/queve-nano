@@ -8,5 +8,6 @@
 !queve-nano
 !compose.release.yaml
 !config/**
+!engines/**
 !scripts/embed_configs.py
 **/__pycache__

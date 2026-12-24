@@ -6,71 +6,14 @@
   "resetPasswordAllowed": false,
   "roles": {
     "realm": [
-      { "name": "admin", "description": "Operates the platform" },
-      { "name": "viewer", "description": "Reads the usage dashboards" }
+      {
+        "name": "admin",
+        "description": "Operates the platform"
+      },
+      {
+        "name": "viewer",
+        "description": "Reads the usage dashboards"
+      }
     ]
-  },
-  "browserFlow": "sign-in",
-  "authenticationFlows": [
-    {
-      "alias": "sign-in",
-      "description": "The existing session or the external identity provider; there are no passwords here",
-      "providerId": "basic-flow",
-      "topLevel": true,
-      "builtIn": false,
-      "authenticationExecutions": [
-        { "authenticator": "auth-cookie", "requirement": "ALTERNATIVE", "priority": 10 },
-        {
-          "authenticator": "identity-provider-redirector",
-          "authenticatorConfig": "external provider",
-          "requirement": "ALTERNATIVE",
-          "priority": 20
-        }
-      ]
-    }
-  ],
-  "authenticatorConfig": [
-    { "alias": "external provider", "config": { "defaultProvider": "organization" } }
-  ],
-  "clients": [
-    {
-      "clientId": "chat",
-      "name": "Chat",
-      "protocol": "openid-connect",
-      "publicClient": false,
-      "secret": "${CHAT_CLIENT_SECRET}",
-      "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": false,
-      "redirectUris": ["${BASE_URL}/oauth/openid/callback"],
-      "attributes": {
-        "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "${BASE_URL}/*"
-      }
-    }
-  ],
-  "identityProviders": [
-    {
-      "alias": "organization",
-      "displayName": "Organization",
-      "providerId": "oidc",
-      "enabled": true,
-      "trustEmail": true,
-      "config": {
-        "issuer": "${IDP_ISSUER}",
-        "authorizationUrl": "${IDP_AUTHORIZATION_URL}",
-        "tokenUrl": "${IDP_TOKEN_URL}",
-        "jwksUrl": "${IDP_JWKS_URL}",
-        "logoutUrl": "${IDP_LOGOUT_URL}",
-        "clientId": "${IDP_CLIENT_ID}",
-        "clientSecret": "${IDP_CLIENT_SECRET}",
-        "clientAuthMethod": "client_secret_post",
-        "defaultScope": "openid profile email",
-        "useJwksUrl": "true",
-        "validateSignature": "true",
-        "pkceEnabled": "true",
-        "pkceMethod": "S256",
-        "syncMode": "FORCE"
-      }
-    }
-  ]
+  }
 }

@@ -2,6 +2,22 @@
   "realm": "nano",
   "clients": [
     {
+      "clientId": "chat",
+      "name": "Chat",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "$(env:CHAT_CLIENT_SECRET)",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "$(env:BASE_URL)/oauth/openid/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "$(env:BASE_URL)/*"
+      }
+    },
+    {
       "clientId": "nano",
       "name": "queve-nano",
       "description": "The own pages. Its account only reads people, to know who is disabled",
@@ -19,18 +35,35 @@
       },
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": false,
-      "defaultClientScopes": ["basic", "profile", "email", "roles", "kc-admin-api"]
+      "defaultClientScopes": [
+        "basic",
+        "profile",
+        "email",
+        "roles",
+        "kc-admin-api"
+      ]
     }
   ],
   "clientScopeMappings": {
-    "realm-management": [{ "client": "nano", "roles": ["view-users"] }]
+    "realm-management": [
+      {
+        "client": "nano",
+        "roles": [
+          "view-users"
+        ]
+      }
+    ]
   },
   "users": [
     {
       "username": "service-account-nano",
       "enabled": true,
       "serviceAccountClientId": "nano",
-      "clientRoles": { "realm-management": ["view-users"] }
+      "clientRoles": {
+        "realm-management": [
+          "view-users"
+        ]
+      }
     }
   ]
 }

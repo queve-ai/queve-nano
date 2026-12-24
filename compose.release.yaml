@@ -25,10 +25,14 @@ services:
         target: /etc/caddy/Caddyfile
     volumes:
       - caddy:/data
+      # The one of the organization, if it has one.
+      - ./certificates:/certificates:ro
     # Without a certificate the browsers cannot connect. The first one takes a moment, or some
     # seconds from Let's Encrypt.
     healthcheck:
-      test: wget -qO /dev/null http://127.0.0.1/healthz && ls /data/caddy/certificates/*/*/*.crt
+      test: >-
+        wget -qO /dev/null http://127.0.0.1/healthz &&
+        { [ "$${TLS#/}" != "$$TLS" ] || ls /data/caddy/certificates/*/*/*.crt; }
       interval: 10s
       retries: 6
       start_period: 120s
@@ -177,6 +181,7 @@ services:
       CHAT_API_KEY: ${CHAT_API_KEY:?create the configuration with nano init, see the README}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       SETUP: ${SETUP:-external}
+      MODEL_NAME: ${MODEL_NAME}
       PROFILES: ${COMPOSE_PROFILES}
     configs:
       - source: create-chat-key
@@ -222,17 +227,16 @@ services:
       start_period: 60s
       start_interval: 1s
 
-  # The client of `nano` in Keycloak. It is not in the realm because Keycloak only imports it
-  # once, and a release could not change it. It is applied again only when the file changes,
-  # and nothing else of the realm is touched. Only for upgrades from 0.2.0: remove it in
-  # 0.4.0 (#79).
+  # What Keycloak has to know of the configuration: the clients and how people sign in. The
+  # realm cannot have it, because Keycloak only imports it once. It writes only when these
+  # files or the options change, and does not touch anything else of the realm.
   identity:
     image: adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe0823820981c5d33d0e7682a27a817f4a178ab6933387a5c2fca366f92f2
     environment:
       KEYCLOAK_URL: http://keycloak:8080/auth
       KEYCLOAK_USER: admin
       KEYCLOAK_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?create the configuration with nano init, see the README}
-      IMPORT_FILES_LOCATIONS: /config/nano-client.json
+      IMPORT_FILES_LOCATIONS: "/config/*"
       IMPORT_VARSUBSTITUTION_ENABLED: "true"
       IMPORT_MANAGED_CLIENT: no-delete
       IMPORT_MANAGED_ROLE: no-delete
@@ -248,9 +252,22 @@ services:
       IMPORT_MANAGED_SUBCOMPONENT: no-delete
       BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
       NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      IDP_ISSUER: ${IDP_ISSUER}
+      IDP_AUTHORIZATION_URL: ${IDP_AUTHORIZATION_URL}
+      IDP_LOGOUT_URL: ${IDP_LOGOUT_URL}
+      IDP_TOKEN_URL: ${IDP_TOKEN_URL}
+      IDP_JWKS_URL: ${IDP_JWKS_URL}
+      IDP_CLIENT_ID: ${IDP_CLIENT_ID}
+      IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET}
+      CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?create the configuration with nano init, see the README}
     configs:
-      - source: identity
-        target: /config/nano-client.json
+      - source: identity-clients
+        target: /config/1-clients.json
+      - source: identity-sign-in-${SIGN_IN:-keycloak}
+        target: /config/2-sign-in.json
+      - source: identity-people-${SETUP:-external}
+        target: /config/3-people.json
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     depends_on:
@@ -279,17 +296,6 @@ services:
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
       KC_HTTP_MANAGEMENT_SCHEME: http
-      # Variables of the realms.
-      BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
-      IDP_ISSUER: ${IDP_ISSUER}
-      IDP_AUTHORIZATION_URL: ${IDP_AUTHORIZATION_URL}
-      IDP_LOGOUT_URL: ${IDP_LOGOUT_URL}
-      IDP_TOKEN_URL: ${IDP_TOKEN_URL}
-      IDP_JWKS_URL: ${IDP_JWKS_URL}
-      CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?create the configuration with nano init, see the README}
-      IDP_CLIENT_ID: ${IDP_CLIENT_ID}
-      IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET:?create the configuration with nano init, see the README}
-      DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?create the configuration with nano init, see the README}
     ports:
       # Administration console.
       - host_ip: 127.0.0.1
@@ -298,9 +304,6 @@ services:
     configs:
       - source: realm
         target: /opt/keycloak/data/import/nano-realm.json
-      # The identity provider of the trial: a deployment does not import it.
-      - source: trial-realm
-        target: /opt/keycloak/data/${TRIAL_REALM:-unused}/organization-realm.json
     volumes:
       - tls:/tls:ro
     healthcheck:
@@ -358,7 +361,7 @@ services:
     configs:
       - source: litellm
         target: /etc/litellm/config.yaml
-      - source: models-${SETUP:-external}
+      - source: models-${MODELS:-external}
         target: /etc/litellm/models.yaml
       - source: service-classes
         target: /etc/litellm/service_classes.py
@@ -380,9 +383,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      llama-cpp:
-        condition: service_healthy
-        required: false
 
   # The metrics of the gateway and of the engines.
   prometheus:
@@ -399,7 +399,7 @@ services:
     configs:
       - source: prometheus
         target: /etc/prometheus/prometheus.yaml
-      - source: engines-${SETUP:-external}
+      - source: engines-${MODELS:-external}
         target: /etc/prometheus/engines.yaml
     volumes:
       - prometheus:/prometheus
@@ -442,49 +442,10 @@ services:
       start_period: 30s
       start_interval: 1s
 
-  # Only in the trial: a small model on CPU, whose answers are poor.
-  llama-cpp:
-    restart: unless-stopped
-    profiles: [trial]
-    image: &llama-cpp ghcr.io/ggml-org/llama.cpp:server-b13642@sha256:f023d5250214d4f28efa3edba6d095d8fe60cd8717d18f195135bf51827c4170
-    command: >-
-      --model /models/smollm2-135m-instruct.gguf
-      --alias smollm2-135m-instruct
-      --host 0.0.0.0
-      --ctx-size 4096
-      --parallel 2
-      --threads 2
-      --metrics
-    volumes:
-      - models:/models:ro
-    healthcheck:
-      test: [CMD, curl, --fail, --silent, "http://127.0.0.1:8080/health"]
-      interval: 10s
-      start_period: 60s
-      start_interval: 1s
-    depends_on:
-      llama-cpp-model:
-        condition: service_completed_successfully
-
-  llama-cpp-model:
-    profiles: [trial]
-    image: *llama-cpp
-    entrypoint: [sh, /config/download-model.sh]
-    environment:
-      MODEL_URL: https://huggingface.co/unsloth/SmolLM2-135M-Instruct-GGUF/resolve/9e6855bc4be717fca1ef21360a1db4b29d5c559a/SmolLM2-135M-Instruct-Q4_K_M.gguf
-      MODEL_SHA256: ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747
-      MODEL_PATH: /models/smollm2-135m-instruct.gguf
-    configs:
-      - source: download-model
-        target: /config/download-model.sh
-    volumes:
-      - models:/models
-
 volumes:
   ca:
   caddy:
   documentdb:
-  models:
   postgres:
   prometheus:
   redis:
@@ -501,29 +462,51 @@ configs:
     file: config/postgres/create-databases.sh
   create-nano-database:
     file: config/nano/create-database.sh
-  download-model:
-    file: config/llama-cpp/download-model.sh
   engines-external:
     content: |
       scrape_configs: []
-  engines-trial:
-    file: config/prometheus/engines.yaml
+  # The engine of this machine: `engine.yaml` is its recipe.
+  engines-engine:
+    content: |
+      scrape_configs:
+        - job_name: engines
+          authorization:
+            credentials: ${ENGINE_API_KEY}
+          static_configs:
+            - targets: ["${MODEL_ADDRESS}"]
   librechat:
     file: config/librechat/librechat.yaml
-  identity:
-    file: config/identity/nano-client.json
+  identity-clients:
+    file: config/identity/clients.json
+  identity-people-external:
+    content: |
+      { "realm": "nano" }
+  identity-people-trial:
+    file: config/identity/people-trial.json
+  identity-sign-in-keycloak:
+    file: config/identity/sign-in-keycloak.json
+  identity-sign-in-organization:
+    file: config/identity/sign-in-organization.json
   litellm:
     file: config/litellm/config.yaml
   models-external:
     content: |
       model_list: []
-  models-trial:
-    file: config/litellm/models.yaml
+  models-engine:
+    content: |
+      model_list:
+        - model_name: ${MODEL_NAME}
+          litellm_params:
+            model: ${MODEL_PROVIDER}/${MODEL_NAME}
+            api_base: http://${MODEL_ADDRESS}/v1
+            api_key: ${ENGINE_API_KEY}
+          model_info:
+            mode: chat
+            input_cost_per_token: ${MODEL_INPUT_COST}
+            output_cost_per_token: ${MODEL_OUTPUT_COST}
   prometheus:
     file: config/prometheus/prometheus.yaml
   realm:
     file: config/keycloak/nano-realm.json
   service-classes:
     file: config/litellm/service_classes.py
-  trial-realm:
-    file: config/keycloak/organization-realm.json

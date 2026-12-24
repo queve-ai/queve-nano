@@ -1,0 +1,59 @@
+{
+  "realm": "nano",
+  "browserFlow": "sign-in",
+  "authenticationFlows": [
+    {
+      "alias": "sign-in",
+      "description": "The existing session or the external identity provider; there are no passwords here",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "requirement": "ALTERNATIVE",
+          "priority": 10
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "authenticatorConfig": "external provider",
+          "requirement": "ALTERNATIVE",
+          "priority": 20
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "external provider",
+      "config": {
+        "defaultProvider": "organization"
+      }
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "organization",
+      "displayName": "Organization",
+      "providerId": "oidc",
+      "enabled": true,
+      "trustEmail": true,
+      "config": {
+        "issuer": "$(env:IDP_ISSUER)",
+        "authorizationUrl": "$(env:IDP_AUTHORIZATION_URL)",
+        "tokenUrl": "$(env:IDP_TOKEN_URL)",
+        "jwksUrl": "$(env:IDP_JWKS_URL)",
+        "logoutUrl": "$(env:IDP_LOGOUT_URL)",
+        "clientId": "$(env:IDP_CLIENT_ID)",
+        "clientSecret": "$(env:IDP_CLIENT_SECRET)",
+        "clientAuthMethod": "client_secret_post",
+        "defaultScope": "openid profile email",
+        "useJwksUrl": "true",
+        "validateSignature": "true",
+        "pkceEnabled": "true",
+        "pkceMethod": "S256",
+        "syncMode": "FORCE"
+      }
+    }
+  ]
+}

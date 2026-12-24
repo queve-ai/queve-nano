@@ -39,12 +39,16 @@ def free_port() -> int:
 class Release(Stack):
     """The directory of a deployment, which starts with only the script."""
 
+    realm = "nano"
+    model = "granite-4.0-350m"
+
     def __init__(self, directory: Path) -> None:
         super().__init__(directory / ".env")
         self.directory = directory
         # What could be in use on this machine.
         ports = ("HTTP_PORT", "KEYCLOAK_PORT", "LITELLM_PORT", "PROMETHEUS_PORT")
         self.environment = {**os.environ, **dict.fromkeys(ports, "0")}
+        self.environment |= {"ENGINE_PORT": "0"}
         self.environment |= {"COMPOSE_PROJECT_NAME": PROJECT, "QUEVE_NANO_VERSION": "test"}
 
     @property
@@ -59,9 +63,9 @@ class Release(Stack):
         script = self.directory / "queve-nano"
         return run(script, *args, env=self.environment, input=answer, cwd="/")
 
-    def profiles(self, value: str) -> None:
+    def change(self, name: str, value: str) -> None:
         text = self.env_file.read_text(encoding="utf-8")
-        text = re.sub(r"(?m)^COMPOSE_PROFILES=.*$", f"COMPOSE_PROFILES={value}", text)
+        text = re.sub(rf"(?m)^{name}=.*$", f"{name}={value}", text)
         self.env_file.write_text(text, encoding="utf-8")
 
 
@@ -71,7 +75,9 @@ def release(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Release]:
     deployment = Release(tmp_path_factory.mktemp("deployment"))
     shutil.copy(ROOT / "queve-nano", deployment.directory)
     try:
-        output = deployment.script("install", "--base-url", f"https://127.0.0.1:{free_port()}")
+        output = deployment.script(
+            "install", "--deployment", "trial", "--base-url", f"https://127.0.0.1:{free_port()}"
+        )
         assert f"Ready: {deployment.base_url}" in output
         yield deployment
     finally:
@@ -86,6 +92,18 @@ def conversations(release: Release) -> int:
     found: list[Any] = person.http.get("/api/convos").json()["conversations"]
     person.http.close()
     return len(found)
+
+
+def test_trial_has_examples(release: Release) -> None:
+    projects = {"alice": "physics-lab", "bob": "library-assistant"}
+    for person, own in projects.items():
+        with enter(release, person) as browser:
+            page = browser.http.get(f"{release.base_url}/portal").text
+            assert all(
+                f'href="/portal/projects/{project}"' in page for project in projects.values()
+            )
+            members = f"{release.base_url}/portal/projects/{own}/members"
+            assert browser.http.get(members).status_code == 200
 
 
 def test_configuration_and_data_persist(release: Release) -> None:
@@ -120,8 +138,7 @@ def test_mistakes_with_the_script(release: Release) -> None:
 def test_without_chat(release: Release) -> None:
     """The conversations stay, for when the chat is chosen again."""
     count = conversations(release)
-    before = release.secrets["COMPOSE_PROFILES"]
-    release.profiles("trial")
+    release.change("CHAT", "no")
     release.script("start")
     running = release.compose("ps", "--services").split()
     assert "nano" in running
@@ -133,7 +150,7 @@ def test_without_chat(release: Release) -> None:
     assert "/oauth/openid" not in person.http.get(f"{release.base_url}/portal").text
     person.http.close()
 
-    release.profiles(before)
+    release.change("CHAT", "yes")
     release.script("start")
     assert conversations(release) == count
     person = Chat(release, "alice")
@@ -195,29 +212,30 @@ def test_only_needs_the_images(tmp_path: Path, configured: Stack) -> None:
     env_file = tmp_path / ".env"
     shutil.copy(configured.env_file, env_file)
     with env_file.open("a", encoding="utf-8") as file:
-        file.write("BASE_URL=https://ai.example.org\nSETUP=external\n")
+        file.write("BASE_URL=https://ai.example.org\nSETUP=external\nSIGN_IN=keycloak\n")
     config = resolved(tmp_path, env_file)
     services = config["services"]
     # A local file would be missing on the other machine.
     assert all("content" in entry for entry in config["configs"].values())
     volumes = [volume for service in services.values() for volume in service.get("volumes", [])]
-    assert {volume["type"] for volume in volumes} == {"volume"}
+    binds = [volume["target"] for volume in volumes if volume["type"] != "volume"]
+    assert binds == ["/certificates"]
     assert not any("build" in service for service in services.values())
     assert not {"chat", "ferretdb", "documentdb"} & set(services)
-    # A deployment has neither test people nor the test model.
+    # A deployment has neither test people nor an engine.
     assert not any("llama" in name for name in services)
-    targets = [entry["target"] for entry in services["keycloak"]["configs"]]
-    assert "/opt/keycloak/data/import/organization-realm.json" not in targets
+    sources = [entry["source"] for entry in services["identity"]["configs"]]
+    assert sources == ["identity-clients", "identity-sign-in-keycloak", "identity-people-external"]
 
 
 def test_same_images_as_in_development(tmp_path: Path, configured: Stack) -> None:
     env_file = tmp_path / ".env"
     shutil.copy(configured.env_file, env_file)
     with env_file.open("a", encoding="utf-8") as file:
-        file.write("BASE_URL=https://ai.example.org\nSETUP=trial\nCOMPOSE_PROFILES=chat,trial\n")
+        file.write("BASE_URL=https://ai.example.org\nSETUP=trial\nCOMPOSE_PROFILES=chat\n")
     images = {n: s.get("image") for n, s in resolved(tmp_path, env_file)["services"].items()}
     assert images.pop("nano") == images.pop("batch") == IMAGE
     development = {n: s.get("image") for n, s in configured.config()["services"].items()}
-    for built in ("nano", "batch", "fake-engine"):
+    for built in ("nano", "batch", "fake-engine", "llama-cpp", "llama-cpp-model"):
         development.pop(built)
     assert images == development

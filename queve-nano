@@ -12,9 +12,10 @@ usage() {
 Usage: ./queve-nano <command>
 
   install [options]        Create the configuration and start. Without options, it asks.
-                             --without-chat     leave out the web chat
-                             --help             the other options
-  start                    Start, or apply the changes of .env
+                             --deployment trial        to try it on this machine
+                             --deployment production --base-url https://ai.example.org
+                             --help                    the other options
+  start                    Start, or check and apply the changes of .env
   stop                     Stop, and keep the data
   status                   What is running
   logs [service]           Follow the logs
@@ -33,7 +34,13 @@ fail() {
 }
 
 compose() {
-  docker compose --project-directory "$directory" "$@"
+  (cd "$directory" && docker compose "$@")
+}
+
+# Whether Docker can use an NVIDIA GPU.
+has_gpu() {
+  nvidia-smi --list-gpus > /dev/null 2>&1 || return 1
+  case $(docker info --format '{{json .Runtimes}}') in *nvidia*) ;; *) return 1 ;; esac
 }
 
 needs_docker() {
@@ -63,8 +70,16 @@ init() {
     --env IDP_CLIENT_SECRET "$image:$release" init "$@"
 }
 
+option() {
+  sed -n "s/^$1=//p" "$directory/.env"
+}
+
+installed() {
+  sed -n "s|^    image: $image:||p" "$directory/compose.yaml" | head -1
+}
+
 has_chat() {
-  grep -Eq '^COMPOSE_PROFILES=(.*,)?chat(,|$)' "$directory/.env"
+  [ "$(option CHAT)" = yes ]
 }
 
 start() {
@@ -72,9 +87,11 @@ start() {
   if ! has_chat; then
     compose --profile chat rm --stop --force chat ferretdb documentdb > /dev/null
   fi
+  # It only reads the certificate when it starts.
+  [ "$(option CERTIFICATE)" != files ] || compose stop caddy > /dev/null
   echo "Starting. The first time takes several minutes."
   compose up --detach --wait --remove-orphans
-  echo "Ready: $(sed -n 's/^BASE_URL=//p' "$directory/.env")"
+  echo "Ready: $(option BASE_URL)"
 }
 
 ask() {
@@ -86,22 +103,37 @@ ask() {
 # Ask what is needed, and leave the options in "answers".
 interview() {
   answers=()
-  echo "A trial only listens on this machine, with two test people and a small model."
+  echo "A trial has examples and only listens on this machine."
   case $(ask "Install a trial? (y/n)" y) in
-    [Yy]*) ;;
+    [Yy]*) answers+=(--deployment trial) ;;
     *)
+      answers+=(--deployment production)
       answers+=(--base-url "$(ask "Address of the platform, such as https://ai.example.org")")
-      answers+=(--bind "$(ask "IP address where it listens (0.0.0.0 is all of them)" 0.0.0.0)")
-      local email
-      email=$(ask "Email for the certificate of Let's Encrypt (empty: a certificate of its own)")
-      [ -z "$email" ] || answers+=(--tls-email "$email")
-      answers+=(--idp-issuer "$(ask "Address (issuer) of the OpenID Connect provider")")
-      answers+=(--idp-client-id "$(ask "Client registered in it" queve-nano)")
+      answers+=(--bind-address "$(ask "IP address where it listens (0.0.0.0 is all of them)" 0.0.0.0)")
+      echo "Certificate: internal (its own, which browsers do not know), letsencrypt, or files"
+      echo "(certificates/tls.crt and certificates/tls.key, in this directory)."
+      answers+=(--certificate "$(ask "Certificate" letsencrypt)")
+      [ "${answers[-1]}" != letsencrypt ] || answers+=(--certificate-email "$(ask "Email for Let's Encrypt")")
+      case $(ask "Do people sign in with a provider of the organization? If not, you create them in Keycloak (y/n)" y) in
+        [Yy]*)
+          answers+=(--idp-issuer "$(ask "Address (issuer) of the OpenID Connect provider")")
+          answers+=(--idp-client-id "$(ask "Client registered in it" queve-nano)")
+          ;;
+        *) answers+=(--sign-in keycloak) ;;
+      esac
       ;;
   esac
+  if [ "${answers[1]}" = production ]; then
+    echo "Engine on this machine: vllm, sglang, llama-cpp, or none if the models are in others."
+    answers+=(--engine "$(ask "Engine" none)")
+    if [ "${answers[-1]}" != none ]; then
+      answers+=(--model "$(ask "Model, as in Hugging Face, such as Qwen/Qwen3-8B")")
+      answers+=(--model-name "$(ask "Its name for people")")
+    fi
+  fi
   case $(ask "Include the web chat? (y/n)" y) in
     [Yy]*) ;;
-    *) answers+=(--without-chat) ;;
+    *) answers+=(--chat no) ;;
   esac
 }
 
@@ -112,14 +144,20 @@ install() {
     interview
     set -- ${answers[@]+"${answers[@]}"}
   fi
+  # A trial takes a better model if it can.
+  case " $* " in
+    *" --engine-gpu"* | *" --deployment production "* | *" --deployment=production "*) ;;
+    *) ! has_gpu || set -- "$@" --engine-gpu yes ;;
+  esac
   init "$version" "$@"
   start
+  [ "$(option DEPLOYMENT)" != trial ] || compose exec -T nano nano examples
 }
 
 upgrade() {
   needs_installation
   init "${1:-latest}"
-  # The one of the new version, which the previous command has written.
+  # The function of the new script, which the previous command has written.
   exec "$directory/queve-nano" start
 }
 
@@ -149,7 +187,7 @@ case $command in
   install) install "$@" ;;
   upgrade) upgrade "$@" ;;
   uninstall) uninstall "$@" ;;
-  start) needs_installation; start ;;
+  start) needs_installation; init "$(installed)"; start ;;
   stop) needs_installation; compose --profile '*' stop ;;
   status) needs_installation; compose ps ;;
   logs) needs_installation; compose logs --follow --tail 100 "$@" ;;

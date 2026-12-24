@@ -11,6 +11,7 @@ RUN uv sync --frozen --no-dev --no-editable
 # The Compose file and the script of this version, which `nano init` writes.
 COPY queve-nano compose.release.yaml ./
 COPY config ./config
+COPY engines /opt/nano/share/queve-nano/engines
 COPY scripts/embed_configs.py ./scripts/
 ARG RELEASE=edge
 RUN mkdir -p /opt/nano/share/queve-nano \

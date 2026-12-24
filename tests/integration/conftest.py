@@ -25,6 +25,10 @@ MODEL = "smollm2-135m-instruct"
 
 
 class Stack:
+    # Where people type their password.
+    realm = "organization"
+    model = MODEL
+
     def __init__(self, env_file: Path) -> None:
         self.env_file = env_file
 

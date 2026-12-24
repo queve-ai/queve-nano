@@ -30,12 +30,14 @@ def main(argv: Sequence[str] | None = None) -> None:
     init.add_arguments(commands.add_parser("init", help="create or complete the configuration"))
     projects.add_arguments(commands.add_parser("projects", help="create projects"))
     projects.add_people_arguments(commands.add_parser("people", help="check the people"))
+    examples = commands.add_parser("examples", help="create the example projects of a trial")
+    projects.add_example_arguments(examples)
     args = parser.parse_args(argv)
 
     if args.command == "init":
         init.run(args)
         return
-    if args.command in {"projects", "people"}:
+    if args.command in {"projects", "people", "examples"}:
         projects.run(args)
         return
     if args.command == "batch":
