@@ -1,5 +1,8 @@
 # Added to compose.yaml by the tests: nothing has to survive them.
 services:
+  batch:
+    environment:
+      BATCH_BUDGET_WAIT: "2"
   fake-engine:
     build: .
     entrypoint: [python, /fake_engine.py]

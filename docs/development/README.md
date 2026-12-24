@@ -8,6 +8,7 @@ documentation of the latest release, in the [README](../../README.md).
 | [How it is developed](process.md) | The work of the agent, step by step, and how to replicate it |
 | [CONTRIBUTING.md](../../CONTRIBUTING.md) | The process, the checks and the principles |
 | [Requirements](requirements.md) | What to build, with an ID for each requirement, and the milestones |
+| [Own code, and why](own-code.md) | For each piece of code, why an existing component is not used directly |
 | [Development environment](environment.md) | How to start it, and its addresses |
 | [Releases](releases.md) | What is published, and how to publish a version |
 | [Specifications](../../openspec/specs) | The current behaviour, with OpenSpec |

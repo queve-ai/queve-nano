@@ -74,6 +74,22 @@ collect the metrics of your engines yet, only those of the gateway.
 start, because they are stored in the databases: the base URL, the identity provider,
 the passwords of the databases and of Keycloak, and the personal budget.
 
+## Batches
+
+People can send [batches](api.md#batches) through the API. These options go in `.env`:
+
+| Option | Default | What it is |
+|---|---|---|
+| `BATCH_PARALLEL` | 4 | Requests of batches running at the same time, for each model |
+| `BATCH_PRICE` | 0.25 | Part of the normal price that they cost |
+| `BATCH_MAX_REQUESTS` | 50000 | Requests in a file |
+| `BATCH_MAX_MEGABYTES` | 100 | Size of a file |
+| `BATCH_RETENTION_DAYS` | 7 | Days until the files and the results are deleted |
+
+The files and the results are in PostgreSQL, and **their content is not encrypted**. Only the
+keys of the batches that are running are encrypted. Leave free disk for them: several times
+the size of the files that people send in a week.
+
 ## Upgrade
 
 Read the [release notes](../../CHANGELOG.md) first. Then run the two commands of the

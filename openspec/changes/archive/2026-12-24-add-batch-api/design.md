@@ -61,6 +61,26 @@ pending rows, sends them to LiteLLM and stores each answer.
 - A request that was in the engine during a restart is sent again, and may be charged twice.
   What is already stored is never repeated.
 - What the engine has already received is not withdrawn: cancelling waits for it.
-- PostgreSQL shares the machine with LiteLLM and Keycloak. It is measured with a batch of
-  50,000 requests before accepting the change, and the results are written here.
+- PostgreSQL shares the machine with LiteLLM and Keycloak. See the
+  measurement below.
 - The interaction of the three classes under load needs a GPU, like the flexible class.
+
+## Measured
+
+One file with 50,000 requests (58 MB), with a simulated engine that answers at once, on a
+machine with 8 virtual CPUs, everything on it and `BATCH_PARALLEL` at 4:
+
+| What | Result |
+|---|---|
+| Upload | 1.3 s |
+| Check the file and store its requests | 6 s |
+| Speed | 22 requests per second; the limit is LiteLLM, with a whole CPU |
+| Memory of `nano`, the worker and PostgreSQL | Up to 150, 410 and 810 MB |
+| Database | 75 MB for each batch before its results |
+| An interactive request at the same time | 140 to 230 ms |
+| Restart of the worker and LiteLLM halfway | It goes on, with one result for each request |
+| Cancel, and download 50,000 lines | 6 s, and 2.5 s |
+
+It was **not run to the end**: at that speed it takes about 40 minutes. It was cancelled
+after 822 requests, and another one after about 4,700. With a real engine, the engine is
+the limit.

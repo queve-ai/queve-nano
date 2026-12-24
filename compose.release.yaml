@@ -36,11 +36,51 @@ services:
 
   nano:
     restart: unless-stopped
-    # The script writes the version of the release.
     image: queveai/queve-nano:edge
+    environment: &nano
+      DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
+      NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN:?create the configuration with nano init, see the README}
+      NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?create the configuration with nano init, see the README}
+      BATCH_MAX_MEGABYTES: ${BATCH_MAX_MEGABYTES:-100}
+      BATCH_MAX_REQUESTS: ${BATCH_MAX_REQUESTS:-50000}
+      BATCH_PARALLEL: ${BATCH_PARALLEL:-4}
+      BATCH_RETENTION_DAYS: ${BATCH_RETENTION_DAYS:-7}
+    read_only: true
+    # Where a file waits while it is received.
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on: &nano-needs
+      nano-database:
+        condition: service_completed_successfully
+      litellm:
+        condition: service_healthy
+
+  # It sends the requests of the batches to the gateway.
+  batch:
+    restart: unless-stopped
+    image: queveai/queve-nano:edge
+    command: [batch]
+    environment: *nano
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    healthcheck:
+      disable: true
+    depends_on: *nano-needs
+
+  nano-database:
+    image: &postgres postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    entrypoint: [sh, /config/create-nano-database.sh]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      NANO_DB_PASSWORD: ${NANO_DB_PASSWORD:?create the configuration with nano init, see the README}
+    configs:
+      - source: create-nano-database
+        target: /config/create-nano-database.sh
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   chat:
     restart: unless-stopped
@@ -242,6 +282,8 @@ services:
       LITELLM_MODE: PRODUCTION
       LITELLM_LOG: ERROR
       FLEX_PRICE: ${FLEX_PRICE:-0.5}
+      BATCH_PRICE: ${BATCH_PRICE:-0.25}
+      NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
     ports:
@@ -307,7 +349,7 @@ services:
 
   postgres:
     restart: unless-stopped
-    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    image: *postgres
     environment:
       POSTGRES_USER: litellm
       POSTGRES_DB: litellm
@@ -393,6 +435,8 @@ configs:
     file: config/litellm/create-chat-key.py
   create-databases:
     file: config/postgres/create-databases.sh
+  create-nano-database:
+    file: config/postgres/create-nano-database.sh
   download-model:
     file: config/llama-cpp/download-model.sh
   engines-external:

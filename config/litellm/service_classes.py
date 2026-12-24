@@ -4,14 +4,15 @@ LiteLLM loads this hook. The class is the field `service_tier` of the request. H
 becomes the priority that the engine receives and a part of the price of the model.
 """
 
+import hmac
 import os
 from typing import Any
 
 from fastapi import HTTPException
 from litellm.integrations.custom_logger import CustomLogger
 
-PRIORITY = {"flex": 10}
-PRICE = {"flex": float(os.environ["FLEX_PRICE"])}
+PRIORITY = {"flex": 10, "batch": 20}
+PRICE = {"flex": float(os.environ["FLEX_PRICE"]), "batch": float(os.environ["BATCH_PRICE"])}
 PRICES = ("input_cost_per_token", "output_cost_per_token")
 # The other providers reject a request with a field that they do not know.
 ENGINES = ("hosted_vllm/",)
@@ -25,6 +26,10 @@ class ServiceClasses(CustomLogger):
         data: dict[str, Any],
         call_type: str,  # noqa: ARG002
     ) -> dict[str, Any]:
+        headers = (data.get("proxy_server_request") or {}).get("headers") or {}
+        token = str(headers.get("x-nano-batch", ""))
+        if hmac.compare_digest(token.encode(), os.environ["NANO_BATCH_TOKEN"].encode()):
+            return data
         extra = data.get("extra_body")
         extra = extra if isinstance(extra, dict) else {}
         if "batch" in (data.get("service_tier"), extra.get("service_tier")):
@@ -50,6 +55,8 @@ class ServiceClasses(CustomLogger):
                     kwargs[price] = float(kwargs[price]) * PRICE[tier]
             if str(kwargs.get("model")).startswith(ENGINES):
                 extra["priority"] = PRIORITY[tier]
+            if tier == "batch":  # it is ours: no engine knows it
+                del kwargs["service_tier"]
         if extra:
             kwargs["extra_body"] = extra
         return kwargs

@@ -27,9 +27,48 @@ services:
 
   nano:
     build: .
+    environment: &nano
+      DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
+      NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN:?run uv run nano init --secrets-only}
+      NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?run uv run nano init --secrets-only}
+      BATCH_MAX_MEGABYTES: ${BATCH_MAX_MEGABYTES:-100}
+      BATCH_MAX_REQUESTS: ${BATCH_MAX_REQUESTS:-50000}
+      BATCH_PARALLEL: ${BATCH_PARALLEL:-4}
+      BATCH_RETENTION_DAYS: ${BATCH_RETENTION_DAYS:-7}
+    read_only: true
+    # Where a file waits while it is received.
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on: &nano-needs
+      nano-database:
+        condition: service_completed_successfully
+      litellm:
+        condition: service_healthy
+
+  # It sends the requests of the batches to the gateway.
+  batch:
+    build: .
+    command: [batch]
+    environment: *nano
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    healthcheck:
+      disable: true
+    depends_on: *nano-needs
+
+  nano-database:
+    image: &postgres postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    entrypoint: [sh, /config/create-nano-database.sh]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      NANO_DB_PASSWORD: ${NANO_DB_PASSWORD:?run uv run nano init --secrets-only}
+    volumes:
+      - ./config/postgres:/config:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   chat:
     image: librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
@@ -215,6 +254,8 @@ services:
       LITELLM_MODE: PRODUCTION
       LITELLM_LOG: ERROR
       FLEX_PRICE: ${FLEX_PRICE:-0.5}
+      BATCH_PRICE: ${BATCH_PRICE:-0.25}
+      NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
     ports:
@@ -265,7 +306,7 @@ services:
       start_interval: 1s
 
   postgres:
-    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    image: *postgres
     environment:
       POSTGRES_USER: litellm
       POSTGRES_DB: litellm

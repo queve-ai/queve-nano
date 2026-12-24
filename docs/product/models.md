@@ -33,7 +33,8 @@ litellm /model/new '{
 ```
 
 - `hosted_vllm/` is for your own engines that order the requests by priority. vLLM has to
-  start with `--scheduling-policy priority`: without it, it rejects the flexible requests.
+  start with `--scheduling-policy priority`: without it, it rejects the flexible
+  requests and the batches.
   For other engines, and for external providers, see the [list of LiteLLM][providers].
 - **The price** is in credits for each token. A model without a price does not spend any
   budget.
@@ -67,11 +68,12 @@ model changes.
 Embedding models are the exception: ask for them by their exact name, because the vectors of
 two models cannot be mixed.
 
-## Price of the flexible class
+## Price of the service classes
 
 An application can ask for the [flexible class](api.md#service-classes), which gives way to
 the other requests and is cheaper. `FLEX_PRICE`, in `.env`, is the part of the normal price
-that it costs: `0.5` by default, for every model.
+that it costs: `0.5` by default, for every model. For the [batches](api.md#batches) it is
+`BATCH_PRICE`, `0.25` by default.
 
 How much the interactive requests improve has not been measured yet with a real vLLM. An
 engine without priorities, such as llama.cpp, serves the flexible ones like the others.

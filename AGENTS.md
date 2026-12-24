@@ -22,7 +22,8 @@ only source of the requirements. The process is in
 ## How to work
 
 - Configure before coding. Look for the feature in a component's configuration;
-  own code only glues components together, in small modules of `src/nano`.
+  own code only glues components together, in small modules of `src/nano`. Write in
+  `docs/development/own-code.md` why a component is not used directly.
 - Write the failing test first, and see it fail for the right reason.
 - Every task has an issue and a branch `N-<change-id>`. A change in behaviour has
   an OpenSpec change, archived in the same pull request.

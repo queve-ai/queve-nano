@@ -23,6 +23,12 @@
 		}
 	}
 
+	# The batches, which are not in LiteLLM.
+	@batches path /v1/files /v1/files/* /v1/batches /v1/batches/*
+	handle @batches {
+		reverse_proxy nano:8000
+	}
+
 	handle /healthz {
 		reverse_proxy nano:8000
 	}
