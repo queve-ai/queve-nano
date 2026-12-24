@@ -16,34 +16,40 @@ amount of own code.
 ## Features
 
 - **Web chat** ([LibreChat](https://www.librechat.ai)): people sign in with the account
-  of their organization, choose a model and keep their conversations.
-- **API compatible with OpenAI's** ([LiteLLM](https://docs.litellm.ai)), with a key for
-  each project or application.
-- **Budgets and rate limits.** Everyone has a personal budget for the chat, renewed
-  every week, and each key and team can have its own.
-- **Your own models or a provider's.** The administrator adds them in the gateway. The
-  trial brings a small one that runs without a GPU.
+  of their organization, choose a model and keep their conversations. It is optional.
+- **API compatible with OpenAI's** ([LiteLLM](https://docs.litellm.ai)), also for batches
+  and for flexible requests, which cost less because they can wait.
+- **Personal budget.** Everyone has one for the chat and their own keys, renewed every
+  week.
+- **Projects** with a shared weekly budget. Their owners invite people and can limit what
+  each member spends, and the members create their own keys. It is done in a web page, in
+  English and Spanish.
+- **Your own models or a provider's**, with recipes for
+  [vLLM](https://docs.vllm.ai), [SGLang](https://docs.sglang.io) and
+  [llama.cpp](https://github.com/ggml-org/llama.cpp). The trial brings a small model that
+  runs without a GPU.
 - **Sign-in with an external provider** ([Keycloak](https://www.keycloak.org)), through
   OpenID Connect. The platform keeps no passwords of its users.
-- **Privacy.** Prompts and answers are not in the usage records or the logs. Only the
-  conversations of the chat are stored, until their owner deletes them.
-- **Deployment from Docker Hub**, for amd64 and arm64: two commands install it and
-  upgrade it, and its configuration stays on your machine.
+- **Privacy.** Prompts and answers are not in the usage records, the logs or the metrics.
+  Only two things are stored: the conversations of the chat, until their owner deletes them,
+  and the files of the batches, for 7 days.
+- **One script** installs, operates and upgrades it, on amd64 and arm64. The configuration
+  and the data stay on your machine.
 
 ## Try it
 
-You need [Docker](https://docs.docker.com/engine/install/) with Compose 2.34 or newer,
+You need Linux, [Docker](https://docs.docker.com/engine/install/) with Compose 2.24 or newer,
 about 4 GB of free memory and 15 GB of disk. In an empty directory:
 
 ```bash
-docker run --rm --pull always --user "$(id -u):$(id -g)" \
-  --volume "$PWD:/config" --workdir /config queveai/queve-nano:latest init
-docker compose up --detach --wait
+curl -fLO https://github.com/queve-ai/queve-nano/releases/latest/download/queve-nano
+chmod +x queve-nano
+./queve-nano install
 ```
 
-This installs the latest release as a trial that only listens on your machine. The first
-start takes several minutes. Then open <https://127.0.0.1:8443>, accept the warning about
-the certificate and sign in as `alice`, with the `DEV_USER_PASSWORD` that is in `.env`.
+It asks what it needs. A trial only listens on your machine. The first start takes several
+minutes. Then open <https://127.0.0.1:8443>, accept the warning about the certificate and sign
+in as `alice`, with the `DEV_USER_PASSWORD` that is in `.env`.
 
 ## Documentation
 
