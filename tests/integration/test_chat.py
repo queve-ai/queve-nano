@@ -7,9 +7,8 @@ import httpx2
 import pytest
 
 from .browser import Chat
-from .conftest import MODEL, Stack
+from .conftest import MODEL, Stack, chat
 
-ALICE = "alice@example.org"
 BOB = "bob@example.org"
 
 
@@ -33,16 +32,28 @@ def usage(admin: httpx2.Client, field: str, value: str) -> list[dict[str, Any]]:
     return [row for row in rows if row[field] == value and float(row["spend"]) > 0]
 
 
-def test_spend_is_recorded_under_the_name_of_the_person(
+def personal(admin: httpx2.Client, person: Chat) -> dict[str, Any]:
+    """Their personal project."""
+    team = {"team_id": f"personal-{person.user['openidId']}"}
+    info: dict[str, Any] = admin.get("/team/info", params=team).raise_for_status().json()
+    return info["team_info"]
+
+
+def test_spend_is_recorded_in_the_personal_project(
     stack: Stack, admin: httpx2.Client, bob: Chat
 ) -> None:
     assert bob.user["email"] == BOB
-    before = len(usage(admin, "end_user", BOB))
+    person = bob.user["openidId"]
+    before = len(usage(admin, "user", person))
     marker = f"marker{uuid.uuid4().hex}"
     assert bob.send(f"Repeat this: {marker}")["type"] == "text"
 
-    rows = wait_for(lambda: usage(admin, "end_user", BOB)[before:])
+    rows = wait_for(lambda: usage(admin, "user", person)[before:])
     assert rows[0]["model_group"] == MODEL
+    assert rows[0]["team_id"] == f"personal-{person}"
+    project = personal(admin, bob)
+    assert (project["max_budget"], project["budget_duration"]) == (5.0, "7d")
+    assert project["team_alias"] == BOB
 
     # The history of the chat is the only place with the content.
     conversations = bob.http.get("/api/convos").json()["conversations"]
@@ -54,13 +65,18 @@ def test_spend_is_recorded_under_the_name_of_the_person(
     assert marker not in stack.compose("logs")
 
 
-def test_exhausted_personal_budget(stack: Stack, admin: httpx2.Client) -> None:
+def test_the_chat_and_the_keys_share_the_personal_budget(
+    stack: Stack, admin: httpx2.Client, public: httpx2.Client
+) -> None:
     alice = Chat(stack, "alice")
+    team = personal(admin, alice)["team_id"]
+    key = {"user_id": alice.user["openidId"], "team_id": team}
+    secret = admin.post("/key/generate", json=key).raise_for_status().json()["key"]
     try:
         assert alice.send("Hello")["type"] == "text"
-        # The gateway creates the customer when it records the first spend.
-        budget = {"user_id": ALICE, "max_budget": 1e-9}
-        wait_for(lambda: admin.post("/customer/update", json=budget).is_success)
+        wait_for(lambda: personal(admin, alice)["spend"])
+        budget = {"team_id": team, "max_budget": 1e-9}
+        admin.post("/team/update", json=budget).raise_for_status()
 
         def rejection() -> str:
             start = time.monotonic()
@@ -68,23 +84,33 @@ def test_exhausted_personal_budget(stack: Stack, admin: httpx2.Client) -> None:
             assert time.monotonic() - start < 20
             return str(content.get("error", ""))
 
-        assert "over budget" in wait_for(rejection)
+        assert "budget" in wait_for(rejection).lower()
+        assert chat(public, secret, "Hello").status_code == 422
     finally:
-        admin.post("/customer/delete", json={"user_ids": [ALICE]})
+        admin.post("/team/update", json={"team_id": team, "max_budget": 5}).raise_for_status()
         alice.http.close()
 
 
-def test_everyone_has_a_personal_budget(admin: httpx2.Client) -> None:
-    budgets = admin.post("/budget/info", json={"budgets": ["personal"]}).json()
-    assert [(b["max_budget"], b["budget_duration"]) for b in budgets] == [(5.0, "7d")]
+def test_the_code_of_the_sign_in_is_not_in_the_logs(stack: Stack, bob: Chat) -> None:
+    assert bob.user["email"] == BOB
+    logs = stack.compose("logs", "nano", "caddy")
+    assert "/internal/sign-in" in logs
+    assert "session_state=" not in logs
 
 
-def test_the_personal_budget_does_not_limit_the_keys(admin: httpx2.Client) -> None:
-    customer = admin.get("/customer/info", params={"end_user_id": "api"}).json()
-    assert customer["litellm_budget_table"]["max_budget"] is None
+def test_the_sign_in_hook_is_private(public: httpx2.Client) -> None:
+    # It is the page of the chat, which answers any address.
+    assert public.get("/internal/sign-in").status_code != 204
 
 
-def test_a_key_cannot_spend_the_budget_of_another_person(
+def test_the_key_of_the_chat_only_lists_models(stack: Stack, public: httpx2.Client) -> None:
+    key = stack.secrets["CHAT_API_KEY"]
+    models = public.get("/v1/models", headers={"Authorization": f"Bearer {key}"})
+    assert models.status_code == 200
+    assert chat(public, key, "Hello").status_code in {401, 403}
+
+
+def test_a_key_cannot_spend_in_the_name_of_another_person(
     public: httpx2.Client, admin: httpx2.Client
 ) -> None:
     victim = f"victim-{uuid.uuid4()}"

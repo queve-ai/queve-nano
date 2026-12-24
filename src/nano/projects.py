@@ -20,13 +20,11 @@ from nano.settings import Settings
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 WEEK = "7d"
-# What the members can do with the keys of their team, and only with their own.
-PERMISSIONS = ["/key/generate", "/key/delete", "/key/info", "/key/list"]
 
 
 def identifier(text: str) -> str:
-    if not IDENTIFIER.fullmatch(text):
-        message = "use lower case letters, digits and hyphens (63 at most)"
+    if not IDENTIFIER.fullmatch(text) or text.startswith(people.PERSONAL):
+        message = "use lower case letters, digits and hyphens (63 at most), without personal-"
         raise argparse.ArgumentTypeError(message)
     return text
 
@@ -57,7 +55,7 @@ def add_people_arguments(parser: argparse.ArgumentParser) -> None:
 async def find_owners(settings: Settings, emails: list[str]) -> list[people.Person]:
     owners = []
     for email in emails:
-        found = list((await people.read_people(settings, email)).values())
+        found = list((await people.read_people(settings, email=email, exact="true")).values())
         if not found:
             message = f"{email} has to sign in once before."
             raise ValueError(message)
@@ -72,18 +70,7 @@ async def create_project(args: argparse.Namespace, settings: Settings) -> None:
     owners = await find_owners(settings, args.owner)
     async with people.administer(settings) as gateway:
         for owner in owners:
-            answer = await gateway.client.post(
-                "/user/new",
-                json={
-                    "user_id": owner.id,
-                    "user_alias": owner.email,
-                    "user_role": "internal_user",
-                    "auto_create_key": False,
-                    "metadata": {"person": True},
-                },
-            )
-            if answer.status_code != HTTPStatus.CONFLICT:  # they already exist
-                answer.raise_for_status()
+            await people.welcome(gateway, settings, owner)
         if (
             await gateway.client.get("/team/info", params={"team_id": args.id})
         ).status_code != HTTPStatus.NOT_FOUND:
@@ -91,16 +78,18 @@ async def create_project(args: argparse.Namespace, settings: Settings) -> None:
             raise ValueError(message)
         await gateway.post(
             "/team/new",
-            team_id=args.id,
-            team_alias=args.name or args.id,
-            max_budget=args.budget,
-            budget_duration=WEEK,
-            # Without a limit, but their spend starts again from zero each week.
-            team_member_budget_duration=WEEK,
-            models=args.model,
-            metadata={"owners": [owner.id for owner in owners], "labels": args.label},
-            team_member_permissions=PERMISSIONS,
-            members_with_roles=[{"role": "user", "user_id": owner.id} for owner in owners],
+            {
+                "team_id": args.id,
+                "team_alias": args.name or args.id,
+                "max_budget": args.budget,
+                "budget_duration": WEEK,
+                # Without a limit, but their spend starts again from zero each week.
+                "team_member_budget_duration": WEEK,
+                "models": args.model,
+                "metadata": {"owners": [owner.id for owner in owners], "labels": args.label},
+                "team_member_permissions": people.PERMISSIONS,
+                "members_with_roles": [{"role": "user", "user_id": owner.id} for owner in owners],
+            },
         )
 
 

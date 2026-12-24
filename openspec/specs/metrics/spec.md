@@ -27,9 +27,10 @@ The metrics MUST NOT be reachable through the public entry point.
 
 ### Requirement: Metrics without personal content
 
-The metrics MUST NOT contain prompts, responses or the identity of the people who chat.
+The metrics MUST NOT contain prompts, responses or anything that identifies a person, a key
+or a project.
 
 #### Scenario: Message in the chat
 
 - **WHEN** a person sends a message in the chat
-- **THEN** neither its text nor their email appears in the metrics
+- **THEN** neither its text, their email nor their identifier appears in the metrics

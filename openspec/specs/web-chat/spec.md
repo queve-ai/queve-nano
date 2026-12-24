@@ -23,12 +23,13 @@ be the only way to enter.
 
 ### Requirement: Spend under the name of the person
 
-The gateway SHALL record the spend of the chat under the email of the person.
+The gateway SHALL record the spend of the chat in the personal project of the person.
 
 #### Scenario: Message in the chat
 
 - **WHEN** a person receives an answer
-- **THEN** the usage log of the gateway has its spend with their email
+- **THEN** the usage log of the gateway has its spend with their identifier and their
+  personal project
 
 #### Scenario: Impersonation with a key
 
@@ -38,8 +39,13 @@ The gateway SHALL record the spend of the chat under the email of the person.
 
 ### Requirement: Personal budget
 
-Every person SHALL have a budget in the chat that is renewed periodically, without
-any action by an administrator. It MUST NOT limit the requests made with keys.
+The chat SHALL only spend from the personal project of each person, and never from the others.
+It MUST work from the first message of a new person.
+
+#### Scenario: First message
+
+- **WHEN** somebody signs in for the first time and sends a message
+- **THEN** a model answers them
 
 #### Scenario: Exhausted budget
 

@@ -20,11 +20,13 @@ registration:
 endpoints:
   custom:
     - name: Models
+      # This key can only list the models.
       apiKey: ${CHAT_API_KEY}
       baseURL: http://litellm:4000/v1
-      # The gateway records the spend of each person, and applies their budget.
+      # The key of the person, in their personal project. `nano` creates it with the same
+      # secret (`src/nano/people.py`), and nobody sees it.
       headers:
-        x-litellm-end-user-id: "{{LIBRECHAT_USER_EMAIL}}"
+        Authorization: "Bearer sk-${CHAT_PERSON_SECRET}-{{LIBRECHAT_USER_OPENIDID}}"
       models:
         # Shown only if the gateway does not answer.
         default: [unavailable]

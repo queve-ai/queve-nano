@@ -61,7 +61,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 |---|---|---|---|
 | GW-01 | All model use (chat, API and deferred work) goes through LiteLLM with a LiteLLM key, so that it is counted against a budget | Must | M1 |
 | GW-02 | The API is OpenAI-compatible, served under a single configurable base URL | Must | M1 |
-| GW-03 | The chat (LibreChat) signs people in with OpenID Connect and calls LiteLLM with a shared key, sending the person as end user, so that each person's spend is recorded under their name and limited by a personal budget | Must | M1 |
+| GW-03 | The chat (LibreChat) signs people in with OpenID Connect and calls LiteLLM with an internal key of each person, so that their spend is recorded under their name and limited by the budget of their personal project | Must | M1, M3 |
 | GW-05 | Rate limits (requests and tokens per minute) per key and per team | Must | M1 |
 | GW-06 | LiteLLM checks the budget before each request; a request over budget gets a clear error | Must | M1 |
 | GW-07 | The usage log records who, which project, which model was requested and which deployment served it, and **never stores prompt or response content** (message and error logging disabled) | Must | M1 |
@@ -111,7 +111,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | PRJ-11 | Each project has a **sensitivity**; its team can only use the model groups allowed for its sensitivity | Should | M4 |
 | PRJ-12 | Project labels are metadata of the LiteLLM team | Could | M3 |
 | PRJ-13 | Membership changes made on the page are written to the log, with who made them | Should | M3 |
-| PRJ-14 | A personal budget for API use without a project | Could | M3 |
+| PRJ-14 | Everyone has a **personal project** with a weekly budget, used by the chat and by the API keys that they create in it. It is created when they arrive | Must | M3 |
 | PRJ-15 | An owners' guide explains how to manage people and keys on the page | Must | M3 |
 
 ### 4.6 Nodes (NOD)
@@ -152,7 +152,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | OPS-03 | Guides in the repository: user, owner, administrator, operations and **deployment on any infrastructure** | Must | M1 (deployment), M6 (all) |
 | OPS-04 | A procedure to upgrade LiteLLM without losing in-flight work | Must | M6 |
 | OPS-05 | Third-party images are pinned by digest and upgraded after reviewing their advisories | Must | M1 |
-| OPS-06 | The web chat is optional: the platform can be deployed without it, with only the API and the pages | Should | Not scheduled |
+| OPS-06 | The web chat is optional: the platform can be deployed without it, with only the API and the pages. The own code does not depend on the chat | Should | M3 (code), before the release (deployment) |
 
 ## 5. Non-functional requirements (NFR)
 

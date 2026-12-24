@@ -1,5 +1,6 @@
 """HTTP application."""
 
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -9,16 +10,28 @@ import httpx2
 from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from nano import batches
+from nano import batches, people
 from nano.database import create_pool, migrate
 from nano.settings import Settings
 
 
 async def health(_request: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "version": version("nano")})
+
+
+async def sign_in(request: Request) -> Response:
+    """The entry point asks for it before the chat receives a person who has signed in.
+
+    They enter even if it fails: the worker creates their personal project later.
+    """
+    try:
+        await people.welcome_recent(request.app.state.settings)
+    except httpx2.HTTPError as problem:
+        logging.getLogger("nano.people").error("The welcome failed: %s", problem)
+    return Response(status_code=204)
 
 
 @asynccontextmanager
@@ -35,7 +48,7 @@ async def lifespan(app: Starlette) -> AsyncIterator[None]:
 
 
 app = Starlette(
-    routes=[Route("/healthz", health), *batches.ROUTES],
+    routes=[Route("/healthz", health), Route("/internal/sign-in", sign_in), *batches.ROUTES],
     exception_handlers={HTTPException: batches.show_error},
     lifespan=lifespan,
 )
