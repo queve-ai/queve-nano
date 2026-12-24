@@ -95,7 +95,7 @@ services:
         condition: service_healthy
 
   chat:
-    image: librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
+    image: &librechat librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
     environment:
       HOST: 0.0.0.0
       DOMAIN_CLIENT: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
@@ -144,11 +144,28 @@ services:
       start_period: 120s
       start_interval: 2s
     depends_on:
+      chat-address:
+        condition: service_completed_successfully
       chat-key:
         condition: service_completed_successfully
       ferretdb:
         condition: service_healthy
       keycloak:
+        condition: service_healthy
+
+  # Whoever has already used the chat can enter after a change of the address.
+  chat-address:
+    image: *librechat
+    entrypoint: [node, /config/update-address.js]
+    environment:
+      BASE_URL: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
+      MONGO_URI: mongodb://chat:${CHAT_DB_PASSWORD}@ferretdb:27017/LibreChat
+    volumes:
+      - ./config/librechat:/config:ro
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      ferretdb:
         condition: service_healthy
 
   # The key of the chat in the gateway, and the budget of each person.

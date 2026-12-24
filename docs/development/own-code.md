@@ -18,6 +18,7 @@ of the component.
 | `src/nano/members.py` | The page where the owners manage the members of their project, and the invitations | **LiteLLM** needs a commercial licence for administrators of a team, and it only invites people to itself. In **Keycloak**, an owner would have to see everybody, and could not add whoever has never signed in |
 | `src/nano/init.py`, `src/nano/__main__.py`, `src/nano/__init__.py` | `nano init`: the options of `.env`, their checks, the secrets, and what is calculated from them | **Docker Compose** reads a `.env` file, but neither generates secrets, nor checks the values, nor asks the identity provider for its addresses |
 | `config/litellm/service_classes.py` | The price and the priority of the flexible and batch classes | **LiteLLM** has a price for `flex`, but it has to be written in each model, and none for `batch`. It does not turn the class into a priority of the engine, and lets anybody send their own priority |
+| `config/librechat/update-address.js` | Lets people enter in the chat after a change of the address of the platform | **LibreChat** rejects whoever was identified by another address, and has no option for it |
 | `config/litellm/create-chat-key.py` | The key with which the chat lists the models, and the first alias | **LiteLLM** only creates keys through its API, and an alias in its configuration file cannot be changed later in its interface |
 
 ## The console of the projects
