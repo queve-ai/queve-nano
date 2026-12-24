@@ -11,7 +11,8 @@ community: whoever is responsible for a project should manage it.
 - An administrator creates a project with its weekly budget, its models and its owners.
 - The owners add and remove members, and see the spend of the project and of each member.
 - Each person creates and revokes their own keys, on a web page with the single sign-on.
-- The budget is shared among the members with a margin, and nobody can exhaust it alone.
+- The members share the budget of the project. An owner can set a limit for one of them.
+- The page also shows the personal quota of the chat, and is in English and Spanish.
 - Whoever leaves a project, or is disabled, loses their keys without anybody acting.
 
 Requirements: PRJ-01 to PRJ-10, PRJ-12 to PRJ-15, IDN-04, IDN-05, GW-11.

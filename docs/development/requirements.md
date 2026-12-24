@@ -102,7 +102,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | PRJ-02 | Administrators create projects (with a command or a page), with a weekly budget, its models and its labels | Must | M3 |
 | PRJ-03 | **Owners manage the members of their own project** in the Keycloak admin console, restricted to their group by fine-grained admin permissions; the permissions are created with the project | Must | M3 |
 | PRJ-04 | A periodic **synchronization** carries groups to teams: creates and removes teams and members, and blocks the keys of people who are disabled. Removing a member removes their keys for that team | Must | M3 |
-| PRJ-05 | **Budget sharing with a margin:** each member's limit = project budget × margin ÷ number of members (minimum 1 credit), recomputed at each synchronization | Must | M3 |
+| PRJ-05 | **Shared budget:** the members of a project spend from the same budget, without a limit for each one. The owner can set a limit for a member | Must | M3 |
 | PRJ-06 | Budgets renew weekly | Must | M3 |
 | PRJ-07 | Keys can carry a short-window limit (for example, 5 hours) in addition to the weekly one | Should | M3 |
 | PRJ-08 | A **keys page** (behind single sign-on) where each person sees their projects and creates (with name and expiry, shown only once) or revokes their own key in each of them | Must | M3 |
@@ -163,13 +163,14 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | NFR-04 | **Hardware-agnostic.** No assumption about a GPU model or vendor; the whole platform can run CPU-only for development and tests |
 | NFR-05 | **Python** for all own code; **server-rendered HTML** for the own pages, with minimal JavaScript |
 | NFR-06 | **Container images** for the own code, published to Docker Hub for `linux/amd64` and `linux/arm64` |
-| NFR-07 | **English only** in the repository: code, user interface, documentation, commit messages and issues. No reference to any specific organization or deployment |
+| NFR-07 | **English only** in the repository: code, documentation, commit messages and issues. The only exception is the translations of the user interface. No reference to any specific organization or deployment |
 | NFR-08 | **Privacy:** no prompt or response content is stored by the platform outside the chat history and the deferred results, which expire; logs and usage records carry no content |
 | NFR-09 | **Pinned versions** of every component, upgraded through a reviewed change with the integration tests passing against the new version |
 | NFR-10 | **Tests:** unit tests; integration tests against real LiteLLM, Keycloak (and GPUStack) in containers and against fake OpenAI-compatible servers; end-to-end tests of the web pages; a GPU test suite, marked and run manually on a GPU machine. Every bug fix starts with a failing test |
-| NFR-11 | **Visual style:** the own pages use the project's stylesheet (copied once from the design it is based on, maintained here) |
+| NFR-11 | **Visual style:** the own pages use the project's stylesheet and logo (copied once from the design they are based on, maintained here) |
 | NFR-12 | **Secrets** never live in the repository; every secret is configuration |
 | NFR-13 | **Deployable from Docker Hub.** Every release publishes its Compose file on Docker Hub, and it can be deployed from there without the repository. The configuration is chosen at the first start and persists on the machine: later starts and upgrades keep it |
+| NFR-14 | **Languages:** the own pages are in English and Spanish, in the language of the browser unless the person chooses another. A new language is only one more file |
 
 ## 6. Milestones
 
@@ -178,7 +179,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | **M0. Foundation** | Repository, OpenSpec, continuous integration and delivery, development Compose, contribution rules | A pull request runs all checks; merging publishes images |
 | **M1. Base: identity, gateway and chat** | IDN-01–03, GW-01–03, GW-05–07, GW-09, ENG-05, OPS-03 (deployment), OPS-05, NFR-13 | A person signs in with an external identity provider account, chats, and their spend appears in LiteLLM under their name |
 | **M2. Models, aliases and priority** | MOD-01–03, MOD-06, MOD-10 (flexible), MOD-12–13, ENG-01–04, GW-08, GW-10 | Switching the model of an alias in place; with the engine full, a flexible request waits behind interactive ones (measured on a real vLLM) |
-| **M3. Projects, members and keys** | PRJ-01–10, PRJ-12–15, IDN-04–05, GW-11 | An owner adds someone to their group; after the next synchronization that person creates a project key; member limits are recomputed and the project's spend stops at its budget |
+| **M3. Projects, members and keys** | PRJ-01–10, PRJ-12–15, IDN-04–05, GW-11 | An owner adds someone to their group; after the next synchronization that person creates a project key; the limit that the owner sets for a member is applied, and the project's spend stops at its budget |
 | **M4. Nodes** | NOD-01–11, DEF-06, MOD-11, PRJ-11 | NOD-01 passes; a time-windowed node is drained and stopped at the end of its window without cutting in-flight requests |
 | **M5. Deferred work** | DEF-01–02, DEF-04–05, DEF-07–08, MOD-10 (batch) | A 50,000-line batch completes and survives a gateway restart; each call is charged to the person's key. Developed together with M2 |
 | **M6. Operations and documentation** | OPS-01–04, IDN-06 | Restore from backup tested; all guides published |
