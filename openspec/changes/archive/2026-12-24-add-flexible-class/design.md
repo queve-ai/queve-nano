@@ -29,6 +29,11 @@ Tried with LiteLLM 1.115.0 and a fake engine:
 - **LiteLLM is the source of the models and the aliases.** Its interface has what is needed,
   and it stores the credentials of the providers. A file in git would duplicate it, and
   could not hold those credentials.
+- **The alias of the trial is created through the API**, at the first start. LiteLLM does not
+  allow changing from its interface an alias that is in the configuration file.
+- **Only the engines that order by priority receive it**, which are the models added with
+  `hosted_vllm/`. An external provider rejects a field that it does not know, and may have a
+  flexible class of its own.
 - **Teams are granted aliases**, not exact models, unless they need one.
 - **The entry point removes the header** with the address of the engine.
 
@@ -37,6 +42,8 @@ Tried with LiteLLM 1.115.0 and a fake engine:
 - **The priority has to be measured with a real vLLM on a GPU.** The tests check that it
   reaches the engine. Until it is measured, the guide says so. An engine without priorities,
   such as llama.cpp, ignores it: the flexible class is only cheaper there.
+- vLLM rejects any priority if it does not use priority scheduling. The guide says how to
+  start it.
 - The history of the models is in the database of LiteLLM, and not in git. Its backup is
   the way to recover it.
 - The hook depends on internal parts of LiteLLM: an integration test covers it, and an

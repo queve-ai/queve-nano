@@ -177,4 +177,5 @@ def test_same_images_as_in_development(tmp_path: Path, configured: Stack) -> Non
     assert images.pop("nano") == IMAGE
     development = {n: s.get("image") for n, s in configured.config()["services"].items()}
     development.pop("nano")
+    development.pop("fake-engine")
     assert images == development

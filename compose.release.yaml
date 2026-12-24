@@ -110,6 +110,7 @@ services:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
       PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
+      SETUP: ${SETUP:-external}
     configs:
       - source: create-chat-key
         target: /config/create-chat-key.py
@@ -240,6 +241,7 @@ services:
       LITELLM_MIGRATION_DIR: /tmp/litellm-migrations
       LITELLM_MODE: PRODUCTION
       LITELLM_LOG: ERROR
+      FLEX_PRICE: ${FLEX_PRICE:-0.5}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
     ports:
@@ -252,6 +254,8 @@ services:
         target: /etc/litellm/config.yaml
       - source: models-${SETUP:-external}
         target: /etc/litellm/models.yaml
+      - source: service-classes
+        target: /etc/litellm/service_classes.py
     # Not read-only: Compose could not write the embedded configuration.
     tmpfs:
       - /tmp:mode=1777
@@ -409,5 +413,7 @@ configs:
     file: config/prometheus/prometheus.yaml
   realm:
     file: config/keycloak/nano-realm.json
+  service-classes:
+    file: config/litellm/service_classes.py
   trial-realm:
     file: config/keycloak/organization-realm.json

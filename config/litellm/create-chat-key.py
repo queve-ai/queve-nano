@@ -1,4 +1,4 @@
-"""Create the key of the chat and the personal budget, if they do not exist.
+"""Create the key of the chat, the personal budget and the alias of the trial, if missing.
 
 They can be changed later in the administration of LiteLLM.
 """
@@ -43,6 +43,14 @@ def main() -> None:
     # budget. An empty one prevents the personal budget from applying to all of them.
     if create_budget("api", {}):
         administer("/customer/new", {"user_id": "api", "budget_id": "api"})
+
+    # In the configuration file it could not be changed later.
+    master_key = os.environ["LITELLM_MASTER_KEY"]
+    aliases = call("GET", "/router/settings", master_key)[1]["current_values"]["model_group_alias"]
+    if os.environ["SETUP"] == "trial" and not aliases:
+        settings = {"model_group_alias": {"llm-chat": "smollm2-135m-instruct"}}
+        administer("/config/update", {"router_settings": settings})
+        print("Alias created: llm-chat")
 
     chat_key = os.environ["CHAT_API_KEY"]
     status, _ = call("GET", "/v1/models", chat_key)
