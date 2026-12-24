@@ -1,5 +1,9 @@
 # Deployment
 
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../README.md) links to the documentation of the latest release.
+
 You need Docker with Compose 2.34 or newer, about 4 GB of free memory and 15 GB of
 disk. Nothing else is installed on the machine.
 
@@ -18,7 +22,7 @@ docker compose up --detach --wait
 The first start takes several minutes, to download the images. Without options it is a
 **trial**: it only listens on this machine, at <https://127.0.0.1:8443>, with two test
 people, `alice` and `bob`, and a small model whose answers are poor. The browser warns
-about the certificate.
+about the certificate. [First steps](getting-started.md) explains how to use it.
 
 `init` creates two files. `.env` has the options and the generated secrets: **keep a
 copy in a safe place**, because without it the data cannot be read. `compose.yaml`
@@ -26,6 +30,10 @@ only points to the release on Docker Hub. Run every `docker compose` command in 
 directory.
 
 ## Install for an organization
+
+> [!WARNING]
+> Not tested yet: signing in with a real external provider, certificates from Let's
+> Encrypt, and running on arm64.
 
 First, register a client in the identity provider of the organization (OpenID
 Connect), with this redirect address:

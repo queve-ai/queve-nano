@@ -16,46 +16,12 @@ uv tool install pre-commit
 pre-commit install
 ```
 
-Generate the secrets, only the first time, and start the development environment:
-
-```bash
-uv run nano init --secrets-only
-docker compose up --build --wait
-```
-
-It has the gateway (LiteLLM, with PostgreSQL and Redis), a small model on CPU
-(llama.cpp), which is downloaded on the first start, the single sign-on (Keycloak)
-and the web chat (LibreChat, with FerretDB). Create a key with the
-administration API and use the model:
-
-```bash
-. ./.env
-key=$(curl -s http://127.0.0.1:4000/key/generate -d '{"user_id": "me"}' \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H "Content-Type: application/json" | jq -r .key)
-curl http://127.0.0.1:8080/v1/chat/completions \
-  -H "Authorization: Bearer $key" -H "Content-Type: application/json" \
-  -d '{"model": "smollm2-135m-instruct", "messages": [{"role": "user", "content": "Hello"}]}'
-```
-
-| Address | What it is | Variable to change the port |
-|---|---|---|
-| <https://127.0.0.1:8443> | The platform, as people see it: the chat and the API | `HTTPS_PORT` |
-| <http://127.0.0.1:8080/v1> | Only the API, without TLS | `HTTP_PORT` |
-| <http://127.0.0.1:4000/ui> | Administration of LiteLLM (user `admin`, password `LITELLM_MASTER_KEY`) | `LITELLM_PORT` |
-| <http://127.0.0.1:8081/auth/admin> | Administration of Keycloak (user `admin`, password `KEYCLOAK_ADMIN_PASSWORD`) | `KEYCLOAK_PORT` |
-
-The realm `organization` of Keycloak plays the part of the external identity
-provider. It has two people, `alice` and `bob`, with the password
-`DEV_USER_PASSWORD`. The realms and the databases are only created on the first
-start: after changing their files, start again with `docker compose down --volumes`.
-
-The browser warns about the certificate of the first address, because Caddy issues it
-itself. The addresses only listen on `127.0.0.1`. On a remote machine, use an SSH tunnel.
+The [development environment](docs/development/environment.md) explains how to start it.
 
 ## The process
 
 1. **Issue.** Every task starts with an issue in English, with the label of its
-   type and the IDs of the [requirements](docs/requirements.md) it covers.
+   type and the IDs of the [requirements](docs/development/requirements.md) it covers.
 2. **Branch.** `main` is always releasable. Work in a short-lived branch named
    `N-<change-id>`, where `N` is the issue number.
 3. **OpenSpec change.** Describe the change in `openspec/changes/<change-id>/`
@@ -134,29 +100,18 @@ and deploys it: a change in `compose.yaml` usually needs another one there. Cont
 the content checks on every pull request. The tests and the image build are skipped
 when only documentation changes. `ci-ok` sums up all of them.
 
+## Documentation
+
+- `docs/product` is for the people who use or deploy queve-nano. In `main` it describes
+  what is in `main`, so a change updates it in the same pull request, and every page
+  starts with a notice. Each release tag keeps the documentation of that version.
+- `docs/development` is for the people who develop it.
+- The README is stable: the main features and a link to the documentation of the latest
+  release, which release-please updates. `scripts/check_docs.py` checks it.
+
 ## Delivery
 
-Merging to `main` publishes the `queveai/queve-nano:edge` image on Docker Hub,
-unless only documentation changed. release-please keeps a pull request open with
-the next version and its changelog; merging it creates the tag, the GitHub release
-and the `:X.Y.Z` and `:latest` images.
-
-Before merging a release pull request:
-
-1. Update the README in its own pull request, just before the release: the features,
-   the installation, the first steps and the documentation of each service. Try the
-   instructions as they are written. release-please changes the version number.
-   The README only describes the latest release: what is in `main` or planned does
-   not go there. The installation comes from `docs/guides/deployment.md`.
-2. Read the generated notes. A change that needs an action to upgrade must be under
-   *BREAKING CHANGES*. If it is missing, edit the description of its merged pull
-   request with a [`BEGIN_COMMIT_OVERRIDE`][override] block.
-3. After publishing, start the summary of the GitHub release with one or two
-   sentences on what people can do now that they could not do before.
-
-The release pull request is opened by GitHub Actions, so its CI run waits until a
-maintainer approves it ("Approve workflows to run"). Approve it only when you are
-about to release, because every merge updates the pull request.
+See [Releases](docs/development/releases.md).
 
 ## Principles
 
@@ -174,4 +129,3 @@ operate a deployment, you can keep your own terms, one per line, in
 `~/.config/queve-nano/blocklist`.
 
 [cc]: https://www.conventionalcommits.org/
-[override]: https://github.com/googleapis/release-please#how-can-i-fix-release-notes

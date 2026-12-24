@@ -1,5 +1,9 @@
 # The web chat
 
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../README.md) links to the documentation of the latest release.
+
 Open the address of the platform and sign in with the account of your organization.
 Choose a model at the top and write. The [documentation of LibreChat][librechat]
 explains the rest. Files, web search, agents and code execution are disabled.

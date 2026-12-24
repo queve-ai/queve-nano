@@ -1,0 +1,39 @@
+# Development environment
+
+Install the tools of [CONTRIBUTING.md](../../CONTRIBUTING.md#set-up) first.
+
+Generate the secrets, only the first time, and start the development environment:
+
+```bash
+uv run nano init --secrets-only
+docker compose up --build --wait
+```
+
+It has the gateway (LiteLLM, with PostgreSQL and Redis), a small model on CPU
+(llama.cpp), which is downloaded on the first start, the single sign-on (Keycloak)
+and the web chat (LibreChat, with FerretDB). Create a key with the
+administration API and use the model:
+
+```bash
+. ./.env
+key=$(curl -s http://127.0.0.1:4000/key/generate -d '{"user_id": "me"}' \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H "Content-Type: application/json" | jq -r .key)
+curl http://127.0.0.1:8080/v1/chat/completions \
+  -H "Authorization: Bearer $key" -H "Content-Type: application/json" \
+  -d '{"model": "smollm2-135m-instruct", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+| Address | What it is | Variable to change the port |
+|---|---|---|
+| <https://127.0.0.1:8443> | The platform, as people see it: the chat and the API | `HTTPS_PORT` |
+| <http://127.0.0.1:8080/v1> | Only the API, without TLS | `HTTP_PORT` |
+| <http://127.0.0.1:4000/ui> | Administration of LiteLLM (user `admin`, password `LITELLM_MASTER_KEY`) | `LITELLM_PORT` |
+| <http://127.0.0.1:8081/auth/admin> | Administration of Keycloak (user `admin`, password `KEYCLOAK_ADMIN_PASSWORD`) | `KEYCLOAK_PORT` |
+
+The realm `organization` of Keycloak plays the part of the external identity
+provider. It has two people, `alice` and `bob`, with the password
+`DEV_USER_PASSWORD`. The realms and the databases are only created on the first
+start: after changing their files, start again with `docker compose down --volumes`.
+
+The browser warns about the certificate of the first address, because Caddy issues it
+itself. The addresses only listen on `127.0.0.1`. On a remote machine, use an SSH tunnel.

@@ -2,7 +2,7 @@
 
 queve-nano is an AI gateway with budgets for a whole community, built from
 open-source components with the minimum amount of own code. Read
-[docs/requirements.md](docs/requirements.md) before proposing a change: it is the
+[docs/development/requirements.md](docs/development/requirements.md) before proposing a change: it is the
 only source of the requirements. The process is in
 [CONTRIBUTING.md](CONTRIBUTING.md) and applies to agents too.
 
@@ -41,4 +41,5 @@ only source of the requirements. The process is in
 | `tests/unit/`, `tests/integration/` | Tests; the integration ones need Docker |
 | `scripts/` | Checks used by continuous integration and pre-commit |
 | `openspec/` | Specifications (`specs/`) and changes (`changes/`) |
-| `docs/` | Requirements and guides |
+| `docs/product/` | Documentation of the product, for users and administrators |
+| `docs/development/` | Requirements, development environment and releases |
