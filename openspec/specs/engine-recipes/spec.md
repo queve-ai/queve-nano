@@ -1,8 +1,10 @@
+# engine-recipes Specification
+
 ## Purpose
 
 How to run an engine for the platform on any hardware.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Any engine
 
@@ -15,7 +17,7 @@ Any engine with an API compatible with OpenAI's SHALL be usable as a model of th
 
 ### Requirement: Ready-to-use recipes
 
-The repository SHALL have recipes for vLLM and llama.cpp, with a health check. What depends
+The repository SHALL have recipes for vLLM, SGLang and llama.cpp, with a health check. What depends
 on the hardware MUST be a parameter.
 
 #### Scenario: Other hardware
@@ -26,7 +28,8 @@ on the hardware MUST be a parameter.
 
 ### Requirement: Priorities in the engine
 
-The recipes of the engines that support it SHALL enable the priority of the requests.
+The recipes of the engines that support it SHALL enable the priority of the requests. The
+guide MUST say which engines do not support it.
 
 #### Scenario: Full engine
 
