@@ -103,6 +103,14 @@ class Gateway:
         options = {"user_id": person, "return_full_object": "true", "size": str(PAGE)}
         return await self.pages("/key/list", "keys", **options)
 
+    async def info(self, person: str) -> dict[str, list[Row]]:
+        """Their projects and their keys. With many projects, `/user/info` is much slower."""
+        options = {"user_id": person, "page_size": str(PAGE)}
+        teams, keys = await asyncio.gather(
+            self.pages("/v2/team/list", "teams", **options), self.keys(person)
+        )
+        return {"teams": teams, "keys": keys}
+
 
 @asynccontextmanager
 async def administer(settings: Settings) -> AsyncIterator[Gateway]:
@@ -154,8 +162,8 @@ async def welcome(gateway: Gateway, settings: Settings, person: Person) -> Row:
     user: Row = {"user_id": person.id, "user_alias": person.email, "metadata": {"person": True}}
     user |= {"user_role": "internal_user", "auto_create_key": False}
     await gateway.post("/user/new", user, allow=exists)
-    saved = await gateway.get("/user/info", user_id=person.id)
-    metadata: Row = saved["user_info"]["metadata"] or {}
+    saved = await gateway.get("/v2/user/info", user_id=person.id)
+    metadata: Row = saved["metadata"] or {}
     if is_complete(settings, metadata):
         return metadata
 

@@ -88,6 +88,16 @@ because LiteLLM only sees the administration key of `nano`.
   against requests from other sites.
 - **Amounts in credits.**
 
+## Measured
+
+With 2,000 people and 200 projects, on a machine with 8 virtual CPUs and without a GPU:
+
+- a page takes from 0.2 to 0.3 seconds. With `/user/info` of LiteLLM it took 0.6, because it
+  is slow with many projects;
+- the periodic check takes 12 seconds;
+- the first check, which creates the personal projects, takes 8 minutes. Creating several at
+  the same time only saves a third, because LiteLLM is the limit.
+
 ## Risks / Trade-offs
 
 - The limits are not exact: with several requests at the same time, a project can spend a

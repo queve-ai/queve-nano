@@ -16,7 +16,7 @@ Each group is a pull request, and starts with the tests that fail.
 ## 3. Check
 
 - [x] 3.1 End-to-end test of the whole path: an owner invites somebody, who creates a key and spends until the budget stops them
-- [ ] 3.2 Measure the page and the check of the people with 200 projects and 2,000 people
+- [x] 3.2 Measure the page and the check of the people with 200 projects and 2,000 people
 
 ## 4. Documentation
 

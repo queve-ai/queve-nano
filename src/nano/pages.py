@@ -162,7 +162,7 @@ async def show(
     if not person:
         return session.start(request)
     async with people.administer(request.app.state.settings) as gateway:
-        info = await gateway.get("/user/info", user_id=person["id"])
+        info = await gateway.info(person["id"])
     projects = read_projects(info, person["id"])
     chosen = next((item for item in projects if item.id == project), None)
     if project and not chosen:
@@ -222,7 +222,7 @@ async def revoke_key(request: Request) -> Response:
     person = signed_in(request)
     project, token = request.path_params["project"], request.path_params["key"]
     async with people.administer(request.app.state.settings) as gateway:
-        info = await gateway.get("/user/info", user_id=person["id"])
+        info = await gateway.info(person["id"])
     # LiteLLM would let them delete the key of their chat.
     if token not in {key.token for key in keys.read(info, project)}:
         raise HTTPException(404)
