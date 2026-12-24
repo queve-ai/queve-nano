@@ -28,13 +28,13 @@ amount of own code.
   [vLLM](https://docs.vllm.ai), [SGLang](https://docs.sglang.io) and
   [llama.cpp](https://github.com/ggml-org/llama.cpp). The trial brings a small model that
   runs without a GPU.
-- **Sign-in with an external provider** ([Keycloak](https://www.keycloak.org)), through
-  OpenID Connect. The platform keeps no passwords of its users.
+- **Sign-in** with the provider of your organization, through OpenID Connect, or with
+  accounts that you create in [Keycloak](https://www.keycloak.org).
 - **Privacy.** Prompts and answers are not in the usage records, the logs or the metrics.
   Only two things are stored: the conversations of the chat, until their owner deletes them,
   and the files of the batches, for 7 days.
-- **One script** installs, operates and upgrades it, on amd64 and arm64. The configuration
-  and the data stay on your machine.
+- **One script** installs, operates and upgrades it, for a trial or for production, with
+  questions or without them. Each upgrade copies the databases first, and you can go back.
 
 ## Try it
 
@@ -47,9 +47,10 @@ chmod +x queve-nano
 ./queve-nano install
 ```
 
-It asks what it needs. A trial only listens on your machine. The first start takes several
-minutes. Then open <https://127.0.0.1:8443>, accept the warning about the certificate and sign
-in as `alice`, with the `DEV_USER_PASSWORD` that is in `.env`.
+It asks what it needs. A trial has example people and projects, and only listens on your
+machine. The first start takes several minutes. Then open <https://127.0.0.1:8443>, accept the
+warning about the certificate and sign in as `alice`, with the `DEV_USER_PASSWORD` that is in
+`.env`.
 
 ## Documentation
 
