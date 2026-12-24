@@ -127,31 +127,10 @@ def test_keys(stack: Stack, admin: httpx2.Client, public: httpx2.Client) -> None
     assert secret[1] not in stack.compose("logs", "nano", "caddy")
 
 
-def evidence(
-    stack: Stack, public: httpx2.Client, admin: httpx2.Client, secret: str, team: str
-) -> str:
-    """What the gateway knows when a limit does not act."""
-    start = time.monotonic()
-    said = [f"cost {chat(public, secret, 'Hello').headers.get('x-litellm-response-cost')}"]
-    keys = stack.compose(
-        "exec", "-T", "redis", "redis-cli", "--scan", "--pattern", f"*{team}*"
-    ).split()
-    for key in keys:
-        value = stack.compose("exec", "-T", "redis", "redis-cli", "GET", key)
-        ttl = stack.compose("exec", "-T", "redis", "redis-cli", "TTL", key)
-        said.append(f"{key} ttl={ttl.strip()} {value.strip()[:900]}")
-    info = admin.get("/team/info", params={"team_id": team}).json()
-    said.append(f"info {info['team_memberships']}")
-    while chat(public, secret, "Hello").status_code != 422 and time.monotonic() - start < 90:
-        time.sleep(1)
-    said.append(f"stopped after {time.monotonic() - start:.0f} s more")
-    said.append(stack.compose("logs", "--tail", "60", "litellm"))
-    return "\n".join(said)
-
-
 def stops(public: httpx2.Client, secret: str) -> bool:
-    """The spend is recorded after each answer, so the next request can still pass."""
-    deadline = time.monotonic() + 10
+    """The spend is recorded after each answer, so the next request can still pass. And if Redis
+    has just failed, as in `test_limits.py`, LiteLLM takes some seconds to count it again."""
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         if chat(public, secret, "Hello").status_code == 422:
             return True
@@ -198,14 +177,14 @@ def test_members(
         for wrong in ("-1", "nan", "many"):
             assert post(alice, f"/members/{bob_id}", limit=wrong) == 422
         assert post(alice, f"/members/{bob_id}", limit="0.0000001") == 303
-        assert stops(public, secret), evidence(stack, public, admin, secret, name)
+        assert stops(public, secret)
         assert post(alice, f"/members/{bob_id}", limit="") == 303
         assert chat(public, secret, "Hello").status_code == 200
 
         # And the budget of the project stops everybody.
         budget = {"team_id": name, "max_budget": 1e-9}
         admin.post("/team/update", json=budget).raise_for_status()
-        assert stops(public, secret), evidence(stack, public, admin, secret, name)
+        assert stops(public, secret)
         admin.post("/team/update", json=budget | {"max_budget": 20}).raise_for_status()
 
         assert post(alice, f"/members/{bob_id}/remove") == 303
