@@ -173,8 +173,8 @@ async def welcome(gateway: Gateway, settings: Settings, person: Person) -> Row:
     }
     team: Row = {"team_id": PERSONAL + person.id, "team_alias": person.email, **quota}
     team |= {"metadata": {"personal": True}, "team_member_permissions": PERMISSIONS}
-    team |= {"members_with_roles": [{"role": "user", "user_id": person.id}]}
     await gateway.post("/team/new", team, allow=exists)
+    await join(gateway, PERSONAL + person.id, person.id)
     # If it neither existed nor could be created, this fails.
     await gateway.get("/team/info", team_id=PERSONAL + person.id)
     if settings.chat_secret:
@@ -190,7 +190,10 @@ async def welcome(gateway: Gateway, settings: Settings, person: Person) -> Row:
 
 
 async def join(gateway: Gateway, project: str, person: str) -> None:
-    """Being already a member, or a project that was deleted, is not a problem."""
+    """Being already a member, or a project that was deleted, is not a problem.
+
+    With the members in `/team/new`, LiteLLM takes a while to list the project of each one.
+    """
     member = {"role": "user", "user_id": person}
     allow = {HTTPStatus.BAD_REQUEST, HTTPStatus.CONFLICT, HTTPStatus.NOT_FOUND}
     await gateway.post("/team/member_add", {"team_id": project, "member": member}, allow=allow)

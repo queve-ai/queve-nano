@@ -44,13 +44,16 @@ def test_spend_is_recorded_in_the_personal_project(
 ) -> None:
     assert bob.user["email"] == BOB
     person = bob.user["openidId"]
-    before = len(usage(admin, "user", person))
+    team = f"personal-{person}"
+
+    def spent() -> list[dict[str, Any]]:
+        return [row for row in usage(admin, "user", person) if row["team_id"] == team]
+
+    before = len(spent())
     marker = f"marker{uuid.uuid4().hex}"
     assert bob.send(f"Repeat this: {marker}")["type"] == "text"
-
-    rows = wait_for(lambda: usage(admin, "user", person)[before:])
+    rows = wait_for(lambda: spent()[before:])
     assert rows[0]["model_group"] == MODEL
-    assert rows[0]["team_id"] == f"personal-{person}"
     project = personal(admin, bob)
     assert (project["max_budget"], project["budget_duration"]) == (5.0, "7d")
     assert project["team_alias"] == BOB

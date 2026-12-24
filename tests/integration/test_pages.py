@@ -43,6 +43,17 @@ def test_sign_in_language_and_sign_out(stack: Stack) -> None:
     assert "code=" not in logs
 
 
+def test_first_visit(stack: Stack, keycloak: Keycloak, name: str) -> None:
+    """The personal project of somebody new is there from the first page."""
+    password = {"type": "password", "value": stack.secrets["DEV_USER_PASSWORD"]}
+    body = {"username": name, "email": f"{name}@example.org", "firstName": "Ann", "lastName": "New"}
+    people = f"{keycloak.url}/admin/realms/organization/users"
+    answer = keycloak.admin.post(people, json={**body, "enabled": True, "credentials": [password]})
+    answer.raise_for_status()
+    with enter(stack, name) as ann:
+        assert personal(ann)
+
+
 def test_only_own_projects(
     stack: Stack,
     name: str,
