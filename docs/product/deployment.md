@@ -4,6 +4,17 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../README.md) links to the documentation of the latest release.
 
+There are two deployments:
+
+| | [Trial](#install-a-trial) | [Production](#install-for-production) |
+|---|---|---|
+| For | Seeing how it works | Real use |
+| People | `alice` and `bob` | From your organization, or created by you in Keycloak |
+| Projects | Two examples | None |
+| Certificate | Its own, which browsers do not know | Yours, or one from Let's Encrypt |
+| Models | A small one, on this machine | The ones that you add, on this machine or on others |
+| Listens | Only on this machine | Where you choose |
+
 You need Linux, Docker with Compose 2.24 or newer, about 4 GB of free memory and 15 GB of
 disk (8 GB without the chat). Nothing else is installed on the machine.
 
@@ -23,70 +34,88 @@ chmod +x queve-nano
 
 <!-- x-release-please-end -->
 
-It asks what it needs. The first start takes several minutes, to download the images. If you
-choose the **trial**, it only listens on this machine, at <https://127.0.0.1:8443>, with two
-test people, `alice` and `bob`, and a small model whose answers are poor. The browser warns
-about the certificate. [First steps](getting-started.md) explains how to use it.
+It asks what it needs. The first start takes several minutes, to download the images. To try
+what is in development, run `QUEVE_NANO_VERSION=edge ./queve-nano install`.
 
-There are two more files next to the script. `.env` has the options and the generated
-secrets: **keep a copy in a safe place**, because without it the data cannot be read.
-`compose.yaml` is the platform, and each upgrade writes it again: your own changes go in a
-`compose.override.yaml`.
+### Without questions
 
-To try what is in development, run `QUEVE_NANO_VERSION=edge ./queve-nano install`.
+Each question is also a parameter, for scripts: `./queve-nano install --help` lists them. If
+one is missing, the installation fails and names it.
+
+## Install a trial
+
+```bash
+./queve-nano install --deployment trial
+```
+
+Open <https://127.0.0.1:8443>, accept the warning about the certificate, and follow the
+[first steps](getting-started.md). The model is small, so its answers are simple. If Docker can
+use an NVIDIA GPU, the trial takes a better one, of about 2 GB.
+
+> [!WARNING]
+> Not tested yet: the trial on a GPU.
+
+A trial cannot become a production deployment. Install another one, in another directory.
+
+## Install for production
+
+```bash
+./queve-nano install --deployment production --base-url https://ai.example.org \
+  --certificate-email admin@example.org \
+  --idp-issuer https://login.example.org/realms/people --idp-client-id queve-nano
+```
+
+> [!WARNING]
+> Not tested yet: signing in with a real external provider, certificates from Let's
+> Encrypt, and running on arm64.
+
+Docker publishes port 443 even if the firewall of the machine closes it.
+
+### People
+
+- **From your organization.** Register a client in its identity provider (OpenID Connect), with
+  this redirect address:
+  `https://ai.example.org/auth/realms/nano/broker/organization/endpoint`. The secret of the
+  client is asked for, or read from the variable `IDP_CLIENT_SECRET`.
+- **Created by you**, with `--sign-in keycloak`. In the [administration](#administration) of
+  Keycloak, choose the realm `nano`, and in *Users* create each person, with their email and a
+  password. Nobody can register by themselves.
+
+### Certificate
+
+- **`--certificate letsencrypt`**: the name must point to the machine, and port 443 must be
+  reachable from the Internet.
+- **`--certificate files`**: put `tls.crt`, with its intermediate certificates, and `tls.key` in
+  the directory `certificates`. To renew it, replace them and run `./queve-nano start`.
+- **`--certificate internal`**: its own, which browsers do not know.
+
+### Engine
+
+With a GPU on this machine, `--engine vllm --model Qwen/Qwen3-8B --model-name qwen3-8b` starts it
+together with the platform: see [Engines](engines.md) for its options, which go in `.env`.
+Without `--engine`, add the models of other machines or of a provider in the
+[administration](models.md#add-a-model).
+
+### Without the web chat
+
+With `--chat no`, the address of the platform opens the page of the projects, and neither the
+chat nor its databases run.
 
 ## Operate
 
 | Command | What it does |
 |---|---|
-| `./queve-nano start` | Starts it, or applies the changes of `.env` |
+| `./queve-nano start` | Starts it, or [applies the changes](#change-the-configuration) of `.env` |
 | `./queve-nano stop` | Stops it, and keeps the data |
 | `./queve-nano status` | Shows what is running |
 | `./queve-nano logs [service]` | Follows the logs |
+| `./queve-nano backup` | Copies the databases to the directory `backups` |
 | `./queve-nano upgrade [version]` | [Upgrades it](#upgrade) |
 | `./queve-nano project create` | [Creates a project](#projects) |
 | `./queve-nano people check` | Blocks now the keys of whoever is disabled in Keycloak |
 | `./queve-nano uninstall` | [Removes it](#remove) |
 
 The script only calls Docker Compose, so `docker compose` also works in that directory.
-
-## Install for an organization
-
-> [!WARNING]
-> Not tested yet: signing in with a real external provider, certificates from Let's
-> Encrypt, and running on arm64.
-
-First, register a client in the identity provider of the organization (OpenID
-Connect), with this redirect address:
-`https://ai.example.org/auth/realms/nano/broker/organization/endpoint`. Then run
-`./queve-nano install` and answer that it is not a trial. To write it without questions,
-except for the secret of the client, which can be in the variable `IDP_CLIENT_SECRET`:
-
-```bash
-./queve-nano install --base-url https://ai.example.org --bind 0.0.0.0 \
-  --tls-email admin@example.org \
-  --idp-issuer https://login.example.org/realms/people --idp-client-id queve-nano
-```
-
-- The name must point to the machine, and port 443 must be reachable from the
-  Internet, to get the certificate from Let's Encrypt. Without `--tls-email`, Caddy
-  creates one that browsers do not know.
-- Docker publishes port 443 even if the firewall of the machine closes it.
-- There are no test people and no model. Add the models in the administration of the
-  gateway: see [Models](models.md).
-
-## Without the web chat
-
-The chat is optional: answer that you do not want it, or use `install --without-chat`. Then
-the address of the platform opens the page of the projects, and everything else is the same.
-
-To change it later, edit `COMPOSE_PROFILES` in `.env` and run `./queve-nano start`. With
-`chat` in that list, separated by commas, there is chat.
-
-> [!IMPORTANT]
-> Removing the chat **does not delete the conversations**: they come back if you choose it
-> again. To delete them for good, run `docker volume rm queve-nano_documentdb` after
-> `./queve-nano start`.
 
 ## Administration
 
@@ -104,9 +133,21 @@ collect the metrics of your engines yet, only those of the gateway.
 
 ## Change the configuration
 
-Edit `.env` and run `./queve-nano start`. These values only have effect on the first
-start, because they are stored in the databases: the base URL, the identity provider,
-the passwords of the databases and of Keycloak, and the personal budget.
+The options are at the beginning of `.env`, each one explained. Change what you need and run
+`./queve-nano start`: it checks them, and does not change anything if one is wrong. For example,
+`BASE_URL` changes the address, and `CHAT=no` removes the chat.
+
+- After the options are the generated secrets. **Keep a copy of `.env` in a safe place**:
+  without them the data cannot be read. Do not change them.
+- `compose.yaml` is the platform, and each upgrade writes it again. Your own changes go in a
+  `compose.override.yaml`.
+- `DEPLOYMENT` cannot change.
+- `PERSONAL_BUDGET` only changes the budget of whoever has the previous default.
+
+> [!IMPORTANT]
+> Removing the chat **does not delete the conversations**: they come back if you choose it
+> again. To delete them for good, run `docker volume rm queve-nano_documentdb` after
+> `./queve-nano start`.
 
 ## Projects
 
@@ -157,12 +198,14 @@ the size of the files that people send in a week.
 
 ## Upgrade
 
-Read the [release notes](../../CHANGELOG.md) first, and run `./queve-nano upgrade`. It goes to
-the latest version, or to the one that you write after it. It adds to `.env` what is missing,
+Read the [release notes](../../CHANGELOG.md) first, and run `./queve-nano upgrade`. It copies
+the databases to the directory `backups`, and goes to the latest version, or to the one that
+you write after it. It adds to `.env` what is missing,
 and keeps everything else. Going back to an older version is not supported.
 
 **From 0.2.0**, which did not have the script, download it in the directory of the
 configuration, as in the [installation](#install), and run `./queve-nano upgrade`.
+A trial of 0.2.0 cannot be upgraded: install another one.
 
 In Keycloak, a release only changes its own client, `nano`. It does it as `admin`, with
 `KEYCLOAK_ADMIN_PASSWORD` of `.env`: if you change that password in Keycloak, change it there

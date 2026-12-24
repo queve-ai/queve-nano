@@ -3,6 +3,7 @@
 Everything is done with the script `queve-nano`, in a directory with nothing else.
 """
 
+import gzip
 import json
 import os
 import re
@@ -119,6 +120,18 @@ def test_configuration_and_data_persist(release: Release) -> None:
     assert release.env_file.read_text(encoding="utf-8") == before
     assert conversations(release) == 1
 
+    # The upgrade has copied the databases.
+    (copy,) = (release.directory / "backups").iterdir()
+    assert copy.stat().st_mode & 0o077 == 0
+    for service, table in {
+        "postgres": "LiteLLM_TeamTable",
+        "documentdb": "documentdb_data",
+    }.items():
+        with gzip.open(copy / f"{service}.sql.gz", "rt", encoding="utf-8") as dump:
+            text = dump.read()
+        assert table in text
+        assert "PostgreSQL database cluster dump complete" in text
+
 
 def test_mistakes_with_the_script(release: Release) -> None:
     before = release.env_file.read_text(encoding="utf-8")
@@ -156,6 +169,35 @@ def test_without_chat(release: Release) -> None:
     person = Chat(release, "alice")
     assert person.send("Hello")["type"] == "text"
     person.http.close()
+
+
+def test_changes_of_the_configuration(release: Release) -> None:
+    """A new address and a certificate of the organization, and then as it was."""
+    before = release.env_file.read_text(encoding="utf-8")
+    count = conversations(release)
+    certificates = release.directory / "certificates"
+    names = ["-subj", "/CN=Organization", "-addext", "subjectAltName=IP:127.0.0.1"]
+    files = ["-keyout", certificates / "tls.key", "-out", certificates / "tls.crt"]
+    run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", *names, *files)
+    release.change("BASE_URL", f"https://127.0.0.1:{free_port()}")
+    release.change("CERTIFICATE", "files")
+    release.script("start")
+    old = release.base_url
+    del release.secrets  # to read them again
+    assert release.base_url != old
+    release.certificate = certificates / "tls.crt"
+    assert conversations(release) == count
+    enter(release, "alice").http.close()
+
+    release.change("CHAT", "maybe")
+    with pytest.raises(AssertionError, match="CHAT must be one of"):
+        release.script("start")
+
+    release.env_file.write_text(before, encoding="utf-8")
+    release.script("start")
+    del release.secrets
+    release.certificate = None
+    assert conversations(release) == count
 
 
 def test_upgrade_of_keycloak(release: Release) -> None:

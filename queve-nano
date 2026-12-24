@@ -19,7 +19,8 @@ Usage: ./queve-nano <command>
   stop                     Stop, and keep the data
   status                   What is running
   logs [service]           Follow the logs
-  upgrade [version]        Go to the latest version, or to that one
+  backup                   Copy the databases to the directory backups
+  upgrade [version]        Copy them, and go to the latest version, or to that one
   project create [...]     Create a project (--help for its options)
   people check             Block now whoever is disabled in Keycloak
   uninstall [--delete-data]  Remove it. The data stays without that option
@@ -154,8 +155,29 @@ install() {
   [ "$(option DEPLOYMENT)" != trial ] || compose exec -T nano nano examples
 }
 
+# Copy the databases, and what is needed to go back to this version.
+backup() {
+  local target service services=(postgres)
+  target=backups/$(date +%Y%m%d-%H%M%S)
+  # 0.2.0 always had the chat.
+  case $(option CHAT) in no) ;; *) services+=(documentdb) ;; esac
+  compose up --detach --wait "${services[@]}"
+  (
+    umask 077
+    cd "$directory"
+    mkdir -p "$target"
+    cp .env compose.yaml "$target"
+    for service in "${services[@]}"; do
+      docker compose exec -T "$service" sh -c 'pg_dumpall --username "$POSTGRES_USER"' \
+        | gzip > "$target/$service.sql.gz"
+    done
+  ) || fail "The databases could not be copied, so nothing has changed."
+  echo "Databases copied to $directory/$target"
+}
+
 upgrade() {
   needs_installation
+  backup
   init "${1:-latest}"
   # The function of the new script, which the previous command has written.
   exec "$directory/queve-nano" start
@@ -180,11 +202,12 @@ command=${1:-help}
 [ $# -eq 0 ] || shift
 case $command in
   help | -h | --help) usage; exit ;;
-  install | start | stop | status | logs | upgrade | project | people | uninstall) needs_docker ;;
+  install | start | stop | status | logs | backup | upgrade | project | people | uninstall) needs_docker ;;
   *) usage >&2; exit 2 ;;
 esac
 case $command in
   install) install "$@" ;;
+  backup) needs_installation; backup ;;
   upgrade) upgrade "$@" ;;
   uninstall) uninstall "$@" ;;
   start) needs_installation; init "$(installed)"; start ;;

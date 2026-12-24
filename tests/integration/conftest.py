@@ -28,6 +28,8 @@ class Stack:
     # Where people type their password.
     realm = "organization"
     model = MODEL
+    # The one of the organization, if it has one.
+    certificate: Path | None = None
 
     def __init__(self, env_file: Path) -> None:
         self.env_file = env_file
@@ -35,7 +37,7 @@ class Stack:
     @cached_property
     def secrets(self) -> dict[str, str]:
         lines = self.env_file.read_text(encoding="utf-8").splitlines()
-        return dict(line.split("=", 1) for line in lines if line)
+        return dict(line.split("=", 1) for line in lines if line and line[0] != "#")
 
     def compose(self, *args: str) -> str:
         files = ["--file", "compose.yaml", "--file", "tests/integration/compose.tests.yaml"]
@@ -66,8 +68,9 @@ class Stack:
     def client(self) -> httpx2.Client:
         """A client of the platform, with its own cookies, that trusts its certificate."""
         root = "/data/caddy/pki/authorities/local/root.crt"
+        own = self.certificate and self.certificate.read_text(encoding="utf-8")
         context = ssl.create_default_context(
-            cadata=self.compose("exec", "-T", "caddy", "cat", root)
+            cadata=own or self.compose("exec", "-T", "caddy", "cat", root)
         )
         return httpx2.Client(
             base_url=self.base_url, verify=context, cookies=CookieJar(), timeout=60
