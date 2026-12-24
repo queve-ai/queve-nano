@@ -10,7 +10,7 @@ queve-nano is an **AI gateway with budgets for a whole community** (for example,
 - API keys per person and per project, with a weekly budget;
 - models published under stable **aliases by use**, with a managed life cycle;
 - GPU and CPU nodes that join and leave the platform, including nodes that are only available during time windows (for example, lab machines at night);
-- optionally, deferred work: LLM batches, long transcriptions, speech, video, music and document conversion.
+- three service classes: interactive, flexible (cheaper, and it gives way) and batch (asynchronous). Other deferred work, such as long transcriptions or video, may come later.
 
 The guiding principle is **"configure before coding"**: every feature is first sought in a component's configuration; own code (the `nano` package) only glues components together and is kept small and bounded.
 
@@ -25,7 +25,6 @@ The guiding principle is **"configure before coding"**: every feature is first s
 | GPUStack | Nodes: workers in tunnel mode, placement by labels, scheduled scaling |
 | Headscale | Private overlay network for nodes that must not run a privileged worker |
 | Inference engines | vLLM, SGLang and llama.cpp (built-in recipes); any OpenAI-compatible engine can be added |
-| Celery with Valkey, docling-serve, MinIO | Deferred work that is not an LLM batch (optional milestone) |
 | Prometheus, Grafana, GlitchTip | Metrics, dashboards and error tracking |
 | `nano` | The own glue code (Python), plus server-rendered web pages |
 
@@ -76,18 +75,13 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
-| MOD-01 | Models are published under **aliases by use** (default set: `llm-chat`, `llm-agent`, `llm-reasoning`, `llm-small`; configurable). Two aliases may point to the same model | Must | M2 |
+| MOD-01 | Models are published under **aliases by use** (such as `llm-chat`, `llm-agent`, `llm-reasoning` and `llm-small`). Two aliases may point to the same model | Must | M2 |
 | MOD-02 | Every model also has an **exact name** that can be requested directly and is never reused for a different model | Must | M2 |
-| MOD-03 | A model under evaluation is published with the `-preview` suffix and offered only to the projects that test it | Should | M2 |
-| MOD-04 | The source of truth for models and aliases is a `models.yaml` file in git (with dates), so that git provides the history and the audit trail | Must | M2 |
-| MOD-05 | A command applies `models.yaml` through the LiteLLM admin API, with these operations: **announce** (creates `<alias>-next` pointing to the upcoming model), **switch** (changes the model of an alias immediately; can be rolled back), **promote** (turns a `-preview` model into a final one, keeping the old name as a hidden alias for 14 days and rewriting the keys and teams that named it) and **retire** (sets the retirement date and the successor; on that date the deployment is removed) | Must | M2 |
-| MOD-06 | Alias changes are applied in place, without restarting LiteLLM | Must | M2 |
-| MOD-07 | A request to a retired name gets **404 with the name of its successor** (LiteLLM hook) | Must | M2 |
-| MOD-08 | Teams that are granted an alias are also granted its exact model, and the command keeps both in step on every switch and promotion (the previous exact model is removed 30 days after a switch) | Must | M2 |
-| MOD-09 | A static **models page** is generated from `models.yaml`: what each alias points to, its capabilities, the upcoming changes and the retirements. Retirements are announced there; the gateway's automatic deprecation emails stay disabled by default | Must | M2 |
-| MOD-10 | Each alias has a **deferred twin** (default suffix `-batch`) with the deferred price and a lower request priority (see ENG-04) | Must | M2 |
+| MOD-03 | A model under evaluation is published with the `-preview` suffix and granted only to the projects that test it | Should | M2 |
+| MOD-06 | Models and aliases are managed in the LiteLLM interface. Changes are applied in place, without restarting it. A guide explains how to add, switch and retire a model; announcing it is done outside the platform | Must | M2 |
+| MOD-10 | There are three **service classes**, with the same model name: **interactive**; **flexible** (`service_tier: "flex"`), synchronous, cheaper and with a lower priority; and **batch**, asynchronous (DEF-04), the cheapest and with the lowest priority. The price of each class is a configurable part of the normal one (50 % and 25 % by default) | Must | M2 (flexible), M5 (batch) |
 | MOD-11 | Models served on nodes of a lower trust class are published under their own alias twin (configurable suffix), so that access can be granted per trust class (see NOD-09) | Should | M4 |
-| MOD-12 | Prices are set per exact model and inherited by its aliases. The `apply` command refuses to publish a model without a price | Should | M2 |
+| MOD-12 | Prices are set per exact model and inherited by its aliases | Should | M2 |
 | MOD-13 | Embedding models are always referenced by their exact name | Should | M2 |
 
 ### 4.4 Inference engines (ENG)
@@ -97,9 +91,9 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | ENG-01 | The platform is **engine-agnostic**: any engine with an OpenAI-compatible API can be registered as a deployment of a model | Must | M2 |
 | ENG-02 | Built-in, ready-to-use recipes (container image, parameters, health check) for **vLLM, SGLang and llama.cpp** | Must | M2 (vLLM, llama.cpp), M4 (SGLang) |
 | ENG-03 | Recipes are **not tied to a specific GPU**: hardware-specific settings (memory fraction, context length, tensor parallelism, quantization, CPU-only mode) are parameters | Must | M2 |
-| ENG-04 | vLLM and SGLang run with **priority scheduling**; interactive requests carry no priority and deferred requests (the `-batch` twins) carry a lower one, so that deferred work yields to interactive work inside the engine | Must | M2 |
+| ENG-04 | vLLM and SGLang run with **priority scheduling**, so that inside the engine the flexible class yields to the interactive one, and the batch class to both (MOD-10). Nobody can choose the priority of a request in another way | Must | M2 |
 | ENG-05 | llama.cpp can run on CPU only, with a small model, for development and continuous integration | Must | M1 |
-| ENG-06 | Recipes for speech-to-text, text-to-speech and other media engines (for example Speaches or LocalAI) | Could | M5 |
+| ENG-06 | Recipes for speech-to-text, text-to-speech and other media engines (for example Speaches or LocalAI) | Could | Later |
 
 ### 4.5 Projects, members and keys (PRJ)
 
@@ -137,24 +131,24 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | NOD-10 | A node provider can keep a node private to their own project (a model group granted only to that team) | Could | M4 |
 | NOD-11 | Node and model state is visible to administrators (GPUStack UI and dashboards) | Should | M4 |
 
-### 4.7 Deferred work (DEF) — optional milestone
+### 4.7 Deferred work (DEF)
 
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
-| DEF-01 | A deferred API: submit, status, result, cancel, with completion notice by webhook (signed) and email. It authenticates with the person's LiteLLM key and stores it encrypted to run the work | Must (if M5) | M5 |
-| DEF-02 | Tasks run with Celery: a generic **call** task forwards the request to LiteLLM with the person's key and the `-batch` twin, and retries 429 responses with backoff; **every call is charged to the person's key when it runs** | Must (if M5) | M5 |
-| DEF-03 | Long jobs are split and merged: long transcriptions (split on silences and merged), long speech synthesis, document batches (docling-serve), video and music (call the engine and wait) | Should | M5 |
-| DEF-04 | A minimal **Batch API** (`/v1/files`, `/v1/batches`) built on those tasks. The gateway's own batch execution is not used, because it depends on a non-open-source module | Must (if M5) | M5 |
-| DEF-05 | Deferred work **survives restarts** of the gateway and of the workers: completed parts are not repeated and pending parts continue | Must (if M5) | M5 |
-| DEF-06 | A queue for time-windowed nodes that does not take a task that would not finish before the window closes (using a table of expected durations) | Should | M5 |
-| DEF-07 | Results and files expire after 7 days (MinIO lifecycle) | Must (if M5) | M5 |
+| DEF-01 | Deferred work authenticates with the person's LiteLLM key, which is stored encrypted only while the work runs | Must | M5 |
+| DEF-02 | A worker forwards each request to LiteLLM with the person's key and the batch class, and retries 429 responses with backoff; **every call is charged to the person's key when it runs**. How many requests can be sent at each moment is decided in one place | Must | M5 |
+| DEF-03 | Long jobs are split and merged: long transcriptions (split on silences and merged), long speech synthesis, document batches (docling-serve), video and music (call the engine and wait) | Could | Later |
+| DEF-04 | A **Batch API** compatible with OpenAI's (`/v1/files`, `/v1/batches`). The gateway's own batch execution is not used, because it depends on a non-open-source module | Must | M5 |
+| DEF-05 | Deferred work **survives restarts** of the gateway and of the workers: completed parts are not repeated and pending parts continue | Must | M5 |
+| DEF-06 | Deferred work can be held at peak hours, when the engine is busy or when fewer nodes are available, and nothing that would not finish is sent to a closing node | Should | M4 |
+| DEF-07 | Results and files expire after 7 days | Must | M5 |
 | DEF-08 | Cancelling stops pending and running tasks; what was already done is delivered and charged | Should | M5 |
 
 ### 4.8 Operations and documentation (OPS)
 
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
-| OPS-01 | Backups of every database and object store (Keycloak, LiteLLM, GPUStack, MinIO), with a **tested restore** procedure | Must | M6 |
+| OPS-01 | Backups of every database and object store (Keycloak, LiteLLM, GPUStack, batches), with a **tested restore** procedure | Must | M6 |
 | OPS-02 | Grafana dashboards, alerts and error tracking (GlitchTip) | Must | M6 |
 | OPS-03 | Guides in the repository: user, owner, administrator, operations and **deployment on any infrastructure** | Must | M1 (deployment), M6 (all) |
 | OPS-04 | A procedure to upgrade LiteLLM without losing in-flight work | Must | M6 |
@@ -184,10 +178,10 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 |---|---|---|
 | **M0. Foundation** | Repository, OpenSpec, continuous integration and delivery, development Compose, contribution rules | A pull request runs all checks; merging publishes images |
 | **M1. Base: identity, gateway and chat** | IDN-01–03, GW-01–03, GW-05–07, GW-09, ENG-05, OPS-03 (deployment), OPS-05, NFR-13 | A person signs in with an external identity provider account, chats, and their spend appears in LiteLLM under their name |
-| **M2. Models, aliases and priority** | MOD-01–10, MOD-12–13, ENG-01–04, GW-08, GW-10 | Switching the model of an alias in place; a retired name answers with its successor; with the engine full, a `-batch` request waits behind interactive ones (measured on a real vLLM) |
+| **M2. Models, aliases and priority** | MOD-01–03, MOD-06, MOD-10 (flexible), MOD-12–13, ENG-01–04, GW-08, GW-10 | Switching the model of an alias in place; with the engine full, a flexible request waits behind interactive ones (measured on a real vLLM) |
 | **M3. Projects, members and keys** | PRJ-01–10, PRJ-12–15, IDN-04–05, GW-04, GW-11 | An owner adds someone to their group; after the next synchronization that person creates a project key; member limits are recomputed and the project's spend stops at its budget |
-| **M4. Nodes** | NOD-01–11, MOD-11, PRJ-11, ENG-02 (SGLang) | NOD-01 passes; a time-windowed node is drained and stopped at the end of its window without cutting in-flight requests |
-| **M5. Deferred work (optional)** | DEF-01–08, ENG-06 | A 50,000-line batch completes and survives a gateway restart; a 3-hour transcription is split and merged; nothing that would not finish is sent to a closing node; each call is charged to the person's key |
+| **M4. Nodes** | NOD-01–11, DEF-06, MOD-11, PRJ-11, ENG-02 (SGLang) | NOD-01 passes; a time-windowed node is drained and stopped at the end of its window without cutting in-flight requests |
+| **M5. Deferred work** | DEF-01–02, DEF-04–05, DEF-07–08, MOD-10 (batch) | A 50,000-line batch completes and survives a gateway restart; each call is charged to the person's key. Developed together with M2 |
 | **M6. Operations and documentation** | OPS-01–04, IDN-06 | Restore from backup tested; all guides published |
 
 ## 7. Out of scope
@@ -203,10 +197,9 @@ queve-nano deliberately does **not** provide the following, because each would n
 - isolation of lent machines from the platform when they run the GPUStack worker (it is privileged; NOD-08 is the alternative);
 - absolute priority of a node's owner over other users;
 - calibration of each model on each node against a service-level objective;
-- automatic notification of alias changes to the affected people (announced on the models page).
+- automatic notification of alias changes to the affected people (announced outside the platform).
 
 ## 8. Open questions
 
 - Whether non-technical owners can manage their members in the Keycloak admin console, and whether a person who has never signed in can be added (M3; tested with a real owner before the milestone is accepted).
 - Whether GPUStack's tunnel mode passes NOD-01 (M4).
-- Whether deferred work (M5) is included.

@@ -51,7 +51,7 @@ init --base-url https://ai.example.org --bind 0.0.0.0 --tls-email admin@example.
   creates one that browsers do not know.
 - Docker publishes port 443 even if the firewall of the machine closes it.
 - There are no test people and no model. Add the models in the administration of the
-  gateway, in *Models*.
+  gateway: see [Models](models.md).
 
 ## Administration
 

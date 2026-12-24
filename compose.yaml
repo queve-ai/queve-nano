@@ -96,6 +96,7 @@ services:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
       PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
+      SETUP: trial
     volumes:
       - ./config/litellm:/config:ro
     depends_on:
@@ -213,6 +214,7 @@ services:
       LITELLM_MIGRATION_DIR: /tmp/litellm-migrations
       LITELLM_MODE: PRODUCTION
       LITELLM_LOG: ERROR
+      FLEX_PRICE: ${FLEX_PRICE:-0.5}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
     ports:

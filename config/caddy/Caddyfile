@@ -17,6 +17,8 @@
 		request_header -x-litellm-*
 		reverse_proxy litellm:4000 {
 			header_up x-litellm-customer-id api
+			# The internal address of the engine.
+			header_down -x-litellm-model-api-base
 			flush_interval -1
 		}
 	}
