@@ -494,7 +494,7 @@ configs:
   librechat:
     file: config/librechat/librechat.yaml
   identity:
-    file: config/keycloak/nano-client.json
+    file: config/identity/nano-client.json
   litellm:
     file: config/litellm/config.yaml
   models-external:

@@ -214,7 +214,7 @@ services:
       BASE_URL: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
       NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?run uv run nano init --secrets-only}
     volumes:
-      - ./config/keycloak/nano-client.json:/config/nano-client.json:ro
+      - ./config/identity/nano-client.json:/config/nano-client.json:ro
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     depends_on:
