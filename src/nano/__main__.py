@@ -6,7 +6,7 @@ from importlib.metadata import version
 
 import uvicorn
 
-from nano import init, worker
+from nano import init, projects, worker
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -16,12 +16,16 @@ def main(argv: Sequence[str] | None = None) -> None:
     serve = commands.add_parser("serve", help="start the HTTP service")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
-    commands.add_parser("batch", help="start the worker of the batches")
+    commands.add_parser("batch", help="start the worker: batches and projects")
     init.add_arguments(commands.add_parser("init", help="create or complete the configuration"))
+    projects.add_arguments(commands.add_parser("projects", help="create projects"))
     args = parser.parse_args(argv)
 
     if args.command == "init":
         init.run(args)
+        return
+    if args.command == "projects":
+        projects.run(args)
         return
     if args.command == "batch":
         worker.main()

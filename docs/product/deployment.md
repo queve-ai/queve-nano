@@ -74,6 +74,35 @@ collect the metrics of your engines yet, only those of the gateway.
 start, because they are stored in the databases: the base URL, the identity provider,
 the passwords of the databases and of Keycloak, and the personal budget.
 
+## Projects
+
+A project has a weekly budget that its members share. Whoever creates a key in it spends from
+that budget. To create one, its owners must have signed in at least once:
+
+```bash
+docker compose exec nano nano projects create physics-lab --name "Physics lab" \
+  --budget 100 --model llm-chat --owner alice@example.org
+```
+
+`--owner`, `--model` and `--label` can be repeated. Without `--model`, the project can use all
+the models. The budget is in credits, and is renewed on Mondays.
+
+A project is the group `/projects/physics-lab` of [Keycloak](https://www.keycloak.org/docs/latest/server_admin/),
+and a team of LiteLLM. Change its members, or its budget in the attributes of the group, in
+Keycloak: it is the one that decides, and every 5 minutes its changes are carried to LiteLLM.
+`docker compose exec nano nano projects sync` does it now.
+
+- Removing a member deletes their keys of that project.
+- Disabling a person blocks all their keys, and enabling them unblocks them.
+- Deleting the group does not delete the project: it blocks its keys.
+
+These options go in `.env`:
+
+| Option | Default | What it is |
+|---|---|---|
+| `ALLOWED_EMAIL_DOMAINS` | All of them | Email domains that can join projects, separated by commas |
+| `SYNC_SECONDS` | 300 | Seconds between two synchronizations |
+
 ## Batches
 
 People can send [batches](api.md#batches) through the API. These options go in `.env`:

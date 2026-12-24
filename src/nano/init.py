@@ -35,6 +35,7 @@ SECRETS = {
     "LITELLM_MASTER_KEY": "sk-",
     "LITELLM_SALT_KEY": "sk-",
     "NANO_BATCH_TOKEN": "",
+    "NANO_CLIENT_SECRET": "",
     "NANO_DB_PASSWORD": "",
     "NANO_ENCRYPTION_KEY": "",
     "POSTGRES_PASSWORD": "",

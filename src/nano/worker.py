@@ -16,6 +16,7 @@ from typing import Any
 
 import httpx2
 
+from nano import projects
 from nano.batch_file import Request, error, parse
 from nano.crypto import decrypt
 from nano.database import Pool, create_pool, migrate
@@ -350,10 +351,12 @@ async def work(settings: Settings) -> None:
         async with pool.connection() as connection:
             await connection.execute("SELECT pg_advisory_lock(%s)", (LOCK,))
             log.info("Waiting for batches")
+            synchronization = asyncio.create_task(projects.repeat(settings, pool))
             await Worker(settings, pool, gateway).run(stop)
+            synchronization.cancel()
 
 
 def main() -> None:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
-    log.setLevel(logging.INFO)
+    logging.getLogger("nano").setLevel(logging.INFO)
     asyncio.run(work(Settings()))

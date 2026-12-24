@@ -31,10 +31,13 @@ which always uses the personal budget.
 
 ### New Capabilities
 
-- `projects`: projects, their members and how the budget is shared.
 - `keys-page`: what each person and each owner can do on the web.
+
+### Modified Capabilities
+
+- `projects`: the owners set the limit of a member.
 
 ## Impact
 
 - The first web pages of `nano`, with their stylesheet, and a client in Keycloak.
-- The `worker` synchronizes Keycloak and LiteLLM.
+- The projects and their synchronization are in the change `add-project-sync`.
