@@ -29,6 +29,16 @@ email. They MUST NOT see people who are not in their project, or change other pr
 - **WHEN** an owner adds an email that has never signed in
 - **THEN** that person joins the project the first time they sign in
 
+#### Scenario: Whether somebody has an account
+
+- **WHEN** an owner adds an email
+- **THEN** the page answers the same whether or not that person has an account
+
+#### Scenario: Invitation that is not used
+
+- **WHEN** 30 days pass, or an owner cancels the invitation
+- **THEN** signing in no longer adds that person to the project
+
 #### Scenario: Another project
 
 - **WHEN** an owner tries to change the members of a project that is not theirs

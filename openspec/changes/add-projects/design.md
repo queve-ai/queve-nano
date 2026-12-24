@@ -11,6 +11,11 @@ Tried with Keycloak 26.8.4 and LiteLLM 1.115.0:
 - and only people who already exist in Keycloak, that is, who have signed in once;
 - a limit for each member of a team works, and removing a member deletes their keys;
 - a key can have two budgets, one for 5 hours and another for 7 days;
+- the interface of LiteLLM has what a person needs, but its single sign-on is limited to 5
+  people without a commercial licence, which is negotiated for each installation;
+- with a temporary key of a person, LiteLLM only lets them create keys in their own teams
+  and in their own name, and does not let them delete the ones of others;
+- but with it they can also create a key without a team, which has no budget;
 - spend is recorded after each request, so a request can pass just after the limit.
 
 ## Decisions
@@ -18,16 +23,37 @@ Tried with Keycloak 26.8.4 and LiteLLM 1.115.0:
 ### What is expensive to change later
 
 - **Keycloak is the source of the projects and the members; LiteLLM, of the keys and the
-  spend.** `nano` has no database. A project is the group `/projects/<id>`, with the
+  spend.** `nano` stores nothing of its own about them. A project is the group `/projects/<id>`, with the
   subgroup `owners`, and its budget, models and labels are attributes. In LiteLLM it is a
   team with the same identifier.
 - **The identifier of a project never changes**; its name can.
+
+### Our own page, as small as possible
+
+The page exists only because of the limit of the single sign-on of LiteLLM, and it leaves
+everything that it can to the other components:
+
+- **LiteLLM filters the keys.** To create, list or revoke them, `nano` acts with a temporary
+  key of the person, and not as an administrator. The temporary key lasts minutes, is not
+  for using models, and never reaches the browser. An error in our page cannot give access
+  to the keys of somebody else.
+- `nano` always sends the team, so that nobody creates a key without a budget.
+- **`nano` filters what LiteLLM cannot know**: who is an owner, and therefore who sees the
+  spend of the others and changes the members. There is a test for each wrong access.
+- **The spend is one figure**, with its budget, for the project and for each member. Charts,
+  history and the spend of each model stay in LiteLLM, for the administrators.
+
+It would be removed if LiteLLM offered single sign-on without that limit. The reason also
+goes in `docs/development/own-code.md`.
 
 ### Members on the page of the platform (changes PRJ-03)
 
 The owner writes the email of a person. If the person has signed in before, they join the
 project; if not, they stay invited and join the first time they sign in.
 
+- The answer is the same whether or not the email belongs to somebody, so that nobody can
+  use the page to find out who has an account.
+- Until the person signs in, the invitation can be cancelled, and it expires after 30 days.
 - The owner does not see the directory of the organization, only their own members.
 - People who have never signed in can be invited.
 - The owner uses one page for everything, and not a console made for administrators.

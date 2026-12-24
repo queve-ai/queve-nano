@@ -11,8 +11,8 @@ Each group is a pull request, and starts with the tests that fail.
 ## 2. Pages
 
 - [ ] 2.1 Sign-in, session and stylesheet
-- [ ] 2.2 Keys: create, show once, expiry and revoke
-- [ ] 2.3 Members: add, invite and remove, with the log of who did it
+- [ ] 2.2 Keys: create, show once, expiry and revoke, with a temporary key of the person
+- [ ] 2.3 Members: add, invite, cancel and remove, with the log of who did it
 - [ ] 2.4 Spend of the project and of each member, with the warning threshold
 
 ## 3. Check
@@ -22,5 +22,5 @@ Each group is a pull request, and starts with the tests that fail.
 
 ## 4. Documentation
 
-- [ ] 4.1 Change PRJ-03 in the requirements
+- [ ] 4.1 Change PRJ-03 in the requirements, and the reason of the page in "Own code, and why"
 - [ ] 4.2 Guide for owners, and projects in the guide for administrators

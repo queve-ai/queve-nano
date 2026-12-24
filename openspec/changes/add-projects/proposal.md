@@ -20,8 +20,8 @@ Issue: #51.
 **It changes PRJ-03:** owners manage the members on the page of the platform, and not in
 the administration console of Keycloak. The reasons are in the design.
 
-Configuration was not enough: LiteLLM only has a page for administrators without a
-commercial licence, and nothing joins its teams with the groups of Keycloak.
+Configuration was not enough: without a commercial licence, the single sign-on of LiteLLM
+is limited to 5 people, and nothing joins its teams with the groups of Keycloak.
 
 Out of scope: the sensitivity of each project (M4).
 
