@@ -102,7 +102,7 @@ See [Releases](docs/development/releases.md).
   [Own code, and why](docs/development/own-code.md) why an existing component is not
   used directly. Continuous integration checks that no file is missing.
 - **Open source only**, on any infrastructure and any hardware.
-- **English only**, with no reference to a specific organization or deployment.
+- **English only**, except the translations of the user interface, with no reference to a specific organization or deployment.
 
 ## The content check
 

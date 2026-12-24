@@ -52,9 +52,40 @@ email. They MUST NOT see people who are not in their project, or change other pr
 ### Requirement: Spend without content
 
 The owners SHALL see the spend of the week, of the project and of each member, in credits
-and without any content. The other members SHALL only see their own.
+and without any content. The other members SHALL see the spend of the project and their own,
+but not the one of each person.
 
 #### Scenario: Close to the limit
 
 - **WHEN** a project passes its warning threshold, 80 % by default
-- **THEN** its owners see a warning on the page
+- **THEN** all its members see a warning on the page, with what is left
+
+### Requirement: Personal quota
+
+Each person SHALL see on the page what they have spent of their personal quota, its total and
+when it is renewed.
+
+#### Scenario: Person without projects
+
+- **WHEN** somebody who is in no project opens the page
+- **THEN** they see their personal quota, and how to join a project
+
+### Requirement: Languages
+
+The page SHALL be in English and Spanish. It MUST be possible to add a language without
+changing the code.
+
+#### Scenario: Language of the browser
+
+- **WHEN** a person opens the page with a browser in Spanish
+- **THEN** the page, its numbers and its dates are in Spanish
+
+#### Scenario: Chosen language
+
+- **WHEN** a person chooses another language
+- **THEN** the page keeps it on the next visits
+
+#### Scenario: Language that does not exist
+
+- **WHEN** the browser asks for a language without a translation
+- **THEN** the page is in English

@@ -8,7 +8,7 @@ only source of the requirements. The process is in
 
 ## Rules that are never broken
 
-- **English only**: code, user interface, documentation, commits, issues and pull
+- **English only**, except the translations of the user interface: code, documentation
   requests.
 - **No reference to a specific organization or deployment**: no names of
   institutions, people, hosts, domains or addresses. Use `example.org` and the
