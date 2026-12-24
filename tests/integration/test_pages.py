@@ -1,6 +1,7 @@
 """The own pages, used by one person."""
 
 import re
+import time
 from collections.abc import Callable
 
 import httpx2
@@ -126,6 +127,16 @@ def test_keys(stack: Stack, admin: httpx2.Client, public: httpx2.Client) -> None
     assert secret[1] not in stack.compose("logs", "nano", "caddy")
 
 
+def stops(public: httpx2.Client, secret: str) -> bool:
+    """The spend is recorded after each answer, so the next request can still pass."""
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if chat(public, secret, "Hello").status_code == 422:
+            return True
+        time.sleep(0.5)
+    return False
+
+
 def test_members(
     stack: Stack, admin: httpx2.Client, public: httpx2.Client, name: str, nano: Callable[..., str]
 ) -> None:
@@ -165,14 +176,14 @@ def test_members(
         for wrong in ("-1", "nan", "many"):
             assert post(alice, f"/members/{bob_id}", limit=wrong) == 422
         assert post(alice, f"/members/{bob_id}", limit="0.0000001") == 303
-        assert chat(public, secret, "Hello").status_code == 422
+        assert stops(public, secret)
         assert post(alice, f"/members/{bob_id}", limit="") == 303
         assert chat(public, secret, "Hello").status_code == 200
 
         # And the budget of the project stops everybody.
         budget = {"team_id": name, "max_budget": 1e-9}
         admin.post("/team/update", json=budget).raise_for_status()
-        assert chat(public, secret, "Hello").status_code == 422
+        assert stops(public, secret)
         admin.post("/team/update", json=budget | {"max_budget": 20}).raise_for_status()
 
         assert post(alice, f"/members/{bob_id}/remove") == 303
