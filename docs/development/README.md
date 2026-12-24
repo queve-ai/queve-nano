@@ -5,6 +5,7 @@ documentation of the latest release, in the [README](../../README.md).
 
 | Page | Content |
 |---|---|
+| [How it is developed](process.md) | The work of the agent, step by step, and how to replicate it |
 | [CONTRIBUTING.md](../../CONTRIBUTING.md) | The process, the checks and the principles |
 | [Requirements](requirements.md) | What to build, with an ID for each requirement, and the milestones |
 | [Development environment](environment.md) | How to start it, and its addresses |

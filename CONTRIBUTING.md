@@ -65,27 +65,10 @@ gh pr create --title "feat(keys): add the keys page" --body "Closes #42"
 gh pr merge --auto --squash              # maintainers only
 ```
 
-## Development by an agent
-
-Most changes are made by a coding agent that follows this same process, without a
-detailed human review of each pull request. To replicate it in another project:
-
-- **Isolation.** The agent works on a virtual machine used only for development,
-  without production data or credentials.
-- **Its own identity.** It uses a GitHub bot account with write access to this
-  repository only, without administration rights. The bot's profile says who is
-  responsible for it.
-- **Written rules.** [AGENTS.md](AGENTS.md) has the rules, and the context in
-  `openspec/config.yaml` reaches every specification. The OpenSpec skills are in
-  `.agents/skills`.
-- **Rules the agent cannot skip.** `main` only accepts squash-merged pull requests
-  that pass `ci-ok`, and only an administrator can change that. This replaces the
-  mandatory approval, so the checks and the tests matter more than usual.
-- **A person decides.** The developer owns the requirements, the main decisions,
-  the credentials and the releases, and tests the result from time to time.
-
-Pull requests from other people and agents are welcome under the same rules. Say in
-the description if an agent wrote the change.
+Most changes are made by a coding agent: see
+[how queve-nano is developed](docs/development/process.md). Pull requests from other people
+and agents are welcome under the same rules. Say in the description if an agent wrote
+the change.
 
 ## Checks
 
