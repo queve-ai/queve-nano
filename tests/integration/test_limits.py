@@ -68,6 +68,15 @@ def test_budgets_hold_without_redis(
     stack.compose("stop", "redis")
     try:
         assert chat(public, exhausted, "Hello").status_code == 422
-        assert chat(public, available, "Hello").status_code == 200
+        # Enough of them for the gateway to stop using Redis for a time.
+        for _ in range(5):
+            assert chat(public, available, "Hello").status_code == 200
     finally:
         stack.compose("start", "--wait", "redis")
+
+    # The spend is counted again after some seconds, and the limits act.
+    (new,) = keys(admin, "key", max_budget=SMALL_BUDGET)
+    deadline = time.monotonic() + 30
+    while chat(public, new, "Hello").status_code == 200:
+        assert time.monotonic() < deadline
+        time.sleep(1)

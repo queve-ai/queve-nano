@@ -4,30 +4,51 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../README.md) links to the documentation of the latest release.
 
-You need Docker with Compose 2.34 or newer, about 4 GB of free memory and 15 GB of
-disk. Nothing else is installed on the machine.
+You need Linux, Docker with Compose 2.24 or newer, about 4 GB of free memory and 15 GB of
+disk (8 GB without the chat). Nothing else is installed on the machine.
 
 ## Install
 
-Choose a directory for the configuration. In these commands, `latest` can also be a
-version, such as `0.2.0`, or `edge` for what is in development.
+Everything is done with one script. Download it in an empty directory, which will have the
+configuration:
+
+<!-- x-release-please-start-version -->
 
 ```bash
 mkdir queve-nano && cd queve-nano
-docker run --rm --pull always --user "$(id -u):$(id -g)" \
-  --volume "$PWD:/config" --workdir /config queveai/queve-nano:latest init
-docker compose up --detach --wait
+curl -fLO https://github.com/queve-ai/queve-nano/releases/download/v0.2.0/queve-nano
+chmod +x queve-nano
+./queve-nano install
 ```
 
-The first start takes several minutes, to download the images. Without options it is a
-**trial**: it only listens on this machine, at <https://127.0.0.1:8443>, with two test
-people, `alice` and `bob`, and a small model whose answers are poor. The browser warns
+<!-- x-release-please-end -->
+
+It asks what it needs. The first start takes several minutes, to download the images. If you
+choose the **trial**, it only listens on this machine, at <https://127.0.0.1:8443>, with two
+test people, `alice` and `bob`, and a small model whose answers are poor. The browser warns
 about the certificate. [First steps](getting-started.md) explains how to use it.
 
-`init` creates two files. `.env` has the options and the generated secrets: **keep a
-copy in a safe place**, because without it the data cannot be read. `compose.yaml`
-only points to the release on Docker Hub. Run every `docker compose` command in this
-directory.
+There are two more files next to the script. `.env` has the options and the generated
+secrets: **keep a copy in a safe place**, because without it the data cannot be read.
+`compose.yaml` is the platform, and each upgrade writes it again: your own changes go in a
+`compose.override.yaml`.
+
+To try what is in development, run `QUEVE_NANO_VERSION=edge ./queve-nano install`.
+
+## Operate
+
+| Command | What it does |
+|---|---|
+| `./queve-nano start` | Starts it, or applies the changes of `.env` |
+| `./queve-nano stop` | Stops it, and keeps the data |
+| `./queve-nano status` | Shows what is running |
+| `./queve-nano logs [service]` | Follows the logs |
+| `./queve-nano upgrade [version]` | [Upgrades it](#upgrade) |
+| `./queve-nano project create` | [Creates a project](#projects) |
+| `./queve-nano people check` | Blocks now the keys of whoever is disabled in Keycloak |
+| `./queve-nano uninstall` | [Removes it](#remove) |
+
+The script only calls Docker Compose, so `docker compose` also works in that directory.
 
 ## Install for an organization
 
@@ -37,12 +58,13 @@ directory.
 
 First, register a client in the identity provider of the organization (OpenID
 Connect), with this redirect address:
-`https://ai.example.org/auth/realms/nano/broker/organization/endpoint`. Then add these
-options to `init`, and `--interactive --tty` to `docker run`, because it asks for the
-secret of the client:
+`https://ai.example.org/auth/realms/nano/broker/organization/endpoint`. Then run
+`./queve-nano install` and answer that it is not a trial. To write it without questions,
+except for the secret of the client, which can be in the variable `IDP_CLIENT_SECRET`:
 
 ```bash
-init --base-url https://ai.example.org --bind 0.0.0.0 --tls-email admin@example.org \
+./queve-nano install --base-url https://ai.example.org --bind 0.0.0.0 \
+  --tls-email admin@example.org \
   --idp-issuer https://login.example.org/realms/people --idp-client-id queve-nano
 ```
 
@@ -52,6 +74,19 @@ init --base-url https://ai.example.org --bind 0.0.0.0 --tls-email admin@example.
 - Docker publishes port 443 even if the firewall of the machine closes it.
 - There are no test people and no model. Add the models in the administration of the
   gateway: see [Models](models.md).
+
+## Without the web chat
+
+The chat is optional: answer that you do not want it, or use `install --without-chat`. Then
+the address of the platform opens the page of the projects, and everything else is the same.
+
+To change it later, edit `COMPOSE_PROFILES` in `.env` and run `./queve-nano start`. With
+`chat` in that list, separated by commas, there is chat.
+
+> [!IMPORTANT]
+> Removing the chat **does not delete the conversations**: they come back if you choose it
+> again. To delete them for good, run `docker volume rm queve-nano_documentdb` after
+> `./queve-nano start`.
 
 ## Administration
 
@@ -69,8 +104,7 @@ collect the metrics of your engines yet, only those of the gateway.
 
 ## Change the configuration
 
-`init` never changes a value that exists. Edit `.env` and run
-`docker compose up --detach --wait` again. These values only have effect on the first
+Edit `.env` and run `./queve-nano start`. These values only have effect on the first
 start, because they are stored in the databases: the base URL, the identity provider,
 the passwords of the databases and of Keycloak, and the personal budget.
 
@@ -80,7 +114,7 @@ A project has a weekly budget that its members share. Whoever creates a key in i
 that budget. To create one, its owners must have signed in at least once:
 
 ```bash
-docker compose exec nano nano projects create physics-lab --name "Physics lab" \
+./queve-nano project create physics-lab --name "Physics lab" \
   --budget 100 --model llm-chat --owner alice@example.org
 ```
 
@@ -96,7 +130,7 @@ members: see the [guide for owners](projects.md). The page is in English and Spa
 
 - Removing a member deletes their keys of that project.
 - Disabling a person in Keycloak blocks all their keys, and enabling them unblocks them. It is
-  checked every 5 minutes, and `docker compose exec nano nano people check` does it now.
+  checked every 5 minutes, and `./queve-nano people check` does it now.
 
 These options go in `.env`:
 
@@ -123,9 +157,12 @@ the size of the files that people send in a week.
 
 ## Upgrade
 
-Read the [release notes](../../CHANGELOG.md) first. Then run the two commands of the
-installation again, in the same directory: `init` adds what is missing and points to
-the new release, and keeps everything else.
+Read the [release notes](../../CHANGELOG.md) first, and run `./queve-nano upgrade`. It goes to
+the latest version, or to the one that you write after it. It adds to `.env` what is missing,
+and keeps everything else. Going back to an older version is not supported.
+
+**From 0.2.0**, which did not have the script, download it in the directory of the
+configuration, as in the [installation](#install), and run `./queve-nano upgrade`.
 
 In Keycloak, a release only changes its own client, `nano`. It does it as `admin`, with
 `KEYCLOAK_ADMIN_PASSWORD` of `.env`: if you change that password in Keycloak, change it there
@@ -137,5 +174,5 @@ your own at once.
 
 ## Remove
 
-`docker compose down` stops the platform and keeps the data. With `--volumes` it also
-deletes the data.
+`./queve-nano uninstall` removes the platform and keeps the data, that `./queve-nano start` uses
+again. With `--delete-data` it also deletes the data, after asking you.

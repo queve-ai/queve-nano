@@ -1,20 +1,23 @@
 """Create or complete the configuration of a deployment.
 
-The options and the secrets are in .env, and compose.yaml points to the release.
+The options and the secrets are in .env. `compose.yaml` and the script `queve-nano` are the
+ones of this release, and are always written again.
 """
 
 import argparse
 import getpass
 import json
 import os
+import re
 import secrets
 import sys
 import urllib.request
-from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import urlsplit
 
-COMPOSE = "oci://docker.io/queveai/queve-nano-compose"
+# What the image has for its release: see the Dockerfile.
+SHARE = Path(sys.prefix) / "share" / "queve-nano"
+WRITTEN = "`nano init` writes this file"
 LOCAL_URL = "https://127.0.0.1:8443"
 LOOPBACK = "127.0.0.1"
 
@@ -59,6 +62,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         help="client registered in it; its secret is asked for, or read from"
         " the variable IDP_CLIENT_SECRET",
     )
+    parser.add_argument("--without-chat", action="store_true", help="leave out the web chat")
     parser.add_argument(
         "--secrets-only", action="store_true", help="for the development environment"
     )
@@ -95,7 +99,7 @@ def trial_provider(base_url: str) -> dict[str, str]:
     internal = "http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect"
     return {
         "SETUP": "trial",
-        "COMPOSE_PROFILES": "trial",
+        "COMPOSE_PROFILES": "chat,trial",
         "TRIAL_REALM": "import",
         "IDP_ISSUER": public,
         "IDP_AUTHORIZATION_URL": f"{public}/protocol/openid-connect/auth",
@@ -113,7 +117,7 @@ def external_provider(issuer: str, client_id: str | None) -> dict[str, str]:
     secret = os.environ.get("IDP_CLIENT_SECRET") or getpass.getpass("Secret of the client: ")
     return {
         "SETUP": "external",
-        "COMPOSE_PROFILES": "",
+        "COMPOSE_PROFILES": "chat",
         "TRIAL_REALM": "unused",
         "IDP_ISSUER": document["issuer"],
         "IDP_AUTHORIZATION_URL": document["authorization_endpoint"],
@@ -145,16 +149,32 @@ def options(args: argparse.Namespace, saved: dict[str, str]) -> dict[str, str]:
         values = trial_provider(values["BASE_URL"]) | values
     if values["SETUP"] == "trial" and values["BIND_ADDRESS"] != LOOPBACK:
         sys.exit("The trial has test people, so it only listens on 127.0.0.1. Use --idp-issuer.")
+    values["COMPOSE_PROFILES"] = profiles(values, saved, without_chat=args.without_chat)
     return values
 
 
-def write_compose(path: Path) -> None:
-    """Point to the published release. With COMPOSE_FILE, `docker compose exec` fails."""
-    if path.exists() and COMPOSE not in path.read_text(encoding="utf-8"):
-        sys.exit(f"{path} is from something else. Use another directory.")
-    release = os.environ.get("NANO_RELEASE") or version("nano")
-    text = f"# `nano init` writes this file.\nname: queve-nano\ninclude:\n  - {COMPOSE}:{release}\n"
-    path.write_text(text, encoding="utf-8")
+def profiles(values: dict[str, str], saved: dict[str, str], *, without_chat: bool) -> str:
+    names = [name for name in values["COMPOSE_PROFILES"].split(",") if name]
+    # 0.2.0 always had the chat, and its .env does not say it.
+    if saved and "CHAT_PERSON_SECRET" not in saved and "chat" not in names:
+        names.insert(0, "chat")
+    if without_chat and "chat" in names:
+        if saved:
+            sys.exit("To remove the chat, take it out of COMPOSE_PROFILES in the .env file.")
+        names.remove("chat")
+    return ",".join(names)
+
+
+def write_release(directory: Path) -> None:
+    """Each file is replaced at once, because the script can be the one that is running."""
+    compose = directory / "compose.yaml"
+    if compose.exists() and WRITTEN not in compose.read_text(encoding="utf-8"):
+        sys.exit(f"{compose} is from something else. Use another directory.")
+    for name, mode in (("compose.yaml", 0o644), ("queve-nano", 0o755)):
+        new = directory / f".{name}.new"
+        new.write_bytes((SHARE / name).read_bytes())
+        new.chmod(mode)
+        new.replace(directory / name)
 
 
 def run(args: argparse.Namespace) -> None:
@@ -163,7 +183,7 @@ def run(args: argparse.Namespace) -> None:
     values: dict[str, str] = {}
     if not args.secrets_only:
         values = options(args, saved)
-        write_compose(args.directory / "compose.yaml")
+        write_release(args.directory)
     for name, prefix in SECRETS.items():
         values.setdefault(name, prefix + secrets.token_hex(BYTES.get(name, 32)))
 
@@ -171,13 +191,16 @@ def run(args: argparse.Namespace) -> None:
     if text and not text.endswith("\n"):
         text += "\n"
     added = {name: value for name, value in values.items() if name not in saved}
+    if "COMPOSE_PROFILES" in values:
+        line = f"COMPOSE_PROFILES={values['COMPOSE_PROFILES']}"
+        text = re.sub(r"(?m)^COMPOSE_PROFILES=.*$", line, text)
     text += "".join(f"{name}={value}\n" for name, value in added.items())
     path.touch(mode=0o600)
     path.write_text(text, encoding="utf-8")
 
     print(f".env: {len(added)} values added, {len(saved)} kept.")
     if not args.secrets_only:
-        print("Start or upgrade the platform with: docker compose up --detach --wait")
+        print("Start or upgrade the platform with: ./queve-nano start")
         print(f"Then open {values['BASE_URL']}")
         if values["SETUP"] == "trial":
             print("Sign in as alice or bob, with the password DEV_USER_PASSWORD of .env")

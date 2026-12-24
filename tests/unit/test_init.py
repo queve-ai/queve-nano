@@ -1,12 +1,21 @@
 import json
 import stat
-from importlib.metadata import version
 
 import pytest
 
 from nano.__main__ import main
 
 ISSUER = "https://login.example.org/realms/people"
+
+
+@pytest.fixture(autouse=True)
+def share(tmp_path_factory, monkeypatch):
+    """The files of the release, which are in the image."""
+    directory = tmp_path_factory.mktemp("share")
+    (directory / "compose.yaml").write_text("# `nano init` writes this file, 1\n", encoding="utf-8")
+    (directory / "queve-nano").write_text("#!/bin/sh\n", encoding="utf-8")
+    monkeypatch.setattr("nano.init.SHARE", directory)
+    return directory
 
 
 def init(directory, *options):
@@ -31,11 +40,12 @@ def test_trial_on_this_machine_by_default(tmp_path, capsys):
     assert values["SITE_ADDRESS"] == "https://127.0.0.1"
     assert values["HTTPS_PORT"] == "8443"
     assert values["BIND_ADDRESS"] == "127.0.0.1"
-    assert values["SETUP"] == values["COMPOSE_PROFILES"] == "trial"
-    compose = (tmp_path / "compose.yaml").read_text(encoding="utf-8")
-    assert f"oci://docker.io/queveai/queve-nano-compose:{version('nano')}\n" in compose
+    assert values["SETUP"] == "trial"
+    assert values["COMPOSE_PROFILES"] == "chat,trial"
+    assert (tmp_path / "compose.yaml").exists()
+    assert stat.S_IMODE((tmp_path / "queve-nano").stat().st_mode) == 0o755
     output = capsys.readouterr().out
-    assert "docker compose up" in output
+    assert "./queve-nano start" in output
     assert not any(values[name] in output for name in values if "SECRET" in name or "KEY" in name)
 
 
@@ -61,22 +71,20 @@ def test_deployment_with_the_provider_of_the_organization(tmp_path, monkeypatch)
     assert values["IDP_CLIENT_SECRET"] == "from-the-provider"
     assert values["IDP_LOGOUT_URL"] == ""
     assert values["SETUP"] == "external"
-    assert values["COMPOSE_PROFILES"] == ""
+    assert values["COMPOSE_PROFILES"] == "chat"
 
 
-def test_upgrade_only_changes_the_release(tmp_path):
+def test_upgrade_only_changes_the_release(tmp_path, share):
     before = init(tmp_path, "--base-url", "https://ai.example.org")
     path = tmp_path / ".env"
     text = path.read_text(encoding="utf-8")
     text = text.replace(f"POSTGRES_PASSWORD={before['POSTGRES_PASSWORD']}\n", "")
     path.write_text(f"# My notes\n{text}PERSONAL_BUDGET=20", encoding="utf-8")
 
-    compose = tmp_path / "compose.yaml"
-    current = compose.read_text(encoding="utf-8")
-    compose.write_text(current.replace(version("nano"), "0.0.1"), encoding="utf-8")
-
+    new = "# `nano init` writes this file, 2\n"
+    (share / "compose.yaml").write_text(new, encoding="utf-8")
     after = init(tmp_path)
-    assert compose.read_text(encoding="utf-8") == current
+    assert (tmp_path / "compose.yaml").read_text(encoding="utf-8") == new
     assert after.pop("PERSONAL_BUDGET") == "20"
     assert after.pop("POSTGRES_PASSWORD") != before.pop("POSTGRES_PASSWORD")
     assert after == before
@@ -111,3 +119,28 @@ def test_rejects_what_would_not_work_or_is_not_safe(tmp_path, options):
     with pytest.raises(SystemExit):
         init(tmp_path, *options)
     assert not (tmp_path / ".env").exists()
+
+
+def test_without_chat(tmp_path):
+    before = init(tmp_path, "--without-chat")
+    assert before["COMPOSE_PROFILES"] == "trial"
+    # An upgrade does not bring it back.
+    assert init(tmp_path) == before
+
+
+def test_the_chat_is_not_removed_by_mistake(tmp_path):
+    before = init(tmp_path)
+    with pytest.raises(SystemExit, match="COMPOSE_PROFILES"):
+        init(tmp_path, "--without-chat")
+    assert init(tmp_path) == before
+
+
+@pytest.mark.parametrize(("saved", "expected"), [("trial", "chat,trial"), ("", "chat")])
+def test_upgrade_from_0_2_0_keeps_the_chat(tmp_path, saved, expected):
+    init(tmp_path)
+    path = tmp_path / ".env"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = [line for line in lines if not line.startswith(("CHAT_PERSON_", "COMPOSE_PROFILES"))]
+    path.write_text("\n".join([*lines, f"COMPOSE_PROFILES={saved}"]), encoding="utf-8")
+    assert init(tmp_path)["COMPOSE_PROFILES"] == expected
+    assert path.read_text(encoding="utf-8").count("COMPOSE_PROFILES") == 1

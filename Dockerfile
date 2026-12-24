@@ -8,6 +8,14 @@ COPY pyproject.toml uv.lock README.md LICENSE ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable
+# The Compose file and the script of this version, which `nano init` writes.
+COPY queve-nano compose.release.yaml ./
+COPY config ./config
+COPY scripts/embed_configs.py ./scripts/
+ARG RELEASE=edge
+RUN mkdir -p /opt/nano/share/queve-nano \
+  && python scripts/embed_configs.py "$RELEASE" > /opt/nano/share/queve-nano/compose.yaml \
+  && install --mode 755 queve-nano /opt/nano/share/queve-nano/
 
 FROM python:3.13-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 RUN useradd --system --uid 10001 nano

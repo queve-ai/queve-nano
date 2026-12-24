@@ -61,6 +61,12 @@
 		reverse_proxy nano:8000
 	}
 
+	# Without the chat, the first page is the one of the projects.
+	@no_chat expression `!"{$PROFILES:chat}".contains("chat")`
+	handle @no_chat {
+		redir * /portal
+	}
+
 	# Somebody has signed in, perhaps for the first time: before the chat receives them,
 	# `nano` creates their personal project.
 	@signed_in path /oauth/openid/callback

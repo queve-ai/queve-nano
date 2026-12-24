@@ -4,4 +4,9 @@
 !README.md
 !LICENSE
 !src/**
+# What `nano init` writes: see the Dockerfile.
+!queve-nano
+!compose.release.yaml
+!config/**
+!scripts/embed_configs.py
 **/__pycache__

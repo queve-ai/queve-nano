@@ -64,6 +64,14 @@
         {
           "type": "generic",
           "path": "README.md"
+        },
+        {
+          "type": "generic",
+          "path": "queve-nano"
+        },
+        {
+          "type": "generic",
+          "path": "docs/product/deployment.md"
         }
       ]
     }

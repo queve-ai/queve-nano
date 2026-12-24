@@ -1,11 +1,11 @@
 """What a person does with a release: configure it, start it, restart it and upgrade it.
 
-The Compose file is published in a registry of the test, and it starts from a
-directory with nothing else.
+Everything is done with the script `queve-nano`, in a directory with nothing else.
 """
 
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -21,9 +21,7 @@ from .conftest import ROOT, Keycloak, Stack
 from .test_pages import enter
 
 IMAGE = "queveai/queve-nano:test"
-REGISTRY_IMAGE = (
-    "registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373"
-)
+PROJECT = "nano-release-test"
 
 
 def run(*command: str | Path, **options: Any) -> str:
@@ -39,74 +37,55 @@ def free_port() -> int:
 
 
 class Release(Stack):
-    """The directory of a deployment, with the two files that `nano init` creates."""
+    """The directory of a deployment, which starts with only the script."""
 
-    def __init__(self, directory: Path, certificate: Path) -> None:
+    def __init__(self, directory: Path) -> None:
         super().__init__(directory / ".env")
-        self.environment = {**os.environ, "SSL_CERT_FILE": str(certificate)}
+        self.directory = directory
+        # What could be in use on this machine.
+        ports = ("HTTP_PORT", "KEYCLOAK_PORT", "LITELLM_PORT", "PROMETHEUS_PORT")
+        self.environment = {**os.environ, **dict.fromkeys(ports, "0")}
+        self.environment |= {"COMPOSE_PROJECT_NAME": PROJECT, "QUEVE_NANO_VERSION": "test"}
 
     @property
     def base_url(self) -> str:
         return self.secrets["BASE_URL"]
 
     def compose(self, *args: str) -> str:
-        command = ["docker", "compose", *args]
-        return run(*command, cwd=self.env_file.parent, env=self.environment)
+        return run("docker", "compose", *args, cwd=self.directory, env=self.environment)
 
+    def script(self, *args: str, answer: str = "") -> str:
+        # From another directory: it has to find its own.
+        script = self.directory / "queve-nano"
+        return run(script, *args, env=self.environment, input=answer, cwd="/")
 
-def init(directory: Path, *options: str) -> None:
-    user = f"{os.getuid()}:{os.getgid()}"
-    volume = ["--volume", f"{directory}:/config", "--workdir", "/config"]
-    run("docker", "run", "--rm", "--user", user, *volume, IMAGE, "init", *options)
-
-
-@pytest.fixture(scope="module")
-def registry(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[str, Path]]:
-    """A registry with TLS, because Compose does not publish without it."""
-    tls = tmp_path_factory.mktemp("tls")
-    certificate = tls / "tls.crt"
-    names = ["-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"]
-    files = ["-keyout", tls / "tls.key", "-out", certificate]
-    run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", *names, *files)
-    port = free_port()
-    options = ["--publish", f"127.0.0.1:{port}:5000", "--volume", f"{tls}:/tls:ro"]
-    options += ["--env", "REGISTRY_HTTP_TLS_CERTIFICATE=/tls/tls.crt"]
-    options += ["--env", "REGISTRY_HTTP_TLS_KEY=/tls/tls.key"]
-    container = run("docker", "run", "--detach", "--rm", *options, REGISTRY_IMAGE).strip()
-    try:
-        time.sleep(1)
-        yield f"localhost:{port}/queve-nano-compose", certificate
-    finally:
-        run("docker", "rm", "--force", container)
+    def profiles(self, value: str) -> None:
+        text = self.env_file.read_text(encoding="utf-8")
+        text = re.sub(r"(?m)^COMPOSE_PROFILES=.*$", f"COMPOSE_PROFILES={value}", text)
+        self.env_file.write_text(text, encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
-def release(
-    registry: tuple[str, Path], tmp_path_factory: pytest.TempPathFactory
-) -> Iterator[Release]:
-    address, certificate = registry
+def release(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Release]:
     run("docker", "build", "--build-arg", "RELEASE=test", "--tag", IMAGE, ".", cwd=ROOT)
-    environment = {**os.environ, "SSL_CERT_FILE": str(certificate)}
-    script = ROOT / "scripts" / "publish_compose.sh"
-    run(script, "test", f"{address}:test", env=environment)
-
-    directory = tmp_path_factory.mktemp("deployment")
-    init(directory, "--base-url", f"https://127.0.0.1:{free_port()}")
-    # What the test changes: the registry, and what could be in use on this machine.
-    compose = directory / "compose.yaml"
-    text = compose.read_text(encoding="utf-8")
-    assert "docker.io/queveai/queve-nano-compose:test\n" in text
-    text = text.replace("docker.io/queveai/queve-nano-compose", address)
-    compose.write_text(text, encoding="utf-8")
-    with (directory / ".env").open("a", encoding="utf-8") as file:
-        file.write("COMPOSE_PROJECT_NAME=nano-release-test\n")
-        file.write("HTTP_PORT=0\nKEYCLOAK_PORT=0\nLITELLM_PORT=0\nPROMETHEUS_PORT=0\n")
-    deployment = Release(directory, certificate)
+    deployment = Release(tmp_path_factory.mktemp("deployment"))
+    shutil.copy(ROOT / "queve-nano", deployment.directory)
     try:
-        deployment.compose("up", "--detach", "--wait", "--wait-timeout", "300")
+        output = deployment.script("install", "--base-url", f"https://127.0.0.1:{free_port()}")
+        assert f"Ready: {deployment.base_url}" in output
         yield deployment
     finally:
-        deployment.compose("down", "--volumes")
+        deployment.script("uninstall", "--delete-data", answer="delete\n")
+        project = f"label=com.docker.compose.project={PROJECT}"
+        assert not run("docker", "ps", "--all", "--quiet", "--filter", project)
+        assert not run("docker", "volume", "ls", "--quiet", "--filter", project)
+
+
+def conversations(release: Release) -> int:
+    person = Chat(release, "alice")
+    found: list[Any] = person.http.get("/api/convos").json()["conversations"]
+    person.http.close()
+    return len(found)
 
 
 def test_configuration_and_data_persist(release: Release) -> None:
@@ -114,19 +93,51 @@ def test_configuration_and_data_persist(release: Release) -> None:
     assert person.send("Hello")["type"] == "text"
     person.http.close()
 
-    # The command again changes nothing, and neither do the containers from nothing.
-    directory = release.env_file.parent
-    compose = (directory / "compose.yaml").read_text(encoding="utf-8")
+    # Neither removing it nor an upgrade to the same version change anything.
     before = release.env_file.read_text(encoding="utf-8")
-    (directory / "compose.yaml").unlink()
-    init(directory)
+    release.script("uninstall")
+    assert not release.compose("ps", "--all", "--quiet")
+    release.script("upgrade", "test")
     assert release.env_file.read_text(encoding="utf-8") == before
-    (directory / "compose.yaml").write_text(compose, encoding="utf-8")
-    release.compose("down")
-    release.compose("up", "--detach", "--wait", "--wait-timeout", "300")
+    assert conversations(release) == 1
 
+
+def test_mistakes_with_the_script(release: Release) -> None:
+    before = release.env_file.read_text(encoding="utf-8")
+    for command, message in {
+        ("install",): "already installed",
+        ("uninstall", "--all"): "Unknown option",
+        ("uninstall", "--delete-data"): "Nothing has been deleted",
+        ("restart",): "Usage",
+    }.items():
+        with pytest.raises(AssertionError, match=message):
+            release.script(*command, answer="yes\n")
+    assert release.env_file.read_text(encoding="utf-8") == before
+    assert "healthy" in release.script("status")
+    assert "check" in release.script("people", "--help")
+
+
+def test_without_chat(release: Release) -> None:
+    """The conversations stay, for when the chat is chosen again."""
+    count = conversations(release)
+    before = release.secrets["COMPOSE_PROFILES"]
+    release.profiles("trial")
+    release.script("start")
+    running = release.compose("ps", "--services").split()
+    assert "nano" in running
+    assert not {"chat", "ferretdb", "documentdb"} & set(running)
+    person = enter(release, "alice")
+    for path in ("/", "/c/new"):
+        response = person.http.get(f"{release.base_url}{path}", follow_redirects=False)
+        assert response.headers["location"] == "/portal"
+    assert "/oauth/openid" not in person.http.get(f"{release.base_url}/portal").text
+    person.http.close()
+
+    release.profiles(before)
+    release.script("start")
+    assert conversations(release) == count
     person = Chat(release, "alice")
-    assert len(person.http.get("/api/convos").json()["conversations"]) == 1
+    assert person.send("Hello")["type"] == "text"
     person.http.close()
 
 
@@ -147,8 +158,8 @@ def test_upgrade_of_keycloak(release: Release) -> None:
     (chat,) = admin.get("clients", params={"clientId": "chat"}).json()
     admin.put(f"clients/{chat['id']}", json={"description": "Changed"}).raise_for_status()
 
-    release.compose("down")
-    release.compose("up", "--detach", "--wait", "--wait-timeout", "300")
+    release.script("uninstall")
+    release.script("upgrade", "test")
 
     enter(release, "alice").http.close()
     admin = Keycloak(release).admin
@@ -180,18 +191,19 @@ def resolved(directory: Path, env_file: Path) -> dict[str, Any]:
     return config
 
 
-def test_only_needs_the_registry(tmp_path: Path, configured: Stack) -> None:
+def test_only_needs_the_images(tmp_path: Path, configured: Stack) -> None:
     env_file = tmp_path / ".env"
     shutil.copy(configured.env_file, env_file)
     with env_file.open("a", encoding="utf-8") as file:
         file.write("BASE_URL=https://ai.example.org\nSETUP=external\n")
     config = resolved(tmp_path, env_file)
     services = config["services"]
-    # Publishing ignores a local file, and it would be missing on the other machine.
+    # A local file would be missing on the other machine.
     assert all("content" in entry for entry in config["configs"].values())
     volumes = [volume for service in services.values() for volume in service.get("volumes", [])]
     assert {volume["type"] for volume in volumes} == {"volume"}
     assert not any("build" in service for service in services.values())
+    assert not {"chat", "ferretdb", "documentdb"} & set(services)
     # A deployment has neither test people nor the test model.
     assert not any("llama" in name for name in services)
     targets = [entry["target"] for entry in services["keycloak"]["configs"]]
@@ -202,7 +214,7 @@ def test_same_images_as_in_development(tmp_path: Path, configured: Stack) -> Non
     env_file = tmp_path / ".env"
     shutil.copy(configured.env_file, env_file)
     with env_file.open("a", encoding="utf-8") as file:
-        file.write("BASE_URL=https://ai.example.org\nSETUP=trial\nCOMPOSE_PROFILES=trial\n")
+        file.write("BASE_URL=https://ai.example.org\nSETUP=trial\nCOMPOSE_PROFILES=chat,trial\n")
     images = {n: s.get("image") for n, s in resolved(tmp_path, env_file)["services"].items()}
     assert images.pop("nano") == images.pop("batch") == IMAGE
     development = {n: s.get("image") for n, s in configured.config()["services"].items()}

@@ -165,7 +165,7 @@ def test_without_chat(  # noqa: PLR0913, PLR0917
     """The personal project does not need the chat, which can also be added later."""
     keycloak.person(f"ann-{name}")
     nano("projects", "create", name, "--budget", "20", "--owner", f"ann-{name}@example.org",
-         CHAT_PERSON_SECRET="")  # fmt: skip
+         PROFILES="")  # fmt: skip
     (ann,) = members(admin, name)
     chat_key = f"sk-{stack.secrets['CHAT_PERSON_SECRET']}-{ann}"
     assert works(public, key(admin, ann, f"personal-{ann}"))

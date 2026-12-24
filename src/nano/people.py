@@ -65,6 +65,9 @@ async def read_people(settings: Settings, **search: str) -> dict[str, Person]:
             )
             users = answer.raise_for_status().json()
             for user in users:
+                # The account of a client, such as the one of `nano`.
+                if user["username"].startswith("service-account-"):
+                    continue
                 address = user.get("email", "").lower()
                 found[user["id"]] = Person(user["id"], address, user["enabled"])
             first += PAGE
