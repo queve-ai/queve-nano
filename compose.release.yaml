@@ -274,6 +274,33 @@ services:
         condition: service_healthy
         required: false
 
+  # The metrics of the gateway and of the engines.
+  prometheus:
+    restart: unless-stopped
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${METRICS_RETENTION:-30d}
+    ports:
+      - host_ip: 127.0.0.1
+        published: ${PROMETHEUS_PORT:-9090}
+        target: 9090
+    configs:
+      - source: prometheus
+        target: /etc/prometheus/prometheus.yaml
+      - source: engines-${SETUP:-external}
+        target: /etc/prometheus/engines.yaml
+    volumes:
+      - prometheus:/prometheus
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, promtool, check, healthy]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
   postgres:
     restart: unless-stopped
     image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
@@ -317,6 +344,7 @@ services:
       --ctx-size 4096
       --parallel 2
       --threads 2
+      --metrics
     volumes:
       - models:/models:ro
     healthcheck:
@@ -348,6 +376,7 @@ volumes:
   documentdb:
   models:
   postgres:
+  prometheus:
   redis:
   tls:
 
@@ -362,6 +391,11 @@ configs:
     file: config/postgres/create-databases.sh
   download-model:
     file: config/llama-cpp/download-model.sh
+  engines-external:
+    content: |
+      scrape_configs: []
+  engines-trial:
+    file: config/prometheus/engines.yaml
   librechat:
     file: config/librechat/librechat.yaml
   litellm:
@@ -371,6 +405,8 @@ configs:
       model_list: []
   models-trial:
     file: config/litellm/models.yaml
+  prometheus:
+    file: config/prometheus/prometheus.yaml
   realm:
     file: config/keycloak/nano-realm.json
   trial-realm:

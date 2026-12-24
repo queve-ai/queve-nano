@@ -99,7 +99,7 @@ def release(
     compose.write_text(text, encoding="utf-8")
     with (directory / ".env").open("a", encoding="utf-8") as file:
         file.write("COMPOSE_PROJECT_NAME=nano-release-test\n")
-        file.write("HTTP_PORT=0\nKEYCLOAK_PORT=0\nLITELLM_PORT=0\n")
+        file.write("HTTP_PORT=0\nKEYCLOAK_PORT=0\nLITELLM_PORT=0\nPROMETHEUS_PORT=0\n")
     deployment = Release(directory, certificate)
     try:
         deployment.compose("up", "--detach", "--wait", "--wait-timeout", "300")
@@ -127,6 +127,17 @@ def test_configuration_and_data_persist(release: Release) -> None:
     person = Chat(release, "alice")
     assert len(person.http.get("/api/convos").json()["conversations"]) == 1
     person.http.close()
+
+
+def test_metrics_of_the_release(release: Release) -> None:
+    query = ["promtool", "query", "instant", "http://127.0.0.1:9090", "up == 1"]
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        output = release.compose("exec", "-T", "prometheus", *query)
+        if "litellm" in output and "engines" in output:
+            return
+        time.sleep(2)
+    pytest.fail(output)
 
 
 def resolved(directory: Path, env_file: Path) -> dict[str, Any]:

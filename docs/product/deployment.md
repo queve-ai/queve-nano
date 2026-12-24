@@ -61,6 +61,11 @@ It only listens on the machine itself. From another one, open a tunnel with `ssh
 |---|---|---|---|
 | LiteLLM: models, keys, budgets and spend | <http://127.0.0.1:4000/ui> | `admin`, `LITELLM_MASTER_KEY` | [Admin UI](https://docs.litellm.ai/docs/proxy/ui) |
 | Keycloak: people and roles | <http://127.0.0.1:8081/auth/admin> | `admin`, `KEYCLOAK_ADMIN_PASSWORD` | [Administration guide](https://www.keycloak.org/docs/latest/server_admin/) |
+| Prometheus: metrics of the gateway and the engines | <http://127.0.0.1:9090> | None | [Querying](https://prometheus.io/docs/prometheus/latest/querying/basics/) |
+
+The metrics are kept for 30 days: change it with `METRICS_RETENTION`. They have neither
+content nor the people who chat. In a deployment for an organization, Prometheus does not
+collect the metrics of your engines yet, only those of the gateway.
 
 ## Change the configuration
 
