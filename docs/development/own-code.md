@@ -20,7 +20,7 @@ of the component.
 
 | Piece | What it does | Why not an existing component |
 |---|---|---|
-| `config/postgres/create-databases.sh`, `config/postgres/create-nano-database.sh` | A user and a database for each component | The image of **PostgreSQL** creates only one, and only the first time |
+| `config/postgres/create-databases.sh`, `config/nano/create-database.sh` | A user and a database for each component | The image of **PostgreSQL** creates only one, and only the first time |
 | `config/tls/create-certificate.sh` | The internal certificate of Keycloak | **Caddy** has certificates for the entry point, but LibreChat calls Keycloak inside the network, and only accepts HTTPS |
 | `config/llama-cpp/download-model.sh` | Downloads the model of the trial and checks its SHA-256 | **llama.cpp** downloads models, but does not check that they are the expected ones |
 

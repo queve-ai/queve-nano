@@ -60,12 +60,12 @@ services:
 
   nano-database:
     image: &postgres postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
-    entrypoint: [sh, /config/create-nano-database.sh]
+    entrypoint: [sh, /config/create-database.sh]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       NANO_DB_PASSWORD: ${NANO_DB_PASSWORD:?run uv run nano init --secrets-only}
     volumes:
-      - ./config/postgres:/config:ro
+      - ./config/nano:/config:ro
     depends_on:
       postgres:
         condition: service_healthy

@@ -71,13 +71,13 @@ services:
 
   nano-database:
     image: &postgres postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
-    entrypoint: [sh, /config/create-nano-database.sh]
+    entrypoint: [sh, /config/create-database.sh]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       NANO_DB_PASSWORD: ${NANO_DB_PASSWORD:?create the configuration with nano init, see the README}
     configs:
       - source: create-nano-database
-        target: /config/create-nano-database.sh
+        target: /config/create-database.sh
     depends_on:
       postgres:
         condition: service_healthy
@@ -436,7 +436,7 @@ configs:
   create-databases:
     file: config/postgres/create-databases.sh
   create-nano-database:
-    file: config/postgres/create-nano-database.sh
+    file: config/nano/create-database.sh
   download-model:
     file: config/llama-cpp/download-model.sh
   engines-external:
