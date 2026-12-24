@@ -82,8 +82,10 @@ because LiteLLM only sees the administration key of `nano`.
 - **Weekly budgets**, and a key can also have one for 5 hours.
 - **Removing somebody deletes their keys of that project.** Disabling a person blocks all
   their keys, and enabling them again unblocks them.
-- **Pages rendered on the server**, with forms and hardly any JavaScript. The session is a
-  signed cookie, and every form is protected against requests from other sites.
+- **Pages rendered on the server**, with forms and hardly any JavaScript. The session is an
+  encrypted cookie that lasts an hour: then Keycloak is asked again, without the password
+  while its own session lasts, so that a disabled person is out. Every form is protected
+  against requests from other sites.
 - **Amounts in credits.**
 
 ## Risks / Trade-offs

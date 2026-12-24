@@ -28,6 +28,7 @@ services:
   nano:
     build: .
     environment: &nano
+      BASE_URL: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
       DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
       NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN:?run uv run nano init --secrets-only}
       NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?run uv run nano init --secrets-only}

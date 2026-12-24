@@ -1,12 +1,22 @@
 """Command line of queve-nano."""
 
 import argparse
+import logging
 from collections.abc import Sequence
 from importlib.metadata import version
 
 import uvicorn
 
 from nano import init, projects, worker
+
+
+def hide_parameters(record: logging.LogRecord) -> bool:
+    """The address of the end of a sign-in has its code."""
+    if isinstance(record.args, tuple):
+        record.args = tuple(
+            value.partition("?")[0] if isinstance(value, str) else value for value in record.args
+        )
+    return True
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -31,6 +41,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     if args.command == "batch":
         worker.main()
         return
+    logging.getLogger("uvicorn.access").addFilter(hide_parameters)
     uvicorn.run("nano.web:app", host=args.host, port=args.port)
 
 

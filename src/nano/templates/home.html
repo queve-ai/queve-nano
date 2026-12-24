@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="greet">
+<h1>{{ _("Hello, %(name)s", name=person.name) }}</h1>
+<p class="lead">{{ _("Your projects, and what is left of each one this week.") }}</p>
+</div>
+<ul class="project-cards">
+{% for item in projects %}
+<li class="project-card" style="--pc0:{{ item.color }}"><a href="/portal/projects/{{ item.id }}">
+<span class="cover">{{ icon("project") }}<span class="role">{{ _("Only yours") if item.personal else _("Owner") if item.owner else _("Member") }}</span></span>
+<span class="proj-body">
+<span class="card-title">{{ _("Personal project") if item.personal else item.name }}</span>
+{% if item.near %}
+<span class="marks"><span class="badge warn">{{ _("Near its limit") }}</span></span>
+{% endif %}
+<span class="proj-foot">
+<span class="card-summary">{{ ngettext("%(num)s key", "%(num)s keys", item.keys) }}</span>
+{% if item.budget %}
+<span class="mini-use">{{ bar(item, "xs") }}<span>{{ _("%(percent)s %% spent", percent=item.percent) }}</span></span>
+{% endif %}
+</span>
+</span>
+</a></li>
+{% endfor %}
+</ul>
+{% if projects | rejectattr("personal") | list | length == 0 %}
+<div class="card">
+<h3>{{ _("You are not in any other project") }}</h3>
+<p>{{ _("To join one, ask its owner to add you with this email: %(email)s.", email=person.email) }}</p>
+</div>
+{% endif %}
+{% endblock %}

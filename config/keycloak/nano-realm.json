@@ -50,19 +50,22 @@
     {
       "clientId": "nano",
       "name": "queve-nano",
-      "description": "Its account only reads people, to know who is disabled",
+      "description": "The own pages. Its account only reads people, to know who is disabled",
       "protocol": "openid-connect",
       "publicClient": false,
       "secret": "${NANO_CLIENT_SECRET}",
-      "standardFlowEnabled": false,
+      "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${BASE_URL}/portal/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${BASE_URL}/*"
+      },
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": false,
-      "defaultClientScopes": [
-        "basic",
-        "roles",
-        "kc-admin-api"
-      ]
+      "defaultClientScopes": ["basic", "profile", "email", "roles", "kc-admin-api"]
     }
   ],
   "clientScopeMappings": {

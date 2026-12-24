@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Problem") }}{% endblock %}
+{% block content %}
+{% if status == 404 %}
+<h1>{{ _("This page does not exist") }}</h1>
+<p class="lead">{{ _("Or it is of a project in which you are not.") }}</p>
+{% elif status == 403 %}
+<h1>{{ _("You cannot enter") }}</h1>
+<p class="lead">{{ _("Your email is not of an organization with access, or the request came from another site.") }}</p>
+{% elif status == 400 %}
+<h1>{{ _("The sign-in was not completed") }}</h1>
+<p class="lead">{{ _("It took too long, or it was started in another window.") }}</p>
+{% else %}
+<h1>{{ _("Something has failed") }}</h1>
+<p class="lead">{{ _("Try again in a few minutes. If it continues, tell the administrators.") }}</p>
+{% endif %}
+<p><a class="button" href="/portal">{{ _("Go to your projects") }}</a></p>
+{% endblock %}

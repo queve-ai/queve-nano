@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% set name = _("Personal project") if project.personal else project.name %}
+{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<header class="project-head" style="--pc0:{{ project.color }}"><div class="project-head-grid">
+<div class="project-title">
+<p class="eyebrow">{{ icon("project") }}{{ _("Project") }} <span class="role">{{ _("Only yours") if project.personal else _("Owner") if project.owner else _("Member") }}</span></p>
+<h1>{{ name }}</h1>
+{% if not project.personal %}
+<p class="lead">{{ ngettext("With %(num)s member", "Shared by %(num)s members", project.members) }}</p>
+{% elif chat %}
+<p class="lead">{{ _("Your chat and the keys that you create here spend from it.") }}</p>
+{% else %}
+<p class="lead">{{ _("The keys that you create here spend from it.") }}</p>
+{% endif %}
+</div>
+{% if project.budget %}
+<div class="head-use">
+<span class="head-use-title">{{ icon("usage") }}{{ _("Budget of the project") }}</span>
+<span class="mt{{ " warn" if project.near }}"><span>{{ _("Spent") }}</span><b>{{ _("%(spend)s of %(budget)s credits", spend=number(project.spend), budget=number(project.budget)) }}</b>{{ bar(project) }}</span>
+{% if project.renewal %}
+<small class="renew">{{ _("Renewed on %(day)s", day=day(project.renewal)) }}</small>
+{% endif %}
+</div>
+{% endif %}
+</div></header>
+{% if project.near %}
+<ul class="messages"><li class="warning">
+{{ _("There are %(left)s credits left. When they run out, everything that spends from this project stops until it is renewed.", left=number(project.left)) }}
+</li></ul>
+{% endif %}
+{% endblock %}

@@ -46,20 +46,6 @@ def keycloak(stack: Stack) -> Iterator[Keycloak]:
     client.admin.close()
 
 
-@pytest.fixture
-def name() -> str:
-    return f"p{time.time_ns()}"
-
-
-@pytest.fixture
-def nano(stack: Stack) -> Callable[..., str]:
-    def run(*args: str, **options: str) -> str:
-        variables = [word for key, value in options.items() for word in ("-e", f"{key}={value}")]
-        return stack.compose("exec", "-T", *variables, "nano", "nano", *args)
-
-    return run
-
-
 def team(admin: httpx2.Client, name: str) -> Json:
     answer = admin.get("/team/info", params={"team_id": name}).raise_for_status()
     found: Json = answer.json()

@@ -56,6 +56,11 @@
 		respond 404
 	}
 
+	@pages path /portal /portal/*
+	handle @pages {
+		reverse_proxy nano:8000
+	}
+
 	# Somebody has signed in, perhaps for the first time: before the chat receives them,
 	# `nano` creates their personal project.
 	@signed_in path /oauth/openid/callback

@@ -9,7 +9,8 @@ import socket
 import ssl
 import subprocess
 import sys
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from http.cookiejar import CookieJar
 from pathlib import Path
 from typing import Any
@@ -123,3 +124,17 @@ def admin(stack: Stack) -> Iterator[httpx2.Client]:
     url = stack.url("litellm", 4000)
     with httpx2.Client(base_url=url, headers=headers, timeout=60) as client:
         yield client
+
+
+@pytest.fixture
+def name() -> str:
+    return f"p{time.time_ns()}"
+
+
+@pytest.fixture
+def nano(stack: Stack) -> Callable[..., str]:
+    def run(*args: str, **options: str) -> str:
+        variables = [word for key, value in options.items() for word in ("-e", f"{key}={value}")]
+        return stack.compose("exec", "-T", *variables, "nano", "nano", *args)
+
+    return run
