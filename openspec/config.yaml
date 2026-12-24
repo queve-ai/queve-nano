@@ -13,7 +13,7 @@ context: |
   docs/development/requirements.md, which is their only source.
 
   Components: Caddy, Keycloak, LiteLLM (open-source edition) with PostgreSQL and
-  Redis, LibreChat, GPUStack, Headscale, vLLM, SGLang, llama.cpp, Prometheus,
+  Redis, LibreChat, Chisel, Komodo, vLLM, SGLang, llama.cpp, Prometheus,
   Grafana, GlitchTip, and `nano`, the own glue code.
 
   Constraints:

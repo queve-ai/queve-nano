@@ -9,6 +9,7 @@ documentation of the latest release, in the [README](../../README.md).
 | [CONTRIBUTING.md](../../CONTRIBUTING.md) | The process, the checks and the principles |
 | [Requirements](requirements.md) | What to build, with an ID for each requirement, and the milestones |
 | [Own code, and why](own-code.md) | For each piece of code, why an existing component is not used directly |
+| [How other machines join](nodes-study.md) | What was compared and measured for the nodes, and why the alternatives were discarded |
 | [Development environment](environment.md) | How to start it, and its addresses |
 | [Releases](releases.md) | What is published, and how to publish a version |
 | [Specifications](../../openspec/specs) | The current behaviour, with OpenSpec |
