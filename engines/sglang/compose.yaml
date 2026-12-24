@@ -1,0 +1,43 @@
+# SGLang, for NVIDIA GPUs. The options go in a file `.env` next to this one: see
+# docs/product/engines.md.
+name: sglang
+
+services:
+  sglang:
+    image: ${ENGINE_IMAGE:-lmsysorg/sglang:v1.0.1@sha256:a5e89fd879e37fe08dedf8f764c3a9af54a018350b5e316b73f4dea3942f1850}
+    restart: unless-stopped
+    runtime: ${ENGINE_RUNTIME:-nvidia}
+    entrypoint: [python3, -m, sglang.launch_server]
+    # In the platform the lowest number goes first, and the interactive requests have none.
+    # Without a default value, SGLang would leave them for last.
+    command: >-
+      --model-path ${MODEL:?the model, as in Hugging Face}
+      --served-model-name ${MODEL_NAME:?the exact name of the model in the platform}
+      --api-key ${ENGINE_API_KEY:?a long random text}
+      --host 0.0.0.0
+      --port 8000
+      --enable-priority-scheduling
+      --schedule-low-priority-values-first
+      --default-priority-value 0
+      --enable-metrics
+      ${ENGINE_ARGS:-}
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      NVIDIA_VISIBLE_DEVICES: ${ENGINE_GPUS:-all}
+    ports:
+      - "${ENGINE_BIND:?the address of this machine in the network of the platform}:${ENGINE_PORT:-8000}:8000"
+    volumes:
+      - models:/root/.cache/huggingface
+    # The processes of several GPUs talk through it.
+    shm_size: ${ENGINE_SHM:-8gb}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 5s
+      # It downloads the model the first time.
+      start_period: 1h
+
+volumes:
+  models:

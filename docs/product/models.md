@@ -32,10 +32,9 @@ litellm /model/new '{
 }'
 ```
 
-- `hosted_vllm/` is for your own engines that order the requests by priority. vLLM has to
-  start with `--scheduling-policy priority`: without it, it rejects the flexible
-  requests and the batches.
-  For other engines, and for external providers, see the [list of LiteLLM][providers].
+- `hosted_vllm/` is for your own engines that order the requests by priority: vLLM and
+  SGLang, started as in the [recipes](engines.md). For other engines, and for external
+  providers, see the [list of LiteLLM][providers].
 - **The price** is in credits for each token. A model without a price does not spend any
   budget.
 - `max_parallel_requests` is the number of requests that the engine serves at the same time.
@@ -75,8 +74,8 @@ the other requests and is cheaper. `FLEX_PRICE`, in `.env`, is the part of the n
 that it costs: `0.5` by default, for every model. For the [batches](api.md#batches) it is
 `BATCH_PRICE`, `0.25` by default.
 
-How much the interactive requests improve has not been measured yet with a real vLLM. An
-engine without priorities, such as llama.cpp, serves the flexible ones like the others.
+An engine without priorities, such as llama.cpp, serves the flexible requests like the
+others: see [Engines](engines.md).
 
 [api]: https://docs.litellm.ai/docs/proxy/model_management
 [providers]: https://docs.litellm.ai/docs/providers

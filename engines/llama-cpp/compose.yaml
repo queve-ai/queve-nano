@@ -1,0 +1,38 @@
+# llama.cpp, for machines without a GPU or with a small one. The options go in a file `.env`
+# next to this one: see docs/product/engines.md.
+name: llama-cpp
+
+# It has no priorities: it answers in order of arrival. With more requests at the same time
+# (ENGINE_PARALLEL) than the ones of the batches (BATCH_PARALLEL, in the platform), a batch
+# never fills it.
+services:
+  llama-cpp:
+    image: ${ENGINE_IMAGE:-ghcr.io/ggml-org/llama.cpp:server-b13642@sha256:f023d5250214d4f28efa3edba6d095d8fe60cd8717d18f195135bf51827c4170}
+    restart: unless-stopped
+    runtime: ${ENGINE_RUNTIME:-runc}
+    command: >-
+      --hf-repo ${MODEL:?the model, as in Hugging Face, with its quantization}
+      --alias ${MODEL_NAME:?the exact name of the model in the platform}
+      --parallel ${ENGINE_PARALLEL:-8}
+      --no-slots
+      --metrics
+      ${ENGINE_ARGS:-}
+    environment:
+      LLAMA_API_KEY: ${ENGINE_API_KEY:?a long random text}
+      HF_TOKEN: ${HF_TOKEN:-}
+      NVIDIA_VISIBLE_DEVICES: ${ENGINE_GPUS:-all}
+    ports:
+      - "${ENGINE_BIND:?the address of this machine in the network of the platform}:${ENGINE_PORT:-8000}:8080"
+    volumes:
+      - models:/root/.cache
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 1h
+      start_interval: 1s
+
+volumes:
+  models:

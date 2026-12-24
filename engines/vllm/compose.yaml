@@ -1,0 +1,40 @@
+# vLLM, for NVIDIA GPUs. The options go in a file `.env` next to this one: see
+# docs/product/engines.md.
+name: vllm
+
+services:
+  vllm:
+    image: ${ENGINE_IMAGE:-vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56}
+    restart: unless-stopped
+    runtime: ${ENGINE_RUNTIME:-nvidia}
+    # Without priority scheduling, it rejects the flexible requests and the batches.
+    command: >-
+      --model ${MODEL:?the model, as in Hugging Face}
+      --served-model-name ${MODEL_NAME:?the exact name of the model in the platform}
+      --scheduling-policy priority
+      ${ENGINE_ARGS:-}
+    environment:
+      VLLM_API_KEY: ${ENGINE_API_KEY:?a long random text}
+      HF_TOKEN: ${HF_TOKEN:-}
+      NVIDIA_VISIBLE_DEVICES: ${ENGINE_GPUS:-all}
+      # Do not send usage statistics to the developers of vLLM.
+      VLLM_NO_USAGE_STATS: "1"
+    ports:
+      - "${ENGINE_BIND:?the address of this machine in the network of the platform}:${ENGINE_PORT:-8000}:8000"
+    volumes:
+      - models:/root/.cache/huggingface
+      - compiled:/root/.cache/vllm
+    # The processes of several GPUs talk through it.
+    shm_size: ${ENGINE_SHM:-8gb}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 5s
+      # It downloads the model the first time.
+      start_period: 1h
+
+volumes:
+  compiled:
+  models:

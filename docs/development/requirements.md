@@ -89,7 +89,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
 | ENG-01 | The platform is **engine-agnostic**: any engine with an OpenAI-compatible API can be registered as a deployment of a model | Must | M2 |
-| ENG-02 | Built-in, ready-to-use recipes (container image, parameters, health check) for **vLLM, SGLang and llama.cpp** | Must | M2 (vLLM, llama.cpp), M4 (SGLang) |
+| ENG-02 | Built-in, ready-to-use recipes (container image, parameters, health check) for **vLLM, SGLang and llama.cpp** | Must | M2 |
 | ENG-03 | Recipes are **not tied to a specific GPU**: hardware-specific settings (memory fraction, context length, tensor parallelism, quantization, CPU-only mode) are parameters | Must | M2 |
 | ENG-04 | vLLM and SGLang run with **priority scheduling**, so that inside the engine the flexible class yields to the interactive one, and the batch class to both (MOD-10). Nobody can choose the priority of a request in another way | Must | M2 |
 | ENG-05 | llama.cpp can run on CPU only, with a small model, for development and continuous integration | Must | M1 |
@@ -180,7 +180,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | **M1. Base: identity, gateway and chat** | IDN-01–03, GW-01–03, GW-05–07, GW-09, ENG-05, OPS-03 (deployment), OPS-05, NFR-13 | A person signs in with an external identity provider account, chats, and their spend appears in LiteLLM under their name |
 | **M2. Models, aliases and priority** | MOD-01–03, MOD-06, MOD-10 (flexible), MOD-12–13, ENG-01–04, GW-08, GW-10 | Switching the model of an alias in place; with the engine full, a flexible request waits behind interactive ones (measured on a real vLLM) |
 | **M3. Projects, members and keys** | PRJ-01–10, PRJ-12–15, IDN-04–05, GW-04, GW-11 | An owner adds someone to their group; after the next synchronization that person creates a project key; member limits are recomputed and the project's spend stops at its budget |
-| **M4. Nodes** | NOD-01–11, DEF-06, MOD-11, PRJ-11, ENG-02 (SGLang) | NOD-01 passes; a time-windowed node is drained and stopped at the end of its window without cutting in-flight requests |
+| **M4. Nodes** | NOD-01–11, DEF-06, MOD-11, PRJ-11 | NOD-01 passes; a time-windowed node is drained and stopped at the end of its window without cutting in-flight requests |
 | **M5. Deferred work** | DEF-01–02, DEF-04–05, DEF-07–08, MOD-10 (batch) | A 50,000-line batch completes and survives a gateway restart; each call is charged to the person's key. Developed together with M2 |
 | **M6. Operations and documentation** | OPS-01–04, IDN-06 | Restore from backup tested; all guides published |
 
