@@ -127,6 +127,10 @@ Read the [release notes](../../CHANGELOG.md) first. Then run the two commands of
 installation again, in the same directory: `init` adds what is missing and points to
 the new release, and keeps everything else.
 
+The first time that a release with personal projects starts, it creates one for each person,
+about three per second. Until then, their chat does not answer. Opening `/portal` creates
+your own at once.
+
 ## Remove
 
 `docker compose down` stops the platform and keeps the data. With `--volumes` it also
