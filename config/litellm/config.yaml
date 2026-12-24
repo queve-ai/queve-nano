@@ -16,5 +16,10 @@ litellm_settings:
   # Privacy: no content in the logging callbacks. There is no response cache
   # either, because it would keep the content in Redis.
   turn_off_message_logging: true
+  # Prometheus reads them inside the network of Compose; the entry point does not
+  # publish them. Without the labels that identify people.
+  callbacks: [prometheus]
+  require_auth_for_metrics_endpoint: false
+  prometheus_exclude_labels: [client_ip, end_user, user_email]
   request_timeout: 600
   telemetry: false

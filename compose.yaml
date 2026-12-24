@@ -241,6 +241,27 @@ services:
       llama-cpp:
         condition: service_healthy
 
+  # The metrics of the gateway and of the engines.
+  prometheus:
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${METRICS_RETENTION:-30d}
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./config/prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, promtool, check, healthy]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
   postgres:
     image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     environment:
@@ -278,6 +299,7 @@ services:
       --ctx-size 4096
       --parallel 2
       --threads 2
+      --metrics
     volumes:
       - models:/models:ro
     healthcheck:
@@ -306,5 +328,6 @@ volumes:
   documentdb:
   models:
   postgres:
+  prometheus:
   redis:
   tls:
