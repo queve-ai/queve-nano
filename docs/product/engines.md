@@ -78,6 +78,28 @@ vLLM and SGLang, and `openai/` for llama.cpp.
 With llama.cpp, keep `ENGINE_PARALLEL` larger than [`BATCH_PARALLEL`](deployment.md#batches).
 If not, a batch can fill the engine, and the chat waits for it.
 
+### Its metrics
+
+The engine of the machine of the platform is already in Prometheus. For the ones of other
+machines, write this in `compose.override.yaml`, next to `.env`, with the key and the addresses
+of your engines, and run `./queve-nano start`:
+
+```yaml
+configs:
+  engines-external:
+    content: |
+      scrape_configs:
+        - job_name: engines
+          authorization:
+            credentials: the-ENGINE_API_KEY-of-the-engine
+          static_configs:
+            - targets: ["10.0.0.5:8000"]
+```
+
+If there is also an engine on the machine of the platform, write `engines-engine` instead of
+`engines-external`, and add another job for it, with the `MODEL_ADDRESS` and the `ENGINE_API_KEY`
+of `.env`.
+
 ## Another engine
 
 Any engine with the API of OpenAI works, with `openai/`. To use its priorities, with
