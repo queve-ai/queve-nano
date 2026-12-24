@@ -23,30 +23,67 @@ This describes the latest release, [0.1.0][release].
 
 <!-- x-release-please-end -->
 
-- A container image for amd64 and arm64, with a service that only answers a health
-  check. It is the skeleton for the next releases: there is nothing to use in it yet.
+- **Web chat** ([LibreChat](https://www.librechat.ai)): people sign in with the account
+  of their organization, choose a model and keep their conversations.
+- **API compatible with OpenAI's** ([LiteLLM](https://docs.litellm.ai)), with a key for
+  each project or application.
+- **Budgets and rate limits.** Everyone has a personal budget for the chat, renewed
+  every week, and each key and team can have its own.
+- **Your own models or a provider's.** The administrator adds them in the gateway. The
+  trial brings a small one that runs without a GPU.
+- **Sign-in with an external provider** ([Keycloak](https://www.keycloak.org)), through
+  OpenID Connect. The platform keeps no passwords of its users.
+- **Privacy.** Prompts and answers are not in the usage records or the logs. Only the
+  conversations of the chat are stored, until their owner deletes them.
+- **Deployment from Docker Hub**, for amd64 and arm64: two commands install it and
+  upgrade it, and its configuration stays on your machine.
+
+Not tested yet: signing in with a real external provider, certificates from Let's
+Encrypt, and running on arm64.
 
 ## Installation
 
-You need [Docker](https://docs.docker.com/engine/install/).
-
-<!-- x-release-please-start-version -->
+You need [Docker](https://docs.docker.com/engine/install/) with Compose 2.34 or newer,
+about 4 GB of free memory and 15 GB of disk. In an empty directory:
 
 ```bash
-docker run --detach --name queve-nano --publish 127.0.0.1:8000:8000 queveai/queve-nano:0.1.0
+docker run --rm --pull always --user "$(id -u):$(id -g)" \
+  --volume "$PWD:/config" --workdir /config queveai/queve-nano:latest init
+docker compose up --detach --wait
 ```
 
-<!-- x-release-please-end -->
+This installs a **trial** that only listens on your machine, with two test people. The
+first start takes several minutes, to download the images. The generated secrets are in
+`.env`: keep a copy in a safe place.
 
-To remove it, run `docker rm --force queve-nano`.
+The [deployment guide](docs/guides/deployment.md) explains how to install it for an
+organization, with its own address and identity provider, and how to change the
+configuration, upgrade and remove it.
 
 ## First steps
 
-Check that the service answers with `"status":"ok"` and its version:
+1. **Chat.** Open <https://127.0.0.1:8443> and accept the warning about the certificate.
+   Sign in as `alice` or `bob`, with the `DEV_USER_PASSWORD` that is in `.env`. The
+   answers of the test model are poor: it is only there to try the platform.
+2. **Administration.** Open <http://127.0.0.1:4000/ui> and sign in as `admin`, with the
+   `LITELLM_MASTER_KEY` that is in `.env`. Add your models in *Models* and create keys,
+   with their budgets, in *Virtual Keys*.
+3. **API.** Use one of those keys:
 
-```bash
-curl http://127.0.0.1:8000/healthz
-```
+   ```bash
+   curl http://127.0.0.1:8080/v1/chat/completions \
+     -H "Authorization: Bearer sk-..." -H "Content-Type: application/json" \
+     -d '{"model": "smollm2-135m-instruct", "messages": [{"role": "user", "content": "Hello"}]}'
+   ```
+
+## Documentation
+
+| To | In queve-nano | Documentation of the service |
+|---|---|---|
+| Chat | [The web chat](docs/guides/chat.md) | [LibreChat](https://www.librechat.ai/docs) |
+| Use the API | [Using the API](docs/guides/api.md) | [OpenAI API](https://platform.openai.com/docs/api-reference/chat) |
+| Manage models, keys, budgets and spend | [Administration](docs/guides/deployment.md#administration) | [LiteLLM](https://docs.litellm.ai/docs/proxy/ui) |
+| Manage people and roles | [Administration](docs/guides/deployment.md#administration) | [Keycloak](https://www.keycloak.org/docs/latest/server_admin/) |
 
 ## How it is developed
 
