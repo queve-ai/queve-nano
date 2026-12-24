@@ -4,7 +4,7 @@ Each group is a pull request, and starts with the tests that fail.
 
 ## 1. Projects
 
-- [x] 1.1 In the change `add-project-sync`
+- [x] 1.1 In the changes `add-project-sync` and `keep-projects-in-the-gateway`
 
 ## 2. Pages
 
@@ -16,9 +16,9 @@ Each group is a pull request, and starts with the tests that fail.
 ## 3. Check
 
 - [ ] 3.1 End-to-end test of the whole path: an owner invites somebody, who creates a key and spends until the budget stops them
-- [ ] 3.2 Measure the synchronization with 200 projects
+- [ ] 3.2 Measure the page and the check of the people with 200 projects and 2,000 people
 
 ## 4. Documentation
 
-- [ ] 4.1 Change PRJ-03 in the requirements, and the reason of the page in "Own code, and why"
+- [ ] 4.1 The reason of the page in "Own code, and why"
 - [ ] 4.2 Guide for owners, and projects in the guide for administrators

@@ -12,10 +12,52 @@ of the component.
 |---|---|---|
 | `src/nano/batches.py`, `src/nano/batch_file.py`, `src/nano/worker.py` | The batch API: files, batches and the worker that sends the requests | **LiteLLM** has `/v1/batches`, but only forwards it to a provider that runs batches. To store and own the files it uses a module that is not open source. **vLLM** runs a file of requests, but as a program that takes the whole engine, without budgets or keys. **Celery** distributes tasks, but does not have the API, the files, the budgets or the state of a batch: they would still be own code, plus one more service |
 | `src/nano/database.py`, `src/nano/settings.py`, `src/nano/crypto.py`, `src/nano/web.py` | What the batch API needs: schema, options, encryption of the keys and HTTP | They only join libraries (psycopg, cryptography, Starlette). A migration tool or an ORM would be more code to configure than the three tables that there are |
-| `src/nano/identity.py`, `src/nano/projects.py` | Creates projects, and carries the projects and members of Keycloak to LiteLLM | **LiteLLM** creates teams from the groups of a single sign-on, but only when a person signs in to its interface, which is limited to 5 people without a commercial licence. It neither notices who leaves or is disabled until then, nor receives changes from **Keycloak**, which does not send them |
+| `src/nano/projects.py` | `nano projects create`: a project with its owners, its weekly budget and what its members can do | The interface of **LiteLLM** creates teams, but it does not know who the owners are without a commercial licence. See [the console of the projects](#the-console-of-the-projects) |
+| `src/nano/people.py` | Blocks the keys of whoever is disabled or deleted in Keycloak | **LiteLLM** does not know it: its keys do not depend on the sign-in. **Keycloak** does not tell it to anybody |
 | `src/nano/init.py`, `src/nano/__main__.py`, `src/nano/__init__.py` | `nano init`: the first configuration and its secrets | **Docker Compose** reads a `.env` file, but neither generates secrets nor asks the identity provider for its addresses |
 | `config/litellm/service_classes.py` | The price and the priority of the flexible and batch classes | **LiteLLM** has a price for `flex`, but it has to be written in each model, and none for `batch`. It does not turn the class into a priority of the engine, and lets anybody send their own priority |
 | `config/litellm/create-chat-key.py` | The key of the chat, the personal budget and the first alias | **LiteLLM** only creates keys and budgets through its API, and an alias in its configuration file cannot be changed later in its interface |
+
+## The console of the projects
+
+Members create their keys, and owners manage their members, on pages of `nano`. These are the
+two decisions behind them, with what was gained and lost, so that they can be reviewed. The
+facts were checked with LiteLLM 1.115.0 and Keycloak 26.8.4, in December 2026.
+
+### Why our own console
+
+| Option | For | Against |
+|---|---|---|
+| **Our own page** (chosen) | One place for keys, members, spend and the personal quota. Each person only sees what is theirs. Our design and languages | It is own code to maintain. `nano` has to check who is an owner |
+| The interface of LiteLLM | No code. It already has keys, teams and spend | Its single sign-on is limited to 5 people without a commercial licence, which is paid, yearly and negotiated for each installation. So is naming the administrators of a team |
+| The console of Keycloak, for the members | No code. An owner can be limited to their group | An owner sees the name and email of the whole organization. Only people who have already signed in can be added. It has neither keys nor spend, and it is made for administrators |
+
+LiteLLM does everything that it can also with our own page: it filters the keys of each person,
+applies the budgets and limits, and records the spend.
+
+**Review it if** LiteLLM offers single sign-on and administrators of teams without those limits,
+or if an installation has its licence.
+
+### Why the projects are in LiteLLM, and Keycloak is only the sign-in
+
+| | LiteLLM is the source (chosen) | Keycloak is the source |
+|---|---|---|
+| A change of members or budget | Immediate, there is only one copy | It has to be copied: up to 5 minutes if it is made in Keycloak |
+| Own code | Less: only who the owners are, and who was disabled | A synchronization that creates, corrects and removes teams and members |
+| Speed | Reading a project takes 0.03 s | Almost 6 s for some 20 projects without changes, asking Keycloak for the members of each one |
+| Permissions of `nano` in Keycloak | Only to read people | To change the members of any project |
+| Administrators | Projects, budgets and members in LiteLLM | Members in Keycloak, and spend in LiteLLM |
+| Projects in other services | They have to ask LiteLLM | Any service with the sign-in receives the groups of a person |
+| Projects from the groups of the organization | Own code | Keycloak can map the groups of the external provider |
+| Who changed the members | The log of `nano` | Also the events of Keycloak, but with the account of `nano` for what is done on the page |
+| Changing LiteLLM for another gateway | The projects have to be moved, and also the keys and the spend | Only the keys and the spend |
+
+It was first made with Keycloak as the source (#66), because owners were going to manage their
+members in its console. With our own page, that reason disappeared, and it was changed (#67)
+before any release.
+
+**Review it if** another service needs to know the projects of each person, if they have to
+come from the groups of the organization, or if LiteLLM is replaced.
 
 ## Scripts at the start
 

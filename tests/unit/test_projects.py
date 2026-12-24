@@ -2,8 +2,8 @@ import argparse
 
 import pytest
 
-from nano.identity import Person
-from nano.projects import allowed, budget, identifier
+from nano.people import Person, allowed
+from nano.projects import budget, identifier
 
 
 @pytest.mark.parametrize("text", ["physics-lab", "a", "2027-thesis"])
