@@ -19,7 +19,7 @@ The guiding principle is **"configure before coding"**: every feature is first s
 | Component | Role |
 |---|---|
 | Caddy | Entry point and TLS |
-| Keycloak | Identity: federation with the organization's identity provider, one group per project |
+| Keycloak | Identity: single sign-on, federated with the organization's identity provider |
 | LiteLLM (open-source edition), with PostgreSQL and Redis | The single gateway for all model use: keys, teams, budgets, prices, aliases, rate limits and spend log |
 | LibreChat | Web chat, with OpenID Connect against Keycloak |
 | GPUStack | Nodes: workers in tunnel mode, placement by labels, scheduled scaling |
@@ -52,7 +52,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | IDN-02 | No component limits the number of people that can sign in. Components whose single sign-on is limited without a commercial licence are used only by administrators, with local accounts (this applies to the LiteLLM admin UI) | Must | M1 |
 | IDN-03 | Global roles `admin` and `viewer` are assigned in Keycloak | Must | M1 |
 | IDN-04 | The email domains allowed to join are configurable | Should | M3 |
-| IDN-05 | Disabling a person in Keycloak blocks all their API keys at the next synchronization | Must | M3 |
+| IDN-05 | Disabling a person in Keycloak blocks all their API keys at the next check | Must | M3 |
 | IDN-06 | Grafana and GlitchTip use the same single sign-on, restricted to `admin` (and `viewer` for dashboards) | Should | M6 |
 
 ### 4.2 Gateway and chat (GW)
@@ -98,21 +98,21 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
-| PRJ-01 | A **project** is a Keycloak group (`/projects/<id>`) with an `owners` subgroup, and a LiteLLM team | Must | M3 |
-| PRJ-02 | Administrators create projects (with a command or a page), with a weekly budget, its models and its labels | Must | M3 |
-| PRJ-03 | **Owners manage the members of their own project** in the Keycloak admin console, restricted to their group by fine-grained admin permissions; the permissions are created with the project | Must | M3 |
-| PRJ-04 | A periodic **synchronization** carries groups to teams: creates and removes teams and members, and blocks the keys of people who are disabled. Removing a member removes their keys for that team | Must | M3 |
+| PRJ-01 | A **project** is a LiteLLM team, with its members, its budget and its spend. Its owners are in the metadata of the team | Must | M3 |
+| PRJ-02 | Administrators create projects with a command, with their owners, a weekly budget, their models and their labels | Must | M3 |
+| PRJ-03 | **Owners manage the members of their own project** on a page of the platform, and see nobody outside it. People who have never signed in can be invited | Must | M3 |
+| PRJ-04 | Changes of members are immediate. Removing a member removes their keys for that project. A periodic check blocks the keys of people who are disabled in Keycloak | Must | M3 |
 | PRJ-05 | **Shared budget:** the members of a project spend from the same budget, without a limit for each one. The owner can set a limit for a member | Must | M3 |
 | PRJ-06 | Budgets renew weekly | Must | M3 |
 | PRJ-07 | Keys can carry a short-window limit (for example, 5 hours) in addition to the weekly one | Should | M3 |
 | PRJ-08 | A **keys page** (behind single sign-on) where each person sees their projects and creates (with name and expiry, shown only once) or revokes their own key in each of them | Must | M3 |
 | PRJ-09 | On the keys page, owners see the week's spend of their project and of each member, without any content | Must | M3 |
 | PRJ-10 | A warning threshold (for example, 80 % of the budget) | Should | M3 |
-| PRJ-11 | Each project has a **sensitivity**; the synchronization grants each team only the model groups allowed for its sensitivity | Should | M4 |
-| PRJ-12 | Project labels are Keycloak group attributes | Could | M3 |
-| PRJ-13 | Membership changes are audited through Keycloak admin events | Should | M3 |
+| PRJ-11 | Each project has a **sensitivity**; its team can only use the model groups allowed for its sensitivity | Should | M4 |
+| PRJ-12 | Project labels are metadata of the LiteLLM team | Could | M3 |
+| PRJ-13 | Membership changes made on the page are written to the log, with who made them | Should | M3 |
 | PRJ-14 | A personal budget for API use without a project | Could | M3 |
-| PRJ-15 | An owners' guide explains how to manage people in the Keycloak console | Must | M3 |
+| PRJ-15 | An owners' guide explains how to manage people and keys on the page | Must | M3 |
 
 ### 4.6 Nodes (NOD)
 
@@ -179,7 +179,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | **M0. Foundation** | Repository, OpenSpec, continuous integration and delivery, development Compose, contribution rules | A pull request runs all checks; merging publishes images |
 | **M1. Base: identity, gateway and chat** | IDN-01–03, GW-01–03, GW-05–07, GW-09, ENG-05, OPS-03 (deployment), OPS-05, NFR-13 | A person signs in with an external identity provider account, chats, and their spend appears in LiteLLM under their name |
 | **M2. Models, aliases and priority** | MOD-01–03, MOD-06, MOD-10 (flexible), MOD-12–13, ENG-01–04, GW-08, GW-10 | Switching the model of an alias in place; with the engine full, a flexible request waits behind interactive ones (measured on a real vLLM) |
-| **M3. Projects, members and keys** | PRJ-01–10, PRJ-12–15, IDN-04–05, GW-11 | An owner adds someone to their group; after the next synchronization that person creates a project key; the limit that the owner sets for a member is applied, and the project's spend stops at its budget |
+| **M3. Projects, members and keys** | PRJ-01–10, PRJ-12–15, IDN-04–05, GW-11 | An owner adds someone to their project, and that person creates a project key; the limit that the owner sets for a member is applied, and the project's spend stops at its budget |
 | **M4. Nodes** | NOD-01–11, DEF-06, MOD-11, PRJ-11 | NOD-01 passes; a time-windowed node is drained and stopped at the end of its window without cutting in-flight requests |
 | **M5. Deferred work** | DEF-01–02, DEF-04–05, DEF-07–08, MOD-10 (batch) | A 50,000-line batch completes and survives a gateway restart; each call is charged to the person's key. Developed together with M2 |
 | **M6. Operations and documentation** | OPS-01–04, IDN-06 | Restore from backup tested; all guides published |

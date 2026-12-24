@@ -25,7 +25,7 @@ class Settings:
             os.environ.get("ALLOWED_EMAIL_DOMAINS", "").lower().replace(",", " ").split()
         )
     )
-    sync_seconds: int = field(default_factory=lambda: number("SYNC_SECONDS", 300))
+    people_seconds: int = field(default_factory=lambda: number("PEOPLE_CHECK_SECONDS", 300))
     encryption_key: str = field(default_factory=lambda: os.environ["NANO_ENCRYPTION_KEY"])
     batch_token: str = field(default_factory=lambda: os.environ["NANO_BATCH_TOKEN"])
     parallel: int = field(default_factory=lambda: number("BATCH_PARALLEL", 4))

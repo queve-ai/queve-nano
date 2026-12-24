@@ -22,7 +22,7 @@ Issue: #51.
 the administration console of Keycloak. The reasons are in the design.
 
 Configuration was not enough: without a commercial licence, the single sign-on of LiteLLM
-is limited to 5 people, and nothing joins its teams with the groups of Keycloak.
+is limited to 5 people, and it does not have administrators of a team.
 
 Out of scope: the sensitivity of each project (M4), and spending from a project in the chat,
 which always uses the personal budget.
@@ -40,4 +40,4 @@ which always uses the personal budget.
 ## Impact
 
 - The first web pages of `nano`, with their stylesheet, and a client in Keycloak.
-- The projects and their synchronization are in the change `add-project-sync`.
+- The projects are in the changes `add-project-sync` and `keep-projects-in-the-gateway`.

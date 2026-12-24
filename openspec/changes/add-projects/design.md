@@ -22,10 +22,9 @@ Tried with Keycloak 26.8.4 and LiteLLM 1.115.0:
 
 ### What is expensive to change later
 
-- **Keycloak is the source of the projects and the members; LiteLLM, of the keys and the
-  spend.** `nano` stores nothing of its own about them. A project is the group `/projects/<id>`, with the
-  subgroup `owners`, and its budget, models and labels are attributes. In LiteLLM it is a
-  team with the same identifier.
+- **LiteLLM is the source of the projects, the members, the keys and the spend**, and Keycloak
+  is only the sign-in. A project is a team, and its owners are in its metadata. The reasons,
+  for and against, are in `docs/development/own-code.md`.
 - **The identifier of a project never changes**; its name can.
 
 ### Our own page, as small as possible
@@ -58,18 +57,15 @@ project; if not, they stay invited and join the first time they sign in.
 - People who have never signed in can be invited.
 - The owner uses one page for everything, and not a console made for administrators.
 
-In exchange there is more own code, and an account of `nano` can change the members of any
-project. That account cannot edit people or roles, and every change is written to the log
-with who made it, because Keycloak only sees the account of `nano`.
-
-The alternative, the console of Keycloak, needs no code for the members, but every owner
-would see the name and email of the whole organization.
+In exchange there is more own code. Every change is written to the log with who made it,
+because LiteLLM only sees the administration key of `nano`.
 
 ### The rest
 
-- **The `worker` synchronizes every 5 minutes**, configurable, and also right after a
-  change on the page. It computes what should be and corrects the differences, so a failed
-  run is repaired by the next one.
+- **There is nothing to synchronize**: a change on the page is made directly in LiteLLM. The
+  only periodic task blocks the keys of whoever is disabled in Keycloak.
+- **`nano` keeps the metadata that it does not know** when it changes a team or a person,
+  because LiteLLM writes its own there.
 - **The budget of a project is shared, without a limit for each member.** It is easy to
   understand, and nothing changes when somebody joins or leaves. In exchange, one person can
   exhaust it: every member sees what is left, the owner sees who spends it, and can set a
@@ -85,8 +81,6 @@ would see the name and email of the whole organization.
 - **Weekly budgets**, and a key can also have one for 5 hours.
 - **Removing somebody deletes their keys of that project.** Disabling a person blocks all
   their keys, and enabling them again unblocks them.
-- **A project is not deleted when its group disappears.** Its keys are blocked and an
-  administrator decides, because a mistake would lose the spend.
 - **Pages rendered on the server**, with forms and hardly any JavaScript. The session is a
   signed cookie, and every form is protected against requests from other sites.
 - **Amounts in credits.**
@@ -97,7 +91,5 @@ would see the name and email of the whole organization.
   little more than its budget.
 - An invitation trusts the email that the identity provider sends. The guide says that it
   must be a provider that verifies it.
-- With many projects, 5 minutes may not be enough for a synchronization. It is measured
-  with 200 projects before the milestone is accepted.
 - The chat always spends from the personal budget, also for whoever is in several projects.
   Nobody has to choose, and a project never pays for something by mistake.

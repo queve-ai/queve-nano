@@ -16,15 +16,16 @@ def main(argv: Sequence[str] | None = None) -> None:
     serve = commands.add_parser("serve", help="start the HTTP service")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
-    commands.add_parser("batch", help="start the worker: batches and projects")
+    commands.add_parser("batch", help="start the worker: batches and people")
     init.add_arguments(commands.add_parser("init", help="create or complete the configuration"))
     projects.add_arguments(commands.add_parser("projects", help="create projects"))
+    projects.add_people_arguments(commands.add_parser("people", help="check the people"))
     args = parser.parse_args(argv)
 
     if args.command == "init":
         init.run(args)
         return
-    if args.command == "projects":
+    if args.command in {"projects", "people"}:
         projects.run(args)
         return
     if args.command == "batch":

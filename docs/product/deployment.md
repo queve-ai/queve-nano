@@ -87,21 +87,20 @@ docker compose exec nano nano projects create physics-lab --name "Physics lab" \
 `--owner`, `--model` and `--label` can be repeated. Without `--model`, the project can use all
 the models. The budget is in credits, and is renewed on Mondays.
 
-A project is the group `/projects/physics-lab` of [Keycloak](https://www.keycloak.org/docs/latest/server_admin/),
-and a team of LiteLLM. Change its members, or its budget in the attributes of the group, in
-Keycloak: it is the one that decides, and every 5 minutes its changes are carried to LiteLLM.
-`docker compose exec nano nano projects sync` does it now.
+A project is a team of LiteLLM. Change its budget, its models or its members in its
+[administration](#administration): the changes are immediate. The owners are the identifiers
+in `owners`, in the metadata of the team.
 
 - Removing a member deletes their keys of that project.
-- Disabling a person blocks all their keys, and enabling them unblocks them.
-- Deleting the group does not delete the project: it blocks its keys.
+- Disabling a person in Keycloak blocks all their keys, and enabling them unblocks them. It is
+  checked every 5 minutes, and `docker compose exec nano nano people check` does it now.
 
 These options go in `.env`:
 
 | Option | Default | What it is |
 |---|---|---|
-| `ALLOWED_EMAIL_DOMAINS` | All of them | Email domains that can join projects, separated by commas |
-| `SYNC_SECONDS` | 300 | Seconds between two synchronizations |
+| `ALLOWED_EMAIL_DOMAINS` | All of them | Email domains that can use projects and keys, separated by commas |
+| `PEOPLE_CHECK_SECONDS` | 300 | Seconds between two checks of the people |
 
 ## Batches
 

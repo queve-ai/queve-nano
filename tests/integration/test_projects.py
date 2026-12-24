@@ -35,16 +35,6 @@ class Keycloak:
         answer = self.admin.post("users", json=body).raise_for_status()
         return str(answer.headers["Location"].rpartition("/")[2])
 
-    def group(self, path: str) -> str:
-        return str(self.admin.get(f"group-by-path/projects/{path}").raise_for_status().json()["id"])
-
-    def join(self, person: str, project: str) -> None:
-        path = f"users/{person}/groups/{self.group(project)}"
-        self.admin.put(path, json={}).raise_for_status()
-
-    def leave(self, person: str, project: str) -> None:
-        self.admin.delete(f"users/{person}/groups/{self.group(project)}").raise_for_status()
-
     def enable(self, person: str, *, enabled: bool) -> None:
         self.admin.put(f"users/{person}", json={"enabled": enabled}).raise_for_status()
 
@@ -65,7 +55,7 @@ def name() -> str:
 def nano(stack: Stack) -> Callable[..., str]:
     def run(*args: str, **options: str) -> str:
         variables = [word for key, value in options.items() for word in ("-e", f"{key}={value}")]
-        return stack.compose("exec", "-T", *variables, "nano", "nano", "projects", *args)
+        return stack.compose("exec", "-T", *variables, "nano", "nano", *args)
 
     return run
 
@@ -79,6 +69,15 @@ def team(admin: httpx2.Client, name: str) -> Json:
 def members(admin: httpx2.Client, name: str) -> set[str]:
     people = team(admin, name)["team_info"]["members_with_roles"]
     return {person["user_id"] for person in people} - {"default_user_id"}
+
+
+def period(admin: httpx2.Client, project: str, person: str) -> str | None:
+    """How often their spend starts again from zero. There is no limit."""
+    rows = team(admin, project)["team_memberships"]
+    budget: Json = next(row["litellm_budget_table"] for row in rows if row["user_id"] == person)
+    assert budget["max_budget"] is None
+    found: str | None = budget["budget_duration"]
+    return found
 
 
 def key(admin: httpx2.Client, person: str, project: str) -> str:
@@ -96,7 +95,7 @@ def test_create(
     admin: httpx2.Client, keycloak: Keycloak, name: str, nano: Callable[..., str]
 ) -> None:
     owner = keycloak.person(f"owner-{name}")
-    nano("create", name, "--name", "One project", "--budget", "20", "--model", MODEL,
+    nano("projects", "create", name, "--name", "One project", "--budget", "20", "--model", MODEL,
          "--label", "physics", "--owner", f"owner-{name}@example.org")  # fmt: skip
     found = team(admin, name)
     info = found["team_info"]
@@ -105,21 +104,28 @@ def test_create(
     )  # fmt: skip
     assert info["models"] == [MODEL]
     assert info["metadata"]["labels"] == ["physics"]
+    assert info["metadata"]["owners"] == [owner]
     assert members(admin, name) == {owner}
-    budgets = {row["user_id"]: row["litellm_budget_table"] for row in found["team_memberships"]}
-    assert budgets[owner]["max_budget"] is None
-    assert budgets[owner]["budget_duration"] == "7d"
+    assert period(admin, name, owner) == "7d"
+    assert found["team_info"]["budget_reset_at"]
 
     with pytest.raises(subprocess.CalledProcessError) as error:
-        nano("create", name, "--budget", "20", "--owner", f"owner-{name}@example.org")
+        nano("projects", "create", name, "--budget", "20", "--owner", f"owner-{name}@example.org")
     assert "already exists" in error.value.stderr
 
 
-def test_unknown_owner(keycloak: Keycloak, name: str, nano: Callable[..., str]) -> None:
+def test_owner_who_cannot_use_the_platform(
+    admin: httpx2.Client, keycloak: Keycloak, name: str, nano: Callable[..., str]
+) -> None:
+    keycloak.person(f"owner-{name}")
+    options = ("projects", "create", name, "--budget", "20", "--owner")
     with pytest.raises(subprocess.CalledProcessError) as error:
-        nano("create", name, "--budget", "20", "--owner", f"nobody-{name}@example.org")
+        nano(*options, f"nobody-{name}@example.org")
     assert "sign in" in error.value.stderr
-    assert keycloak.admin.get(f"group-by-path/projects/{name}").status_code == 404
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        nano(*options, f"owner-{name}@example.org", ALLOWED_EMAIL_DOMAINS="example.com")
+    assert "domain" in error.value.stderr
+    assert admin.get("/team/info", params={"team_id": name}).status_code == 404
 
 
 def test_life_of_a_member(
@@ -131,116 +137,89 @@ def test_life_of_a_member(
 ) -> None:
     keycloak.person(f"owner-{name}")
     ann = keycloak.person(f"ann-{name}")
-    # An administrator had already added somebody with that identifier.
+    nano("projects", "create", name, "--budget", "20", "--owner", f"owner-{name}@example.org")
+    # As an administrator does it in LiteLLM.
     admin.post("/user/new", json={"user_id": ann, "auto_create_key": False}).raise_for_status()
-    nano("create", name, "--budget", "20", "--owner", f"owner-{name}@example.org")
-    keycloak.join(ann, name)
-    nano("sync")
-    assert ann in members(admin, name)
+    member = {"team_id": name, "member": [{"role": "user", "user_id": ann}]}
+    admin.post("/team/member_add", json=member).raise_for_status()
+    assert period(admin, name, ann) == "7d"
     secret, blocked = key(admin, ann, name), key(admin, ann, name)
+    without_project = admin.post("/key/generate", json={"user_id": ann}).json()["key"]
     admin.post("/key/block", json={"key": blocked}).raise_for_status()
+    nano("people", "check")
     assert works(public, secret)
 
-    # The limit that the owner sets is not changed by a synchronization.
-    limit = {"team_id": name, "user_id": ann, "max_budget_in_team": 5}
-    admin.post("/team/member_update", json=limit).raise_for_status()
-
     keycloak.enable(ann, enabled=False)
-    nano("sync")
+    nano("people", "check")
     assert not works(public, secret)
+    assert not works(public, without_project)
     keycloak.enable(ann, enabled=True)
-    nano("sync")
+    nano("people", "check")
     assert works(public, secret)
     assert not works(public, blocked), "an administrator had blocked it"
 
-    nano("sync", ALLOWED_EMAIL_DOMAINS="example.com, example.net")
+    nano("people", "check", ALLOWED_EMAIL_DOMAINS="example.com, example.net")
     assert not works(public, secret)
-    nano("sync", ALLOWED_EMAIL_DOMAINS="Example.org")
+    nano("people", "check", ALLOWED_EMAIL_DOMAINS="Example.org")
     assert works(public, secret)
-    budgets = team(admin, name)["team_memberships"]
-    assert [row["litellm_budget_table"]["max_budget"] for row in budgets
-            if row["user_id"] == ann] == [5]  # fmt: skip
 
-    without_project = admin.post("/key/generate", json={"user_id": ann}).json()["key"]
-    keycloak.leave(ann, name)
-    nano("sync")
-    assert ann not in members(admin, name)
+    person = {"team_id": name, "user_id": ann}
+    admin.post("/team/member_delete", json=person).raise_for_status()
     assert not works(public, secret)
     assert works(public, without_project)
     keycloak.admin.delete(f"users/{ann}").raise_for_status()
-    nano("sync")
+    nano("people", "check")
     assert not works(public, without_project)
 
 
-def test_repairs_the_differences(
-    admin: httpx2.Client, keycloak: Keycloak, name: str, nano: Callable[..., str]
+def test_does_not_touch_other_users(
+    admin: httpx2.Client, public: httpx2.Client, name: str, nano: Callable[..., str]
 ) -> None:
-    """As if the previous synchronization had failed halfway."""
-    owner = keycloak.person(f"owner-{name}")
-    nano("create", name, "--budget", "20", "--owner", f"owner-{name}@example.org")
-    changes = {"team_id": name, "max_budget": 1000}
-    admin.post("/team/update", json=changes).raise_for_status()
-    member = {"team_id": name, "user_id": owner}
-    admin.post("/team/member_delete", json=member).raise_for_status()
-    nano("sync")
-    assert team(admin, name)["team_info"]["max_budget"] == 20
-    assert members(admin, name) == {owner}
+    """An administrator can have users that are not people, for example for a service."""
+    admin.post("/user/new", json={"user_id": name, "auto_create_key": False}).raise_for_status()
+    secret = admin.post("/key/generate", json={"user_id": name}).json()["key"]
+    nano("people", "check")
+    assert works(public, secret)
 
 
-def test_other_domain_does_not_join(
-    admin: httpx2.Client, keycloak: Keycloak, name: str, nano: Callable[..., str]
-) -> None:
-    owner = keycloak.person(f"owner-{name}")
-    other = keycloak.person(f"other-{name}", "example.com")
-    nano("create", name, "--budget", "20", "--owner", f"owner-{name}@example.org")
-    keycloak.join(other, name)
-    nano("sync", ALLOWED_EMAIL_DOMAINS="example.org")
-    assert members(admin, name) == {owner}
-
-
-def test_deleted_group(
+def test_identity_service_without_an_answer(
     admin: httpx2.Client,
     public: httpx2.Client,
     keycloak: Keycloak,
     name: str,
     nano: Callable[..., str],
 ) -> None:
-    owner = keycloak.person(f"owner-{name}")
-    nano("create", name, "--budget", "20", "--owner", f"owner-{name}@example.org")
-    secret = key(admin, owner, name)
-    keycloak.admin.delete(f"groups/{keycloak.group(name)}").raise_for_status()
-    nano("sync")
-    assert team(admin, name)["team_info"]["blocked"]
-    assert not works(public, secret)
+    ann = keycloak.person(f"ann-{name}")
+    admin.post("/user/new", json={"user_id": ann, "auto_create_key": False}).raise_for_status()
+    secret = admin.post("/key/generate", json={"user_id": ann}).json()["key"]
+    nano("people", "check")
+    with pytest.raises(subprocess.CalledProcessError):
+        nano("people", "check", IDENTITY_URL="http://127.0.0.1:1")
+    assert works(public, secret)
 
 
-def test_account_of_nano_only_manages_groups(keycloak: Keycloak, name: str) -> None:
+def test_account_of_nano_only_reads_people(keycloak: Keycloak, name: str) -> None:
     ann = keycloak.person(f"ann-{name}")
     nano = keycloak.connect(
         "nano", grant_type="client_credentials", client_id="nano", client_secret=keycloak.secret
     )
     with nano:
-        password = {"type": "password", "value": "x"}
-        assert nano.get("users", params={"max": 1}).status_code == 200
+        assert nano.get(f"users/{ann}").status_code == 200
         assert nano.put(f"users/{ann}", json={"enabled": False}).status_code == 403
-        assert nano.put(f"users/{ann}/reset-password", json=password).status_code == 403
         assert nano.post("users", json={"username": f"new-{name}"}).status_code == 403
+        assert nano.post("groups", json={"name": name}).status_code == 403
         assert nano.get("clients").status_code == 403
 
 
-def test_worker_synchronizes(
-    stack: Stack,
-    admin: httpx2.Client,
-    keycloak: Keycloak,
-    name: str,
-    nano: Callable[..., str],
+def test_worker_checks_the_people(
+    stack: Stack, admin: httpx2.Client, public: httpx2.Client, keycloak: Keycloak, name: str
 ) -> None:
-    keycloak.person(f"owner-{name}")
     ann = keycloak.person(f"ann-{name}")
-    nano("create", name, "--budget", "20", "--owner", f"owner-{name}@example.org")
-    keycloak.join(ann, name)
-    stack.compose("restart", "batch")  # it synchronizes at the start, and then periodically
+    admin.post("/user/new", json={"user_id": ann, "auto_create_key": False}).raise_for_status()
+    secret = admin.post("/key/generate", json={"user_id": ann}).json()["key"]
+    keycloak.enable(ann, enabled=False)
+    stack.compose("restart", "batch")  # it checks at the start, and then periodically
     deadline = time.monotonic() + 30
-    while ann not in members(admin, name):
+    while works(public, secret):
         assert time.monotonic() < deadline
         time.sleep(0.5)
