@@ -89,5 +89,5 @@ would see the name and email of the whole organization.
   must be a provider that verifies it.
 - With many projects, 5 minutes may not be enough for a synchronization. It is measured
   with 200 projects before the milestone is accepted.
-- Using the key of a project in the chat (GW-04, *Could*) is done last, and only if
-  LibreChat allows it by configuration.
+- The chat always spends from the personal budget, also for whoever is in several projects.
+  Nobody has to choose, and a project never pays for something by mistake.
