@@ -41,6 +41,10 @@ services:
       DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
       NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN:?create the configuration with nano init, see the README}
       NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?create the configuration with nano init, see the README}
+      NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
+      SYNC_SECONDS: ${SYNC_SECONDS:-300}
       BATCH_MAX_MEGABYTES: ${BATCH_MAX_MEGABYTES:-100}
       BATCH_MAX_REQUESTS: ${BATCH_MAX_REQUESTS:-50000}
       BATCH_PARALLEL: ${BATCH_PARALLEL:-4}
@@ -53,6 +57,8 @@ services:
     depends_on: &nano-needs
       nano-database:
         condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
       litellm:
         condition: service_healthy
 
@@ -223,6 +229,7 @@ services:
       IDP_TOKEN_URL: ${IDP_TOKEN_URL}
       IDP_JWKS_URL: ${IDP_JWKS_URL}
       CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?create the configuration with nano init, see the README}
       IDP_CLIENT_ID: ${IDP_CLIENT_ID}
       IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET:?create the configuration with nano init, see the README}
       DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?create the configuration with nano init, see the README}

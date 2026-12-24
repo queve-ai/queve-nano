@@ -2,6 +2,8 @@
   "realm": "nano",
   "displayName": "queve-nano",
   "enabled": true,
+  "adminPermissionsEnabled": true,
+  "adminEventsEnabled": true,
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
   "roles": {
@@ -46,6 +48,181 @@
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "${BASE_URL}/*"
       }
+    },
+    {
+      "clientId": "nano",
+      "name": "queve-nano",
+      "description": "Its account manages the groups of the projects and their members, and nothing else",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${NANO_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ]
+    },
+    {
+      "clientId": "admin-permissions",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "authorizationServicesEnabled": true,
+      "authorizationSettings": {
+        "allowRemoteResourceManagement": false,
+        "policyEnforcementMode": "ENFORCING",
+        "decisionStrategy": "UNANIMOUS",
+        "resources": [
+          {
+            "name": "Groups",
+            "type": "Groups",
+            "scopes": [
+              {
+                "name": "view"
+              },
+              {
+                "name": "manage"
+              },
+              {
+                "name": "view-members"
+              },
+              {
+                "name": "manage-membership"
+              },
+              {
+                "name": "manage-members"
+              },
+              {
+                "name": "impersonate-members"
+              },
+              {
+                "name": "manage-membership-of-members"
+              },
+              {
+                "name": "delegate-members"
+              }
+            ]
+          },
+          {
+            "name": "Users",
+            "type": "Users",
+            "scopes": [
+              {
+                "name": "view"
+              },
+              {
+                "name": "manage-group-membership"
+              },
+              {
+                "name": "manage"
+              },
+              {
+                "name": "map-roles"
+              },
+              {
+                "name": "impersonate"
+              },
+              {
+                "name": "reset-password"
+              },
+              {
+                "name": "delegate"
+              }
+            ]
+          }
+        ],
+        "scopes": [
+          {
+            "name": "delegate"
+          },
+          {
+            "name": "delegate-members"
+          },
+          {
+            "name": "impersonate"
+          },
+          {
+            "name": "impersonate-members"
+          },
+          {
+            "name": "manage"
+          },
+          {
+            "name": "manage-group-membership"
+          },
+          {
+            "name": "manage-members"
+          },
+          {
+            "name": "manage-membership"
+          },
+          {
+            "name": "manage-membership-of-members"
+          },
+          {
+            "name": "map-roles"
+          },
+          {
+            "name": "reset-password"
+          },
+          {
+            "name": "view"
+          },
+          {
+            "name": "view-members"
+          }
+        ],
+        "policies": [
+          {
+            "name": "nano",
+            "type": "user",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "users": "[\"service-account-nano\"]"
+            }
+          },
+          {
+            "name": "nano-groups",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Groups",
+              "resources": "[\"Groups\"]",
+              "scopes": "[\"view\", \"manage\", \"view-members\", \"manage-membership\"]",
+              "applyPolicies": "[\"nano\"]"
+            }
+          },
+          {
+            "name": "nano-users",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "defaultResourceType": "Users",
+              "resources": "[\"Users\"]",
+              "scopes": "[\"view\", \"manage-group-membership\"]",
+              "applyPolicies": "[\"nano\"]"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [{ "client": "nano", "roles": ["query-users", "query-groups"] }]
+  },
+  "groups": [{ "name": "projects" }],
+  "users": [
+    {
+      "username": "service-account-nano",
+      "enabled": true,
+      "serviceAccountClientId": "nano",
+      "clientRoles": { "realm-management": ["query-users", "query-groups"] }
     }
   ],
   "identityProviders": [

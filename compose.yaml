@@ -31,6 +31,10 @@ services:
       DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
       NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN:?run uv run nano init --secrets-only}
       NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?run uv run nano init --secrets-only}
+      NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?run uv run nano init --secrets-only}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
+      SYNC_SECONDS: ${SYNC_SECONDS:-300}
       BATCH_MAX_MEGABYTES: ${BATCH_MAX_MEGABYTES:-100}
       BATCH_MAX_REQUESTS: ${BATCH_MAX_REQUESTS:-50000}
       BATCH_PARALLEL: ${BATCH_PARALLEL:-4}
@@ -43,6 +47,8 @@ services:
     depends_on: &nano-needs
       nano-database:
         condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
       litellm:
         condition: service_healthy
 
@@ -205,6 +211,7 @@ services:
       IDP_TOKEN_URL: http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect/token
       IDP_JWKS_URL: http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect/certs
       CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?run uv run nano init --secrets-only}
+      NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?run uv run nano init --secrets-only}
       IDP_CLIENT_ID: queve-nano
       IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET:?run uv run nano init --secrets-only}
       DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?run uv run nano init --secrets-only}

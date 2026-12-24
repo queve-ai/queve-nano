@@ -14,6 +14,18 @@ class Settings:
     gateway_url: str = field(
         default_factory=lambda: os.environ.get("GATEWAY_URL", "http://litellm:4000")
     )
+    gateway_key: str = field(default_factory=lambda: os.environ["LITELLM_MASTER_KEY"])
+    identity_url: str = field(
+        default_factory=lambda: os.environ.get("IDENTITY_URL", "http://keycloak:8080/auth")
+    )
+    identity_secret: str = field(default_factory=lambda: os.environ["NANO_CLIENT_SECRET"])
+    # Empty: all of them.
+    email_domains: tuple[str, ...] = field(
+        default_factory=lambda: tuple(
+            os.environ.get("ALLOWED_EMAIL_DOMAINS", "").lower().replace(",", " ").split()
+        )
+    )
+    sync_seconds: int = field(default_factory=lambda: number("SYNC_SECONDS", 300))
     encryption_key: str = field(default_factory=lambda: os.environ["NANO_ENCRYPTION_KEY"])
     batch_token: str = field(default_factory=lambda: os.environ["NANO_BATCH_TOKEN"])
     parallel: int = field(default_factory=lambda: number("BATCH_PARALLEL", 4))

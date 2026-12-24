@@ -4,9 +4,7 @@ Each group is a pull request, and starts with the tests that fail.
 
 ## 1. Projects
 
-- [ ] 1.1 `nano projects create`: group, owners, budget, models and labels
-- [ ] 1.2 Synchronization of projects, and members, repeated by the `worker`
-- [ ] 1.3 Disabled people, removed members and email domains
+- [x] 1.1 In the change `add-project-sync`
 
 ## 2. Pages
 
