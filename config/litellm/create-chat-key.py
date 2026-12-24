@@ -31,7 +31,7 @@ def main() -> None:
     master_key = os.environ["LITELLM_MASTER_KEY"]
     aliases = call("GET", "/router/settings", master_key)[1]["current_values"]["model_group_alias"]
     if os.environ["SETUP"] == "trial" and not aliases:
-        settings = {"model_group_alias": {"llm-chat": "smollm2-135m-instruct"}}
+        settings = {"model_group_alias": {"llm-chat": os.environ["MODEL_NAME"]}}
         administer("/config/update", {"router_settings": settings})
         print("Alias created: llm-chat")
 

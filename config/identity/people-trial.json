@@ -1,0 +1,35 @@
+{
+  "realm": "nano",
+  "users": [
+    {
+      "username": "alice",
+      "email": "alice@example.org",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Example",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "$(env:DEV_USER_PASSWORD)",
+          "userLabel": "initial"
+        }
+      ]
+    },
+    {
+      "username": "bob",
+      "email": "bob@example.org",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Example",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "$(env:DEV_USER_PASSWORD)",
+          "userLabel": "initial"
+        }
+      ]
+    }
+  ]
+}

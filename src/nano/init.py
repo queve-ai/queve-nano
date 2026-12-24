@@ -1,7 +1,8 @@
 """Create or complete the configuration of a deployment.
 
-The options and the secrets are in .env. `compose.yaml` and the script `queve-nano` are the
-ones of this release, and are always written again.
+`.env` starts with the options, for people. After them, the generated secrets, which never
+change, and what is calculated from the options each time. `compose.yaml` and the script
+`queve-nano` are the ones of this release, and are always written again.
 """
 
 import argparse
@@ -13,6 +14,7 @@ import secrets
 import sys
 import urllib.request
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import urlsplit
 
 # What the image has for its release: see the Dockerfile.
@@ -20,6 +22,68 @@ SHARE = Path(sys.prefix) / "share" / "queve-nano"
 WRITTEN = "`nano init` writes this file"
 LOCAL_URL = "https://127.0.0.1:8443"
 LOOPBACK = "127.0.0.1"
+HEADER = """\
+# The options of queve-nano. Change what you need and run: ./queve-nano start
+"""
+GENERATED = """\
+# Generated. Keep a copy of this file: without these secrets the data cannot be read.
+"""
+
+
+class Option(NamedTuple):
+    help: str
+    values: tuple[str, ...] = ()
+    default: str = ""
+
+
+OPTIONS = {
+    "DEPLOYMENT": Option(
+        "to try the platform, with examples, or for real use; it cannot change later",
+        ("trial", "production"),
+    ),
+    "BASE_URL": Option("address of the platform, such as https://ai.example.org"),
+    "BIND_ADDRESS": Option("IP address where it listens; 0.0.0.0 is all of them"),
+    "CERTIFICATE": Option(
+        "its own, which browsers do not know; from Let's Encrypt; or certificates/tls.crt and"
+        " certificates/tls.key",
+        ("internal", "letsencrypt", "files"),
+        "internal",
+    ),
+    "CERTIFICATE_EMAIL": Option("email for Let's Encrypt"),
+    "SIGN_IN": Option(
+        "accounts that you create in Keycloak, or the single sign-on of the organization",
+        ("keycloak", "organization"),
+        "keycloak",
+    ),
+    "IDP_ISSUER": Option("address (issuer) of the OpenID Connect provider of the organization"),
+    "IDP_CLIENT_ID": Option("client registered in that provider", default="queve-nano"),
+    "IDP_CLIENT_SECRET": Option("secret of that client"),
+    "CHAT": Option("the web chat", ("yes", "no"), "yes"),
+    "ENGINE": Option(
+        "engine on this machine; with none, add the ones of other machines in LiteLLM",
+        ("none", "llama-cpp", "vllm", "sglang"),
+        "none",
+    ),
+    "ENGINE_GPU": Option("the engine uses the NVIDIA GPU", ("yes", "no"), "yes"),
+    "MODEL": Option(
+        "model of the engine, as in Hugging Face, such as Qwen/Qwen3-8B; for llama-cpp, a GGUF"
+        " with its quantization, such as unsloth/Qwen3-8B-GGUF:Q4_K_M"
+    ),
+    "MODEL_NAME": Option("name of the model for people"),
+    "MODEL_INPUT_PRICE": Option("credits for a million input tokens", default="1"),
+    "MODEL_OUTPUT_PRICE": Option("credits for a million output tokens", default="2"),
+    "PERSONAL_BUDGET": Option("credits of each person for a week", default="5"),
+}
+
+# Small, open-source and fast enough: with a GPU, and without it.
+TRIAL_MODELS = {
+    "yes": ("unsloth/granite-4.0-micro-GGUF:Q4_K_M", "granite-4.0-micro"),
+    "no": ("unsloth/granite-4.0-350m-GGUF:Q4_K_M", "granite-4.0-350m"),
+}
+LLAMA_CPP_GPU = (
+    "ghcr.io/ggml-org/llama.cpp:server-cuda-b13642"
+    "@sha256:e9f4ea45636bff0fee09f1f922ad8fdf8a23ed89ceb473ef3621a133cde1912c"
+)
 
 # Changing LITELLM_SALT_KEY makes the credentials stored by LiteLLM unreadable.
 SECRETS = {
@@ -33,7 +97,7 @@ SECRETS = {
     "CHAT_PERSON_SECRET": "",
     "CHAT_SESSION_SECRET": "",
     "DEV_USER_PASSWORD": "",
-    "IDP_CLIENT_SECRET": "",
+    "ENGINE_API_KEY": "sk-",
     "KEYCLOAK_ADMIN_PASSWORD": "",
     "KEYCLOAK_DB_PASSWORD": "",
     "LITELLM_MASTER_KEY": "sk-",
@@ -48,21 +112,42 @@ SECRETS = {
 BYTES = {"CHAT_CREDS_IV": 16}
 
 
+# Calculated again each time from the options.
+CALCULATED = (
+    "SITE_ADDRESS",
+    "HTTPS_PORT",
+    "TLS",
+    "SETUP",
+    "COMPOSE_PROFILES",
+    "COMPOSE_FILE",
+    "COMPOSE_PROJECT_NAME",
+    "MODELS",
+    "MODEL_ADDRESS",
+    "MODEL_PROVIDER",
+    "MODEL_INPUT_COST",
+    "MODEL_OUTPUT_COST",
+    "ENGINE_BIND",
+    "ENGINE_IMAGE",
+    "ENGINE_RUNTIME",
+    "IDP_RESOLVED",
+    "IDP_AUTHORIZATION_URL",
+    "IDP_LOGOUT_URL",
+    "IDP_TOKEN_URL",
+    "IDP_JWKS_URL",
+)
+
+
+def flag(name: str) -> str:
+    return "--" + name.lower().replace("_", "-")
+
+
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--directory", type=Path, default=Path(), help="where the .env file is")
-    parser.add_argument("--base-url", help=f"address of the platform (default: {LOCAL_URL})")
-    parser.add_argument("--bind", help=f"address where it listens (default: {LOOPBACK})")
-    parser.add_argument("--tls-email", help="get a certificate from Let's Encrypt with this email")
-    parser.add_argument(
-        "--idp-issuer",
-        help="OpenID Connect issuer of the organization; without it, a trial with two test people",
-    )
-    parser.add_argument(
-        "--idp-client-id",
-        help="client registered in it; its secret is asked for, or read from"
-        " the variable IDP_CLIENT_SECRET",
-    )
-    parser.add_argument("--without-chat", action="store_true", help="leave out the web chat")
+    for name, option in OPTIONS.items():
+        text = option.help + (f" (default: {option.default})" if option.default else "")
+        if name == "IDP_CLIENT_SECRET":  # the other users of the machine can see the parameters
+            continue
+        parser.add_argument(flag(name), choices=option.values or None, help=text.replace("%", "%%"))
     parser.add_argument(
         "--secrets-only", action="store_true", help="for the development environment"
     )
@@ -79,100 +164,229 @@ def read(path: Path) -> dict[str, str]:
         return {}
     lines = path.read_text(encoding="utf-8").splitlines()
     pairs = (line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
-    return {name.strip(): value for name, value in pairs}
+    return {name.strip(): value.strip() for name, value in pairs}
 
 
-def address(base_url: str) -> dict[str, str]:
-    url = urlsplit(base_url.rstrip("/"))
-    if url.scheme != "https" or not url.hostname or url.path or url.query:
-        sys.exit("--base-url must be like https://ai.example.org, without a path.")
-    return {
-        "BASE_URL": f"https://{url.netloc}",
-        "SITE_ADDRESS": f"https://{url.hostname}",
-        "HTTPS_PORT": str(url.port or 443),
+def from_0_2_0(saved: dict[str, str]) -> dict[str, str]:
+    """The options of who has 0.2.0, which had other names. Remove it in 0.4.0 (#79)."""
+    if saved["SETUP"] == "trial":
+        sys.exit("A trial of 0.2.0 cannot be upgraded. Install another one, in another directory.")
+    tls = saved["TLS"]
+    kept = ("BASE_URL", "BIND_ADDRESS", "IDP_ISSUER", "IDP_CLIENT_ID", "IDP_CLIENT_SECRET")
+    return {name: saved[name] for name in kept} | {
+        "DEPLOYMENT": "production",
+        "CERTIFICATE": "internal" if tls == "internal" else "letsencrypt",
+        "CERTIFICATE_EMAIL": "" if tls == "internal" else tls,
+        "SIGN_IN": "organization",
+        "CHAT": "yes",
+        "PERSONAL_BUDGET": saved.get("PERSONAL_BUDGET", "5"),
     }
 
 
-def trial_provider(base_url: str) -> dict[str, str]:
-    """The provider is another realm of Keycloak, with two test people."""
-    public = f"{base_url}/auth/realms/organization"
-    internal = "http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect"
-    return {
-        "SETUP": "trial",
-        "COMPOSE_PROFILES": "chat,trial",
-        "TRIAL_REALM": "import",
-        "IDP_ISSUER": public,
-        "IDP_AUTHORIZATION_URL": f"{public}/protocol/openid-connect/auth",
-        "IDP_LOGOUT_URL": f"{public}/protocol/openid-connect/logout",
-        "IDP_TOKEN_URL": f"{internal}/token",
-        "IDP_JWKS_URL": f"{internal}/certs",
-        "IDP_CLIENT_ID": "queve-nano",
-    }
-
-
-def external_provider(issuer: str, client_id: str | None) -> dict[str, str]:
-    if not client_id or not issuer.startswith("https://"):
-        sys.exit("--idp-issuer must start with https:// and needs --idp-client-id.")
-    document = json.loads(fetch(f"{issuer.rstrip('/')}/.well-known/openid-configuration"))
-    secret = os.environ.get("IDP_CLIENT_SECRET") or getpass.getpass("Secret of the client: ")
-    return {
-        "SETUP": "external",
-        "COMPOSE_PROFILES": "chat",
-        "TRIAL_REALM": "unused",
-        "IDP_ISSUER": document["issuer"],
-        "IDP_AUTHORIZATION_URL": document["authorization_endpoint"],
-        "IDP_LOGOUT_URL": document.get("end_session_endpoint", ""),
-        "IDP_TOKEN_URL": document["token_endpoint"],
-        "IDP_JWKS_URL": document["jwks_uri"],
-        "IDP_CLIENT_ID": client_id,
-        "IDP_CLIENT_SECRET": secret,
-    }
-
-
-def options(args: argparse.Namespace, saved: dict[str, str]) -> dict[str, str]:
-    """The values that the person has chosen, or their defaults."""
-    given: dict[str, str] = {}
-    if args.base_url:
-        given |= address(args.base_url)
-    if args.bind:
-        given["BIND_ADDRESS"] = args.bind
-    if args.tls_email:
-        given["TLS"] = args.tls_email
-    if args.idp_issuer:
-        given |= external_provider(args.idp_issuer, args.idp_client_id)
+def choose(args: argparse.Namespace, saved: dict[str, str]) -> dict[str, str]:
+    """The options: the ones of the parameters, the saved ones or the default ones."""
+    parameters = {name: getattr(args, name.lower(), None) for name in OPTIONS}
+    given = {name: value for name, value in parameters.items() if value is not None}
+    if saved and "DEPLOYMENT" not in saved:
+        saved = {**saved, **from_0_2_0(saved)}
     different = [name for name in given if name in saved and saved[name] != given[name]]
     if different:
         sys.exit(f"Already configured: {', '.join(different)}. To change it, edit the .env file.")
+    chosen = {name: saved[name] for name in OPTIONS if name in saved} | given
+    if not chosen.get("DEPLOYMENT"):
+        sys.exit("Missing: --deployment trial, or --deployment production.")
+    trial = chosen["DEPLOYMENT"] == "trial"
+    defaults = {name: option.default for name, option in OPTIONS.items()}
+    defaults |= {"BIND_ADDRESS": LOOPBACK if trial else "0.0.0.0"}  # noqa: S104 - its default
+    if trial:
+        model, name = TRIAL_MODELS[chosen.get("ENGINE_GPU", "no")]
+        defaults |= {"BASE_URL": LOCAL_URL, "ENGINE": "llama-cpp", "ENGINE_GPU": "no"}
+        defaults |= {"MODEL": model, "MODEL_NAME": name}
+    if "IDP_ISSUER" in given:
+        defaults["SIGN_IN"] = "organization"
+    if "CERTIFICATE_EMAIL" in given:
+        defaults["CERTIFICATE"] = "letsencrypt"
+    options: dict[str, str] = defaults | chosen
+    if options["SIGN_IN"] == "organization" and not options["IDP_CLIENT_SECRET"]:
+        options["IDP_CLIENT_SECRET"] = os.environ.get("IDP_CLIENT_SECRET") or (
+            getpass.getpass("Secret of the client: ") if sys.stdin.isatty() else ""
+        )
+    return options
 
-    values = address(LOCAL_URL) | {"BIND_ADDRESS": LOOPBACK, "TLS": "internal"} | given | saved
-    if "SETUP" not in values:
-        values = trial_provider(values["BASE_URL"]) | values
-    if values["SETUP"] == "trial" and values["BIND_ADDRESS"] != LOOPBACK:
-        sys.exit("The trial has test people, so it only listens on 127.0.0.1. Use --idp-issuer.")
-    values["COMPOSE_PROFILES"] = profiles(values, saved, without_chat=args.without_chat)
-    return values
+
+def needs(options: dict[str, str], *names: str) -> None:
+    missing = [name for name in names if not options[name]]
+    if missing:
+        flags = " and ".join(f"{name} ({flag(name)})" for name in missing)
+        sys.exit(f"Missing: {flags}.")
 
 
-def profiles(values: dict[str, str], saved: dict[str, str], *, without_chat: bool) -> str:
-    names = [name for name in values["COMPOSE_PROFILES"].split(",") if name]
-    # 0.2.0 always had the chat, and its .env does not say it.
-    if saved and "CHAT_PERSON_SECRET" not in saved and "chat" not in names:
-        names.insert(0, "chat")
-    if without_chat and "chat" in names:
-        if saved:
-            sys.exit("To remove the chat, take it out of COMPOSE_PROFILES in the .env file.")
-        names.remove("chat")
-    return ",".join(names)
+def validate(options: dict[str, str], directory: Path) -> None:
+    """Leave everything as it was if an option is wrong."""
+    for name, option in OPTIONS.items():
+        if option.values and options[name] not in option.values:
+            sys.exit(f"{name} must be one of: {', '.join(option.values)}.")
+    needs(options, "BASE_URL", "BIND_ADDRESS")
+    url = urlsplit(options["BASE_URL"])
+    if url.scheme != "https" or not url.hostname or url.path or url.query:
+        sys.exit("BASE_URL must be like https://ai.example.org, without a path.")
+    for name in ("PERSONAL_BUDGET", "MODEL_INPUT_PRICE", "MODEL_OUTPUT_PRICE"):
+        if not re.fullmatch(r"\d+(\.\d+)?", options[name]):
+            sys.exit(f"{name} must be a number.")
+    validate_engine(options)
+    validate_trial(options)
+    validate_certificate(options, directory)
+    validate_provider(options)
 
 
-def write_release(directory: Path) -> None:
+def validate_engine(options: dict[str, str]) -> None:
+    if options["ENGINE"] != "none":
+        needs(options, "MODEL", "MODEL_NAME")
+        if not re.fullmatch(r"[\w./:@-]+", options["MODEL"]):
+            sys.exit("MODEL must be the name of a model in Hugging Face.")
+        if not re.fullmatch(r"[\w.-]+", options["MODEL_NAME"]):
+            sys.exit("MODEL_NAME can only have letters, digits, dots, hyphens and underscores.")
+
+
+def validate_trial(options: dict[str, str]) -> None:
+    if options["DEPLOYMENT"] == "trial":
+        if options["BIND_ADDRESS"] != LOOPBACK:
+            sys.exit("BIND_ADDRESS: a trial has example people, so it only listens on 127.0.0.1.")
+        if options["SIGN_IN"] != "keycloak":
+            sys.exit("SIGN_IN: a trial has its own people, in Keycloak.")
+
+
+def validate_certificate(options: dict[str, str], directory: Path) -> None:
+    if options["CERTIFICATE"] == "letsencrypt":
+        needs(options, "CERTIFICATE_EMAIL")
+    if options["CERTIFICATE"] == "files":
+        for name in ("tls.crt", "tls.key"):
+            if not (directory / "certificates" / name).is_file():
+                sys.exit(f"CERTIFICATE: certificates/{name} is missing, next to .env.")
+
+
+def validate_provider(options: dict[str, str]) -> None:
+    if options["SIGN_IN"] == "organization":
+        needs(options, "IDP_ISSUER", "IDP_CLIENT_ID", "IDP_CLIENT_SECRET")
+        if not options["IDP_ISSUER"].startswith("https://"):
+            sys.exit("IDP_ISSUER must start with https://.")
+
+
+def provider(options: dict[str, str], saved: dict[str, str]) -> dict[str, str]:
+    """The addresses of the provider, which are only asked when it changes."""
+    names = [name for name in CALCULATED if name.startswith("IDP_")]
+    if options["SIGN_IN"] == "keycloak":
+        return dict.fromkeys(names, "")
+    issuer = options["IDP_ISSUER"]
+    # 0.2.0 asked them in the installation.
+    resolved = saved.get("IDP_RESOLVED") if "DEPLOYMENT" in saved else saved.get("IDP_ISSUER")
+    if resolved == issuer:
+        return {**{name: saved[name] for name in names if name in saved}, "IDP_RESOLVED": issuer}
+    try:
+        document = json.loads(fetch(f"{issuer.rstrip('/')}/.well-known/openid-configuration"))
+        return {
+            "IDP_RESOLVED": issuer,
+            "IDP_AUTHORIZATION_URL": document["authorization_endpoint"],
+            "IDP_LOGOUT_URL": document.get("end_session_endpoint", ""),
+            "IDP_TOKEN_URL": document["token_endpoint"],
+            "IDP_JWKS_URL": document["jwks_uri"],
+        }
+    except (OSError, ValueError, KeyError) as problem:
+        sys.exit(f"IDP_ISSUER: {issuer} does not answer as an OpenID Connect provider: {problem}")
+
+
+def engine(options: dict[str, str], saved: dict[str, str]) -> dict[str, str]:
+    """The options of the recipe, which is another Compose file, and of its model in LiteLLM."""
+    name = options["ENGINE"]
+    llama_cpp = name == "llama-cpp"
+    gpu = options["ENGINE_GPU"] == "yes"
+    image = saved.get("ENGINE_IMAGE", "")
+    if image in {"", LLAMA_CPP_GPU}:  # or the one that the person has chosen
+        image = LLAMA_CPP_GPU if llama_cpp and gpu else ""
+    return {
+        "MODELS": "external" if name == "none" else "engine",
+        "MODEL_ADDRESS": f"{name}:{8080 if llama_cpp else 8000}",
+        # The API of llama.cpp does not know the priorities.
+        "MODEL_PROVIDER": "openai" if llama_cpp else "hosted_vllm",
+        "MODEL_INPUT_COST": f"{float(options['MODEL_INPUT_PRICE']) / 1e6:.12f}",
+        "MODEL_OUTPUT_COST": f"{float(options['MODEL_OUTPUT_PRICE']) / 1e6:.12f}",
+        "ENGINE_BIND": LOOPBACK,
+        "ENGINE_IMAGE": image,
+        "ENGINE_RUNTIME": "nvidia" if gpu else "runc",
+    }
+
+
+def compose_files(options: dict[str, str], directory: Path) -> str:
+    chosen = {
+        "compose.yaml": True,
+        "engine.yaml": options["ENGINE"] != "none",
+        # Compose only looks for it by itself without this list.
+        "compose.override.yaml": (directory / "compose.override.yaml").exists(),
+    }
+    return ":".join(name for name, present in chosen.items() if present)
+
+
+def calculate(options: dict[str, str], saved: dict[str, str], directory: Path) -> dict[str, str]:
+    url = urlsplit(options["BASE_URL"])
+    trial = options["DEPLOYMENT"] == "trial"
+    certificates = {
+        "internal": "internal",
+        "letsencrypt": options["CERTIFICATE_EMAIL"],
+        "files": "/certificates/tls.crt /certificates/tls.key",
+    }
+    return {
+        "SITE_ADDRESS": f"https://{url.hostname}",
+        "HTTPS_PORT": str(url.port or 443),
+        "TLS": certificates[options["CERTIFICATE"]],
+        "SETUP": "trial" if trial else "external",
+        "COMPOSE_PROFILES": "chat" if options["CHAT"] == "yes" else "",
+        "COMPOSE_FILE": compose_files(options, directory),
+        # The recipe of the engine has another one.
+        "COMPOSE_PROJECT_NAME": saved.get("COMPOSE_PROJECT_NAME") or "queve-nano",
+        **engine(options, saved),
+        **provider(options, saved),
+    }
+
+
+def described(options: dict[str, str]) -> str:
+    text = HEADER
+    for name, option in OPTIONS.items():
+        values = f"{' | '.join(option.values)}: " if option.values else ""
+        text += f"\n# {values}{option.help}\n{name}={options[name]}\n"
+    return text
+
+
+def write_env(path: Path, values: dict[str, str], options: dict[str, str]) -> None:
+    """Keep the lines of the person, with their comments and other options."""
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    if options and "DEPLOYMENT" not in read(path):
+        old = "|".join((*OPTIONS, *CALCULATED, "TRIAL_REALM"))
+        text = re.sub(rf"(?m)^({old})=.*\n?", "", text)
+        text = f"{described(options)}\n{text or GENERATED}"
+    if text and not text.endswith("\n"):
+        text += "\n"
+    for name, value in values.items():
+        line = f"{name}={value}"
+        text, found = re.subn(rf"(?m)^{name}=.*$", lambda _, line=line: line, text)  # type: ignore[misc]
+        text += "" if found else f"{line}\n"
+    new = path.with_name(".env.new")
+    new.touch(mode=0o600)
+    new.write_text(text, encoding="utf-8")
+    new.replace(path)
+
+
+def write_release(directory: Path, engine_name: str) -> None:
     """Each file is replaced at once, because the script can be the one that is running."""
     compose = directory / "compose.yaml"
     if compose.exists() and WRITTEN not in compose.read_text(encoding="utf-8"):
         sys.exit(f"{compose} is from something else. Use another directory.")
-    for name, mode in (("compose.yaml", 0o644), ("queve-nano", 0o755)):
+    (directory / "certificates").mkdir(exist_ok=True)
+    files = [("compose.yaml", "compose.yaml", 0o644), ("queve-nano", "queve-nano", 0o755)]
+    if engine_name != "none":
+        files.append((f"engines/{engine_name}/compose.yaml", "engine.yaml", 0o644))
+    for source, name, mode in files:
         new = directory / f".{name}.new"
-        new.write_bytes((SHARE / name).read_bytes())
+        new.write_bytes((SHARE / source).read_bytes())
         new.chmod(mode)
         new.replace(directory / name)
 
@@ -180,27 +394,25 @@ def write_release(directory: Path) -> None:
 def run(args: argparse.Namespace) -> None:
     path = args.directory / ".env"
     saved = read(path)
-    values: dict[str, str] = {}
+    options: dict[str, str] = {}
+    calculated: dict[str, str] = {}
     if not args.secrets_only:
-        values = options(args, saved)
-        write_release(args.directory)
-    for name, prefix in SECRETS.items():
-        values.setdefault(name, prefix + secrets.token_hex(BYTES.get(name, 32)))
-
-    text = path.read_text(encoding="utf-8") if path.exists() else ""
-    if text and not text.endswith("\n"):
-        text += "\n"
-    added = {name: value for name, value in values.items() if name not in saved}
-    if "COMPOSE_PROFILES" in values:
-        line = f"COMPOSE_PROFILES={values['COMPOSE_PROFILES']}"
-        text = re.sub(r"(?m)^COMPOSE_PROFILES=.*$", line, text)
-    text += "".join(f"{name}={value}\n" for name, value in added.items())
-    path.touch(mode=0o600)
-    path.write_text(text, encoding="utf-8")
-
-    print(f".env: {len(added)} values added, {len(saved)} kept.")
-    if not args.secrets_only:
-        print("Start or upgrade the platform with: ./queve-nano start")
-        print(f"Then open {values['BASE_URL']}")
-        if values["SETUP"] == "trial":
-            print("Sign in as alice or bob, with the password DEV_USER_PASSWORD of .env")
+        options = choose(args, saved)
+        validate(options, args.directory)
+        calculated = calculate(options, saved, args.directory)
+        write_release(args.directory, options["ENGINE"])
+    generated = SECRETS
+    if args.secrets_only:  # there, the provider is simulated
+        generated = SECRETS | {"IDP_CLIENT_SECRET": ""}
+    new = {
+        name: prefix + secrets.token_hex(BYTES.get(name, 32))
+        for name, prefix in generated.items()
+        if name not in saved
+    }
+    write_env(path, options | new | calculated, options)
+    if args.secrets_only:
+        print(f".env: {len(new)} secrets added.")
+        return
+    print("The configuration is ready, in .env.")
+    if options["DEPLOYMENT"] == "trial":
+        print("Sign in as alice or bob, with the password DEV_USER_PASSWORD of .env")

@@ -20,11 +20,18 @@ With **priorities**, when the engine is full the interactive requests go first, 
 [flexible ones](api.md#service-classes) and then the [batches](api.md#batches). llama.cpp
 answers in order of arrival: the flexible requests cost less but do not give way.
 
-## Start an engine
+## On the machine of the platform
 
-It can be on the machine of the platform or on another one, with Docker. For a GPU it also
-needs the [NVIDIA Container Toolkit][toolkit]. Copy the `compose.yaml` of the recipe to an
-empty directory, and write the options next to it, in a file `.env`. For example, for vLLM:
+Choose it in the [installation](deployment.md#engine), or with `ENGINE`, `MODEL` and
+`MODEL_NAME` in `.env`. Its model appears in the platform by itself, with the prices of
+`MODEL_INPUT_PRICE` and `MODEL_OUTPUT_PRICE`. The other options of the table below go at the end
+of `.env`, except the key, the address and the image for the GPU, which are automatic.
+
+## On another machine
+
+It needs Docker, and for a GPU also the [NVIDIA Container Toolkit][toolkit]. Copy the
+`compose.yaml` of the recipe to an empty directory, and write the options next to it, in a file
+`.env`. For example, for vLLM:
 
 ```bash
 MODEL=Qwen/Qwen3-8B

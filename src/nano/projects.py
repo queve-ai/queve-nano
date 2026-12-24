@@ -14,12 +14,17 @@ from http import HTTPStatus
 
 import httpx2
 
-from nano import people
+from nano import members, people
 from nano.database import create_pool
 from nano.settings import Settings
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 WEEK = "7d"
+# In a trial, so that each person sees a project of their own and another one as a member.
+EXAMPLES = (
+    ("physics-lab", "Physics lab", "alice@example.org", "bob@example.org"),
+    ("library-assistant", "Library assistant", "bob@example.org", "alice@example.org"),
+)
 
 
 def identifier(text: str) -> str:
@@ -45,6 +50,10 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     create.add_argument("--owner", action="append", required=True, metavar="EMAIL")
     create.add_argument("--model", action="append", default=[], help="default: all of them")
     create.add_argument("--label", action="append", default=[])
+
+
+def add_example_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.set_defaults(action="examples")
 
 
 def add_people_arguments(parser: argparse.ArgumentParser) -> None:
@@ -94,10 +103,27 @@ async def create_project(args: argparse.Namespace, settings: Settings) -> None:
             await people.join(gateway, args.id, owner.id)
 
 
+async def create_examples(settings: Settings) -> None:
+    for project, name, owner, member in EXAMPLES:
+        args = argparse.Namespace(
+            id=project, name=name, budget=20, owner=[owner], model=[], label=["example"]
+        )
+        await create_project(args, settings)
+        (person,) = await find_owners(settings, [member])
+        async with people.administer(settings) as gateway:
+            await people.welcome(gateway, settings, person)
+            await people.join(gateway, project, person.id)
+        await members.limit(settings, project, person.id, 5, "example")
+
+
 async def execute(args: argparse.Namespace, settings: Settings) -> None:
     if args.action == "create":
         await create_project(args, settings)
         print(f"Project created: {args.id}")
+        return
+    if args.action == "examples":
+        await create_examples(settings)
+        print("Example projects created.")
         return
     async with create_pool(settings.database_url) as pool:
         await people.check(settings, pool)

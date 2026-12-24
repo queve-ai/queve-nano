@@ -28,6 +28,9 @@ Anybody can spend all that is left of the project, and then the keys of all its 
 until Monday. If you do not want that, set a weekly limit for a member with *Change*. Leave it
 empty to remove it.
 
+The spend is counted after each answer, so a few requests can pass the limit. After a failure of
+Redis, that takes some seconds more.
+
 ## Remove a member
 
 Their keys of the project are deleted at once, and it cannot be undone: if they come back, they

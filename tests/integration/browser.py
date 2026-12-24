@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from .conftest import MODEL, Stack
+from .conftest import Stack
 
 LOGIN_FORM = re.compile(r'<form[^>]*action="([^"]+)"')
 
@@ -16,7 +16,8 @@ LOGIN_FORM = re.compile(r'<form[^>]*action="([^"]+)"')
 class Browser:
     def __init__(self, stack: Stack, username: str) -> None:
         self.username = username
-        self.password = stack.secrets["DEV_USER_PASSWORD"]
+        self.realm = stack.realm
+        self.password = stack.secrets.get("DEV_USER_PASSWORD", "")
         self.http = stack.client()
         self.passwords_typed = 0
 
@@ -33,7 +34,7 @@ class Browser:
             form = LOGIN_FORM.search(response.text)
             assert form, "Not a sign-in form"
             action = html.unescape(form[1])
-            assert "/realms/organization/" in action, "Not the form of the external provider"
+            assert f"/realms/{self.realm}/" in action, "Not the form of the provider"
             self.passwords_typed += 1
             data = {"username": self.username, "password": self.password}
             response = self.http.post(action, data=data)
@@ -50,6 +51,7 @@ class Chat:
     """The web chat, used by one person."""
 
     def __init__(self, stack: Stack, username: str) -> None:
+        self.model = stack.model
         self.browser = Browser(stack, username)
         self.http = self.browser.http
         # The chat rejects programs.
@@ -72,7 +74,7 @@ class Chat:
             "isCreatedByUser": True,
             "endpoint": "Models",
             "endpointType": "custom",
-            "model": MODEL,
+            "model": self.model,
             "max_tokens": 16,
         }
         started = self.http.post("/api/agents/chat/Models", json=message)

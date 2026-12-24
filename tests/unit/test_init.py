@@ -1,4 +1,5 @@
 import json
+import re
 import stat
 
 import pytest
@@ -13,6 +14,9 @@ def share(tmp_path_factory, monkeypatch):
     """The files of the release, which are in the image."""
     directory = tmp_path_factory.mktemp("share")
     (directory / "compose.yaml").write_text("# `nano init` writes this file, 1\n", encoding="utf-8")
+    for engine in ("llama-cpp", "vllm", "sglang"):
+        (directory / "engines" / engine).mkdir(parents=True)
+        (directory / "engines" / engine / "compose.yaml").write_text(engine, encoding="utf-8")
     (directory / "queve-nano").write_text("#!/bin/sh\n", encoding="utf-8")
     monkeypatch.setattr("nano.init.SHARE", directory)
     return directory
@@ -34,113 +38,231 @@ def test_generates_different_secrets_only_readable_by_the_owner(tmp_path):
     assert stat.S_IMODE((tmp_path / ".env").stat().st_mode) == 0o600
 
 
-def test_trial_on_this_machine_by_default(tmp_path, capsys):
-    values = init(tmp_path)
-    assert values["BASE_URL"] == "https://127.0.0.1:8443"
-    assert values["SITE_ADDRESS"] == "https://127.0.0.1"
-    assert values["HTTPS_PORT"] == "8443"
-    assert values["BIND_ADDRESS"] == "127.0.0.1"
-    assert values["SETUP"] == "trial"
-    assert values["COMPOSE_PROFILES"] == "chat,trial"
-    assert (tmp_path / "compose.yaml").exists()
-    assert stat.S_IMODE((tmp_path / "queve-nano").stat().st_mode) == 0o755
-    output = capsys.readouterr().out
-    assert "./queve-nano start" in output
-    assert not any(values[name] in output for name in values if "SECRET" in name or "KEY" in name)
+TRIAL = ("--deployment", "trial")
+PRODUCTION = ("--deployment", "production", "--base-url", "https://ai.example.org")
+OF_ORGANIZATION = (*PRODUCTION, "--idp-issuer", ISSUER, "--idp-client-id", "platform")
 
 
-def test_deployment_with_the_provider_of_the_organization(tmp_path, monkeypatch):
+@pytest.fixture
+def asked(monkeypatch):
+    """The provider of the organization, and how many times it has been asked."""
     monkeypatch.setenv("IDP_CLIENT_SECRET", "from-the-provider")
-    asked = []
     endpoints = {
-        "issuer": ISSUER,
         "authorization_endpoint": f"{ISSUER}/auth",
         "token_endpoint": f"{ISSUER}/token",
         "jwks_uri": f"{ISSUER}/keys",
     }
-    monkeypatch.setattr("nano.init.fetch", lambda url: asked.append(url) or json.dumps(endpoints))
-    options = ["--base-url", "https://ai.example.org/", "--bind", "0.0.0.0"]
-    options += ["--tls-email", "admin@example.org"]
-    values = init(tmp_path, *options, "--idp-issuer", ISSUER, "--idp-client-id", "platform")
-    assert asked == [f"{ISSUER}/.well-known/openid-configuration"]
+    urls = []
+    monkeypatch.setattr("nano.init.fetch", lambda url: urls.append(url) or json.dumps(endpoints))
+    return urls
+
+
+def change(directory, name, value):
+    path = directory / ".env"
+    text = path.read_text(encoding="utf-8")
+    assert f"\n{name}=" in text
+    path.write_text(re.sub(rf"(?m)^{name}=.*$", f"{name}={value}", text), encoding="utf-8")
+
+
+def test_trial(tmp_path, capsys):
+    values = init(tmp_path, *TRIAL)
+    assert values["BASE_URL"] == "https://127.0.0.1:8443"
+    assert values["SITE_ADDRESS"] == "https://127.0.0.1"
+    assert values["HTTPS_PORT"] == "8443"
+    assert values["BIND_ADDRESS"] == "127.0.0.1"
+    assert values["SIGN_IN"] == "keycloak"
+    assert values["TLS"] == "internal"
+    assert values["COMPOSE_PROFILES"] == "chat"
+    assert values["COMPOSE_FILE"] == "compose.yaml:engine.yaml"
+    assert values["MODEL_NAME"] == "granite-4.0-350m"
+    assert values["ENGINE_RUNTIME"] == "runc"
+    assert stat.S_IMODE((tmp_path / ".env").stat().st_mode) == 0o600
+    assert (tmp_path / "compose.yaml").exists()
+    assert stat.S_IMODE((tmp_path / "queve-nano").stat().st_mode) == 0o755
+    output = capsys.readouterr().out
+    assert not any(v and v in output for n, v in values.items() if "SECRET" in n or "KEY" in n)
+
+
+def test_production_with_people_in_keycloak(tmp_path):
+    values = init(tmp_path, *PRODUCTION, "--chat", "no")
     assert values["BASE_URL"] == values["SITE_ADDRESS"] == "https://ai.example.org"
     assert values["HTTPS_PORT"] == "443"
     assert values["BIND_ADDRESS"] == "0.0.0.0"
+    assert values["SIGN_IN"] == "keycloak"
+    assert values["COMPOSE_PROFILES"] == ""
+
+
+def test_production_with_the_provider_of_the_organization(tmp_path, asked):
+    values = init(tmp_path, *OF_ORGANIZATION, "--certificate-email", "admin@example.org")
+    assert values["SIGN_IN"] == "organization"
+    assert values["CERTIFICATE"] == "letsencrypt"
     assert values["TLS"] == "admin@example.org"
     assert values["IDP_TOKEN_URL"] == f"{ISSUER}/token"
     assert values["IDP_CLIENT_SECRET"] == "from-the-provider"
-    assert values["IDP_LOGOUT_URL"] == ""
-    assert values["SETUP"] == "external"
-    assert values["COMPOSE_PROFILES"] == "chat"
+    # Starting again does not depend on it.
+    assert init(tmp_path) == values
+    assert asked == [f"{ISSUER}/.well-known/openid-configuration"]
 
 
-def test_upgrade_only_changes_the_release(tmp_path, share):
-    before = init(tmp_path, "--base-url", "https://ai.example.org")
+def test_the_options_are_first_and_explained(tmp_path):
+    init(tmp_path, *TRIAL)
+    text = (tmp_path / ".env").read_text(encoding="utf-8")
+    options, generated = text.split("# Generated.")
+    assert "# yes | no: the web chat\nCHAT=yes\n" in options
+    assert "_PASSWORD" not in options
+    assert "COMPOSE_PROFILES" in generated
+
+
+def test_changes_of_the_options_are_applied(tmp_path, asked):
+    before = init(tmp_path, *PRODUCTION)
+    path = tmp_path / ".env"
+    path.write_text(f"# My notes\n{path.read_text(encoding='utf-8')}BATCH_PARALLEL=2", "utf-8")
+    for name, value in {
+        "BASE_URL": "https://new.example.org:444",
+        "CHAT": "no",
+        "SIGN_IN": "organization",
+        "IDP_ISSUER": ISSUER,
+        "IDP_CLIENT_SECRET": r"with \1 and $",
+    }.items():
+        change(tmp_path, name, value.replace("\\", "\\\\"))
+    after = init(tmp_path)
+    assert after["SITE_ADDRESS"] == "https://new.example.org"
+    assert after["HTTPS_PORT"] == "444"
+    assert after["COMPOSE_PROFILES"] == ""
+    assert after["IDP_JWKS_URL"] == f"{ISSUER}/keys"
+    assert after["IDP_CLIENT_SECRET"] == r"with \1 and $"
+    assert after["BATCH_PARALLEL"] == "2"
+    assert after["LITELLM_SALT_KEY"] == before["LITELLM_SALT_KEY"]
+    assert path.read_text(encoding="utf-8").startswith("# My notes\n")
+    assert len(asked) == 1
+
+
+def test_certificate_of_the_organization(tmp_path):
+    options = (*PRODUCTION, "--certificate", "files")
+    with pytest.raises(SystemExit, match=r"certificates/tls\.crt"):
+        init(tmp_path, *options)
+    (tmp_path / "certificates").mkdir()
+    for name in ("tls.crt", "tls.key"):
+        (tmp_path / "certificates" / name).touch()
+    assert init(tmp_path, *options)["TLS"] == "/certificates/tls.crt /certificates/tls.key"
+
+
+def test_upgrade_only_adds_what_is_missing(tmp_path, share):
+    before = init(tmp_path, *PRODUCTION)
     path = tmp_path / ".env"
     text = path.read_text(encoding="utf-8")
-    text = text.replace(f"POSTGRES_PASSWORD={before['POSTGRES_PASSWORD']}\n", "")
-    path.write_text(f"# My notes\n{text}PERSONAL_BUDGET=20", encoding="utf-8")
-
+    path.write_text(re.sub(r"(?m)^NANO_DB_PASSWORD=.*\n", "", text), encoding="utf-8")
     new = "# `nano init` writes this file, 2\n"
     (share / "compose.yaml").write_text(new, encoding="utf-8")
     after = init(tmp_path)
     assert (tmp_path / "compose.yaml").read_text(encoding="utf-8") == new
-    assert after.pop("PERSONAL_BUDGET") == "20"
-    assert after.pop("POSTGRES_PASSWORD") != before.pop("POSTGRES_PASSWORD")
+    assert after.pop("NANO_DB_PASSWORD") != before.pop("NANO_DB_PASSWORD")
     assert after == before
-    assert path.read_text(encoding="utf-8").startswith("# My notes\n")
+
+
+def test_upgrade_from_0_2_0(tmp_path, asked):
+    path = tmp_path / ".env"
+    old = {
+        "BASE_URL": "https://ai.example.org",
+        "SITE_ADDRESS": "https://ai.example.org",
+        "HTTPS_PORT": "443",
+        "BIND_ADDRESS": "0.0.0.0",
+        "TLS": "admin@example.org",
+        "SETUP": "external",
+        "COMPOSE_PROFILES": "",
+        "TRIAL_REALM": "unused",
+        "IDP_ISSUER": ISSUER,
+        "IDP_CLIENT_ID": "platform",
+        "IDP_CLIENT_SECRET": "saved",
+        "IDP_AUTHORIZATION_URL": "a",
+        "IDP_LOGOUT_URL": "",
+        "IDP_TOKEN_URL": "t",
+        "IDP_JWKS_URL": "j",
+        "POSTGRES_PASSWORD": "p",
+    }
+    text = "# My notes\n" + "".join(f"{name}={value}\n" for name, value in old.items())
+    path.write_text(text, encoding="utf-8")
+    values = init(tmp_path)
+    assert values["DEPLOYMENT"] == "production"
+    assert values["CERTIFICATE"] == "letsencrypt"
+    assert values["SIGN_IN"] == "organization"
+    assert values["IDP_CLIENT_SECRET"] == "saved"
+    assert values["COMPOSE_PROFILES"] == "chat"
+    assert values["IDP_TOKEN_URL"] == "t"
+    assert not asked
+    assert values["POSTGRES_PASSWORD"] == "p"
+    text = path.read_text(encoding="utf-8")
+    assert "# My notes\n" in text
+    assert "TRIAL_REALM" not in text
+    assert all(text.count(f"\n{name}=") == 1 for name in values)
+    assert init(tmp_path) == values
 
 
 def test_does_not_replace_another_compose_file(tmp_path):
     (tmp_path / "compose.yaml").write_text("services: {}\n", encoding="utf-8")
     with pytest.raises(SystemExit, match=r"compose\.yaml"):
-        init(tmp_path)
+        init(tmp_path, *TRIAL)
     assert not (tmp_path / ".env").exists()
 
 
-def test_an_option_does_not_replace_a_saved_value(tmp_path):
-    before = init(tmp_path)
+def test_a_parameter_does_not_replace_a_saved_value(tmp_path):
+    before = init(tmp_path, *PRODUCTION)
     with pytest.raises(SystemExit, match="BASE_URL"):
-        init(tmp_path, "--base-url", "https://ai.example.org")
+        init(tmp_path, "--base-url", "https://other.example.org")
     assert init(tmp_path) == before
 
 
 @pytest.mark.parametrize(
-    "options",
+    ("options", "name"),
     [
-        ["--base-url", "http://ai.example.org"],
-        ["--base-url", "https://ai.example.org/path"],
-        ["--idp-issuer", ISSUER],
-        ["--bind", "0.0.0.0"],
+        ([], "--deployment"),
+        (["--deployment", "production"], "--base-url"),
+        (["--deployment", "production", "--base-url", "http://ai.example.org"], "BASE_URL"),
+        (["--deployment", "production", "--base-url", "https://a.example/path"], "BASE_URL"),
+        ([*PRODUCTION, "--idp-issuer", ISSUER], "IDP_CLIENT_SECRET"),
+        ([*PRODUCTION, "--certificate", "letsencrypt"], "--certificate-email"),
+        ([*PRODUCTION, "--personal-budget", "many"], "PERSONAL_BUDGET"),
+        ([*TRIAL, "--bind-address", "0.0.0.0"], "BIND_ADDRESS"),
+        ([*TRIAL, "--idp-issuer", ISSUER], "SIGN_IN"),
     ],
-    ids=["without TLS", "with a path", "without the client", "trial open to the network"],
 )
-def test_rejects_what_would_not_work_or_is_not_safe(tmp_path, options):
-    with pytest.raises(SystemExit):
+def test_names_the_option_that_is_wrong_and_changes_nothing(tmp_path, monkeypatch, options, name):
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False)
+    with pytest.raises(SystemExit, match=name):
         init(tmp_path, *options)
-    assert not (tmp_path / ".env").exists()
+    assert not list(tmp_path.iterdir())
 
 
-def test_without_chat(tmp_path):
-    before = init(tmp_path, "--without-chat")
-    assert before["COMPOSE_PROFILES"] == "trial"
-    # An upgrade does not bring it back.
-    assert init(tmp_path) == before
+def test_a_wrong_change_changes_nothing(tmp_path):
+    init(tmp_path, *PRODUCTION)
+    change(tmp_path, "CHAT", "maybe")
+    before = (tmp_path / ".env").read_text(encoding="utf-8")
+    with pytest.raises(SystemExit, match="CHAT must be one of: yes, no"):
+        init(tmp_path)
+    assert (tmp_path / ".env").read_text(encoding="utf-8") == before
 
 
-def test_the_chat_is_not_removed_by_mistake(tmp_path):
-    before = init(tmp_path)
-    with pytest.raises(SystemExit, match="COMPOSE_PROFILES"):
-        init(tmp_path, "--without-chat")
-    assert init(tmp_path) == before
+def test_trial_with_a_gpu(tmp_path):
+    values = init(tmp_path, *TRIAL, "--engine-gpu", "yes")
+    assert values["MODEL_NAME"] == "granite-4.0-micro"
+    assert values["ENGINE_RUNTIME"] == "nvidia"
+    assert ":server-cuda-" in values["ENGINE_IMAGE"]
 
 
-@pytest.mark.parametrize(("saved", "expected"), [("trial", "chat,trial"), ("", "chat")])
-def test_upgrade_from_0_2_0_keeps_the_chat(tmp_path, saved, expected):
-    init(tmp_path)
-    path = tmp_path / ".env"
-    lines = path.read_text(encoding="utf-8").splitlines()
-    lines = [line for line in lines if not line.startswith(("CHAT_PERSON_", "COMPOSE_PROFILES"))]
-    path.write_text("\n".join([*lines, f"COMPOSE_PROFILES={saved}"]), encoding="utf-8")
-    assert init(tmp_path)["COMPOSE_PROFILES"] == expected
-    assert path.read_text(encoding="utf-8").count("COMPOSE_PROFILES") == 1
+def test_engine_on_this_machine(tmp_path):
+    options = (*PRODUCTION, "--engine", "vllm")
+    with pytest.raises(SystemExit, match="--model"):
+        init(tmp_path, *options)
+    values = init(tmp_path, *options, "--model", "Qwen/Qwen3-8B", "--model-name", "qwen3-8b")
+    assert (tmp_path / "engine.yaml").read_text(encoding="utf-8") == "vllm"
+    assert values["MODEL_ADDRESS"] == "vllm:8000"
+    assert values["MODEL_PROVIDER"] == "hosted_vllm"
+    assert values["MODEL_INPUT_COST"] == "0.000001000000"
+    assert not values["ENGINE_IMAGE"]
+
+    # The engines of other machines are not in the configuration, but in LiteLLM.
+    change(tmp_path, "ENGINE", "none")
+    (tmp_path / "compose.override.yaml").touch()
+    values = init(tmp_path)
+    assert values["COMPOSE_FILE"] == "compose.yaml:compose.override.yaml"
+    assert values["MODELS"] == "external"
