@@ -40,6 +40,7 @@ class Stack:
                 "HTTPS_PORT": self.secrets.get("HTTPS_PORT", "0"),
                 "KEYCLOAK_PORT": "0",
                 "LITELLM_PORT": "0",
+                "PROMETHEUS_PORT": "0",
             },
             check=True,
             capture_output=True,

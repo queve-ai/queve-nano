@@ -28,6 +28,7 @@ curl http://127.0.0.1:8080/v1/chat/completions \
 | <https://127.0.0.1:8443> | The platform, as people see it: the chat and the API | `HTTPS_PORT` |
 | <http://127.0.0.1:8080/v1> | Only the API, without TLS | `HTTP_PORT` |
 | <http://127.0.0.1:4000/ui> | Administration of LiteLLM (user `admin`, password `LITELLM_MASTER_KEY`) | `LITELLM_PORT` |
+| <http://127.0.0.1:9090> | Prometheus, without a password | `PROMETHEUS_PORT` |
 | <http://127.0.0.1:8081/auth/admin> | Administration of Keycloak (user `admin`, password `KEYCLOAK_ADMIN_PASSWORD`) | `KEYCLOAK_PORT` |
 
 The realm `organization` of Keycloak plays the part of the external identity
