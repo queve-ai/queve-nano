@@ -14,7 +14,7 @@ community: whoever is responsible for a project should manage it.
 - The budget is shared among the members with a margin, and nobody can exhaust it alone.
 - Whoever leaves a project, or is disabled, loses their keys without anybody acting.
 
-Requirements: PRJ-01 to PRJ-10, PRJ-12 to PRJ-15, IDN-04, IDN-05, GW-04, GW-11.
+Requirements: PRJ-01 to PRJ-10, PRJ-12 to PRJ-15, IDN-04, IDN-05, GW-11.
 Issue: #51.
 
 **It changes PRJ-03:** owners manage the members on the page of the platform, and not in
@@ -23,7 +23,8 @@ the administration console of Keycloak. The reasons are in the design.
 Configuration was not enough: without a commercial licence, the single sign-on of LiteLLM
 is limited to 5 people, and nothing joins its teams with the groups of Keycloak.
 
-Out of scope: the sensitivity of each project (M4).
+Out of scope: the sensitivity of each project (M4), and spending from a project in the chat,
+which always uses the personal budget.
 
 ## Capabilities
 

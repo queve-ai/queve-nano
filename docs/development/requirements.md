@@ -62,7 +62,6 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | GW-01 | All model use (chat, API and deferred work) goes through LiteLLM with a LiteLLM key, so that it is counted against a budget | Must | M1 |
 | GW-02 | The API is OpenAI-compatible, served under a single configurable base URL | Must | M1 |
 | GW-03 | The chat (LibreChat) signs people in with OpenID Connect and calls LiteLLM with a shared key, sending the person as end user, so that each person's spend is recorded under their name and limited by a personal budget | Must | M1 |
-| GW-04 | Optionally, a person can paste a project key in the chat so that the chat spends from that project | Could | M3 |
 | GW-05 | Rate limits (requests and tokens per minute) per key and per team | Must | M1 |
 | GW-06 | LiteLLM checks the budget before each request; a request over budget gets a clear error | Must | M1 |
 | GW-07 | The usage log records who, which project, which model was requested and which deployment served it, and **never stores prompt or response content** (message and error logging disabled) | Must | M1 |
@@ -140,7 +139,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | DEF-03 | Long jobs are split and merged: long transcriptions (split on silences and merged), long speech synthesis, document batches (docling-serve), video and music (call the engine and wait) | Could | Later |
 | DEF-04 | A **Batch API** compatible with OpenAI's (`/v1/files`, `/v1/batches`). The gateway's own batch execution is not used, because it depends on a non-open-source module | Must | M5 |
 | DEF-05 | Deferred work **survives restarts** of the gateway and of the workers: completed parts are not repeated and pending parts continue | Must | M5 |
-| DEF-06 | Deferred work can be held at peak hours, when the engine is busy or when fewer nodes are available, and nothing that would not finish is sent to a closing node | Should | M4 |
+| DEF-06 | Deferred work can be held at peak hours, when the engine is busy (from its metrics; it matters most with llama.cpp, which has no priorities) or when fewer nodes are available, and nothing that would not finish is sent to a closing node | Should | M4 |
 | DEF-07 | Results and files expire after 7 days | Must | M5 |
 | DEF-08 | Cancelling stops pending and running tasks; what was already done is delivered and charged | Should | M5 |
 
@@ -179,7 +178,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | **M0. Foundation** | Repository, OpenSpec, continuous integration and delivery, development Compose, contribution rules | A pull request runs all checks; merging publishes images |
 | **M1. Base: identity, gateway and chat** | IDN-01–03, GW-01–03, GW-05–07, GW-09, ENG-05, OPS-03 (deployment), OPS-05, NFR-13 | A person signs in with an external identity provider account, chats, and their spend appears in LiteLLM under their name |
 | **M2. Models, aliases and priority** | MOD-01–03, MOD-06, MOD-10 (flexible), MOD-12–13, ENG-01–04, GW-08, GW-10 | Switching the model of an alias in place; with the engine full, a flexible request waits behind interactive ones (measured on a real vLLM) |
-| **M3. Projects, members and keys** | PRJ-01–10, PRJ-12–15, IDN-04–05, GW-04, GW-11 | An owner adds someone to their group; after the next synchronization that person creates a project key; member limits are recomputed and the project's spend stops at its budget |
+| **M3. Projects, members and keys** | PRJ-01–10, PRJ-12–15, IDN-04–05, GW-11 | An owner adds someone to their group; after the next synchronization that person creates a project key; member limits are recomputed and the project's spend stops at its budget |
 | **M4. Nodes** | NOD-01–11, DEF-06, MOD-11, PRJ-11 | NOD-01 passes; a time-windowed node is drained and stopped at the end of its window without cutting in-flight requests |
 | **M5. Deferred work** | DEF-01–02, DEF-04–05, DEF-07–08, MOD-10 (batch) | A 50,000-line batch completes and survives a gateway restart; each call is charged to the person's key. Developed together with M2 |
 | **M6. Operations and documentation** | OPS-01–04, IDN-06 | Restore from backup tested; all guides published |
