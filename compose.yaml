@@ -15,6 +15,14 @@ services:
     volumes:
       - ./config/caddy:/etc/caddy:ro
       - caddy:/data
+    # Without a certificate the browsers cannot connect. The first one takes a moment, or some
+    # seconds from Let's Encrypt.
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1/healthz && ls /data/caddy/certificates/*/*/*.crt
+      interval: 10s
+      retries: 6
+      start_period: 120s
+      start_interval: 1s
     depends_on:
       chat:
         condition: service_healthy
@@ -50,6 +58,8 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     depends_on: &nano-needs
+      identity:
+        condition: service_completed_successfully
       nano-database:
         condition: service_completed_successfully
       keycloak:
@@ -185,6 +195,40 @@ services:
       start_period: 60s
       start_interval: 1s
 
+  # The client of `nano` in Keycloak. It is not in the realm because Keycloak only imports it
+  # once, and a release could not change it. It is applied again only when the file changes,
+  # and nothing else of the realm is touched. Only for upgrades from 0.2.0: remove it in
+  # 0.4.0 (#79).
+  identity:
+    image: adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe0823820981c5d33d0e7682a27a817f4a178ab6933387a5c2fca366f92f2
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080/auth
+      KEYCLOAK_USER: admin
+      KEYCLOAK_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run uv run nano init --secrets-only}
+      IMPORT_FILES_LOCATIONS: /config/nano-client.json
+      IMPORT_VARSUBSTITUTION_ENABLED: "true"
+      IMPORT_MANAGED_CLIENT: no-delete
+      IMPORT_MANAGED_ROLE: no-delete
+      IMPORT_MANAGED_CLIENTSCOPE: no-delete
+      IMPORT_MANAGED_CLIENTSCOPEMAPPING: no-delete
+      IMPORT_MANAGED_SCOPEMAPPING: no-delete
+      IMPORT_MANAGED_GROUP: no-delete
+      IMPORT_MANAGED_IDENTITYPROVIDER: no-delete
+      IMPORT_MANAGED_IDENTITYPROVIDERMAPPER: no-delete
+      IMPORT_MANAGED_AUTHENTICATIONFLOW: no-delete
+      IMPORT_MANAGED_REQUIREDACTION: no-delete
+      IMPORT_MANAGED_COMPONENT: no-delete
+      IMPORT_MANAGED_SUBCOMPONENT: no-delete
+      BASE_URL: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
+      NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?run uv run nano init --secrets-only}
+    volumes:
+      - ./config/identity/nano-client.json:/config/nano-client.json:ro
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
     command: [start, --import-realm]
@@ -215,7 +259,6 @@ services:
       IDP_TOKEN_URL: http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect/token
       IDP_JWKS_URL: http://127.0.0.1:8080/auth/realms/organization/protocol/openid-connect/certs
       CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?run uv run nano init --secrets-only}
-      NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?run uv run nano init --secrets-only}
       IDP_CLIENT_ID: queve-nano
       IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET:?run uv run nano init --secrets-only}
       DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?run uv run nano init --secrets-only}
