@@ -36,6 +36,7 @@ services:
   nano:
     build: .
     environment: &nano
+      PROFILES: chat
       BASE_URL: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
       DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
       NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN:?run uv run nano init --secrets-only}
@@ -45,7 +46,6 @@ services:
       ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
       PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
       PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
-      # Without it, nobody has a key for the chat.
       CHAT_PERSON_SECRET: ${CHAT_PERSON_SECRET:?run uv run nano init --secrets-only}
       PEOPLE_CHECK_SECONDS: ${PEOPLE_CHECK_SECONDS:-300}
       BATCH_MAX_MEGABYTES: ${BATCH_MAX_MEGABYTES:-100}
@@ -156,6 +156,7 @@ services:
       CHAT_API_KEY: ${CHAT_API_KEY:?run uv run nano init --secrets-only}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       SETUP: trial
+      PROFILES: chat
     volumes:
       - ./config/litellm:/config:ro
     depends_on:

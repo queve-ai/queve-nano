@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# Install and operate queve-nano. Put this file alone in the directory of the platform:
+# the configuration (.env) and the Compose file (compose.yaml) are written next to it.
+set -euo pipefail
+
+version=${QUEVE_NANO_VERSION:-0.2.0} # x-release-please-version
+image=queveai/queve-nano
+directory=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+usage() {
+  cat <<'TEXT'
+Usage: ./queve-nano <command>
+
+  install [options]        Create the configuration and start. Without options, it asks.
+                             --without-chat     leave out the web chat
+                             --help             the other options
+  start                    Start, or apply the changes of .env
+  stop                     Stop, and keep the data
+  status                   What is running
+  logs [service]           Follow the logs
+  upgrade [version]        Go to the latest version, or to that one
+  project create [...]     Create a project (--help for its options)
+  people check             Block now whoever is disabled in Keycloak
+  uninstall [--delete-data]  Remove it. The data stays without that option
+
+Everything else can be done with "docker compose" in the same directory.
+TEXT
+}
+
+fail() {
+  echo "queve-nano: $*" >&2
+  exit 1
+}
+
+compose() {
+  docker compose --project-directory "$directory" "$@"
+}
+
+needs_docker() {
+  command -v docker > /dev/null || fail "Docker is missing: https://docs.docker.com/engine/install/"
+  docker info > /dev/null 2>&1 || fail "Docker is not running, or $(id -un) cannot use it."
+  # The Compose file has its configuration inside, and older versions do not read it.
+  local found
+  found=$(docker compose version --short 2> /dev/null | tr -d v) || fail "Docker Compose is missing."
+  case $found in
+    0.* | 1.* | 2.[0-9].* | 2.1[0-9].* | 2.2[0-3].*) fail "Docker Compose $found is too old: use 2.24 or newer." ;;
+  esac
+}
+
+needs_installation() {
+  [ -f "$directory/.env" ] && [ -f "$directory/compose.yaml" ] \
+    || fail "It is not installed in $directory. Run: ./queve-nano install"
+}
+
+# "nano init", with the image of a version, in the directory.
+init() {
+  local release=$1 pull=missing terminal=
+  shift
+  case $release in latest | edge) pull=always ;; esac
+  [ -t 0 ] && [ -t 1 ] && terminal=--tty
+  docker run --rm --interactive ${terminal:+"$terminal"} --pull "$pull" \
+    --user "$(id -u):$(id -g)" --volume "$directory:/config" --workdir /config \
+    --env IDP_CLIENT_SECRET "$image:$release" init "$@"
+}
+
+has_chat() {
+  grep -Eq '^COMPOSE_PROFILES=(.*,)?chat(,|$)' "$directory/.env"
+}
+
+start() {
+  # Compose does not stop what is no longer chosen.
+  if ! has_chat; then
+    compose --profile chat rm --stop --force chat ferretdb documentdb > /dev/null
+  fi
+  echo "Starting. The first time takes several minutes."
+  compose up --detach --wait --remove-orphans
+  echo "Ready: $(sed -n 's/^BASE_URL=//p' "$directory/.env")"
+}
+
+ask() {
+  local answer
+  read -r -p "$1${2:+ [$2]}: " answer
+  echo "${answer:-${2:-}}"
+}
+
+# Ask what is needed, and leave the options in "answers".
+interview() {
+  answers=()
+  echo "A trial only listens on this machine, with two test people and a small model."
+  case $(ask "Install a trial? (y/n)" y) in
+    [Yy]*) ;;
+    *)
+      answers+=(--base-url "$(ask "Address of the platform, such as https://ai.example.org")")
+      answers+=(--bind "$(ask "IP address where it listens (0.0.0.0 is all of them)" 0.0.0.0)")
+      local email
+      email=$(ask "Email for the certificate of Let's Encrypt (empty: a certificate of its own)")
+      [ -z "$email" ] || answers+=(--tls-email "$email")
+      answers+=(--idp-issuer "$(ask "Address (issuer) of the OpenID Connect provider")")
+      answers+=(--idp-client-id "$(ask "Client registered in it" queve-nano)")
+      ;;
+  esac
+  case $(ask "Include the web chat? (y/n)" y) in
+    [Yy]*) ;;
+    *) answers+=(--without-chat) ;;
+  esac
+}
+
+install() {
+  case " $* " in *" --help "*) init "$version" --help; return ;; esac
+  [ ! -f "$directory/.env" ] || fail "It is already installed. Use start or upgrade."
+  if [ $# -eq 0 ] && [ -t 0 ]; then
+    interview
+    set -- ${answers[@]+"${answers[@]}"}
+  fi
+  init "$version" "$@"
+  start
+}
+
+upgrade() {
+  needs_installation
+  init "${1:-latest}"
+  # The one of the new version, which the previous command has written.
+  exec "$directory/queve-nano" start
+}
+
+uninstall() {
+  needs_installation
+  if [ "${1:-}" = --delete-data ]; then
+    [ "$(ask 'This deletes the conversations, the projects and the keys. Write "delete"')" = delete ] \
+      || fail "Nothing has been deleted."
+    compose --profile '*' down --volumes --remove-orphans
+    echo "Deleted. The configuration is still in $directory/.env"
+  elif [ $# -eq 0 ]; then
+    compose --profile '*' down --remove-orphans
+    echo "Removed. The data stays in Docker, and it needs $directory/.env"
+  else
+    fail "Unknown option: $1"
+  fi
+}
+
+command=${1:-help}
+[ $# -eq 0 ] || shift
+case $command in
+  help | -h | --help) usage; exit ;;
+  install | start | stop | status | logs | upgrade | project | people | uninstall) needs_docker ;;
+  *) usage >&2; exit 2 ;;
+esac
+case $command in
+  install) install "$@" ;;
+  upgrade) upgrade "$@" ;;
+  uninstall) uninstall "$@" ;;
+  start) needs_installation; start ;;
+  stop) needs_installation; compose --profile '*' stop ;;
+  status) needs_installation; compose ps ;;
+  logs) needs_installation; compose logs --follow --tail 100 "$@" ;;
+  project) needs_installation; compose exec nano nano projects "$@" ;;
+  people) needs_installation; compose exec nano nano people "$@" ;;
+esac

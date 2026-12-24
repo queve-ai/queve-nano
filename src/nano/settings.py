@@ -8,6 +8,11 @@ def number(name: str, default: int) -> int:
     return int(os.environ.get(name) or default)
 
 
+def chat_secret() -> str:
+    has_chat = "chat" in os.environ.get("PROFILES", "").split(",")
+    return os.environ["CHAT_PERSON_SECRET"] if has_chat else ""
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str = field(default_factory=lambda: os.environ["DATABASE_URL"])
@@ -27,8 +32,8 @@ class Settings:
     personal_period: str = field(
         default_factory=lambda: os.environ.get("PERSONAL_BUDGET_PERIOD") or "7d"
     )
-    # Empty: there is no chat.
-    chat_secret: str = field(default_factory=lambda: os.environ.get("CHAT_PERSON_SECRET", ""))
+    # Empty without the chat: then nobody has a key for it.
+    chat_secret: str = field(default_factory=chat_secret)
     # Empty: all of them.
     email_domains: tuple[str, ...] = field(
         default_factory=lambda: tuple(

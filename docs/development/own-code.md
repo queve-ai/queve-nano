@@ -73,7 +73,9 @@ come from the groups of the organization, or if LiteLLM is replaced.
 
 | Piece | What it does | Why not an existing component |
 |---|---|---|
-| `scripts/embed_configs.py`, `scripts/publish_compose.sh` | The Compose file that is published | **Docker Compose** publishes a file with local configurations without any error, but then it does not start on another machine |
+| `queve-nano` | The script that installs and operates the platform | **Docker Compose** does all the work. But the first configuration and an upgrade are one more command, with a long `docker run`, and leaving out the chat needs to stop its services |
+| `scripts/embed_configs.py` | The Compose file that each person has, in one piece | **Docker Compose** can use a file from a registry, but nobody can read or adjust it, it needs a very recent version, and it ignores the local configurations without any error |
+| `scripts/complete_release.sh` | The script and the links in each GitHub release | **release-please** only writes the changes |
 | `scripts/check_content.py` | Looks for the terms of a private list | **gitleaks** can look for them, but shows what it finds, and its rules would be in the repository |
 | `scripts/check_english.py`, `scripts/check_docs.py`, `scripts/check_own_code.py` | Rules of this project: language, documentation of the release and this page | There is no tool for rules that are only ours |
 | `scripts/check_openspec_change.py`, `scripts/classify_changes.py`, `scripts/check_pr_title.py` | A change of code brings its specification, documentation skips the slow tests, and the title follows the convention | **OpenSpec** validates the files, but not that they are there. The GitHub Actions of other authors for the rest would need more permissions than a few lines of Python |

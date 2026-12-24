@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Write the Compose file that is published: with one version, and without other files.
-
-Docker Compose publishes a file with local `configs` without any error, but then it
-does not start on another machine.
-"""
+"""Write the Compose file of a release: with its version, and without other files."""
 
 import re
 import sys
 from pathlib import Path
 
+HEADER = """\
+# `nano init` writes this file, and each upgrade writes it again. Your changes go in .env, or
+# in a file compose.override.yaml next to this one.
+"""
 ROOT = Path(__file__).parents[1]
 CONFIG = re.compile(r"^    file: (\S+)\n", re.MULTILINE)
 
@@ -23,7 +23,7 @@ def embed(match: re.Match[str]) -> str:
 def published(version: str) -> str:
     text = (ROOT / "compose.release.yaml").read_text(encoding="utf-8")
     text = text.replace("image: queveai/queve-nano:edge", f"image: queveai/queve-nano:{version}")
-    return CONFIG.sub(embed, text)
+    return HEADER + CONFIG.sub(embed, text[text.index("name:") :])
 
 
 if __name__ == "__main__":

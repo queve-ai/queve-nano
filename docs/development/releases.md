@@ -3,12 +3,13 @@
 Merging to `main` publishes the `queveai/queve-nano:edge` image on Docker Hub,
 unless only documentation changed. release-please keeps a pull request open with
 the next version and its changelog; merging it creates the tag, the GitHub release
-and the `:X.Y.Z` and `:latest` images.
+and the `:X.Y.Z` and `:latest` images, and adds to the release the script `queve-nano` and the
+link to its documentation.
 
 Before merging a release pull request:
 
 1. Follow `docs/product/getting-started.md` and the installation as they are written,
-   with `edge` instead of `latest`. Update the features of the README only if a main one
+   with `QUEVE_NANO_VERSION=edge` and the script of `main`. Update the features of the README only if a main one
    is new. release-please changes the version in its link to the documentation.
 2. Read the generated notes. A change that needs an action to upgrade must be under
    *BREAKING CHANGES*. If it is missing, edit the description of its merged pull

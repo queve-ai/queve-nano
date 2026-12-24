@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator
+from functools import cached_property
 from http.cookiejar import CookieJar
 from pathlib import Path
 from typing import Any
@@ -26,8 +27,11 @@ MODEL = "smollm2-135m-instruct"
 class Stack:
     def __init__(self, env_file: Path) -> None:
         self.env_file = env_file
-        lines = env_file.read_text(encoding="utf-8").splitlines()
-        self.secrets = dict(line.split("=", 1) for line in lines if line)
+
+    @cached_property
+    def secrets(self) -> dict[str, str]:
+        lines = self.env_file.read_text(encoding="utf-8").splitlines()
+        return dict(line.split("=", 1) for line in lines if line)
 
     def compose(self, *args: str) -> str:
         files = ["--file", "compose.yaml", "--file", "tests/integration/compose.tests.yaml"]

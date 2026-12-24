@@ -170,7 +170,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | NFR-10 | **Tests:** unit tests; integration tests against real LiteLLM, Keycloak (and GPUStack) in containers and against fake OpenAI-compatible servers; end-to-end tests of the web pages; a GPU test suite, marked and run manually on a GPU machine. Every bug fix starts with a failing test |
 | NFR-11 | **Visual style:** the own pages use the project's stylesheet and logo (copied once from the design they are based on, maintained here) |
 | NFR-12 | **Secrets** never live in the repository; every secret is configuration |
-| NFR-13 | **Deployable from Docker Hub.** Every release publishes its Compose file on Docker Hub, and it can be deployed from there without the repository. The configuration is chosen at the first start and persists on the machine: later starts and upgrades keep it |
+| NFR-13 | **Deployable with one script.** Every release has a script that installs, upgrades and operates the platform with only Docker, without the repository. The configuration is chosen at the first start and persists on the machine: later starts and upgrades keep it |
 | NFR-14 | **Languages:** the own pages are in English and Spanish, in the language of the browser unless the person chooses another. A new language is only one more file |
 
 ## 6. Milestones

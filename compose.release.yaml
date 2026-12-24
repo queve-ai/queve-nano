@@ -1,10 +1,9 @@
-# Only for publishing on Docker Hub: scripts/embed_configs.py replaces each file with
-# its content. The development environment is compose.yaml.
+# What each person installs: scripts/embed_configs.py replaces each file with its content,
+# and `nano init` writes it. The development environment is compose.yaml.
 #
 # The configuration is in the .env file that `nano init` creates.
 name: queve-nano
 
-# Publishing needs the long format of the ports.
 services:
   caddy:
     restart: unless-stopped
@@ -19,6 +18,8 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS}
       TLS: ${TLS:-internal}
+      # Without `chat` among them, there is no chat.
+      PROFILES: ${COMPOSE_PROFILES}
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
@@ -35,6 +36,7 @@ services:
     depends_on:
       chat:
         condition: service_healthy
+        required: false
       keycloak:
         condition: service_healthy
       litellm:
@@ -46,6 +48,7 @@ services:
     restart: unless-stopped
     image: queveai/queve-nano:edge
     environment: &nano
+      PROFILES: ${COMPOSE_PROFILES}
       BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
       DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
       NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN:?create the configuration with nano init, see the README}
@@ -55,7 +58,6 @@ services:
       ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
       PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
       PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
-      # Without it, nobody has a key for the chat.
       CHAT_PERSON_SECRET: ${CHAT_PERSON_SECRET:?create the configuration with nano init, see the README}
       PEOPLE_CHECK_SECONDS: ${PEOPLE_CHECK_SECONDS:-300}
       BATCH_MAX_MEGABYTES: ${BATCH_MAX_MEGABYTES:-100}
@@ -105,6 +107,7 @@ services:
 
   chat:
     restart: unless-stopped
+    profiles: [chat]
     image: librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
     environment:
       HOST: 0.0.0.0
@@ -171,6 +174,7 @@ services:
       CHAT_API_KEY: ${CHAT_API_KEY:?create the configuration with nano init, see the README}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       SETUP: ${SETUP:-external}
+      PROFILES: ${COMPOSE_PROFILES}
     configs:
       - source: create-chat-key
         target: /config/create-chat-key.py
@@ -182,6 +186,7 @@ services:
   # licence of MongoDB is not open source.
   ferretdb:
     restart: unless-stopped
+    profiles: [chat]
     image: ghcr.io/ferretdb/ferretdb:2.7.0@sha256:5706414241eb84f0515512c37b46db0f1b1eac9e5ceb7e4c2523211c184b1985
     environment:
       FERRETDB_POSTGRESQL_URL: postgres://chat:${CHAT_DB_PASSWORD}@documentdb:5432/postgres
@@ -198,6 +203,7 @@ services:
 
   documentdb:
     restart: unless-stopped
+    profiles: [chat]
     image: &documentdb ghcr.io/ferretdb/postgres-documentdb:17-0.107.0-ferretdb-2.7.0@sha256:2386795ec2aa7ae559304361979f1dc5708d383ee9020ae63dadc2940dfe58f7
     # Privacy: a statement in the logs can carry a conversation.
     command: [postgres, -c, log_min_messages=fatal, -c, log_min_error_statement=panic]
