@@ -58,6 +58,9 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     depends_on: &nano-needs
+      # Without the chat nothing else waits for it, and Compose would take its end as an error.
+      chat-key:
+        condition: service_completed_successfully
       identity:
         condition: service_completed_successfully
       nano-database:
