@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 
 from .browser import Chat
-from .conftest import ROOT, Keycloak, Stack
+from .conftest import ROOT, Stack
 from .test_pages import enter
 
 IMAGE = "queveai/queve-nano:test"
@@ -198,35 +198,6 @@ def test_changes_of_the_configuration(release: Release) -> None:
     del release.secrets
     release.certificate = None
     assert conversations(release) == count
-
-
-def test_upgrade_of_keycloak(release: Release) -> None:
-    """A release adds what it needs, and keeps what an administrator changed."""
-    admin = Keycloak(release).admin
-    # As in 0.2.0, which did not have this client.
-    (client,) = admin.get("clients", params={"clientId": "nano"}).json()
-    admin.delete(f"clients/{client['id']}").raise_for_status()
-    realm = admin.get("").json()
-    kept = {
-        k: "" if "config-cli" in k or "adorsys" in k else v for k, v in realm["attributes"].items()
-    }
-    assert kept != realm["attributes"]
-    changes = {"displayName": "Our AI", "attributes": kept}
-    admin.put("", json=changes).raise_for_status()
-    admin.post("clients", json={"clientId": "wiki"}).raise_for_status()
-    (chat,) = admin.get("clients", params={"clientId": "chat"}).json()
-    admin.put(f"clients/{chat['id']}", json={"description": "Changed"}).raise_for_status()
-
-    release.script("uninstall")
-    release.script("upgrade", "test")
-
-    enter(release, "alice").http.close()
-    admin = Keycloak(release).admin
-    assert admin.get("").json()["displayName"] == "Our AI"
-    clients = {item["clientId"]: item for item in admin.get("clients").json()}
-    assert "wiki" in clients
-    assert clients["chat"]["description"] == "Changed"
-    assert clients["chat"]["redirectUris"] == chat["redirectUris"]
 
 
 def test_metrics_of_the_release(release: Release) -> None:

@@ -187,14 +187,22 @@ jobs:
         with:
           version: 0.14.0
       - run: uv sync --locked
-      - run: uv run pytest tests/integration --ignore tests/integration/test_release.py
+      - run: uv run pytest tests/integration --ignore tests/integration/test_release.py --ignore tests/integration/test_upgrade.py
 
   release:
-    name: Release test
+    name: ${{ matrix.name }}
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Release test
+            file: test_release.py
+          - name: Upgrade test
+            file: test_upgrade.py
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -202,12 +210,14 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: 0.14.0
-      # Older versions cannot publish.
+      # Older versions cannot start 0.2.0 from Docker Hub.
       - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
         with:
           version: v5.8.1
       - run: uv sync --locked
-      - run: uv run pytest tests/integration/test_release.py
+      - env:
+          FILE: ${{ matrix.file }}
+        run: uv run pytest "tests/integration/$FILE"
 
   image:
     name: Image

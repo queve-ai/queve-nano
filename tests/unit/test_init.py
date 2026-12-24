@@ -160,8 +160,7 @@ def test_upgrade_only_adds_what_is_missing(tmp_path, share):
     assert after == before
 
 
-@pytest.mark.usefixtures("asked")
-def test_upgrade_from_0_2_0(tmp_path):
+def test_upgrade_from_0_2_0(tmp_path, asked):
     path = tmp_path / ".env"
     old = {
         "BASE_URL": "https://ai.example.org",
@@ -175,6 +174,10 @@ def test_upgrade_from_0_2_0(tmp_path):
         "IDP_ISSUER": ISSUER,
         "IDP_CLIENT_ID": "platform",
         "IDP_CLIENT_SECRET": "saved",
+        "IDP_AUTHORIZATION_URL": "a",
+        "IDP_LOGOUT_URL": "",
+        "IDP_TOKEN_URL": "t",
+        "IDP_JWKS_URL": "j",
         "POSTGRES_PASSWORD": "p",
     }
     text = "# My notes\n" + "".join(f"{name}={value}\n" for name, value in old.items())
@@ -185,6 +188,8 @@ def test_upgrade_from_0_2_0(tmp_path):
     assert values["SIGN_IN"] == "organization"
     assert values["IDP_CLIENT_SECRET"] == "saved"
     assert values["COMPOSE_PROFILES"] == "chat"
+    assert values["IDP_TOKEN_URL"] == "t"
+    assert not asked
     assert values["POSTGRES_PASSWORD"] == "p"
     text = path.read_text(encoding="utf-8")
     assert "# My notes\n" in text

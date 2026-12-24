@@ -278,8 +278,10 @@ def provider(options: dict[str, str], saved: dict[str, str]) -> dict[str, str]:
     if options["SIGN_IN"] == "keycloak":
         return dict.fromkeys(names, "")
     issuer = options["IDP_ISSUER"]
-    if saved.get("IDP_RESOLVED") == issuer:
-        return {name: saved[name] for name in names}
+    # 0.2.0 asked them in the installation.
+    resolved = saved.get("IDP_RESOLVED") if "DEPLOYMENT" in saved else saved.get("IDP_ISSUER")
+    if resolved == issuer:
+        return {**{name: saved[name] for name in names if name in saved}, "IDP_RESOLVED": issuer}
     try:
         document = json.loads(fetch(f"{issuer.rstrip('/')}/.well-known/openid-configuration"))
         return {
