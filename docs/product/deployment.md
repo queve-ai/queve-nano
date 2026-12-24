@@ -110,6 +110,7 @@ chat nor its databases run.
 | `./queve-nano status` | Shows what is running |
 | `./queve-nano logs [service]` | Follows the logs |
 | `./queve-nano backup` | Copies the databases to the directory `backups` |
+| `./queve-nano restore <copy>` | [Goes back](#go-back) to one of those copies |
 | `./queve-nano upgrade [version]` | [Upgrades it](#upgrade) |
 | `./queve-nano project create` | [Creates a project](#projects) |
 | `./queve-nano people check` | Blocks now the keys of whoever is disabled in Keycloak |
@@ -217,23 +218,15 @@ your own at once.
 
 ### Go back
 
-If an upgrade fails, the directory of `backups` has the databases and the
-files of the previous version. **Restoring deletes what is in the platform now.** For
-the copy `20270101-100000`:
+If an upgrade fails, go back to the copy that it made, with its version and its configuration.
+**What has been written since then is lost**, so it asks you first:
 
 ```bash
-./queve-nano uninstall --delete-data
-cp backups/20270101-100000/{.env,*.yaml,queve-nano} .
-docker compose up --detach --wait postgres documentdb
-gunzip --stdout backups/20270101-100000/postgres.sql.gz \
-  | docker compose exec -T postgres psql --username litellm --dbname postgres
-gunzip --stdout backups/20270101-100000/documentdb.sql.gz \
-  | docker compose exec -T documentdb psql --username chat --dbname postgres
-docker compose up --detach --wait
+./queve-nano restore backups/20270101-100000
 ```
 
-The messages that say that something already exists are normal. Without the chat, leave out
-`documentdb`.
+The copies stay on this machine, and nothing deletes the old ones. They have the secrets of `.env`
+and the conversations: protect them.
 
 ## Remove
 

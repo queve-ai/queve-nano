@@ -56,5 +56,7 @@ image of llama.cpp for CUDA and a better model; otherwise, a smaller model on CP
 - Each release only upgrades from the previous one, and its migrations are removed in the next
   one. An installation from scratch does not run them.
 - Continuous integration installs the last release with data, upgrades it and looks for the data.
+- The copies are physical (`pg_basebackup`): a dump of DocumentDB restores without errors that
+  matter, but without the conversations. `restore` goes back to one of them.
 - A trial of 0.2.0 is not upgraded: its people are in a simulated provider that no longer exists.
 - A new major version of PostgreSQL needs its own change: its files are not compatible.

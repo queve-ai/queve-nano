@@ -20,6 +20,7 @@ Usage: ./queve-nano <command>
   status                   What is running
   logs [service]           Follow the logs
   backup                   Copy the databases to the directory backups
+  restore <copy>           Go back to one of those copies, and to its version
   upgrade [version]        Copy them, and go to the latest version, or to that one
   project create [...]     Create a project (--help for its options)
   people check             Block now whoever is disabled in Keycloak
@@ -155,25 +156,64 @@ install() {
   [ "$(option DEPLOYMENT)" != trial ] || compose exec -T nano nano examples
 }
 
-# Copy the databases, and what is needed to go back to this version.
+# Copy the databases, and what is needed to go back to this version. The copies have the files
+# of PostgreSQL, because DocumentDB does not keep its content in a dump.
 backup() {
-  local target service services=(postgres)
+  local target services=(postgres)
   target=backups/$(date +%Y%m%d-%H%M%S)
   # 0.2.0 always had the chat.
   case $(option CHAT) in no) ;; *) services+=(documentdb) ;; esac
   compose up --detach --wait "${services[@]}"
-  (
-    umask 077
-    cd "$directory"
-    mkdir -p "$target"
-    cp .env compose.yaml queve-nano "$target"
-    if [ -f engine.yaml ]; then cp engine.yaml "$target"; fi
-    for service in "${services[@]}"; do
-      docker compose exec -T "$service" sh -c 'pg_dumpall --username "$POSTGRES_USER"' \
-        | gzip > "$target/$service.sql.gz"
-    done
-  ) || fail "The databases could not be copied, so nothing has changed."
+  (umask 077 && cd "$directory" && write_copy "$target.part" "${services[@]}" \
+    && mv "$target.part" "$target") \
+    || {
+      rm -rf "${directory:?}/$target.part"
+      fail "The databases could not be copied, so nothing has changed."
+    }
   echo "Databases copied to $directory/$target"
+}
+
+# Without "set -e", which does not act in a condition: each command checks the previous one.
+write_copy() {
+  local target=$1 file service
+  shift
+  mkdir -p "$target" || return
+  for file in .env compose.yaml engine.yaml queve-nano; do
+    if [ -f "$file" ]; then cp "$file" "$target" || return; fi
+  done
+  for service in "$@"; do
+    docker compose exec -T "$service" sh -c 'pg_basebackup --username "$POSTGRES_USER" \
+      --pgdata - --format tar --wal-method fetch --checkpoint fast' \
+      | gzip > "$target/$service.tar.gz" || return
+  done
+}
+
+restore() {
+  needs_installation
+  local copy=${1:-} file service
+  [ -n "$copy" ] && [ -f "$copy/postgres.tar.gz" ] \
+    || fail "Write the directory of the copy, such as backups/20270101-100000"
+  copy=$(cd "$copy" && pwd)
+  gzip --test "$copy"/*.tar.gz || fail "The copy is damaged. Nothing has changed."
+  [ "$(ask 'This replaces the conversations, the projects and the keys. Write "restore"')" = restore ] \
+    || fail "Nothing has changed."
+  compose --profile '*' down --remove-orphans
+  for file in .env compose.yaml engine.yaml queve-nano; do
+    if [ -f "$copy/$file" ]; then cp "$copy/$file" "$directory"; fi
+  done
+  for service in postgres documentdb; do
+    [ -f "$copy/$service.tar.gz" ] || continue
+    # shellcheck disable=SC2016  # the variables are the ones of the container
+    gunzip --stdout "$copy/$service.tar.gz" \
+      | compose run --rm --no-deps -T --user root --entrypoint sh "$service" -c '
+        mkdir -p "$PGDATA" && rm -rf "${PGDATA:?}"/* && tar x -C "$PGDATA" \
+          && chown postgres "$PGDATA" && chmod 700 "$PGDATA"'
+  done
+  # The spend that the gateway remembers is the one of before.
+  compose run --rm --no-deps -T --user root --entrypoint sh redis -c 'rm -rf /data/*'
+  # Not with "start": the copy can be of a version that did not have this script.
+  cd "$directory"
+  exec docker compose up --detach --wait --remove-orphans
 }
 
 upgrade() {
@@ -203,12 +243,13 @@ command=${1:-help}
 [ $# -eq 0 ] || shift
 case $command in
   help | -h | --help) usage; exit ;;
-  install | start | stop | status | logs | backup | upgrade | project | people | uninstall) needs_docker ;;
+  install | start | stop | status | logs | backup | restore | upgrade | project | people | uninstall) needs_docker ;;
   *) usage >&2; exit 2 ;;
 esac
 case $command in
   install) install "$@" ;;
   backup) needs_installation; backup ;;
+  restore) restore "$@" ;;
   upgrade) upgrade "$@" ;;
   uninstall) uninstall "$@" ;;
   start) needs_installation; init "$(installed)"; start ;;

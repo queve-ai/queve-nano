@@ -3,7 +3,6 @@
 Everything is done with the script `queve-nano`, in a directory with nothing else.
 """
 
-import gzip
 import json
 import os
 import re
@@ -125,14 +124,36 @@ def test_configuration_and_data_persist(release: Release) -> None:
     assert copy.stat().st_mode & 0o077 == 0
     files = {".env", "compose.yaml", "engine.yaml", "queve-nano"}
     assert files <= {file.name for file in copy.iterdir()}
-    for service, table in {
-        "postgres": "LiteLLM_TeamTable",
-        "documentdb": "documentdb_data",
-    }.items():
-        with gzip.open(copy / f"{service}.sql.gz", "rt", encoding="utf-8") as dump:
-            text = dump.read()
-        assert table in text
-        assert "PostgreSQL database cluster dump complete" in text
+
+    # And it is possible to go back to them.
+    person = Chat(release, "alice")
+    person.send("This will be lost")
+    person.http.close()
+    assert conversations(release) == 2
+    with pytest.raises(AssertionError, match="Nothing has changed"):
+        release.script("restore", str(copy), answer="yes\n")
+    release.script("restore", str(copy), answer="restore\n")
+    assert conversations(release) == 1
+    with enter(release, "alice") as browser:
+        assert "physics-lab" in browser.http.get(f"{release.base_url}/portal").text
+
+
+def test_upgrade_needs_the_copy(release: Release, tmp_path: Path) -> None:
+    """If it fails in the middle, the upgrade stops."""
+    before = release.env_file.read_text(encoding="utf-8")
+    copies = set((release.directory / "backups").iterdir())
+    gzip = tmp_path / "gzip"
+    gzip.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    gzip.chmod(0o755)
+    path = release.environment["PATH"]
+    release.environment["PATH"] = f"{tmp_path}:{path}"
+    try:
+        with pytest.raises(AssertionError, match="nothing has changed"):
+            release.script("upgrade", "9.9.9")
+    finally:
+        release.environment["PATH"] = path
+    assert release.env_file.read_text(encoding="utf-8") == before
+    assert set((release.directory / "backups").iterdir()) == copies
 
 
 def test_mistakes_with_the_script(release: Release) -> None:

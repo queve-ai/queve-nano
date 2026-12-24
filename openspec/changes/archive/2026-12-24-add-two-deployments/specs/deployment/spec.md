@@ -77,3 +77,13 @@ previous release.
 
 - **WHEN** the databases cannot be copied
 - **THEN** the upgrade stops, and the platform keeps running as it was
+
+### Requirement: Way back
+
+A person SHALL be able to go back to any of the copies, with its data, its configuration and its
+version.
+
+#### Scenario: Upgrade that went wrong
+
+- **WHEN** a person restores the copy that an upgrade made
+- **THEN** the previous version runs, with the conversations, projects and keys of that moment
