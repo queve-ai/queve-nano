@@ -166,7 +166,8 @@ backup() {
     umask 077
     cd "$directory"
     mkdir -p "$target"
-    cp .env compose.yaml "$target"
+    cp .env compose.yaml queve-nano "$target"
+    if [ -f engine.yaml ]; then cp engine.yaml "$target"; fi
     for service in "${services[@]}"; do
       docker compose exec -T "$service" sh -c 'pg_dumpall --username "$POSTGRES_USER"' \
         | gzip > "$target/$service.sql.gz"

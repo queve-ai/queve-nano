@@ -217,13 +217,13 @@ your own at once.
 
 ### Go back
 
-If an upgrade fails, the directory of `backups` has the databases, the `.env` and the
-`compose.yaml` of the previous version. **Restoring deletes what is in the platform now.** For
+If an upgrade fails, the directory of `backups` has the databases and the
+files of the previous version. **Restoring deletes what is in the platform now.** For
 the copy `20270101-100000`:
 
 ```bash
 ./queve-nano uninstall --delete-data
-cp backups/20270101-100000/{.env,compose.yaml} .
+cp backups/20270101-100000/{.env,*.yaml,queve-nano} .
 docker compose up --detach --wait postgres documentdb
 gunzip --stdout backups/20270101-100000/postgres.sql.gz \
   | docker compose exec -T postgres psql --username litellm --dbname postgres
@@ -231,6 +231,9 @@ gunzip --stdout backups/20270101-100000/documentdb.sql.gz \
   | docker compose exec -T documentdb psql --username chat --dbname postgres
 docker compose up --detach --wait
 ```
+
+The messages that say that something already exists are normal. Without the chat, leave out
+`documentdb`.
 
 ## Remove
 

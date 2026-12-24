@@ -123,6 +123,8 @@ def test_configuration_and_data_persist(release: Release) -> None:
     # The upgrade has copied the databases.
     (copy,) = (release.directory / "backups").iterdir()
     assert copy.stat().st_mode & 0o077 == 0
+    files = {".env", "compose.yaml", "engine.yaml", "queve-nano"}
+    assert files <= {file.name for file in copy.iterdir()}
     for service, table in {
         "postgres": "LiteLLM_TeamTable",
         "documentdb": "documentdb_data",
