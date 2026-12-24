@@ -91,8 +91,8 @@ A project is a team of LiteLLM. Change its budget, its models or its members in 
 [administration](#administration): the changes are immediate. The owners are the identifiers
 in `owners`, in the metadata of the team.
 
-People see their projects and what is left of them in `/portal`, with the account of the
-organization. The page is in English and Spanish.
+In `/portal`, people see their projects and create their keys, and the owners manage the
+members: see the [guide for owners](projects.md). The page is in English and Spanish.
 
 - Removing a member deletes their keys of that project.
 - Disabling a person in Keycloak blocks all their keys, and enabling them unblocks them. It is

@@ -41,6 +41,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     if args.command == "batch":
         worker.main()
         return
+    # Who changes the members and the keys is written here.
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
+    logging.getLogger("nano").setLevel(logging.INFO)
     logging.getLogger("uvicorn.access").addFilter(hide_parameters)
     uvicorn.run("nano.web:app", host=args.host, port=args.port)
 

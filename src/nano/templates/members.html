@@ -1,0 +1,45 @@
+{% extends "project_base.html" %}
+{% set tab = "members" %}
+{% block section %}
+<h2>{{ _("Members") }}</h2>
+<div class="table-scroll"><table>
+<thead><tr><th>{{ _("Person") }}</th><th>{{ _("Role") }}</th><th>{{ _("Spent this week") }}</th><th>{{ _("Weekly limit") }}</th><th><span class="visually-hidden">{{ _("Change") }}</span></th></tr></thead>
+<tbody>
+{% for member in members %}
+<tr>
+<td><b>{{ member.email }}</b>{% if member.id == person.id %} ({{ _("you") }}){% endif %}</td>
+<td data-label="{{ _("Role") }}">{{ _("Owner") if member.owner else _("Member") }}</td>
+<td data-label="{{ _("Spent this week") }}">{{ number(member.spend) }}</td>
+<td data-label="{{ _("Weekly limit") }}">{{ _("No limit") if member.limit is none else number(member.limit) }}{% if member.stopped %} <span class="badge warn">{{ _("Limit reached") }}</span>{% endif %}</td>
+<td><a href="/portal/projects/{{ project.id }}/members/{{ member.id }}" aria-label="{{ _("Change %(name)s", name=member.email) }}">{{ _("Change") }}</a></td>
+</tr>
+{% endfor %}
+</tbody>
+</table></div>
+<p class="help">{{ _("You see what each member spends, not what they ask or generate.") }}</p>
+{% if invitations %}
+<h2>{{ _("Invited") }}</h2>
+<div class="table-scroll"><table>
+<thead><tr><th>{{ _("Person") }}</th><th>{{ _("Expires") }}</th><th><span class="visually-hidden">{{ _("Cancel") }}</span></th></tr></thead>
+<tbody>
+{% for invitation in invitations %}
+<tr>
+<td><b>{{ invitation.email }}</b></td>
+<td data-label="{{ _("Expires") }}">{{ date(invitation.expires) }}</td>
+<td><form class="inline" method="post" action="/portal/projects/{{ project.id }}/cancel"><input type="hidden" name="email" value="{{ invitation.email }}"><button class="link" aria-label="{{ _("Cancel %(name)s", name=invitation.email) }}">{{ _("Cancel") }}</button></form></td>
+</tr>
+{% endfor %}
+</tbody>
+</table></div>
+{% endif %}
+<h2>{{ _("Add members") }}</h2>
+{% if wrong %}
+<ul class="messages" role="alert"><li class="error">{{ _("Nobody has been added. Check this: %(words)s", words=wrong | join(", ")) }}</li></ul>
+{% endif %}
+<form method="post" action="/portal/projects/{{ project.id }}/members">
+<label for="emails">{{ _("Emails") }}</label>
+<textarea id="emails" name="emails" rows="3" required placeholder="name@example.org"></textarea>
+<p class="help">{{ _("One per line, or separated by commas. Whoever has never signed in stays invited for %(days)s days, and joins when they do it. We do not send emails: tell them.", days=days) }}</p>
+<button>{{ _("Add") }}</button>
+</form>
+{% endblock %}

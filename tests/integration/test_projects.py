@@ -1,49 +1,14 @@
 import subprocess
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import Any
 
 import httpx2
 import pytest
 
-from .conftest import MODEL, Stack, chat
+from .conftest import MODEL, Keycloak, Stack, chat
 
 Json = dict[str, Any]
-
-
-class Keycloak:
-    """What an administrator does in the console."""
-
-    def __init__(self, stack: Stack) -> None:
-        self.url = stack.url("keycloak", 8080) + "/auth"
-        self.secret = stack.secrets["NANO_CLIENT_SECRET"]
-        password = stack.secrets["KEYCLOAK_ADMIN_PASSWORD"]
-        self.admin = self.connect(
-            "master", grant_type="password", client_id="admin-cli", username="admin",
-            password=password,
-        )  # fmt: skip
-
-    def connect(self, realm: str, **credentials: str) -> httpx2.Client:
-        path = f"{self.url}/realms/{realm}/protocol/openid-connect/token"
-        token = httpx2.post(path, data=credentials).raise_for_status().json()["access_token"]
-        return httpx2.Client(
-            base_url=f"{self.url}/admin/realms/nano/", headers={"Authorization": f"Bearer {token}"}
-        )
-
-    def person(self, name: str, domain: str = "example.org") -> str:
-        body = {"username": name, "email": f"{name}@{domain}", "enabled": True}
-        answer = self.admin.post("users", json=body).raise_for_status()
-        return str(answer.headers["Location"].rpartition("/")[2])
-
-    def enable(self, person: str, *, enabled: bool) -> None:
-        self.admin.put(f"users/{person}", json={"enabled": enabled}).raise_for_status()
-
-
-@pytest.fixture
-def keycloak(stack: Stack) -> Iterator[Keycloak]:
-    client = Keycloak(stack)  # its token only lasts a minute
-    yield client
-    client.admin.close()
 
 
 def team(admin: httpx2.Client, name: str) -> Json:

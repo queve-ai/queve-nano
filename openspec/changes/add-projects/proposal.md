@@ -29,12 +29,9 @@ which always uses the personal budget.
 
 ## Capabilities
 
-### New Capabilities
-
-- `keys-page`: what each person and each owner can do on the web.
-
 ### Modified Capabilities
 
+- `keys-page`: what the owners can do on the web.
 - `projects`: the owners set the limit of a member.
 
 ## Impact

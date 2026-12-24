@@ -50,8 +50,8 @@ goes in `docs/development/own-code.md`.
 The owner writes the email of a person. If the person has signed in before, they join the
 project; if not, they stay invited and join the first time they sign in.
 
-- The answer is the same whether or not the email belongs to somebody, so that nobody can
-  use the page to find out who has an account.
+- An owner sees who joined and who is still invited, and so whether an email has signed in
+  before. They need it to know whom to remind, and the log has every invitation.
 - Until the person signs in, the invitation can be cancelled, and it expires after 30 days.
 - The owner does not see the directory of the organization, only their own members.
 - People who have never signed in can be invited.

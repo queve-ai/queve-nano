@@ -218,3 +218,83 @@ msgstr "Algo del formulario no es válido"
 
 msgid "Go back and check it."
 msgstr "Vuelve atrás y revísalo."
+
+msgid "Sections of the project"
+msgstr "Secciones del proyecto"
+
+msgid "Keys"
+msgstr "Claves"
+
+msgid "Members"
+msgstr "Miembros"
+
+msgid "Person"
+msgstr "Persona"
+
+msgid "Role"
+msgstr "Rol"
+
+msgid "Weekly limit"
+msgstr "Límite semanal"
+
+msgid "you"
+msgstr "tú"
+
+msgid "No limit"
+msgstr "Sin límite"
+
+msgid "Limit reached"
+msgstr "Límite alcanzado"
+
+#, python-format
+msgid "Change %(name)s"
+msgstr "Cambiar %(name)s"
+
+msgid "You see what each member spends, not what they ask or generate."
+msgstr "Ves lo que gasta cada miembro, no lo que pregunta ni lo que genera."
+
+msgid "Invited"
+msgstr "Invitados"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+#, python-format
+msgid "Cancel %(name)s"
+msgstr "Cancelar %(name)s"
+
+msgid "Add members"
+msgstr "Añadir miembros"
+
+#, python-format
+msgid "Nobody has been added. Check this: %(words)s"
+msgstr "No se ha añadido a nadie. Revisa esto: %(words)s"
+
+msgid "Emails"
+msgstr "Correos"
+
+#, python-format
+msgid "One per line, or separated by commas. Whoever has never signed in stays invited for %(days)s days, and joins when they do it. We do not send emails: tell them."
+msgstr "Uno por línea, o separados por comas. Quien nunca haya entrado queda invitado durante %(days)s días, y se une cuando entre. No enviamos correos: avísale."
+
+msgid "Add"
+msgstr "Añadir"
+
+msgid "Weekly limit of this member (credits)"
+msgstr "Límite semanal de este miembro (créditos)"
+
+msgid "Empty, they can spend all that is left of the project."
+msgstr "Vacío, puede gastar todo lo que quede del proyecto."
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Remove from the project"
+msgstr "Quitar del proyecto"
+
+msgid "Their keys of this project are deleted at once. Their personal project and the others do not change."
+msgstr "Se borran al momento sus claves de este proyecto. Su proyecto personal y los demás no cambian."
+
+#, python-format
+msgid "Remove %(name)s"
+msgstr "Quitar a %(name)s"

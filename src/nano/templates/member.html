@@ -1,0 +1,18 @@
+{% extends "project_base.html" %}
+{% set tab = "members" %}
+{% block section %}
+<h2>{{ member.email }}</h2>
+<section class="card">
+<form method="post" action="/portal/projects/{{ project.id }}/members/{{ member.id }}">
+<label for="limit">{{ _("Weekly limit of this member (credits)") }}</label>
+<input id="limit" name="limit" type="number" min="0" step="any" value="{{ "" if member.limit is none else member.limit }}">
+<p class="help">{{ _("Empty, they can spend all that is left of the project.") }}</p>
+<p><button>{{ _("Save") }}</button> <a class="button secondary" href="/portal/projects/{{ project.id }}/members">{{ _("Go back") }}</a></p>
+</form>
+</section>
+{% if not member.owner %}
+<h2>{{ _("Remove from the project") }}</h2>
+<p>{{ _("Their keys of this project are deleted at once. Their personal project and the others do not change.") }}</p>
+<form method="post" action="/portal/projects/{{ project.id }}/members/{{ member.id }}/remove"><button class="danger">{{ _("Remove %(name)s", name=member.email) }}</button></form>
+{% endif %}
+{% endblock %}

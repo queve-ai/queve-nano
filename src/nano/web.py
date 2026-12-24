@@ -28,7 +28,7 @@ async def sign_in(request: Request) -> Response:
     They enter even if it fails: the worker creates their personal project later.
     """
     try:
-        await people.welcome_recent(request.app.state.settings)
+        await people.welcome_recent(request.app.state.settings, request.app.state.pool)
     except httpx2.HTTPError as problem:
         logging.getLogger("nano.people").error("The welcome failed: %s", problem)
     return Response(status_code=204)

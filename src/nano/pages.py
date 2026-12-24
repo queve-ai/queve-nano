@@ -16,7 +16,7 @@ from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from nano import keys, languages, people, session
+from nano import keys, languages, members, people, session
 
 log = logging.getLogger("nano.pages")
 
@@ -156,7 +156,7 @@ def rejection(problem: httpx2.HTTPStatusError) -> HTTPException:
 
 
 async def show(
-    request: Request, template: str, project: str | None = None, **values: Any
+    request: Request, template: str, project: str | None = None, status: int = 200, **values: Any
 ) -> Response:
     person = session.current(request)
     if not person:
@@ -169,7 +169,7 @@ async def show(
         # The same whether it does not exist or it belongs to others.
         raise HTTPException(404)
     return render(
-        request, template, person=person, projects=projects, project=chosen,
+        request, template, status, person=person, projects=projects, project=chosen,
         personal=next((item for item in projects if item.personal), None),
         keys=keys.read(info, project) if project else [], **values,
     )  # fmt: skip
@@ -180,7 +180,12 @@ async def home(request: Request) -> Response:
 
 
 async def show_project(request: Request) -> Response:
-    values = {"created": None, "secret": None, "periods": keys.PERIODS, "name_size": keys.NAME}
+    values: dict[str, Any] = {
+        "created": None,
+        "secret": None,
+        "periods": keys.PERIODS,
+        "name_size": keys.NAME,
+    }
     return await show(request, "project.html", request.path_params["project"], **values)
 
 
@@ -198,7 +203,12 @@ async def create_key(request: Request) -> Response:
         raise rejection(problem) from problem
     log.info("Person %s: key created in the project %s", person["id"], project)
     # Not a redirection: the key is only in this answer, and is not kept anywhere.
-    values = {"created": name, "secret": secret, "periods": keys.PERIODS, "name_size": keys.NAME}
+    values: dict[str, Any] = {
+        "created": name,
+        "secret": secret,
+        "periods": keys.PERIODS,
+        "name_size": keys.NAME,
+    }
     return await show(request, "project.html", project, base_url=settings.base_url, **values)
 
 
@@ -224,6 +234,104 @@ async def revoke_key(request: Request) -> Response:
     return RedirectResponse(f"{session.HOME}/projects/{project}", 303)
 
 
+async def own_project(request: Request) -> tuple[session.Data, dict[str, Any]]:
+    """The person and a project of which they are an owner, or nothing.
+
+    LiteLLM does not know who the owners are, so every page and form of the members starts here.
+    """
+    person = session.current(request)
+    if not person:
+        raise HTTPException(403)
+    async with people.administer(request.app.state.settings) as gateway:
+        options = {"team_id": request.path_params["project"]}
+        answer = await gateway.client.get("/team/info", params=options)
+    if answer.status_code in {400, 404}:
+        raise HTTPException(404)
+    info: dict[str, Any] = answer.raise_for_status().json()
+    if not any(member.id == person["id"] and member.owner for member in members.read(info)):
+        raise HTTPException(404)
+    return person, info
+
+
+def find_member(request: Request, info: dict[str, Any]) -> members.Member:
+    found = [who for who in members.read(info) if who.id == request.path_params["member"]]
+    if not found:
+        raise HTTPException(404)
+    return found[0]
+
+
+def to_members(request: Request) -> Response:
+    return RedirectResponse(
+        f"{session.HOME}/projects/{request.path_params['project']}/members", 303
+    )
+
+
+async def show_members(request: Request, wrong: list[str] | None = None) -> Response:
+    if not session.current(request):
+        return session.start(request)
+    _, info = await own_project(request)
+    project = request.path_params["project"]
+    return await show(
+        request, "members.html", project, status=422 if wrong else 200, wrong=wrong or [],
+        members=members.read(info), days=members.INVITATION_DAYS,
+        invitations=await members.invitations(request.app.state.pool, project),
+    )  # fmt: skip
+
+
+async def add_members(request: Request) -> Response:
+    signed_in(request)
+    person, _ = await own_project(request)
+    emails, wrong = members.split_emails(str((await request.form()).get("emails", "")))
+    if wrong or not 0 < len(emails) <= members.EMAILS:
+        return await show_members(request, wrong or [str(len(emails))])
+    state, project = request.app.state, request.path_params["project"]
+    await members.add(state.settings, state.pool, project, emails, person["id"])
+    return to_members(request)
+
+
+async def cancel_invitation(request: Request) -> Response:
+    signed_in(request)
+    person, _ = await own_project(request)
+    email, project = str((await request.form()).get("email", "")), request.path_params["project"]
+    await members.cancel(request.app.state.pool, project, email, person["id"])
+    return to_members(request)
+
+
+async def show_member(request: Request) -> Response:
+    if not session.current(request):
+        return session.start(request)
+    _, info = await own_project(request)
+    return await show(
+        request, "member.html", request.path_params["project"], member=find_member(request, info)
+    )
+
+
+async def limit_member(request: Request) -> Response:
+    signed_in(request)
+    person, info = await own_project(request)
+    member, text = find_member(request, info), str((await request.form()).get("limit", "")).strip()
+    try:
+        credit = float(text) if text else None
+    except ValueError:
+        raise HTTPException(422) from None
+    if credit is not None and not 0 <= credit <= members.MAXIMUM:  # neither NaN
+        raise HTTPException(422)
+    project, settings = request.path_params["project"], request.app.state.settings
+    await members.limit(settings, project, member.id, credit, person["id"])
+    return to_members(request)
+
+
+async def remove_member(request: Request) -> Response:
+    signed_in(request)
+    person, info = await own_project(request)
+    member = find_member(request, info)
+    if member.owner:  # only an administrator
+        raise HTTPException(403)
+    settings, project = request.app.state.settings, request.path_params["project"]
+    await members.remove(settings, project, member.id, person["id"])
+    return to_members(request)
+
+
 async def callback(request: Request) -> Response:
     settings = request.app.state.settings
     try:
@@ -236,6 +344,7 @@ async def callback(request: Request) -> Response:
         return render(request, "problem.html", 403)
     async with people.administer(settings) as gateway:
         await people.welcome(gateway, settings, person)
+        await people.accept(gateway, request.app.state.pool, person)
     return response
 
 
@@ -281,6 +390,12 @@ ROUTES = [
     Route(f"{session.HOME}/sign-out", guarded(sign_out), methods=["POST"]),
     Route(f"{session.HOME}/language", guarded(set_language), methods=["POST"]),
     Route(PROJECT, guarded(show_project)),
+    Route(f"{PROJECT}/members", guarded(show_members)),
+    Route(f"{PROJECT}/members", guarded(add_members), methods=["POST"]),
+    Route(f"{PROJECT}/cancel", guarded(cancel_invitation), methods=["POST"]),
+    Route(f"{PROJECT}/members/{{member}}", guarded(show_member)),
+    Route(f"{PROJECT}/members/{{member}}", guarded(limit_member), methods=["POST"]),
+    Route(f"{PROJECT}/members/{{member}}/remove", guarded(remove_member), methods=["POST"]),
     Route(f"{PROJECT}/keys", guarded(create_key), methods=["POST"]),
     Route(f"{PROJECT}/keys/{{key}}", guarded(ask_revoke)),
     Route(f"{PROJECT}/keys/{{key}}", guarded(revoke_key), methods=["POST"]),
