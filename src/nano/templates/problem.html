@@ -7,6 +7,9 @@
 {% elif status == 403 %}
 <h1>{{ _("You cannot enter") }}</h1>
 <p class="lead">{{ _("Your email is not of an organization with access, or the request came from another site.") }}</p>
+{% elif status == 422 %}
+<h1>{{ _("Something in the form is not valid") }}</h1>
+<p class="lead">{{ _("Go back and check it.") }}</p>
 {% elif status == 400 %}
 <h1>{{ _("The sign-in was not completed") }}</h1>
 <p class="lead">{{ _("It took too long, or it was started in another window.") }}</p>

@@ -898,3 +898,13 @@ main.portal .panel-title {
 .my-quota:hover { border-color: var(--line-strong); }
 .my-quota .meter { height: 5px; }
 .lang { width: auto; padding: 5px 8px; font-size: 0.88rem; }
+.row-form { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: end; }
+.row-form > div { flex: 1 1 200px; max-width: 20rem; }
+@media (max-width: 640px) {
+  main.portal thead { display: none; }
+  main.portal tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  main.portal tr:last-child { border: 0; }
+  main.portal td { display: block; border: 0; padding: 2px 0; }
+  td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
+}
+main.portal .card p + p { margin-top: 12px; }

@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import httpx2
 from jinja2 import Environment, PackageLoader, StrictUndefined
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
@@ -15,10 +16,11 @@ from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from nano import languages, people, session
+from nano import keys, languages, people, session
 
 log = logging.getLogger("nano.pages")
 
+PROJECT = f"{session.HOME}/projects/{{project}}"
 LANGUAGE = "nano_language"
 YEAR = 365 * 24 * 3600
 WARNING = 80  # % of the budget
@@ -118,6 +120,7 @@ def render(request: Request, template: str, status: int = 200, **values: Any) ->
         languages=languages.available(),
         number=lambda value: languages.number(value, language),
         day=lambda value: languages.day(value, language),
+        date=lambda value: languages.date(value, language),
         chat=bool(settings.chat_secret),
         path=request.url.path,
         status=status,
@@ -138,7 +141,23 @@ def from_here(request: Request) -> bool:
     return request.headers.get("Origin") == base_url
 
 
-async def show(request: Request, template: str, project: str | None = None) -> Response:
+def signed_in(request: Request) -> session.Data:
+    """Who sends a form."""
+    person = session.current(request)
+    if not from_here(request) or not person:
+        raise HTTPException(403)
+    return person
+
+
+def rejection(problem: httpx2.HTTPStatusError) -> HTTPException:
+    """LiteLLM says that they cannot do it. Any other problem is a failure of the platform."""
+    rejected = problem.response.status_code in {400, 401, 403, 404}
+    return HTTPException(404 if rejected else 500)
+
+
+async def show(
+    request: Request, template: str, project: str | None = None, **values: Any
+) -> Response:
     person = session.current(request)
     if not person:
         return session.start(request)
@@ -152,6 +171,7 @@ async def show(request: Request, template: str, project: str | None = None) -> R
     return render(
         request, template, person=person, projects=projects, project=chosen,
         personal=next((item for item in projects if item.personal), None),
+        keys=keys.read(info, project) if project else [], **values,
     )  # fmt: skip
 
 
@@ -160,7 +180,48 @@ async def home(request: Request) -> Response:
 
 
 async def show_project(request: Request) -> Response:
-    return await show(request, "project.html", request.path_params["project"])
+    values = {"created": None, "secret": None, "periods": keys.PERIODS, "name_size": keys.NAME}
+    return await show(request, "project.html", request.path_params["project"], **values)
+
+
+async def create_key(request: Request) -> Response:
+    person = signed_in(request)
+    form = await request.form()
+    name, days = str(form.get("name", "")).strip(), str(form.get("days", ""))
+    if not 0 < len(name) <= keys.NAME or days not in map(str, keys.PERIODS):
+        raise HTTPException(422)
+    project = request.path_params["project"]
+    settings = request.app.state.settings
+    try:
+        secret = await keys.create(settings, person["id"], project, name, int(days))
+    except httpx2.HTTPStatusError as problem:
+        raise rejection(problem) from problem
+    log.info("Person %s: key created in the project %s", person["id"], project)
+    # Not a redirection: the key is only in this answer, and is not kept anywhere.
+    values = {"created": name, "secret": secret, "periods": keys.PERIODS, "name_size": keys.NAME}
+    return await show(request, "project.html", project, base_url=settings.base_url, **values)
+
+
+async def ask_revoke(request: Request) -> Response:
+    return await show(
+        request, "revoke.html", request.path_params["project"], token=request.path_params["key"]
+    )
+
+
+async def revoke_key(request: Request) -> Response:
+    person = signed_in(request)
+    project, token = request.path_params["project"], request.path_params["key"]
+    async with people.administer(request.app.state.settings) as gateway:
+        info = await gateway.get("/user/info", user_id=person["id"])
+    # LiteLLM would let them delete the key of their chat.
+    if token not in {key.token for key in keys.read(info, project)}:
+        raise HTTPException(404)
+    try:
+        await keys.revoke(request.app.state.settings, person["id"], token)
+    except httpx2.HTTPStatusError as problem:
+        raise rejection(problem) from problem
+    log.info("Person %s: key revoked in the project %s", person["id"], project)
+    return RedirectResponse(f"{session.HOME}/projects/{project}", 303)
 
 
 async def callback(request: Request) -> Response:
@@ -219,6 +280,9 @@ ROUTES = [
     Route(session.CALLBACK, guarded(callback)),
     Route(f"{session.HOME}/sign-out", guarded(sign_out), methods=["POST"]),
     Route(f"{session.HOME}/language", guarded(set_language), methods=["POST"]),
-    Route(f"{session.HOME}/projects/{{project}}", guarded(show_project)),
+    Route(PROJECT, guarded(show_project)),
+    Route(f"{PROJECT}/keys", guarded(create_key), methods=["POST"]),
+    Route(f"{PROJECT}/keys/{{key}}", guarded(ask_revoke)),
+    Route(f"{PROJECT}/keys/{{key}}", guarded(revoke_key), methods=["POST"]),
     Route(session.HOME, guarded(home)),
 ]

@@ -5,7 +5,8 @@
 > [README](../../README.md) links to the documentation of the latest release.
 
 The API is compatible with OpenAI's. Its base URL is the address of the platform
-followed by `/v1`, and every request carries a key:
+followed by `/v1`, and every request carries a key. Create yours in `/portal`, in the project
+that pays for it, and copy it then, because it is not shown again:
 
 ```python
 from openai import OpenAI

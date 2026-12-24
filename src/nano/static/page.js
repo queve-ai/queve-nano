@@ -27,6 +27,14 @@
       try { if (chosen) localStorage.setItem(KEY, chosen); else localStorage.removeItem(KEY); } catch (e) { /* only this page */ }
       apply();
     });
+    document.querySelectorAll("[data-copy]").forEach(function (button) {
+      if (!navigator.clipboard) return;
+      button.hidden = false;
+      button.addEventListener("click", function () {
+        navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent)
+          .then(function () { button.textContent = button.dataset.done; });
+      });
+    });
     document.querySelectorAll("[data-send]").forEach(function (field) {
       field.addEventListener("change", function () { field.form.submit(); });
     });
