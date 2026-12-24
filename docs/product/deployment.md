@@ -129,8 +129,8 @@ It only listens on the machine itself. From another one, open a tunnel with `ssh
 | Prometheus: metrics of the gateway and the engines | <http://127.0.0.1:9090> | None | [Querying](https://prometheus.io/docs/prometheus/latest/querying/basics/) |
 
 The metrics are kept for 30 days: change it with `METRICS_RETENTION`. They have neither
-content nor people, keys or projects. In a deployment for an organization, Prometheus does not
-collect the metrics of your engines yet, only those of the gateway.
+content nor people, keys or projects. The ones of
+engines on other machines have to be [added](engines.md#its-metrics).
 
 ## Change the configuration
 
@@ -201,12 +201,13 @@ the size of the files that people send in a week.
 
 Read the [release notes](../../CHANGELOG.md) first, and run `./queve-nano upgrade`. It copies
 the databases to the directory `backups`, and goes to the latest version, or to the one that
-you write after it. It adds to `.env` what is missing,
-and keeps everything else. Going back to an older version is not supported.
+you write after it. It adds to `.env` what is missing, and keeps everything else. To return to
+the previous version, [restore the copy](#go-back).
 
 **From 0.2.0**, which did not have the script, download it in the directory of the
 configuration, as in the [installation](#install), and run `./queve-nano upgrade`.
-A trial of 0.2.0 cannot be upgraded: install another one.
+A trial of 0.2.0 cannot be upgraded: install another one. The volume `queve-nano_models` of
+0.2.0 is no longer used: `docker volume rm queve-nano_models` frees its space.
 
 In Keycloak, a release only changes its own client, `nano`. It does it as `admin`, with
 `KEYCLOAK_ADMIN_PASSWORD` of `.env`: if you change that password in Keycloak, change it there
