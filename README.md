@@ -49,11 +49,11 @@ the certificate and sign in as `alice`, with the `DEV_USER_PASSWORD` that is in 
 
 <!-- x-release-please-start-version -->
 
-**[Documentation of the latest release, 0.1.0][docs]**: first steps, installation for an
+**[Documentation of the latest release, 0.2.0][docs]**: first steps, installation for an
 organization, administration, the chat, the API and links to the documentation of each
 service.
 
-[docs]: https://github.com/queve-ai/queve-nano/tree/v0.1.0/docs/product
+[docs]: https://github.com/queve-ai/queve-nano/tree/v0.2.0/docs/product
 
 <!-- x-release-please-end -->
 
