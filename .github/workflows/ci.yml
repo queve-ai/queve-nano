@@ -187,7 +187,7 @@ jobs:
         with:
           version: 0.14.0
       - run: uv sync --locked
-      - run: uv run pytest tests/integration --ignore tests/integration/test_release.py --ignore tests/integration/test_upgrade.py
+      - run: uv run pytest tests/integration --ignore tests/integration/test_release.py --ignore tests/integration/test_upgrade.py --ignore tests/integration/test_production.py
 
   release:
     name: ${{ matrix.name }}
@@ -203,6 +203,8 @@ jobs:
             file: test_release.py
           - name: Upgrade test
             file: test_upgrade.py
+          - name: Production test
+            file: test_production.py
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

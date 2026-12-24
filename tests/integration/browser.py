@@ -17,7 +17,7 @@ class Browser:
     def __init__(self, stack: Stack, username: str) -> None:
         self.username = username
         self.realm = stack.realm
-        self.password = stack.secrets["DEV_USER_PASSWORD"]
+        self.password = stack.secrets.get("DEV_USER_PASSWORD", "")
         self.http = stack.client()
         self.passwords_typed = 0
 
