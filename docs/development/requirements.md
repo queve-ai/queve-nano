@@ -152,6 +152,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | OPS-03 | Guides in the repository: user, owner, administrator, operations and **deployment on any infrastructure** | Must | M1 (deployment), M6 (all) |
 | OPS-04 | A procedure to upgrade LiteLLM without losing in-flight work | Must | M6 |
 | OPS-05 | Third-party images are pinned by digest and upgraded after reviewing their advisories | Must | M1 |
+| OPS-06 | The web chat is optional: the platform can be deployed without it, with only the API and the pages | Should | Not scheduled |
 
 ## 5. Non-functional requirements (NFR)
 
