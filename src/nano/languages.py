@@ -53,5 +53,9 @@ def number(value: float, language: str) -> str:
     return format_decimal(value, "#,##0.0", locale=language)
 
 
+def date(value: datetime, language: str) -> str:
+    return format_skeleton("yMMMMd", value, locale=language)
+
+
 def day(value: datetime, language: str) -> str:
     return format_skeleton("MMMMd", value, locale=language)

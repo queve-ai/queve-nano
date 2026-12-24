@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Revoke") }}{% endblock %}
+{% block content %}
+{% set key = keys | selectattr("token", "equalto", token) | first | default(none) %}
+<section class="card">
+{% if key %}
+<h1>{{ _("Revoke %(name)s", name=key.name) }}</h1>
+<p>{{ _("The programs that use it stop working at once. It cannot be undone.") }}</p>
+<form method="post" action="/portal/projects/{{ project.id }}/keys/{{ key.token }}">
+<p><button class="danger">{{ _("Revoke key") }}</button> <a class="button secondary" href="/portal/projects/{{ project.id }}">{{ _("Go back") }}</a></p>
+</form>
+{% else %}
+<h1>{{ _("This key does not exist") }}</h1>
+<p><a class="button secondary" href="/portal/projects/{{ project.id }}">{{ _("Go back") }}</a></p>
+{% endif %}
+</section>
+{% endblock %}

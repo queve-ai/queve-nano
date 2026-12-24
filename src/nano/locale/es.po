@@ -132,3 +132,89 @@ msgstr "Prueba otra vez en unos minutos. Si sigue igual, avisa a los administrad
 
 msgid "Go to your projects"
 msgstr "Ir a tus proyectos"
+
+#, python-format
+msgid "Key created: %(name)s"
+msgstr "Clave creada: %(name)s"
+
+msgid "Copy it now. It will not be shown again."
+msgstr "Cópiala ahora. No se volverá a mostrar."
+
+msgid "Copied"
+msgstr "Copiada"
+
+msgid "Copy"
+msgstr "Copiar"
+
+msgid "Address for your programs:"
+msgstr "Dirección para tus programas:"
+
+msgid "Your keys"
+msgstr "Tus claves"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "Key"
+msgstr "Clave"
+
+msgid "Expires"
+msgstr "Caduca"
+
+msgid "Spent this week"
+msgstr "Gastado esta semana"
+
+msgid "Revoke"
+msgstr "Revocar"
+
+msgid "Blocked"
+msgstr "Bloqueada"
+
+msgid "Never"
+msgstr "Nunca"
+
+#, python-format
+msgid "Revoke %(name)s"
+msgstr "Revocar %(name)s"
+
+msgid "You can have several, for example one for each program. They all spend from the budget of this project."
+msgstr "Puedes tener varias, por ejemplo una por programa. Todas gastan el crédito de este proyecto."
+
+msgid "New key"
+msgstr "Nueva clave"
+
+msgid "Name of the key"
+msgstr "Nombre de la clave"
+
+msgid "For example, Laptop"
+msgstr "Por ejemplo, Portátil"
+
+msgid "Expires in"
+msgstr "Caduca en"
+
+#, python-format
+msgid "%(num)s day"
+msgid_plural "%(num)s days"
+msgstr[0] "%(num)s día"
+msgstr[1] "%(num)s días"
+
+msgid "Create key"
+msgstr "Crear clave"
+
+msgid "The programs that use it stop working at once. It cannot be undone."
+msgstr "Los programas que la usan dejan de funcionar enseguida. No se puede deshacer."
+
+msgid "Revoke key"
+msgstr "Revocar clave"
+
+msgid "Go back"
+msgstr "Volver"
+
+msgid "This key does not exist"
+msgstr "Esta clave no existe"
+
+msgid "Something in the form is not valid"
+msgstr "Algo del formulario no es válido"
+
+msgid "Go back and check it."
+msgstr "Vuelve atrás y revísalo."

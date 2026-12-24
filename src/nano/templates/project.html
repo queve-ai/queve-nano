@@ -29,4 +29,41 @@
 {{ _("There are %(left)s credits left. When they run out, everything that spends from this project stops until it is renewed.", left=number(project.left)) }}
 </li></ul>
 {% endif %}
+{% if secret %}
+<section class="card">
+<h2>{{ _("Key created: %(name)s", name=created) }}</h2>
+<p><b>{{ _("Copy it now. It will not be shown again.") }}</b></p>
+<p class="secret" id="secret">{{ secret }}</p>
+<p><button type="button" hidden data-copy="secret" data-done="{{ _("Copied") }}">{{ _("Copy") }}</button></p>
+<p>{{ _("Address for your programs:") }} <code>{{ base_url }}/v1</code></p>
+</section>
+{% endif %}
+<h2>{{ _("Your keys") }}</h2>
+{% if keys %}
+<div class="table-scroll"><table>
+<thead><tr><th>{{ _("Name") }}</th><th>{{ _("Key") }}</th><th>{{ _("Expires") }}</th><th>{{ _("Spent this week") }}</th><th><span class="visually-hidden">{{ _("Revoke") }}</span></th></tr></thead>
+<tbody>
+{% for key in keys %}
+<tr>
+<td><b>{{ key.name }}</b>{% if key.blocked %} <span class="badge warn">{{ _("Blocked") }}</span>{% endif %}</td>
+<td data-label="{{ _("Key") }}"><code class="hint">{{ key.hint }}</code></td>
+<td data-label="{{ _("Expires") }}">{{ date(key.expires) if key.expires else _("Never") }}</td>
+<td data-label="{{ _("Spent this week") }}">{{ number(key.spend) }}</td>
+<td><a href="/portal/projects/{{ project.id }}/keys/{{ key.token }}" aria-label="{{ _("Revoke %(name)s", name=key.name) }}">{{ _("Revoke") }}</a></td>
+</tr>
+{% endfor %}
+</tbody>
+</table></div>
+{% endif %}
+<p class="help">{{ _("You can have several, for example one for each program. They all spend from the budget of this project.") }}</p>
+<h2>{{ _("New key") }}</h2>
+<form class="row-form" method="post" action="/portal/projects/{{ project.id }}/keys">
+<div><label for="name">{{ _("Name of the key") }}</label><input id="name" name="name" required maxlength="{{ name_size }}" autocomplete="off" placeholder="{{ _("For example, Laptop") }}"></div>
+<div><label for="days">{{ _("Expires in") }}</label><select id="days" name="days">
+{% for period in periods %}
+<option value="{{ period }}"{% if period == 180 %} selected{% endif %}>{{ ngettext("%(num)s day", "%(num)s days", period) }}</option>
+{% endfor %}
+</select></div>
+<button>{{ _("Create key") }}</button>
+</form>
 {% endblock %}

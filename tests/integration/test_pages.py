@@ -3,8 +3,10 @@
 import re
 from collections.abc import Callable
 
+import httpx2
+
 from .browser import Browser
-from .conftest import Stack
+from .conftest import Stack, chat
 
 
 def enter(stack: Stack, username: str) -> Browser:
@@ -56,3 +58,57 @@ def test_only_own_projects(
         assert name not in bob.http.get("/portal").text
         for path in (f"/portal/projects/{name}", personal[0], "/portal/projects/nothing"):
             assert bob.http.get(path).status_code == 404
+
+
+def personal(browser: Browser) -> str:
+    """The address of their personal project."""
+    found = re.search(r"/portal/projects/personal-[\w-]+", browser.http.get("/portal").text)
+    assert found
+    return found[0]
+
+
+def test_keys(stack: Stack, admin: httpx2.Client, public: httpx2.Client) -> None:
+    origin = {"Origin": stack.base_url, "Accept-Language": "en"}
+    form = {"name": "<b>Laptop", "days": "30"}
+    with enter(stack, "alice") as alice, enter(stack, "bob") as bob:
+        project = personal(alice)
+        page = alice.http.post(f"{project}/keys", data=form, headers=origin)
+        assert page.status_code == 200
+        secret = re.search(r'id="secret">(sk-[\w-]+)<', page.text)
+        assert secret
+        assert "<b>Laptop" not in page.text.replace("<b>&lt;b&gt;", "")
+        assert chat(public, secret[1], "Hello").status_code == 200
+
+        page = alice.http.get(project, headers=origin)
+        assert secret[1] not in page.text
+        # There may be others, from previous runs.
+        row = page.text.partition(f"sk-...{secret[1][-4:]}")[2]
+        address = re.search(rf"{project}/keys/\w+", row)
+        assert address
+        token = address[0].rpartition("/")[2]
+        # Neither the keys nor the projects of others.
+        assert bob.http.post(f"{project}/keys", data=form, headers=origin).status_code == 404
+        assert bob.http.post(address[0], headers=origin).status_code == 404
+        own = f"{personal(bob)}/keys/{token}"
+        assert bob.http.post(own, headers=origin).status_code == 404
+        # Nor the form of another site, or a key without a name or for ever.
+        assert alice.http.post(address[0]).status_code == 403
+        for wrong in ({"name": " "}, {"days": "9999"}):
+            answer = alice.http.post(f"{project}/keys", data=form | wrong, headers=origin)
+            assert answer.status_code == 422
+
+        # The key of the chat is not theirs to revoke.
+        person = project.rpartition("personal-")[2]
+        info = admin.get("/user/info", params={"user_id": person}).raise_for_status().json()
+        chat_key = next(key["token"] for key in info["keys"] if key["metadata"].get("chat"))
+        assert chat_key not in page.text
+        answer = alice.http.post(f"{project}/keys/{chat_key}", headers=origin)
+        assert answer.status_code == 404
+        # No temporary key is left.
+        assert not any(key["metadata"].get("temporary") for key in info["keys"])
+
+        assert chat(public, secret[1], "Hello").status_code == 200
+        assert "&lt;b&gt;Laptop" in alice.http.get(address[0]).text
+        assert alice.http.post(address[0], headers=origin).status_code == 303
+        assert chat(public, secret[1], "Hello").status_code == 401
+    assert secret[1] not in stack.compose("logs", "nano", "caddy")

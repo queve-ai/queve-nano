@@ -4,21 +4,6 @@ What each person and each owner can do on the web.
 
 ## ADDED Requirements
 
-### Requirement: Own keys
-
-Each person SHALL be able to create and revoke their own keys in each of their projects,
-with a name and an expiry date. The key MUST be shown only once.
-
-#### Scenario: Create a key
-
-- **WHEN** a member creates a key
-- **THEN** they see it once, and it spends from the budget of the project
-
-#### Scenario: Key of another person
-
-- **WHEN** a person tries to revoke the key of somebody else
-- **THEN** the platform rejects it
-
 ### Requirement: Members managed by the owners
 
 The owners of a project SHALL be able to add, invite and remove its members by their
@@ -59,18 +44,3 @@ but not the one of each person.
 
 - **WHEN** a project passes its warning threshold, 80 % by default
 - **THEN** all its members see a warning on the page, with what is left
-
-### Requirement: Personal project
-
-Each person SHALL see on the page their personal project, with its keys, what they have spent
-of it, its total and when it is renewed. Nobody can be added to it.
-
-#### Scenario: Person without other projects
-
-- **WHEN** somebody who is in no other project opens the page
-- **THEN** they can create keys in their personal project, and see how to join another
-
-#### Scenario: Deployment without the chat
-
-- **WHEN** the platform does not have the chat
-- **THEN** the page does not mention it, and the personal project works the same
