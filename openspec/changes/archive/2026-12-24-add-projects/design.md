@@ -50,8 +50,8 @@ goes in `docs/development/own-code.md`.
 The owner writes the email of a person. If the person has signed in before, they join the
 project; if not, they stay invited and join the first time they sign in.
 
-- The answer is the same whether or not the email belongs to somebody, so that nobody can
-  use the page to find out who has an account.
+- An owner sees who joined and who is still invited, and so whether an email has signed in
+  before. They need it to know whom to remind, and the log has every invitation.
 - Until the person signs in, the invitation can be cancelled, and it expires after 30 days.
 - The owner does not see the directory of the organization, only their own members.
 - People who have never signed in can be invited.
@@ -87,6 +87,16 @@ because LiteLLM only sees the administration key of `nano`.
   while its own session lasts, so that a disabled person is out. Every form is protected
   against requests from other sites.
 - **Amounts in credits.**
+
+## Measured
+
+With 2,000 people and 200 projects, on a machine with 8 virtual CPUs and without a GPU:
+
+- a page takes from 0.2 to 0.3 seconds. With `/user/info` of LiteLLM it took 0.6, because it
+  is slow with many projects;
+- the periodic check takes 12 seconds;
+- the first check, which creates the personal projects, takes 8 minutes. Creating several at
+  the same time only saves a third, because LiteLLM is the limit.
 
 ## Risks / Trade-offs
 

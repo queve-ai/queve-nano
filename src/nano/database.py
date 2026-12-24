@@ -56,6 +56,16 @@ MIGRATIONS = (
     );
     CREATE INDEX ON requests (batch_id, line) WHERE ok IS NULL;
     """,
+    """
+    -- Who has never signed in, so that LiteLLM does not know them yet.
+    CREATE TABLE invitations (
+        project text NOT NULL,
+        email text NOT NULL,
+        expires_at timestamptz NOT NULL,
+        PRIMARY KEY (project, email)
+    );
+    CREATE INDEX ON invitations (email);
+    """,
 )
 LOCK = 1  # of the migrations; the worker has another
 

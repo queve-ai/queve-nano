@@ -88,9 +88,10 @@ async def create_project(args: argparse.Namespace, settings: Settings) -> None:
                 "models": args.model,
                 "metadata": {"owners": [owner.id for owner in owners], "labels": args.label},
                 "team_member_permissions": people.PERMISSIONS,
-                "members_with_roles": [{"role": "user", "user_id": owner.id} for owner in owners],
             },
         )
+        for owner in owners:
+            await people.join(gateway, args.id, owner.id)
 
 
 async def execute(args: argparse.Namespace, settings: Settings) -> None:

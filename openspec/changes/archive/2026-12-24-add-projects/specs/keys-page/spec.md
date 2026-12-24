@@ -1,7 +1,3 @@
-## Purpose
-
-What each person and each owner can do on the web.
-
 ## ADDED Requirements
 
 ### Requirement: Members managed by the owners
@@ -14,10 +10,10 @@ email. They MUST NOT see people who are not in their project, or change other pr
 - **WHEN** an owner adds an email that has never signed in
 - **THEN** that person joins the project the first time they sign in
 
-#### Scenario: Whether somebody has an account
+#### Scenario: Somebody who has signed in before
 
-- **WHEN** an owner adds an email
-- **THEN** the page answers the same whether or not that person has an account
+- **WHEN** an owner adds the email of somebody who has signed in before
+- **THEN** that person joins the project at once
 
 #### Scenario: Invitation that is not used
 
@@ -40,7 +36,7 @@ The owners SHALL see the spend of the week, of the project and of each member, i
 and without any content. The other members SHALL see the spend of the project and their own,
 but not the one of each person.
 
-#### Scenario: Close to the limit
+#### Scenario: Limit reached
 
-- **WHEN** a project passes its warning threshold, 80 % by default
-- **THEN** all its members see a warning on the page, with what is left
+- **WHEN** a member reaches their weekly limit
+- **THEN** the owners see it in the list of members

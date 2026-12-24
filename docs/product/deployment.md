@@ -91,8 +91,8 @@ A project is a team of LiteLLM. Change its budget, its models or its members in 
 [administration](#administration): the changes are immediate. The owners are the identifiers
 in `owners`, in the metadata of the team.
 
-People see their projects and what is left of them in `/portal`, with the account of the
-organization. The page is in English and Spanish.
+In `/portal`, people see their projects and create their keys, and the owners manage the
+members: see the [guide for owners](projects.md). The page is in English and Spanish.
 
 - Removing a member deletes their keys of that project.
 - Disabling a person in Keycloak blocks all their keys, and enabling them unblocks them. It is
@@ -126,6 +126,10 @@ the size of the files that people send in a week.
 Read the [release notes](../../CHANGELOG.md) first. Then run the two commands of the
 installation again, in the same directory: `init` adds what is missing and points to
 the new release, and keeps everything else.
+
+The first time that a release with personal projects starts, it creates one for each person,
+about three per second. Until then, their chat does not answer. Opening `/portal` creates
+your own at once.
 
 ## Remove
 

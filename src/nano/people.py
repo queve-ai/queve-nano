@@ -103,6 +103,14 @@ class Gateway:
         options = {"user_id": person, "return_full_object": "true", "size": str(PAGE)}
         return await self.pages("/key/list", "keys", **options)
 
+    async def info(self, person: str) -> dict[str, list[Row]]:
+        """Their projects and their keys. With many projects, `/user/info` is much slower."""
+        options = {"user_id": person, "page_size": str(PAGE)}
+        teams, keys = await asyncio.gather(
+            self.pages("/v2/team/list", "teams", **options), self.keys(person)
+        )
+        return {"teams": teams, "keys": keys}
+
 
 @asynccontextmanager
 async def administer(settings: Settings) -> AsyncIterator[Gateway]:
@@ -154,8 +162,8 @@ async def welcome(gateway: Gateway, settings: Settings, person: Person) -> Row:
     user: Row = {"user_id": person.id, "user_alias": person.email, "metadata": {"person": True}}
     user |= {"user_role": "internal_user", "auto_create_key": False}
     await gateway.post("/user/new", user, allow=exists)
-    saved = await gateway.get("/user/info", user_id=person.id)
-    metadata: Row = saved["user_info"]["metadata"] or {}
+    saved = await gateway.get("/v2/user/info", user_id=person.id)
+    metadata: Row = saved["metadata"] or {}
     if is_complete(settings, metadata):
         return metadata
 
@@ -165,8 +173,8 @@ async def welcome(gateway: Gateway, settings: Settings, person: Person) -> Row:
     }
     team: Row = {"team_id": PERSONAL + person.id, "team_alias": person.email, **quota}
     team |= {"metadata": {"personal": True}, "team_member_permissions": PERMISSIONS}
-    team |= {"members_with_roles": [{"role": "user", "user_id": person.id}]}
     await gateway.post("/team/new", team, allow=exists)
+    await join(gateway, PERSONAL + person.id, person.id)
     # If it neither existed nor could be created, this fails.
     await gateway.get("/team/info", team_id=PERSONAL + person.id)
     if settings.chat_secret:
@@ -181,7 +189,43 @@ async def welcome(gateway: Gateway, settings: Settings, person: Person) -> Row:
     return metadata
 
 
-async def welcome_recent(settings: Settings) -> None:
+async def join(gateway: Gateway, project: str, person: str) -> None:
+    """Being already a member, or a project that was deleted, is not a problem.
+
+    With the members in `/team/new`, LiteLLM takes a while to list the project of each one.
+    """
+    member = {"role": "user", "user_id": person}
+    allow = {HTTPStatus.BAD_REQUEST, HTTPStatus.CONFLICT, HTTPStatus.NOT_FOUND}
+    await gateway.post("/team/member_add", {"team_id": project, "member": member}, allow=allow)
+
+
+async def accept(gateway: Gateway, pool: Pool, person: Person) -> None:
+    """Put a person who has signed in in the projects to which they are invited."""
+    email = person.email.lower()
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT project FROM invitations WHERE email = %s AND expires_at > now()", (email,)
+        )
+        for project in [row["project"] async for row in rows]:
+            await join(gateway, project, person.id)
+            await connection.execute(
+                "DELETE FROM invitations WHERE project = %s AND email = %s", (project, email)
+            )
+            log.info("Person %s: joined the project %s", person.id, project)
+
+
+async def accept_all(gateway: Gateway, pool: Pool, present: list[Person]) -> None:
+    """For who signed in when it failed. It also deletes the old invitations."""
+    async with pool.connection() as connection:
+        await connection.execute("DELETE FROM invitations WHERE expires_at <= now()")
+        rows = await connection.execute("SELECT DISTINCT email FROM invitations")
+        invited = {row["email"] async for row in rows}
+    for person in present:
+        if person.email.lower() in invited:
+            await accept(gateway, pool, person)
+
+
+async def welcome_recent(settings: Settings, pool: Pool) -> None:
     """The person who is signing in now is already in Keycloak."""
     since = int((time.time() - RECENT) * 1000)
     people = await read_people(settings, createdAfter=str(since))
@@ -189,6 +233,7 @@ async def welcome_recent(settings: Settings) -> None:
         for person in people.values():
             if allowed(person, settings.email_domains):
                 await welcome(gateway, settings, person)
+                await accept(gateway, pool, person)
 
 
 async def update_quota(gateway: Gateway, settings: Settings, person: str, metadata: Row) -> Row:
@@ -222,6 +267,8 @@ async def check(settings: Settings, pool: Pool) -> None:
                 # Any other user was added by an administrator, and is not touched.
                 if metadata.get("person") or name in (users.keys() & people.keys()):
                     await set_blocked(gateway, name, metadata, blocked=not usable)
+            present = [who for who in people.values() if allowed(who, settings.email_domains)]
+            await accept_all(gateway, pool, present)
 
 
 async def repeat(settings: Settings, pool: Pool) -> None:

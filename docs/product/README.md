@@ -9,6 +9,7 @@
 | Try the platform | [First steps](getting-started.md) | |
 | Install, configure, upgrade and remove it | [Deployment](deployment.md) | [Docker Compose](https://docs.docker.com/compose/) |
 | Chat | [The web chat](chat.md) | [LibreChat](https://www.librechat.ai/docs) |
+| Manage a project | [Projects, for their owners](projects.md) | |
 | Use the API | [Using the API](api.md) | [OpenAI API](https://platform.openai.com/docs/api-reference/chat) |
 | Run a model on your machines | [Engines](engines.md) | [vLLM](https://docs.vllm.ai), [SGLang](https://docs.sglang.io), [llama.cpp](https://github.com/ggml-org/llama.cpp) |
 | Add, replace and retire models | [Models](models.md) | [LiteLLM](https://docs.litellm.ai/docs/proxy/model_management) |
