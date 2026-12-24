@@ -1,6 +1,6 @@
 [project]
 name = "nano"
-version = "0.1.0"
+version = "0.2.0"
 description = "Glue code of queve-nano, an AI gateway with budgets for a whole community"
 readme = "README.md"
 requires-python = ">=3.13"
