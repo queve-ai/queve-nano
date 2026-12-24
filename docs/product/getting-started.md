@@ -17,5 +17,5 @@ These steps are for a trial, installed [as the deployment guide says](deployment
    ```bash
    curl http://127.0.0.1:8080/v1/chat/completions \
      -H "Authorization: Bearer sk-..." -H "Content-Type: application/json" \
-     -d '{"model": "smollm2-135m-instruct", "messages": [{"role": "user", "content": "Hello"}]}'
+     -d '{"model": "llm-chat", "messages": [{"role": "user", "content": "Hello"}]}'
    ```
