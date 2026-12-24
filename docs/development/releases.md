@@ -1,0 +1,23 @@
+# Releases
+
+Merging to `main` publishes the `queveai/queve-nano:edge` image on Docker Hub,
+unless only documentation changed. release-please keeps a pull request open with
+the next version and its changelog; merging it creates the tag, the GitHub release
+and the `:X.Y.Z` and `:latest` images.
+
+Before merging a release pull request:
+
+1. Follow `docs/product/getting-started.md` and the installation as they are written,
+   with `edge` instead of `latest`. Update the features of the README only if a main one
+   is new. release-please changes the version in its link to the documentation.
+2. Read the generated notes. A change that needs an action to upgrade must be under
+   *BREAKING CHANGES*. If it is missing, edit the description of its merged pull
+   request with a [`BEGIN_COMMIT_OVERRIDE`][override] block.
+3. After publishing, start the summary of the GitHub release with one or two
+   sentences on what people can do now that they could not do before.
+
+The release pull request is opened by GitHub Actions, so its CI run waits until a
+maintainer approves it ("Approve workflows to run"). Approve it only when you are
+about to release, because every merge updates the pull request.
+
+[override]: https://github.com/googleapis/release-please#how-can-i-fix-release-notes

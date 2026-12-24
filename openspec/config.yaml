@@ -10,7 +10,7 @@ context: |
   API with single sign-on, API keys per person and per project with a weekly
   budget, models published under stable aliases, and GPU and CPU nodes that join
   and leave the platform. The requirements and milestones are in
-  docs/requirements.md, which is their only source.
+  docs/development/requirements.md, which is their only source.
 
   Components: Caddy, Keycloak, LiteLLM (open-source edition) with PostgreSQL and
   Redis, LibreChat, GPUStack, Headscale, vLLM, SGLang, llama.cpp, Prometheus,
@@ -41,7 +41,7 @@ context: |
 
 rules:
   proposal:
-    - Cite the requirement IDs of docs/requirements.md that the change covers.
+    - Cite the requirement IDs of docs/development/requirements.md that the change covers.
     - If the change adds significant own code, explain why configuration of a component was not enough (NFR-01).
     - State what is out of scope.
   tasks:

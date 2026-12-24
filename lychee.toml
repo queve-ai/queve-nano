@@ -6,7 +6,7 @@ exclude = [
   "^https?://(127\\.0\\.0\\.1|localhost|[^/]*example\\.org)",
   # Needs a signed-in user.
   "^https://github\\.com/queve-ai/queve-nano/security/advisories/new",
-  # The page of a release does not exist until its pull request is merged.
-  "^https://github\\.com/queve-ai/queve-nano/releases/tag/",
+  # The tag of a release does not exist until its pull request is merged.
+  "^https://github\\.com/queve-ai/queve-nano/tree/v",
 ]
 exclude_path = ["CHANGELOG.md", ".agents", ".claude"]

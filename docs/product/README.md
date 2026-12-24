@@ -1,0 +1,16 @@
+# Documentation of queve-nano
+
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../README.md) links to the documentation of the latest release.
+
+| To | In queve-nano | Documentation of the service |
+|---|---|---|
+| Try the platform | [First steps](getting-started.md) | |
+| Install, configure, upgrade and remove it | [Deployment](deployment.md) | [Docker Compose](https://docs.docker.com/compose/) |
+| Chat | [The web chat](chat.md) | [LibreChat](https://www.librechat.ai/docs) |
+| Use the API | [Using the API](api.md) | [OpenAI API](https://platform.openai.com/docs/api-reference/chat) |
+| Manage models, keys, budgets and spend | [Administration](deployment.md#administration) | [LiteLLM](https://docs.litellm.ai/docs/proxy/ui) |
+| Manage people and roles | [Administration](deployment.md#administration) | [Keycloak](https://www.keycloak.org/docs/latest/server_admin/) |
+
+To develop queve-nano, see the [development documentation](../development/README.md).
