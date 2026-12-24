@@ -1,0 +1,224 @@
+"""The own pages: the projects of each person, with what is left of them."""
+
+import logging
+import zlib
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from jinja2 import Environment, PackageLoader, StrictUndefined
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
+from starlette.responses import HTMLResponse, RedirectResponse, Response
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
+
+from nano import languages, people, session
+
+log = logging.getLogger("nano.pages")
+
+LANGUAGE = "nano_language"
+YEAR = 365 * 24 * 3600
+WARNING = 80  # % of the budget
+COLORS = (
+    "#2563eb", "#c026d3", "#0d9488", "#ea580c", "#7c3aed",
+    "#16a34a", "#db2777", "#0284c7", "#ca8a04", "#4f46e5",
+)  # fmt: skip
+HEADERS = {
+    "Cache-Control": "no-store",
+    # The attributes `style` have the width of the bars and the colours of the projects.
+    "Content-Security-Policy": "default-src 'self'; style-src-attr 'unsafe-inline';"
+    " base-uri 'none'; frame-ancestors 'none'; object-src 'none'",
+    "Referrer-Policy": "same-origin",
+    "X-Content-Type-Options": "nosniff",
+}
+TEMPLATES = Environment(
+    loader=PackageLoader("nano"),
+    autoescape=True,
+    undefined=StrictUndefined,
+    trim_blocks=True,
+    lstrip_blocks=True,
+    extensions=["jinja2.ext.i18n"],
+)
+Handler = Callable[[Request], Awaitable[Response]]
+
+
+@dataclass(frozen=True)
+class Project:
+    id: str
+    name: str
+    personal: bool
+    owner: bool
+    members: int
+    keys: int
+    spend: float
+    budget: float | None
+    renewal: datetime | None
+
+    @property
+    def color(self) -> str:
+        return COLORS[zlib.crc32(self.id.encode()) % len(COLORS)]
+
+    @property
+    def percent(self) -> int:
+        """Rounded down, so that 100 always means that nothing is left."""
+        return min(int(100 * self.spend / self.budget), 100) if self.budget else 0
+
+    @property
+    def near(self) -> bool:
+        return self.percent >= WARNING
+
+    @property
+    def left(self) -> float:
+        return max((self.budget or 0) - self.spend, 0)
+
+
+def read_projects(info: dict[str, Any], person: str) -> list[Project]:
+    """From the answer of LiteLLM about a person. The personal project is the first one."""
+    projects = []
+    for team in info["teams"]:
+        metadata, name = team["metadata"] or {}, team["team_id"]
+        # LiteLLM adds its own administrator to every team.
+        members = {member["user_id"] for member in team["members_with_roles"]} - {"default_user_id"}
+        if person not in members:
+            continue
+        renewal = team["budget_reset_at"]
+        projects.append(
+            Project(
+                id=name,
+                name=team["team_alias"] or name,
+                personal=name == people.PERSONAL + person,
+                owner=person in metadata.get("owners", []),
+                members=len(members),
+                keys=sum(
+                    key["team_id"] == name and not (key["metadata"] or {}).get("chat")
+                    for key in info["keys"]
+                ),
+                spend=team["spend"] or 0,
+                budget=team["max_budget"],
+                renewal=datetime.fromisoformat(renewal) if renewal else None,
+            )
+        )
+    return sorted(projects, key=lambda project: (not project.personal, project.name.lower()))
+
+
+def render(request: Request, template: str, status: int = 200, **values: Any) -> Response:
+    settings = request.app.state.settings
+    language = languages.choose(
+        request.cookies.get(LANGUAGE), request.headers.get("Accept-Language", "")
+    )
+    texts = languages.texts(language)
+    page = TEMPLATES.overlay()
+    page.install_gettext_callables(texts.gettext, texts.ngettext, newstyle=True)  # type: ignore[attr-defined]
+    values = {"person": None, "personal": None} | values
+    html = page.get_template(template).render(
+        language=language,
+        languages=languages.available(),
+        number=lambda value: languages.number(value, language),
+        day=lambda value: languages.day(value, language),
+        chat=bool(settings.chat_secret),
+        path=request.url.path,
+        status=status,
+        **values,
+    )
+    headers = {**HEADERS, "Content-Language": language, "Vary": "Accept-Language, Cookie"}
+    return HTMLResponse(html, status, headers)
+
+
+def show_problem(request: Request, problem: Exception) -> Response:
+    status = problem.status_code if isinstance(problem, HTTPException) else 500
+    return render(request, "problem.html", status)
+
+
+def from_here(request: Request) -> bool:
+    """Whether a form was sent from these pages, and not from another site."""
+    base_url: str = request.app.state.settings.base_url
+    return request.headers.get("Origin") == base_url
+
+
+async def show(request: Request, template: str, project: str | None = None) -> Response:
+    person = session.current(request)
+    if not person:
+        return session.start(request)
+    async with people.administer(request.app.state.settings) as gateway:
+        info = await gateway.get("/user/info", user_id=person["id"])
+    projects = read_projects(info, person["id"])
+    chosen = next((item for item in projects if item.id == project), None)
+    if project and not chosen:
+        # The same whether it does not exist or it belongs to others.
+        raise HTTPException(404)
+    return render(
+        request, template, person=person, projects=projects, project=chosen,
+        personal=next((item for item in projects if item.personal), None),
+    )  # fmt: skip
+
+
+async def home(request: Request) -> Response:
+    return await show(request, "home.html")
+
+
+async def show_project(request: Request) -> Response:
+    return await show(request, "project.html", request.path_params["project"])
+
+
+async def callback(request: Request) -> Response:
+    settings = request.app.state.settings
+    try:
+        person, response = await session.finish(request)
+    except session.SignInError as problem:
+        log.warning("Sign-in rejected: %s", problem)
+        return render(request, "problem.html", 400)
+    if not people.allowed(person, settings.email_domains):
+        log.warning("Person %s: their email is not of an allowed domain", person.id)
+        return render(request, "problem.html", 403)
+    async with people.administer(settings) as gateway:
+        await people.welcome(gateway, settings, person)
+    return response
+
+
+async def sign_out(request: Request) -> Response:
+    if not from_here(request):
+        raise HTTPException(403)
+    return session.end(request)
+
+
+async def set_language(request: Request) -> Response:
+    if not from_here(request):
+        raise HTTPException(403)
+    form = await request.form()
+    page, language = str(form.get("page", "")), str(form.get("language", ""))
+    # Only to these pages: it could send the person to another site.
+    inside = page == session.HOME or page.startswith(session.HOME + "/")
+    response = RedirectResponse(page if inside else session.HOME, 303)
+    if language in languages.available():
+        response.set_cookie(
+            LANGUAGE, language, YEAR, path=session.HOME, secure=True, httponly=True, samesite="lax"
+        )
+    return response
+
+
+def guarded(handler: Handler) -> Handler:
+    """Show the problems as a page, and not as the batches do."""
+
+    async def handle(request: Request) -> Response:
+        try:
+            return await handler(request)
+        except HTTPException as problem:
+            return show_problem(request, problem)
+        except Exception as problem:
+            log.exception("The page failed")
+            return show_problem(request, problem)
+
+    return handle
+
+
+ROUTES = [
+    Mount(f"{session.HOME}/static", StaticFiles(directory=Path(__file__).parent / "static")),
+    Route(session.CALLBACK, guarded(callback)),
+    Route(f"{session.HOME}/sign-out", guarded(sign_out), methods=["POST"]),
+    Route(f"{session.HOME}/language", guarded(set_language), methods=["POST"]),
+    Route(f"{session.HOME}/projects/{{project}}", guarded(show_project)),
+    Route(session.HOME, guarded(home)),
+]

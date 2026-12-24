@@ -16,7 +16,7 @@ not in the usage records.
 Everyone has a personal project, with a budget that is renewed every week. The chat spends
 from it, and so do the API keys that you create in it: a program that exhausts it also stops
 your chat until it is renewed. Then the chat shows an error with *Budget*, and trying again
-does not help. The chat never spends from your other projects.
+does not help. What is left is in `/portal`. The chat never spends from your other projects.
 
 ## For administrators
 

@@ -1,0 +1,49 @@
+{% macro icon(name) %}<svg class="i" aria-hidden="true"><use href="/portal/static/icons.svg#{{ name }}"/></svg>{% endmacro %}
+{% macro bar(project, class="") %}<span class="meter {{ class }}{{ " warn" if project.near }}" aria-hidden="true"><span style="width:{{ project.percent }}%"></span></span>{% endmacro %}
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ _("Projects") }}{% endblock %} - queve</title>
+<link rel="icon" href="/portal/static/icon.svg">
+<link rel="stylesheet" href="/portal/static/site.css">
+<script src="/portal/static/page.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">{{ _("Skip to the content") }}</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="/portal" aria-label="queve"><svg class="logo" aria-hidden="true"><use href="/portal/static/icons.svg#logo"/></svg></a>
+<nav>
+{% if person %}
+<a href="/portal"{% if path == "/portal" %} aria-current="page"{% endif %}>{{ icon("project") }}{{ _("Projects") }}</a>
+{% endif %}
+{% if chat %}
+<a href="/">{{ icon("chat") }}{{ _("Chat") }}</a>
+{% endif %}
+</nav>
+{% if personal and personal.budget %}
+<a class="mt my-quota{{ " warn" if personal.near }}" href="/portal/projects/{{ personal.id }}"><span>{{ _("Your quota") }}</span><b>{{ number(personal.spend) }} / {{ number(personal.budget) }}</b>{{ bar(personal) }}</a>
+{% endif %}
+<div class="user">
+<form class="inline" method="post" action="/portal/language">
+<input type="hidden" name="page" value="{{ path }}">
+<select class="lang" name="language" aria-label="{{ _("Language") }}" data-send>
+{% for code, name in languages.items() %}
+<option value="{{ code }}" lang="{{ code }}"{% if code == language %} selected{% endif %}>{{ name }}</option>
+{% endfor %}
+</select>
+<noscript><button class="button small secondary">{{ _("Change") }}</button></noscript>
+</form>
+<button class="icon-btn" type="button" hidden data-theme-toggle data-light="{{ _("Use the light theme") }}" data-dark="{{ _("Use the dark theme") }}">{{ icon("dark") }}</button>
+{% if person %}
+<span class="avatar" aria-hidden="true">{{ person.name[:1] }}</span><span class="who">{{ person.name }}</span>
+<form class="inline" method="post" action="/portal/sign-out"><button class="icon-btn" aria-label="{{ _("Sign out") }}" title="{{ _("Sign out") }}">{{ icon("sign-out") }}</button></form>
+{% endif %}
+</div>
+</div></header>
+<main class="portal wrap" id="content">
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

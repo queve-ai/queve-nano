@@ -19,6 +19,8 @@ class Settings:
         default_factory=lambda: os.environ.get("IDENTITY_URL", "http://keycloak:8080/auth")
     )
     identity_secret: str = field(default_factory=lambda: os.environ["NANO_CLIENT_SECRET"])
+    # Where people open the platform, without a slash at the end.
+    base_url: str = field(default_factory=lambda: os.environ["BASE_URL"])
     personal_budget: float = field(
         default_factory=lambda: float(os.environ.get("PERSONAL_BUDGET") or 5)
     )
@@ -42,3 +44,8 @@ class Settings:
     retention_days: int = field(default_factory=lambda: number("BATCH_RETENTION_DAYS", 7))
     # How long a batch waits when its budget is exhausted, before trying again.
     budget_wait: int = field(default_factory=lambda: number("BATCH_BUDGET_WAIT", 300))
+
+    @property
+    def issuer(self) -> str:
+        """Keycloak, as browsers see it."""
+        return f"{self.base_url}/auth/realms/nano"

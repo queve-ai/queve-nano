@@ -38,6 +38,7 @@ services:
     restart: unless-stopped
     image: queveai/queve-nano:edge
     environment: &nano
+      BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
       DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
       NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN:?create the configuration with nano init, see the README}
       NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?create the configuration with nano init, see the README}

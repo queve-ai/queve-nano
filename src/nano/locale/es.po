@@ -1,0 +1,134 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Projects"
+msgstr "Proyectos"
+
+msgid "Skip to the content"
+msgstr "Ir al contenido"
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Your quota"
+msgstr "Tu cuota"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Change"
+msgstr "Cambiar"
+
+msgid "Use the light theme"
+msgstr "Usar el tema claro"
+
+msgid "Use the dark theme"
+msgstr "Usar el tema oscuro"
+
+msgid "Sign out"
+msgstr "Salir"
+
+#, python-format
+msgid "Hello, %(name)s"
+msgstr "Hola, %(name)s"
+
+msgid "Your projects, and what is left of each one this week."
+msgstr "Tus proyectos y lo que queda de cada uno esta semana."
+
+msgid "Only yours"
+msgstr "Solo tuyo"
+
+msgid "Owner"
+msgstr "Propietario"
+
+msgid "Member"
+msgstr "Miembro"
+
+msgid "Personal project"
+msgstr "Proyecto personal"
+
+msgid "Near its limit"
+msgstr "Cerca del límite"
+
+#, python-format
+msgid "%(num)s key"
+msgid_plural "%(num)s keys"
+msgstr[0] "%(num)s clave"
+msgstr[1] "%(num)s claves"
+
+#, python-format
+msgid "%(percent)s %% spent"
+msgstr "%(percent)s %% gastado"
+
+msgid "You are not in any other project"
+msgstr "No estás en ningún otro proyecto"
+
+#, python-format
+msgid "To join one, ask its owner to add you with this email: %(email)s."
+msgstr "Para entrar en uno, pide a su propietario que te añada con este correo: %(email)s."
+
+msgid "Project"
+msgstr "Proyecto"
+
+#, python-format
+msgid "With %(num)s member"
+msgid_plural "Shared by %(num)s members"
+msgstr[0] "Con %(num)s miembro"
+msgstr[1] "Compartido por %(num)s miembros"
+
+msgid "Your chat and the keys that you create here spend from it."
+msgstr "De él gastan tu chat y las claves que crees aquí."
+
+msgid "The keys that you create here spend from it."
+msgstr "De él gastan las claves que crees aquí."
+
+msgid "Budget of the project"
+msgstr "Crédito del proyecto"
+
+msgid "Spent"
+msgstr "Gastado"
+
+#, python-format
+msgid "%(spend)s of %(budget)s credits"
+msgstr "%(spend)s de %(budget)s créditos"
+
+#, python-format
+msgid "Renewed on %(day)s"
+msgstr "Se renueva el %(day)s"
+
+#, python-format
+msgid "There are %(left)s credits left. When they run out, everything that spends from this project stops until it is renewed."
+msgstr "Quedan %(left)s créditos. Cuando se acaben, todo lo que gasta de este proyecto se para hasta que se renueve."
+
+msgid "Problem"
+msgstr "Problema"
+
+msgid "This page does not exist"
+msgstr "Esta página no existe"
+
+msgid "Or it is of a project in which you are not."
+msgstr "O es de un proyecto en el que no estás."
+
+msgid "You cannot enter"
+msgstr "No puedes entrar"
+
+msgid "Your email is not of an organization with access, or the request came from another site."
+msgstr "Tu correo no es de una organización con acceso, o la petición venía de otro sitio."
+
+msgid "The sign-in was not completed"
+msgstr "No se ha completado el inicio de sesión"
+
+msgid "It took too long, or it was started in another window."
+msgstr "Ha tardado demasiado o se empezó en otra ventana."
+
+msgid "Something has failed"
+msgstr "Algo ha fallado"
+
+msgid "Try again in a few minutes. If it continues, tell the administrators."
+msgstr "Prueba otra vez en unos minutos. Si sigue igual, avisa a los administradores."
+
+msgid "Go to your projects"
+msgstr "Ir a tus proyectos"

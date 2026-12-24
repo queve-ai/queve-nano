@@ -2,7 +2,8 @@
 """Fail if a tracked text file looks like Spanish instead of English.
 
 A line fails if it has a letter or mark that English does not use, or several
-common Spanish words. Test data (tests/**/data/) is excluded.
+common Spanish words. Test data (tests/**/data/) and the translations of the
+interface are excluded.
 """
 
 import re
@@ -28,7 +29,7 @@ WORDS = frozenset(
     """.split()  # noqa: SIM905
 )
 MIN_WORDS = 4
-TEST_DATA = re.compile(r"tests/(.*/)?data/")
+EXCLUDED = re.compile(r"tests/(.*/)?data/|src/nano/locale/")
 
 
 def is_spanish(line: str) -> bool:
@@ -44,7 +45,7 @@ def main() -> int:
     problems = []
     for name in names:
         path = Path(name)
-        if TEST_DATA.match(name) or not path.is_file():
+        if EXCLUDED.match(name) or not path.is_file():
             continue
         try:
             text = path.read_text(encoding="utf-8")

@@ -13,7 +13,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from nano import batches, people
+from nano import batches, pages, people
 from nano.database import create_pool, migrate
 from nano.settings import Settings
 
@@ -48,7 +48,12 @@ async def lifespan(app: Starlette) -> AsyncIterator[None]:
 
 
 app = Starlette(
-    routes=[Route("/healthz", health), Route("/internal/sign-in", sign_in), *batches.ROUTES],
+    routes=[
+        Route("/healthz", health),
+        Route("/internal/sign-in", sign_in),
+        *pages.ROUTES,
+        *batches.ROUTES,
+    ],
     exception_handlers={HTTPException: batches.show_error},
     lifespan=lifespan,
 )
