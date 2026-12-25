@@ -27,6 +27,7 @@ services:
       --host 0.0.0.0
       --port 8080
       --no-ui
+      --busy-timeout-ms 0
       ${ENGINE_ARGS:-}
     environment:
       MODEL: ${MODEL:?the model, as in the list of audio.cpp}

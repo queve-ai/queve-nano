@@ -485,8 +485,10 @@ async def work(settings: Settings) -> None:
     pool = create_pool(settings.database_url)
     async with (
         pool,
-        # An answer of a batch can take long: the gateway has its own limit.
-        httpx2.AsyncClient(base_url=settings.gateway_url, timeout=900) as gateway,
+        # The gateway has its own limit, that is long for a batch.
+        httpx2.AsyncClient(
+            base_url=settings.gateway_url, timeout=httpx2.Timeout(None, connect=60)
+        ) as gateway,
     ):
         await migrate(pool)
         async with pool.connection() as connection:

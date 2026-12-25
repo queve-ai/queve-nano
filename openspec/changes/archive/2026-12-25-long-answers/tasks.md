@@ -1,0 +1,3 @@
+- [x] Wait more in a batch, in the gateway and in the worker
+- [x] The queue of audio.cpp without a limit
+- [x] Guide

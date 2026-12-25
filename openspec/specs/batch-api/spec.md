@@ -240,3 +240,13 @@ A batch for `/v1/audio/speech` SHALL be able to make music, with its lyrics and 
 
 - **WHEN** the model has a price by the length of the music
 - **THEN** the batch spends that price for the seconds of the song, with the part of the batches
+
+### Requirement: Long answers
+
+A request of a batch SHALL wait up to 6 hours for its answer, with the queue of the engine, and not the limit of the other
+requests.
+
+#### Scenario: Song that takes longer than an interactive request can
+
+- **WHEN** the engine needs more than the limit of the interactive requests
+- **THEN** the batch waits for it, and does not ask for it again

@@ -86,7 +86,7 @@ in 4 seconds. With the same few sentences again and again it leaves text out: do
   ([HeartMuLa](https://github.com/HeartMuLa/heartlib), Apache 2.0, 8 GB). **Look at the license of any other**: some do
   not let you offer the music as a service.
 - **Only tested without a GPU**, with ACE-Step: 20 seconds of a song in 2 minutes, with 8 processors and 8 GB of memory.
-- It makes one song at a time, and a song has to be ready in 10 minutes.
+- It makes one song at a time, and the others wait. A batch waits up to 6 hours for each one, with the queue.
 - It does not say if it is busy. `node pause` stops sending requests to it, and says that it cannot know when it has
   finished: wait for its batches before you stop it.
 - It has no key. On a managed node only the platform reaches it. On another machine, leave its port only in a private
