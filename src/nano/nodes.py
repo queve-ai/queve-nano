@@ -84,6 +84,14 @@ def gpu_numbers(text: str) -> str:
     return text
 
 
+def variable(text: str) -> tuple[str, str]:
+    name, separator, value = text.partition("=")
+    if not separator or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+        message = "write NAME=value"
+        raise argparse.ArgumentTypeError(message)
+    return name, value
+
+
 def price(text: str) -> float:
     amount = float(text)
     if not 0 <= amount < float("inf"):
@@ -123,6 +131,10 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     engine.add_argument("--args", default="", help="other options of the engine, in one text")
     engine.add_argument("--image", default="", help="another image of the engine")
     engine.add_argument(
+        "--env", type=variable, action="append", default=[], metavar="NAME=VALUE",
+        help="a variable of the environment of the engine; it can be repeated",
+    )  # fmt: skip
+    engine.add_argument(
         "--weights",
         type=identifier_of_model,
         help="a volume of the machine with the models, made by its owner: no downloads",
@@ -151,6 +163,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "update": "replace the agent of a managed node, without its owner",
     }.items():
         commands.add_parser(name, help=text).add_argument("node")
+    logs = commands.add_parser("logs", help="what the engine of a managed node says")
+    logs.add_argument("node")
+    logs.add_argument("--lines", type=int, default=100, help="how many (default: 100)")
 
 
 # The tunnel
@@ -447,7 +462,8 @@ async def show(settings: Settings, pool: Pool, name: str) -> None:
 def summary(node: Row, approved: list[Row], machines: set[str]) -> str:
     state = "ready" if node["present"] else "away" if node["seen_at"] else "never connected"
     if node["managed"] and not node["present"]:
-        state = "without engine" if node["machine"] in machines else "machine not connected"
+        state = "starting" if approved and not node["paused"] else "without engine"
+        state = state if node["machine"] in machines else "machine not connected"
     if node["paused"]:
         state = f"paused, {state}"
     names: dict[str, list[str]] = {}
@@ -568,7 +584,7 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     choice = {
         "engine": args.engine, "model": args.model, "name": args.name, "args": args.args,
         "image": args.image, "gpu": not args.no_gpu, "gpus": args.gpus or "",
-        "weights": args.weights or "",
+        "weights": args.weights or "", "env": dict(args.env),
         "hf_token": ask("Token of Hugging Face") if args.hf_token else "",
     }  # fmt: skip
     tunnel = client_options(settings, node, managed.ADDRESSES[args.engine])
@@ -594,6 +610,17 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     show_prices(prices)
 
 
+async def start(settings: Settings, pool: Pool, name: str) -> None:
+    node = await find_managed(settings, pool, name)
+    if node["present"]:  # it would cut its answers
+        message = f"The engine of {name} is already running."
+        raise ValueError(message)
+    async with managed.connect(settings) as komodo:
+        await managed.deploy(komodo, name)
+    await set_paused(pool, node, paused=False)
+    print(f"The engine of {name} is starting.")
+
+
 async def set_paused(pool: Pool, node: Row, *, paused: bool) -> None:
     async with pool.connection() as connection:
         await connection.execute("UPDATE nodes SET paused = %s WHERE id = %s", (paused, node["id"]))
@@ -603,7 +630,8 @@ async def forget(pool: Pool, node: Row) -> None:
     """Do not trust the last answer of an engine that is no longer there."""
     async with pool.connection() as connection:
         await connection.execute(
-            "UPDATE nodes SET seen_at = now() - make_interval(secs => %s) WHERE id = %s",
+            "UPDATE nodes SET seen_at = now() - make_interval(secs => %s), engine = NULL,"
+            " models = '[]' WHERE id = %s",
             (AWAY, node["id"]),
         )
 
@@ -696,11 +724,11 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                 await forget(pool, node)
                 print("Its engine is stopped.")
             case "start":
-                node = await find_managed(settings, pool, args.node)
+                await start(settings, pool, args.node)
+            case "logs":
+                await find_managed(settings, pool, args.node)
                 async with managed.connect(settings) as komodo:
-                    await managed.deploy(komodo, args.node)
-                await set_paused(pool, node, paused=False)
-                print(f"The engine of {args.node} is starting.")
+                    print(await managed.logs(komodo, args.node, args.lines))
             case "resume":
                 await set_paused(pool, await find(settings, pool, args.node), paused=False)
                 await follow(settings, pool)

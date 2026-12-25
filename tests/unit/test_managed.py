@@ -105,6 +105,9 @@ def test_the_recipe_with_the_tunnel(engine: str, gpu: bool, tmp_path: Path) -> N
     assert all("runtime" not in service for service in services.values())
     assert [gpu["driver"] for gpu in services[engine].get("gpus", [])] == ["nvidia"] * gpu
     words = services[engine]["command"]
+    # An image made from the one of vLLM can start in another way.
+    if engine == "vllm":
+        assert services[engine]["entrypoint"] == ["vllm", "serve"]
     assert words[words.index("--limit") + 1] == '{"image":0}'
     assert re.search(r"@sha256:", services[engine]["image"])
 
@@ -117,7 +120,7 @@ def test_the_gpus_of_each_node(
     node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k"}
     choice = {
         "engine": "vllm", "model": "a/b", "name": "b", "args": "", "image": "", "gpu": True,
-        "gpus": chosen, "weights": "", "hf_token": "",
+        "gpus": chosen, "weights": "", "hf_token": "", "env": {},
     }  # fmt: skip
     config = stack(settings, node, choice, ["client"])
     (tmp_path / ".env").write_text(config["environment"])
@@ -137,7 +140,7 @@ def test_the_weights_of_the_machine(
     node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k"}
     choice = {
         "engine": engine, "model": "a/b", "name": "b", "args": "", "image": "", "gpu": True,
-        "gpus": "", "weights": "owner-models", "hf_token": "",
+        "gpus": "", "weights": "owner-models", "hf_token": "", "env": {},
     }  # fmt: skip
     config = stack(settings, node, choice, ["client"])
     (tmp_path / ".env").write_text(config["environment"])
@@ -161,13 +164,32 @@ def test_a_model_can_be_a_file_of_the_machine(
     node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k"}
     choice = {
         "engine": engine, "model": model, "name": "b", "args": "", "image": "", "gpu": True,
-        "gpus": "", "weights": "", "hf_token": "",
+        "gpus": "", "weights": "", "hf_token": "", "env": {},
     }  # fmt: skip
     config = stack(settings, node, choice, ["client"])
     (tmp_path / ".env").write_text(config["environment"])
     command = read(config["file_contents"], tmp_path)["services"][engine]["command"]
     downloaded = engine == "llama-cpp" and model == "a/b"
     assert command[command.index(model) - 1].startswith("--hf-repo" if downloaded else "--model")
+
+
+def test_the_variables_of_an_engine(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("nano.managed.SHARE", str(ROOT))
+    node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k"}
+    variables = {"SOME_MODE": "1", "WITH_SIGNS": """a "b" 'c' $HOME ${X} \\ # d: e"""}
+    choice = {
+        "engine": "vllm", "model": "a/b", "name": "b", "args": "", "image": "", "gpu": True,
+        "gpus": "", "weights": "", "hf_token": "", "env": variables,
+    }  # fmt: skip
+    config = stack(settings, node, choice, ["client"])
+    (tmp_path / ".env").write_text(config["environment"])
+    service = read(config["file_contents"], tmp_path)["services"]["vllm"]
+    # Compose writes each $ twice in this file.
+    found = {name: value.replace("$$", "$") for name, value in service["environment"].items()}
+    assert variables.items() <= found.items()
+    assert service["environment"]["VLLM_API_KEY"] == "k"
 
 
 def test_only_one_line() -> None:

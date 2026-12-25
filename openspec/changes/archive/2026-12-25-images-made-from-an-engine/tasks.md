@@ -1,0 +1,4 @@
+- [x] Test: change twice the options of an engine whose image has a volume
+- [x] Recipe of vLLM and option of the deployment
+- [x] Check it on an old GPU, with an image made from the one of vLLM
+- [x] `node logs`, state `starting`, and their guide

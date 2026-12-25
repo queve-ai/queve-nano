@@ -34,14 +34,10 @@ def tunnel(node: str) -> str:
     return f"queve-nano-{node}-tunnel-1"
 
 
-def reach(name: str) -> None:
+def reach(name: str, machine: str = "") -> None:
     """The entry point of the platform is in the network of the agent: here it has no address."""
-    network = f"queve-nano-agent-{name}_default"
-    subprocess.run(
-        ["docker", "network", "connect", network, tunnel(name)],  # noqa: S607
-        check=True,
-        capture_output=True,
-    )
+    docker("network", "connect", f"queve-nano-agent-{machine or name}_default", tunnel(name))
+    docker("restart", tunnel(name))  # if not, it can wait half a minute to try again
 
 
 @pytest.fixture
@@ -80,13 +76,16 @@ def test_the_platform_chooses_the_engine(
     # models that its owner lends: here, the ones that it has just downloaded.
     arguments = """--chat-template-kwargs '{"enable_thinking":false}'"""
     image, lent = f"only-here:{node}", f"lent-{node}"
-    docker("tag", json.loads(docker("inspect", container))[0]["Image"], image)
+    docker("commit", "--change", "VOLUME /its-own", container, image)
     volume = json.loads(docker("volume", "inspect", f"queve-nano-{node}_models"))[0]["Mountpoint"]
     bind = ["type=none", "o=bind,ro", f"device={volume}/huggingface/hub"]
     label = ["--label", "com.sockguard.owner=queve-nano"]
     docker("volume", "create", *label, *(f"--opt={item}" for item in bind), lent)
     local = ["--image", image, "--weights", lent, f"--args={arguments}"]
+    nano("nodes", "engine", node, "llama-cpp", *options, f"{node}-b", *local[:-1])
+    # The same image again: the platform cannot use the volume that Docker made for it.
     nano("nodes", "engine", node, "llama-cpp", *options, f"{node}-b", *local)
+    reach(node)
     wait(lambda: chat(public, key, "Hello", model=f"{node}-b").status_code == 200, 60)
     found = json.loads(docker("inspect", container))[0]
     assert '{"enable_thinking":false}' in found["Args"]
@@ -140,9 +139,11 @@ def test_two_engines_on_a_machine(
         for name in (node, other):
             options = ["--model", "unsloth/SmolLM2-135M-Instruct-GGUF:Q4_K_M", "--no-gpu"]
             nano("nodes", "engine", name, "llama-cpp", *options, "--name", name)
-            docker("network", "connect", f"queve-nano-agent-{node}_default", tunnel(name))
+            reach(name, node)
         for name in (node, other):
             wait(lambda name=name: chat(public, key, "Hello", model=name).status_code == 200, 60)
+        with pytest.raises(subprocess.CalledProcessError):  # it does not cut its answers
+            nano("nodes", "start", node)
         with pytest.raises(subprocess.CalledProcessError) as error:
             nano("nodes", "remove", node)
         assert other in error.value.stderr
@@ -158,6 +159,10 @@ def test_what_the_machine_says(node: str, nano: Nano) -> None:
         nano("nodes", "engine", node, "llama-cpp", *options)
     assert "The machine could not do it" in error.value.stderr
     assert "127.0.0.1:1" in error.value.stderr
+    # The engine starts, and ends because of an option that it does not have.
+    nano("nodes", "engine", node, "llama-cpp", *options[:-2], "--args=--not-an-option")
+    assert "starting" in nano("nodes", "list")
+    wait(lambda: "--not-an-option" in nano("nodes", "logs", node), 60)
 
 
 def test_whoever_controls_the_agent_does_not_control_the_machine(

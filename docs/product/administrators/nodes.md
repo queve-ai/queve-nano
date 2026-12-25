@@ -42,7 +42,7 @@ stateDiagram-v2
 | **Waiting** | `never connected`, or `machine not connected` if it is managed | Nothing | The owner runs the command on the machine |
 | **Ready**, without approval | `ready` and `to approve`, or `without engine` if it is managed | Nothing: its models cannot be used | The administrator approves a model, or chooses the engine |
 | **In use** | `ready` and `as` the name for people | They can use the model | Nobody |
-| **Away** | `away`, `without engine` or `machine not connected` | The other nodes with the model attend. If there are none, `Model is blocked` | Nobody: it comes back by itself |
+| **Away** | `away`, `starting` or `machine not connected` | The other nodes with the model attend. If there are none, `Model is blocked` | Nobody: it comes back by itself |
 | **Paused** | `paused`, and the state of the machine | The same as away, but no answer is cut | The administrator resumes it or removes it |
 
 What happens by itself, and what does not:
@@ -193,6 +193,7 @@ The machine downloads the engine and the model, and people can use it when `node
   [lend them](../node-owners/README.md#models-that-you-already-have) first, with that name. If the engine does not
   find one by its name, `--model` can be its path, below `/root/.cache/huggingface/hub`.
 - An image that is only on the machine also works with `--image`: it is not downloaded if it is there.
+- `--env NAME=value` gives a variable to the engine, for what does not have an option. It can be repeated.
 - `--no-gpu` is for a machine without a GPU, with `llama-cpp`.
 - `./queve-nano node stop lab-1` waits for its answers and stops the engine, which frees the GPU.
   `./queve-nano node start lab-1` starts it again.
@@ -224,9 +225,14 @@ On the same GPU, the platform does not share out the memory: you decide it with 
 
 ### If it does not start
 
-The list says `without engine`, and not why. Look at its messages in Komodo, in
-<http://127.0.0.1:9120>: the user is `admin`, and the password `KOMODO_ADMIN_PASSWORD` of `.env`. It
-only listens on the machine of the platform.
+The list says `starting` for too long. Look at what the engine says:
+
+```bash
+./queve-nano node logs lab-1
+```
+
+A large model can take ten minutes, and more if the machine has to download it: while it loads, the
+messages change. If the same ones appear again and again, the engine ends and starts again.
 
 The usual reasons are an option that this version of the engine does not have, or a model that does not
 fit in the memory of the GPU. Correct it with another `node engine`.

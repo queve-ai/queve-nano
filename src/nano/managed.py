@@ -280,6 +280,11 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
     recipe = Path(SHARE, "engines", choice["engine"], "compose.yaml").read_text(encoding="utf-8")
     if choice["model"].startswith("/"):  # the other engines have one option for both
         recipe = recipe.replace("--hf-repo ", "--model ")
+    own = "".join(
+        f"      {name}: {json.dumps(value.replace('$', '$$'))}\n"
+        for name, value in choice["env"].items()
+    )
+    recipe = recipe.replace("    environment:\n", f"    environment:\n{own}", 1)
     if choice["weights"]:
         recipe = with_weights(recipe, choice["weights"])
     return {
@@ -289,7 +294,8 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         ),
         "environment": "".join(f"{key}={quote(value)}\n" for key, value in variables.items()),
         # The engine that it had is not in the new recipe, and it would keep the GPU.
-        "extra_args": ["--remove-orphans"],
+        # The volumes that an image declares do not have the label to use them again.
+        "extra_args": ["--remove-orphans", "--renew-anon-volumes"],
         # Only what an administrator decides.
         "poll_for_updates": False,
         "auto_update": False,
@@ -320,6 +326,13 @@ async def deploy(komodo: Komodo, node: str) -> None:
 
 async def stop(komodo: Komodo, node: str) -> None:
     await komodo.execute("DestroyStack", stack_name(node))
+
+
+async def logs(komodo: Komodo, node: str, lines: int) -> str:
+    found = await komodo.call(
+        "/read/GetStackLog", stack=stack_name(node), services=[], tail=lines, timestamps=True
+    )
+    return str(found["stdout"] or found["stderr"] or "It has not said anything.")
 
 
 def old(settings: Settings, server: Row) -> bool:

@@ -30,6 +30,8 @@ services:
       - models:/root/.cache/huggingface
     # The processes of several GPUs talk through it.
     shm_size: ${ENGINE_SHM:-8gb}
+    # What it keeps in the memory of the machine cannot go to the disk.
+    ulimits: { memlock: -1 }
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:

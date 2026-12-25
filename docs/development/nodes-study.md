@@ -188,8 +188,8 @@ everything else was done from the platform, with Qwen3 4B:
   paused during the download of the new image, more than four minutes for the 18 GB of SGLang; and after
   a start it received requests before it was ready.
 - The options of an engine change with its version. SGLang 1.0 no longer accepts
-  `--tool-call-parser qwen25`, and the engine ended. The platform only says `without engine`: the
-  reason is in Komodo.
+  `--tool-call-parser qwen25`, and the engine ended. The platform only said `without engine`, and
+  the reason was in Komodo: since then, `node logs` shows it.
 
 **Two models on that GPU at the same time**, chosen from the platform, without running anything else on
 the machine. Qwen3 4B in vLLM with half of the memory, and Qwen3 1.7B in vLLM with 30 % of it, or in
