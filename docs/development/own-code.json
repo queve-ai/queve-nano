@@ -1,0 +1,174 @@
+{
+  "The base: database, options and start": {
+    "code": [
+      "src/nano/__init__.py",
+      "src/nano/__main__.py",
+      "src/nano/crypto.py",
+      "src/nano/database.py",
+      "src/nano/settings.py",
+      "src/nano/web.py",
+      "config/postgres/create-databases.sh",
+      "config/nano/create-database.sh",
+      "config/tls/create-certificate.sh",
+      "config/llama-cpp/download-model.sh"
+    ],
+    "tests": [
+      "tests/unit/test_cli.py",
+      "tests/unit/test_web.py"
+    ]
+  },
+  "Installation, copies and upgrades": {
+    "code": [
+      "queve-nano",
+      "src/nano/init.py"
+    ],
+    "tests": [
+      "tests/integration/test_release.py",
+      "tests/integration/test_production.py",
+      "tests/integration/test_upgrade.py",
+      "tests/unit/test_init.py"
+    ]
+  },
+  "The chat, joined to the gateway": {
+    "code": [
+      "config/litellm/create-chat-key.py",
+      "config/librechat/update-address.js"
+    ],
+    "tests": [
+      "tests/integration/test_chat.py"
+    ]
+  },
+  "Personal quota, and blocking who leaves": {
+    "code": [
+      "src/nano/people.py"
+    ],
+    "tests": [
+      "tests/unit/test_people.py"
+    ]
+  },
+  "Flexible and batch prices": {
+    "code": [
+      "config/litellm/service_classes.py"
+    ],
+    "tests": [
+      "tests/integration/test_service_classes.py"
+    ]
+  },
+  "Batches": {
+    "code": [
+      "src/nano/batches.py",
+      "src/nano/batch_file.py",
+      "src/nano/worker.py"
+    ],
+    "tests": [
+      "tests/integration/test_batches.py",
+      "tests/unit/test_batch_file.py"
+    ]
+  },
+  "Page of projects and keys": {
+    "code": [
+      "src/nano/pages.py",
+      "src/nano/session.py",
+      "src/nano/keys.py",
+      "src/nano/languages.py",
+      "src/nano/static/page.js",
+      "src/nano/templates/base.html",
+      "src/nano/templates/home.html",
+      "src/nano/templates/problem.html",
+      "src/nano/templates/project.html",
+      "src/nano/templates/project_base.html",
+      "src/nano/templates/revoke.html"
+    ],
+    "tests": [
+      "tests/integration/test_pages.py",
+      "tests/unit/test_pages.py",
+      "tests/unit/test_languages.py",
+      "tests/integration/browser.py"
+    ]
+  },
+  "The design of that page": {
+    "code": [
+      "src/nano/static/site.css"
+    ],
+    "tests": []
+  },
+  "Owners who manage their project": {
+    "code": [
+      "src/nano/members.py",
+      "src/nano/projects.py",
+      "src/nano/templates/member.html",
+      "src/nano/templates/members.html"
+    ],
+    "tests": [
+      "tests/integration/test_projects.py",
+      "tests/unit/test_members.py",
+      "tests/unit/test_projects.py"
+    ]
+  },
+  "Nodes with the engine of their owner": {
+    "code": [
+      "src/nano/nodes.py"
+    ],
+    "tests": [
+      "tests/integration/test_nodes.py",
+      "tests/unit/test_nodes.py"
+    ]
+  },
+  "Nodes managed from the platform": {
+    "code": [
+      "src/nano/managed.py",
+      "config/sockguard/managed-node.yaml"
+    ],
+    "tests": [
+      "tests/integration/test_managed_nodes.py",
+      "tests/unit/test_managed.py"
+    ]
+  },
+  "The components that are only configured": {
+    "code": [],
+    "tests": [
+      "tests/integration/test_compose.py",
+      "tests/integration/test_gateway.py",
+      "tests/integration/test_limits.py",
+      "tests/integration/test_metrics.py",
+      "tests/integration/test_single_sign_on.py",
+      "tests/integration/test_engines.py",
+      "tests/engines/test_engine.py"
+    ]
+  },
+  "The environment of the tests": {
+    "code": [],
+    "tests": [
+      "tests/integration/conftest.py",
+      "tests/integration/fake_engine.py",
+      "tests/integration/compose.tests.yaml"
+    ]
+  },
+  "Rules of the repository": {
+    "code": [
+      "scripts/check_content.py",
+      "scripts/check_docs.py",
+      "scripts/check_english.py",
+      "scripts/check_openspec_change.py",
+      "scripts/check_own_code.py",
+      "scripts/check_pr_title.py",
+      "scripts/classify_changes.py"
+    ],
+    "tests": [
+      "tests/unit/test_check_content.py",
+      "tests/unit/test_check_docs.py",
+      "tests/unit/test_check_english.py",
+      "tests/unit/test_check_openspec_change.py",
+      "tests/unit/test_check_own_code.py",
+      "tests/unit/test_check_pr_title.py",
+      "tests/unit/test_classify_changes.py"
+    ]
+  },
+  "Publishing a version": {
+    "code": [
+      "scripts/embed_configs.py",
+      "scripts/complete_release.sh"
+    ],
+    "tests": []
+  }
+}

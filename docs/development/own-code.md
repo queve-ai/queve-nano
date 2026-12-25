@@ -6,7 +6,48 @@ piece of own code, **why an existing component is not used directly**. Every fil
 fails otherwise. Remove the piece when its reason disappears, for example with a new version
 of the component.
 
-## In the platform
+## What each feature costs, and what you lose without it
+
+The goal is as little own code as possible: everything else is configuration of the components. This
+is an overview, in lines without comments, and not an exact account: some features use the code of
+others, and a test often checks several. All of them need the first row.
+
+### In the platform
+
+| Feature | Code | Tests | Without it |
+|---|---|---|---|
+| The base: database, options and start | 300 | 20 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
+| Installation, copies and upgrades | 600 | 620 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
+| Personal quota, and blocking who leaves | 230 | 30 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
+| Flexible and batch prices | 50 | 120 | Who can wait pays the same, and does not leave its place to the others |
+| Batches | 720 | 280 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
+| Page of projects and keys | 800 | 370 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
+| The design of that page | 910 | 0 | It works the same, without the look of queve |
+| Owners who manage their project | 270 | 230 | An administrator adds and removes every member, and changes their limits |
+| Nodes with the engine of their owner | 520 | 260 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes managed from the platform | 270 | 170 | The owner of each machine starts and changes its engine |
+| **Total** | **4700** | **2200** | |
+
+The personal quota is also tested with the projects.
+
+### In the repository
+
+None of this is in what people install.
+
+| What | Code | Tests | Without it |
+|---|---|---|---|
+| The components that are only configured | 0 | 480 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
+| The environment of the tests | 0 | 240 | There are no integration tests |
+| Rules of the repository | 270 | 270 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
+| Publishing a version | 30 | 0 | Whoever installs it has to download the repository, and not one file |
+| **Total** | **300** | **1000** | |
+
+Which files are in each row is in [`own-code.json`](own-code.json), and `scripts/check_own_code.py`
+fails if a number is old. The Compose files, the configuration of the components and the workflows of
+GitHub are not counted.
+
+## Why each piece of the platform
 
 | Piece | What it does | Why not an existing component |
 |---|---|---|
@@ -73,7 +114,7 @@ come from the groups of the organization, or if LiteLLM is replaced.
 | `config/tls/create-certificate.sh` | The internal certificate of Keycloak | **Caddy** has certificates for the entry point, but LibreChat calls Keycloak inside the network, and only accepts HTTPS |
 | `config/llama-cpp/download-model.sh` | Downloads the model of the trial and checks its SHA-256 | **llama.cpp** downloads models, but does not check that they are the expected ones |
 
-## In the repository
+## Why each piece of the repository
 
 | Piece | What it does | Why not an existing component |
 |---|---|---|

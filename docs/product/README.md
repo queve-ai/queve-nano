@@ -17,4 +17,7 @@
 | Manage keys, budgets and spend | [Administration](deployment.md#administration) | [LiteLLM](https://docs.litellm.ai/docs/proxy/ui) |
 | Manage people and roles | [Administration](deployment.md#administration) | [Keycloak](https://www.keycloak.org/docs/latest/server_admin/) |
 
+queve-nano adds as little code of its own as possible. See [what each feature costs, and what you lose
+without it](../development/own-code.md#what-each-feature-costs-and-what-you-lose-without-it).
+
 To develop queve-nano, see the [development documentation](../development/README.md).
