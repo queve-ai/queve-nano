@@ -160,7 +160,30 @@ Reaching the platform took 15 ms.
 - **llama.cpp**, with Qwen3 8B in Q4: chat, tools, JSON schemas, reasoning and streaming worked, with
   586 tokens a second and 16 requests at a time.
 
-Not tried with a GPU: SGLang, and the managed nodes.
+**A managed node**, on the same machine with a GPU, also through SSH. It ran the command, and
+everything else was done from the platform, with Qwen3 4B:
+
+| | vLLM 0.35.0 | SGLang 1.0.1 |
+|---|---|---|
+| From the order until it serves, with the image and the model already there | 60 s | 85 s |
+| Tokens a second through the platform, with 1, 8 and 16 requests at a time | 58, 446, 824 | 66, 479, 862 |
+| Interactive requests, with 400 flexible ones in progress | 0.8 to 4.1 s | 0.6 to 4.0 s |
+
+- The machine joined in 19 s, with the images of the agent and the filter included.
+- Chat, tools, JSON schemas, reasoning and streaming worked with both.
+- **The filter allows the GPU of NVIDIA and nothing else.** On that machine it rejected again the
+  privileges, folders, devices, ports, and the network and the containers of the owner. One limit: it
+  does not look at the extra options in the request of a GPU.
+- **Stop** and **change of engine** waited for the answer in progress, and freed the GPU.
+- **Four failures** only appeared there, and are corrected: the recipe asked for a runtime that Docker
+  did not have in its configuration; the engine that was replaced went on and kept the GPU; the node was
+  paused during the download of the new image, more than four minutes for the 18 GB of SGLang; and after
+  a start it received requests before it was ready.
+- The options of an engine change with its version. SGLang 1.0 no longer accepts
+  `--tool-call-parser qwen25`, and the engine ended. The platform only says `without engine`: the
+  reason is in Komodo.
+
+Not tried: several GPUs, and llama.cpp with a GPU on a managed node.
 
 ### LocalAI
 

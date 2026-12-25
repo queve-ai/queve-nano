@@ -185,7 +185,8 @@ that it has downloaded stay on its disk, in the volumes `queve-nano-lab-1_*`, wh
 there by hand.
 
 > [!NOTE]
-> Managed nodes are tested on CPU, with llama.cpp. With a GPU, not yet.
+> Managed nodes are tested with vLLM and SGLang on one NVIDIA GPU, and with llama.cpp on CPU. With
+> several GPUs, not yet.
 
 ## Turn off a machine, or use it for something else
 

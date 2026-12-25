@@ -528,8 +528,7 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
         await managed.deploy(komodo, node["name"])
         if "invitation" in node:
             await managed.end_invitation(komodo, node["invitation"])
-    async with pool.connection() as connection:
-        await connection.execute("UPDATE nodes SET models = '[]' WHERE id = %s", (node["id"],))
+    await forget(pool, node)
     node["engine"] = managed.ENGINES[args.engine]
     async with people.administer(settings) as gateway:
         old = await deployments(gateway, node["name"])
