@@ -13,7 +13,7 @@ from pathlib import Path
 NOTICE = """\
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../README.md) links to the documentation of the latest release."""
+> [README]({}README.md) links to the documentation of the latest release."""
 TAGGED = "https://github.com/queve-ai/queve-nano/tree/v{}/docs/product"
 LINK = re.compile(r"[^\s()<>\[\]]*docs/product[^\s()<>\[\]]*")
 
@@ -26,7 +26,8 @@ def problems(root: Path) -> list[str]:
     if not links:
         found.append(f"README.md: the link to {expected} is missing")
     for page in sorted((root / "docs/product").rglob("*.md")):
-        if NOTICE not in page.read_text():
+        up = "../" * (len(page.relative_to(root).parts) - 1)
+        if NOTICE.format(up) not in page.read_text():
             found.append(f"{page.relative_to(root)}: the notice is missing")
     return found
 

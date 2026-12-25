@@ -1,0 +1,81 @@
+# The services
+
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../../README.md) links to the documentation of the latest release.
+
+queve-nano is a set of open-source services that Docker Compose starts together. This is what each one is
+for, with its name in `./queve-nano status` and in `./queve-nano logs <name>`.
+
+```mermaid
+flowchart LR
+    people([People and programs]) --> caddy
+    caddy --> chat[LibreChat] --> litellm
+    caddy --> litellm[LiteLLM]
+    caddy --> nano[nano: projects, keys, batches] --> litellm
+    caddy --> keycloak[Keycloak]
+    litellm --> engine[Engine on this machine]
+    litellm --> provider[Another machine or a provider]
+    litellm --> tunnel[Chisel]
+    node([Nodes]) -- connect to --> caddy --> tunnel
+```
+
+## Always
+
+| Service | What it is | What it is used for |
+|---|---|---|
+| `caddy` | [Caddy](https://caddyserver.com), a web server | The only entry: HTTPS, its certificate, and which paths are public |
+| `litellm` | [LiteLLM](https://docs.litellm.ai), a gateway of models | The API. It checks the keys, applies budgets and limits, sends each request to an engine, and records the spend |
+| `keycloak` | [Keycloak](https://www.keycloak.org), a sign-in server | It signs people in, with the provider of your organization or with accounts of its own |
+| `nano` | The own code of queve-nano | The page of projects and keys, and the API of the batches |
+| `batch` | The same code, without a page | It sends the requests of the batches, blocks the keys of whoever leaves, and looks after the nodes |
+| `postgres` | [PostgreSQL](https://www.postgresql.org), a database | The data of LiteLLM, Keycloak and `nano`: projects, keys, spend, people and batches |
+| `redis` | [Redis](https://redis.io), a database in memory | The counters of LiteLLM: what is spent and how many requests there are at this moment |
+| `prometheus` | [Prometheus](https://prometheus.io), a store of metrics | How loaded the gateway and the engines are, for 30 days |
+| `tunnel` | [Chisel](https://github.com/jpillora/chisel), a tunnel | The connections of the [nodes](nodes.md), so that they do not open any port |
+
+`certificate`, `identity`, `chat-key` and `chat-address` prepare something at each start, and end. It is
+normal that they are not running.
+
+## Only with the chat
+
+| Service | What it is | What it is used for |
+|---|---|---|
+| `chat` | [LibreChat](https://www.librechat.ai) | The web chat |
+| `ferretdb` | [FerretDB](https://github.com/FerretDB/FerretDB) | LibreChat only knows how to talk to MongoDB, which is not open source. FerretDB understands the same language, and stores in PostgreSQL |
+| `documentdb` | PostgreSQL with the [DocumentDB](https://github.com/documentdb/documentdb) extension | Where FerretDB stores: the conversations. It is another PostgreSQL because it needs that extension |
+
+With [`CHAT=no`](install.md#without-the-web-chat), none of them runs.
+
+## Only with an engine on this machine
+
+| Service | What it is | What it is used for |
+|---|---|---|
+| `vllm`, `sglang` or `llama-cpp` | An [engine](engines.md) | It loads the model in the GPU, or in the memory, and generates the answers |
+
+## Only with managed nodes
+
+| Service | What it is | What it is used for |
+|---|---|---|
+| `komodo` | [Komodo](https://komo.do), which manages Docker on many machines | It starts on each node the engine that you choose |
+| `komodo-ferretdb`, `komodo-database` | FerretDB and its PostgreSQL | The data of Komodo, which also needs MongoDB. They are not those of the chat because you can have one without the other |
+
+On the machine of each one there are also the agent of Komodo, [Sockguard](https://getsockguard.com), which
+filters what the agent asks Docker for, and Chisel, next to the engine.
+
+## If one of them stops
+
+| It stops | What people notice |
+|---|---|
+| `caddy` or `litellm` | Nothing works |
+| `postgres` | What was already in use goes on for some time: the chat, and the keys that have just been used. Nobody can sign in, nor see their projects |
+| `keycloak` | Nobody can sign in. The keys still work |
+| `chat`, `ferretdb` or `documentdb` | There is no chat. The API works |
+| `nano` | There is no page of projects, nor new batches |
+| `batch` | The batches wait. Whoever leaves keeps their keys, and nobody notices that a node leaves or comes back |
+| `redis` | The API answers, but the limits are less exact |
+| `tunnel` | The models of the nodes do not answer |
+| `prometheus`, `komodo` | Nothing. You lose the metrics, or cannot change the engines of the nodes |
+
+Docker starts again whatever fails. If it goes on, see [Troubleshooting](troubleshooting.md). Why each piece was chosen, and what it would cost not to have the
+own code, is in [Own code, and why](../../development/own-code.md).

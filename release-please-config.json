@@ -71,7 +71,7 @@
         },
         {
           "type": "generic",
-          "path": "docs/product/deployment.md"
+          "path": "docs/product/administrators/install.md"
         }
       ]
     }

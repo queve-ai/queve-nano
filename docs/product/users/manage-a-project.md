@@ -1,0 +1,47 @@
+# Manage a project
+
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../../README.md) links to the documentation of the latest release.
+
+If you are an owner of a project, you decide who is in it. An administrator creates it, and says who its
+owners are.
+
+Open the project in `/portal`, and the tab *Members*:
+
+![The members of a project, with what each one has spent and their limits](../images/members.png)
+
+## Add members
+
+Write their emails, one per line or separated by commas. Use the email of the account with which they
+sign in.
+
+- Whoever has signed in before joins at once.
+- The rest stay invited for 30 days, and join the first time they sign in. Until then you can cancel
+  the invitation.
+
+The platform does not send emails: tell them the address, and that they can [create their
+keys](projects.md#create-a-key) in the project.
+
+## What each one spends, and its limit
+
+You see what each member has spent this week, but not what they ask or generate. It can take a minute
+to appear.
+
+Anybody can spend all that is left of the project, and then the keys of all its members stop until
+Monday. If you do not want that, press *Change* next to a person and write a weekly limit. Leave it
+empty to remove it.
+
+The spend is counted after each answer, so a few requests can pass the limit.
+
+## Remove a member
+
+Press *Change* next to the person, and remove them. Their keys of the project are deleted at once, and
+it cannot be undone: if they come back, they need new ones. Their personal project and the others do
+not change.
+
+Whoever is disabled in the organization loses all their keys without anybody acting.
+
+## What you have to ask an administrator for
+
+Another budget, other models, other owners, or deleting the project.

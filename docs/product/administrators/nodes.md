@@ -2,10 +2,13 @@
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../README.md) links to the documentation of the latest release.
+> [README](../../../README.md) links to the documentation of the latest release.
 
 A node is another machine that lends its engine to the platform. **It does not open any port**: it
 connects to the platform, by HTTPS, and the requests arrive through that connection.
+
+This page is for the administrator. Send its owner the [guide for owners of a
+node](../node-owners/README.md), with what they give, how they join and how they leave.
 
 There are two ways to add one:
 
@@ -58,7 +61,7 @@ What happens by itself, and what does not:
 
 | Step | The owner of the machine | The administrator |
 |---|---|---|
-| 1. Agree | Decides if they start the engine or leave it to the platform. Knows [what they give](#nodes) | Decides if the machine can see the requests of people |
+| 1. Agree | Decides if they start the engine or leave it to the platform. Knows [what they give](../node-owners/README.md#what-you-give) | Decides if the machine can see the requests of people |
 | 2. Prepare | Installs Docker, and starts the engine if it is theirs | Chooses a name that will not change |
 | 3. Create | | `node add`, and sends the command by a private channel: it has a password |
 | 4. Join | Runs the command | Sees it in `node list` |
@@ -143,7 +146,7 @@ rejects:
 
 It is one more barrier, and not a guarantee: a failure in Sockguard, in Docker or in the kernel of
 the machine could open it. The list is in
-[`managed-node.yaml`](../../config/sockguard/managed-node.yaml).
+[`managed-node.yaml`](../../../config/sockguard/managed-node.yaml).
 
 **The owner of the machine runs one command, once.** What it leaves there does not name any model or
 engine:
@@ -235,7 +238,7 @@ can be stopped. `./queve-nano node resume physics-1` uses it again.
 - **With [several models on the machine](#several-models-on-one-machine)**, each one is a node: pause all
   of them.
 - If the model is in other nodes, people do not notice it. If not, it disappears from the list of
-  models and who asks for it receives `Model is blocked`. The [batches](api.md#batches) wait.
+  models and who asks for it receives `Model is blocked`. The [batches](../users/api.md#batches) wait.
 - With llama.cpp, it needs the option `--metrics`, which the recipe has. An engine without metrics
   is paused, but the command cannot say when it ends.
 

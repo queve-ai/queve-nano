@@ -1,16 +1,19 @@
 # Own code, and why
 
-queve-nano configures existing components before writing code. This page answers, for each
-piece of own code, **why an existing component is not used directly**. Every file of
-`src/nano`, `config` and `scripts` with code has to be here: `scripts/check_own_code.py`
-fails otherwise. Remove the piece when its reason disappears, for example with a new version
-of the component.
+queve-nano configures existing components before writing code. The goal is **as little own code as
+possible**, because somebody has to maintain it. This page says, for each feature:
+
+1. [what it costs](#what-each-feature-costs-and-what-you-lose-without-it), in lines to maintain, and what you
+   lose without it;
+2. [why it has to be written](#why-each-feature-has-own-code), and when it can be removed.
+
+Remove a piece when its reason disappears, for example with a new version of a component.
+`scripts/check_own_code.py` fails if a file has no reason here, or if a number is old.
 
 ## What each feature costs, and what you lose without it
 
-The goal is as little own code as possible: everything else is configuration of the components. This
-is an overview, in lines without comments, and not an exact account: some features use the code of
-others, and a test often checks several. All of them need the first row.
+Lines without comments or empty lines. It is an overview, and not an exact account: some features use the
+code of others, and a test often checks several. All of them need the first row.
 
 ### In the platform
 
@@ -25,11 +28,15 @@ others, and a test often checks several. All of them need the first row.
 | Page of projects and keys | 800 | 370 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 270 | 230 | An administrator adds and removes every member, and changes their limits |
-| Nodes with the engine of their owner | 520 | 260 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes with the engine of their owner | 590 | 290 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
 | Nodes managed from the platform | 330 | 270 | The owner of each machine starts and changes its engine |
-| **Total** | **4750** | **2300** | |
+| **Total** | **4860** | **2340** | |
 
 The personal quota is also tested with the projects.
+
+Seen by size: the page of the projects, with its design and its owners, is four tenths of the code, and the
+batches and the nodes are more than a third. The gateway, the chat, the sign-in, the budgets, the engines and
+the metrics have almost none, because they are only configured.
 
 ### In the repository
 
@@ -43,27 +50,130 @@ None of this is in what people install.
 | Publishing a version | 30 | 0 | Whoever installs it has to download the repository, and not one file |
 | **Total** | **300** | **1000** | |
 
-Which files are in each row is in [`own-code.json`](own-code.json), and `scripts/check_own_code.py`
-fails if a number is old. The Compose files, the configuration of the components and the workflows of
-GitHub are not counted.
+Which files are in each row is in [`own-code.json`](own-code.json). The Compose files, the configuration of
+the components and the workflows of GitHub are not counted.
 
-## Why each piece of the platform
+## Why each feature has own code
+
+### The base
+
+`src/nano/__main__.py`, `src/nano/__init__.py`, `src/nano/database.py`, `src/nano/settings.py`,
+`src/nano/crypto.py`, `src/nano/web.py`
+
+- **What it does.** The schema, the options, the encryption of the keys and HTTP, for all the rest.
+- **What exists.** Libraries, and it only joins them: psycopg, cryptography and Starlette. A tool of
+  migrations or an ORM would be more to configure than the few tables that there are.
+- **Remove it when** no other feature has own code.
+
+Four scripts prepare the components at the start:
 
 | Piece | What it does | Why not an existing component |
 |---|---|---|
-| `src/nano/batches.py`, `src/nano/batch_file.py`, `src/nano/worker.py` | The batch API: files, batches and the worker that sends the requests | **LiteLLM** has `/v1/batches`, but only forwards it to a provider that runs batches. To store and own the files it uses a module that is not open source. **vLLM** runs a file of requests, but as a program that takes the whole engine, without budgets or keys. **Celery** distributes tasks, but does not have the API, the files, the budgets or the state of a batch: they would still be own code, plus one more service |
-| `src/nano/database.py`, `src/nano/settings.py`, `src/nano/crypto.py`, `src/nano/web.py` | What the batch API needs: schema, options, encryption of the keys and HTTP | They only join libraries (psycopg, cryptography, Starlette). A migration tool or an ORM would be more code to configure than the three tables that there are |
-| `src/nano/projects.py` | `nano projects create`: a project with its owners, its weekly budget and what its members can do | The interface of **LiteLLM** creates teams, but it does not know who the owners are without a commercial licence. See [the console of the projects](#the-console-of-the-projects) |
-| `src/nano/people.py` | The personal project of each person, and blocking the keys of whoever is disabled or deleted in Keycloak | **LiteLLM** can give a budget to each end user, but it only works for the chat, and not for their keys. Neither does it know who arrives or is disabled: its keys do not depend on the sign-in. **Keycloak** does not tell it to anybody |
-| `src/nano/session.py`, `src/nano/pages.py`, `src/nano/languages.py`, `src/nano/keys.py` | The page where each person sees their projects, and creates and revokes their keys | The interface of **LiteLLM**, because of the limit of its single sign-on (see below). The sign-in is a redirection and one request to Keycloak: **Authlib** or a proxy such as **oauth2-proxy** would be one more component to update for that. The languages are of gettext, with **Babel** |
-| `src/nano/members.py` | The page where the owners manage the members of their project, and the invitations | **LiteLLM** needs a commercial licence for administrators of a team, and it only invites people to itself. In **Keycloak**, an owner would have to see everybody, and could not add whoever has never signed in |
-| `src/nano/nodes.py` | The nodes: their passwords, which of their models are approved, and pausing them | **Chisel** has the tunnel, but not a list of machines. **LiteLLM** shares the requests and can pause a model, but does not know if the machine is there, nor when its answers have ended. See [the study](nodes-study.md) |
-| `src/nano/managed.py` | The managed nodes: it turns the recipe of an engine into what Komodo starts, with the tunnel | **Komodo** starts any container and has a page for it, but does not know about models, the gateway, or waiting for the answers in progress |
-| `config/sockguard/managed-node.yaml` | What the platform can do with the Docker of a managed node | It is the preset of **Sockguard** for Komodo, stricter: without folders of the machine or ports, and only with containers without capabilities |
-| `src/nano/init.py`, `src/nano/__main__.py`, `src/nano/__init__.py` | `nano init`: the options of `.env`, their checks, the secrets, and what is calculated from them | **Docker Compose** reads a `.env` file, but neither generates secrets, nor checks the values, nor asks the identity provider for its addresses |
-| `config/litellm/service_classes.py` | The price and the priority of the flexible and batch classes | **LiteLLM** has a price for `flex`, but it has to be written in each model, and none for `batch`. It does not turn the class into a priority of the engine, and lets anybody send their own priority |
-| `config/librechat/update-address.js` | Lets people enter in the chat after a change of the address of the platform | **LibreChat** rejects whoever was identified by another address, and has no option for it |
-| `config/litellm/create-chat-key.py` | The key with which the chat lists the models, and the first alias | **LiteLLM** only creates keys through its API, and an alias in its configuration file cannot be changed later in its interface |
+| `config/postgres/create-databases.sh`, `config/nano/create-database.sh` | A user and a database for each component | The image of **PostgreSQL** creates only one, and only the first time |
+| `config/tls/create-certificate.sh` | The internal certificate of Keycloak | **Caddy** has certificates for the entry point, but LibreChat calls Keycloak inside the network, and only accepts HTTPS |
+| `config/llama-cpp/download-model.sh` | Downloads the model of the trial and checks its SHA-256 | **llama.cpp** downloads models, but does not check that they are the expected ones |
+
+### Installation, copies and upgrades
+
+`queve-nano`, `src/nano/init.py`
+
+- **What it does.** It asks for the options and checks them, generates the secrets, and copies, restores and
+  upgrades the platform with one command.
+- **What exists.** **Docker Compose** does all the work, and reads a `.env` file. But it neither generates
+  secrets, nor checks the values, nor asks the identity provider for its addresses, nor copies the databases
+  before an upgrade.
+- **Remove it when** the installation is done with another tool that has those steps, such as a chart of Helm.
+
+### The chat, joined to the gateway
+
+`config/litellm/create-chat-key.py`, `config/librechat/update-address.js`
+
+- **What it does.** The key with which the chat lists the models, and the first alias. After a change of the
+  address of the platform, it lets people enter in the chat again.
+- **What exists.** **LiteLLM** only creates keys through its API, and an alias of its configuration file cannot
+  be changed later in its interface. **LibreChat** rejects whoever was identified by another address, and has
+  no option for it.
+- **Remove it when** LiteLLM accepts keys in its configuration, and LibreChat a change of address.
+
+### Personal quota, and blocking who leaves
+
+`src/nano/people.py`
+
+- **What it does.** The personal project of each person, and blocking the keys of whoever is disabled or
+  deleted in Keycloak.
+- **What exists.** **LiteLLM** can give a budget to each end user, but it only works for the chat, and not for
+  their keys. Neither does it know who arrives or is disabled, because its keys do not depend on the sign-in.
+  **Keycloak** does not tell it to anybody.
+- **Remove it when** LiteLLM receives the changes of people from Keycloak, without a commercial licence.
+
+### Flexible and batch prices
+
+`config/litellm/service_classes.py`
+
+- **What it does.** The price and the priority of the flexible and batch classes.
+- **What exists.** **LiteLLM** has a price for `flex`, but it has to be written in each model, and none for
+  `batch`. It does not turn the class into a priority of the engine, and lets anybody send their own priority.
+- **Remove it when** LiteLLM has a factor for each class, and gives the engine its priority.
+
+### Batches
+
+`src/nano/batches.py`, `src/nano/batch_file.py`, `src/nano/worker.py`
+
+- **What it does.** The batch API: files, batches, and the worker that sends the requests.
+- **What exists.** **LiteLLM** has `/v1/batches`, but only forwards it to a provider that runs batches, and to
+  store and own the files it uses a module that is not open source. **vLLM** runs a file of requests, but as a
+  program that takes the whole engine, without budgets or keys. **Celery** distributes tasks, but the API, the
+  files, the budgets and the state of a batch would still be own code, plus one more service.
+- **Remove it when** LiteLLM, or the engines, run batches on the same engine as the chat, with its budgets.
+
+The worker also has the clock of the checks of people and nodes.
+
+### Page of projects and keys, and its design
+
+`src/nano/session.py`, `src/nano/pages.py`, `src/nano/languages.py`, `src/nano/keys.py`
+
+- **What it does.** Each person sees their projects, and creates and revokes their keys, in their language.
+- **What exists.** The interface of **LiteLLM**, whose single sign-on only lets in 5 people without a commercial
+  licence. See [the console of the projects](#the-console-of-the-projects). The sign-in is a redirection
+  and one request to Keycloak: **Authlib** or **oauth2-proxy** would be one more component to update for that.
+  The languages are of gettext, with **Babel**.
+- **The design** is one file of styles, the largest of the project. It is the design of queve, and changes
+  nothing of what the page does. A library of styles would be fewer lines, with another look.
+- **Remove it when** LiteLLM opens its single sign-on.
+
+### Owners who manage their project
+
+`src/nano/projects.py`, `src/nano/members.py`
+
+- **What it does.** The command that creates a project, with its owners, and the page where they manage the
+  members, their limits and the invitations.
+- **What exists.** **LiteLLM** needs a commercial licence for administrators of a team, and it only invites
+  people to itself. In **Keycloak**, an owner would have to see everybody, and could not add whoever has never
+  signed in.
+- **Remove it when** LiteLLM opens the administrators of teams.
+
+### Nodes with the engine of their owner
+
+`src/nano/nodes.py`
+
+- **What it does.** The list of the nodes, their passwords, which of their models are approved, and pausing them
+  without cutting any answer.
+- **What exists.** **Chisel** has the tunnel, but not a list of machines. **LiteLLM** shares the requests and can
+  pause a model, but does not know if the machine is there, nor when its answers have ended. The complete
+  products, such as GPUStack, were discarded: see [the study](nodes-study.md).
+- **Remove it when** all the engines are in the network of the platform, or LiteLLM accepts engines that
+  connect to it.
+
+### Nodes managed from the platform
+
+`src/nano/managed.py`, and the rules `config/sockguard/managed-node.yaml`
+
+- **What it does.** It turns the recipe of an engine into what Komodo starts on the machine, with the tunnel,
+  and replaces its agent in the upgrades. The rules say what the platform can do with the Docker of a node.
+- **What exists.** **Komodo** starts any container and has a page for it, but does not know about models, the
+  gateway, or waiting for the answers in progress. The rules are the preset of **Sockguard** for Komodo,
+  stricter.
+- **Remove it when** you do not manage machines of others, or they join a cluster, as with Kubernetes.
 
 ## The console of the projects
 
@@ -106,19 +216,10 @@ before any release.
 **Review it if** another service needs to know the projects of each person, if they have to
 come from the groups of the organization, or if LiteLLM is replaced.
 
-## Scripts at the start
-
-| Piece | What it does | Why not an existing component |
-|---|---|---|
-| `config/postgres/create-databases.sh`, `config/nano/create-database.sh` | A user and a database for each component | The image of **PostgreSQL** creates only one, and only the first time |
-| `config/tls/create-certificate.sh` | The internal certificate of Keycloak | **Caddy** has certificates for the entry point, but LibreChat calls Keycloak inside the network, and only accepts HTTPS |
-| `config/llama-cpp/download-model.sh` | Downloads the model of the trial and checks its SHA-256 | **llama.cpp** downloads models, but does not check that they are the expected ones |
-
 ## Why each piece of the repository
 
 | Piece | What it does | Why not an existing component |
 |---|---|---|
-| `queve-nano` | The script that installs and operates the platform | **Docker Compose** does all the work. But the first configuration and an upgrade are one more command, with a long `docker run`, and leaving out the chat needs to stop its services |
 | `scripts/embed_configs.py` | The Compose file that each person has, in one piece | **Docker Compose** can use a file from a registry, but nobody can read or adjust it, it needs a very recent version, and it ignores the local configurations without any error |
 | `scripts/complete_release.sh` | The script and the links in each GitHub release | **release-please** only writes the changes |
 | `scripts/check_content.py` | Looks for the terms of a private list | **gitleaks** can look for them, but shows what it finds, and its rules would be in the repository |

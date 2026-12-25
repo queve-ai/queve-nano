@@ -86,7 +86,8 @@ when only documentation changes. `ci-ok` sums up all of them.
 
 ## Documentation
 
-- `docs/product` is for the people who use or deploy queve-nano. In `main` it describes
+- `docs/product` is for the people who use or deploy queve-nano, in one part for each reader:
+  `users`, `administrators` and `node-owners`. In `main` it describes
   what is in `main`, so a change updates it in the same pull request, and every page
   starts with a notice. Each release tag keeps the documentation of that version.
 - `docs/development` is for the people who develop it.

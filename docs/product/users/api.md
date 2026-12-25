@@ -1,12 +1,12 @@
-# Using the API
+# The API
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../README.md) links to the documentation of the latest release.
+> [README](../../../README.md) links to the documentation of the latest release.
 
 The API is compatible with OpenAI's. Its base URL is the address of the platform
-followed by `/v1`, and every request carries a key. Create yours in `/portal`, in the project
-that pays for it, and copy it then, because it is not shown again:
+followed by `/v1`, and every request carries a key. [Create yours](projects.md#create-a-key) in the
+project that pays for it:
 
 ```python
 from openai import OpenAI
@@ -17,6 +17,24 @@ answer = client.chat.completions.create(
     messages=[{"role": "user", "content": "Hello"}],
 )
 ```
+
+Programs that ask for the address and the key of OpenAI usually work: write these ones in their
+settings.
+
+## Choose a model
+
+```python
+print([model.id for model in client.models.list()])
+```
+
+The list has the models that your key can use. Some names are of a **use**, such as `llm-chat`, and not
+of an exact model. Prefer them: when the administrator changes the model behind, your program goes on
+without changes.
+
+For embeddings, ask for the exact name. The vectors of two models cannot be compared, so a change of
+model would mean calculating them all again.
+
+## What there is
 
 The available paths are `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`,
 `/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`.
@@ -85,4 +103,5 @@ if batch.output_file_id:
 |---|---|---|
 | 401 | The key is missing, wrong or expired | Check the key |
 | 422, type `budget_exceeded` | The budget of the key or of its project is exhausted | Wait until it is renewed; trying again does not help |
+| 403, `Model is blocked` | The machines that have this model are paused or off | Use another model, or try later |
 | 429 | Too many requests or tokens per minute | Try again after the seconds in `Retry-After` |
