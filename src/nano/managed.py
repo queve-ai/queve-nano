@@ -22,9 +22,14 @@ from cryptography.hazmat.primitives.asymmetric import x25519
 from nano.init import LLAMA_CPP_GPU, SHARE
 from nano.settings import Settings
 
-ENGINES = {"vllm": "vLLM", "sglang": "SGLang", "llama-cpp": "llama.cpp"}
+ENGINES = {"vllm": "vLLM", "vllm-omni": "vLLM", "sglang": "SGLang", "llama-cpp": "llama.cpp"}
 # Where each recipe listens, inside its network.
-ADDRESSES = {"vllm": "vllm:8000", "sglang": "sglang:8000", "llama-cpp": "llama-cpp:8080"}
+ADDRESSES = {
+    "vllm": "vllm:8000",
+    "vllm-omni": "vllm-omni:8000",
+    "sglang": "sglang:8000",
+    "llama-cpp": "llama-cpp:8080",
+}
 DAY = 86400
 DEPLOY_SECONDS = 1800  # the image of an engine can be 20 GB
 RUNTIME = re.compile(r"^    runtime: .*\n", re.MULTILINE)

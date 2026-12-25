@@ -29,7 +29,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Page of projects and keys | 800 | 370 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 270 | 230 | An administrator adds and removes every member, and changes their limits |
-| Nodes with the engine of their owner | 590 | 290 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes with the engine of their owner | 590 | 385 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
 | Nodes managed from the platform | 370 | 350 | The owner of each machine starts and changes its engine |
 | Metrics of the nodes and the batches | 60 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |

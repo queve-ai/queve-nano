@@ -38,7 +38,7 @@ def service(engine: str, options: dict[str, str]) -> dict[str, Any]:
     return found
 
 
-@pytest.mark.parametrize("engine", ["vllm", "sglang", "llama-cpp"])
+@pytest.mark.parametrize("engine", ["vllm", "vllm-omni", "sglang", "llama-cpp"])
 def test_only_options_change_between_machines(engine: str) -> None:
     options = {"ENGINE_RUNTIME": "other", "ENGINE_GPUS": "2,3", "ENGINE_ARGS": "--one 1 --two"}
     found = service(engine, REQUIRED | options)
@@ -50,7 +50,7 @@ def test_only_options_change_between_machines(engine: str) -> None:
     assert [port["host_ip"] for port in found["ports"]] == ["127.0.0.1"]
 
 
-@pytest.mark.parametrize("engine", ["vllm", "sglang", "llama-cpp"])
+@pytest.mark.parametrize("engine", ["vllm", "vllm-omni", "sglang", "llama-cpp"])
 @pytest.mark.parametrize("missing", ["ENGINE_API_KEY", "ENGINE_BIND"])
 def test_neither_open_nor_without_a_key(engine: str, missing: str) -> None:
     with pytest.raises(subprocess.CalledProcessError) as error:

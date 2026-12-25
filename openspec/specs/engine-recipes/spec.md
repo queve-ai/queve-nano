@@ -35,3 +35,12 @@ guide MUST say which engines do not support it.
 
 - **WHEN** the engine is full and requests of the three classes are waiting
 - **THEN** the interactive ones go first, then the flexible ones, and then the batches
+
+### Requirement: Recipe for images and speech
+
+The repository SHALL have a recipe for an engine of images and speech, with the same parameters as the others.
+
+#### Scenario: Managed node
+
+- **WHEN** an administrator chooses it for a managed node
+- **THEN** its model can be used in the batches of images or speech

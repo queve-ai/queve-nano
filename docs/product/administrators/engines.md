@@ -11,6 +11,7 @@ a recipe for these ones:
 |---|---|---|---|
 | [vLLM](../../../engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU. vLLM 0.34 also on a GPU, without the recipe |
 | [SGLang](../../../engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, version 1.0.0 |
+| [vLLM-Omni](../../../engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | On a GB10, as a managed node |
 | [llama.cpp](../../../engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU |
 
 > [!WARNING]
@@ -19,6 +20,33 @@ a recipe for these ones:
 With **priorities**, when the engine is full the interactive requests go first, then the
 [flexible ones](../users/api.md#service-classes) and then the [batches](../users/api.md#batches). llama.cpp
 answers in order of arrival: the flexible requests cost less but do not give way.
+
+## Images and speech
+
+vLLM-Omni has the endpoints that the [batches of images and speech](../users/api.md#images-and-speech) need. It does not
+have priorities, and does not need them: people can only use these models in batches. On a
+[managed node](nodes.md#managed-from-the-platform):
+
+```bash
+./queve-nano node engine lab-1 vllm-omni --model black-forest-labs/FLUX.2-klein-4B --name flux2-klein \
+  --image-price 0.01
+```
+
+Tested on a GB10, with four requests at the same time:
+
+| Model | For | What it did | What the request needs |
+|---|---|---|---|
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Images | 24 of 1024x1024 in 58 seconds | `"num_inference_steps": 4, "guidance_scale": 1.0` |
+| [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | Speech | 16 sentences of 67 characters in 20 seconds | `"voice": "vivian"` |
+
+- **Tell people the steps and the guidance of each model.** With the default ones it can take many times longer.
+- The recipe uses `--name` as the name of the model in the engine. `--args` are the options of the
+  [vLLM-Omni][omni] command line.
+- Qwen3-TTS also needs, in `--args`, `--trust-remote-code` and
+  `--deploy-config /usr/local/lib/python3.12/dist-packages/vllm_omni/deploy/qwen3_tts.yaml`, which is in the image. Its two
+  stages share the GPU: `--stage-overrides '{"0": {"gpu_memory_utilization": 0.1}, "1": {"gpu_memory_utilization": 0.1}}'`
+  says how much each one takes.
+- It needs a GPU of the Turing generation or later.
 
 ## On the machine of the platform
 
@@ -112,5 +140,6 @@ first and **a request without it counts as 0**. SGLang, for example, needs
 
 [toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
 [vllm]: https://docs.vllm.ai/en/stable/cli/serve.html
+[omni]: https://docs.vllm.ai/projects/vllm-omni/en/latest/
 [sglang]: https://docs.sglang.io/
 [llama]: https://github.com/ggml-org/llama.cpp/tree/master/tools/server

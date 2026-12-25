@@ -11,7 +11,9 @@ from nano.nodes import (
     choose,
     describe,
     fingerprint,
+    given_prices,
     gpu_numbers,
+    new_prices,
     requests,
     usable,
     users,
@@ -35,6 +37,12 @@ def test_the_platform_is_always_recognized() -> None:
 @pytest.mark.parametrize(
     ("metrics", "expected"),
     [
+        (
+            'vllm_omni:num_requests_running{model_name="a"} 2.0\n'
+            'vllm_omni:num_requests_waiting{model_name="a"} 0.0\n'
+            'vllm:num_requests_waiting{model_name="a",stage="1"} 3.0',
+            2,
+        ),
         (
             'vllm:num_requests_running{model_name="a b"} 2.0\nvllm:num_requests_waiting{a="b"} 1.0',
             3,
@@ -95,3 +103,24 @@ def test_the_gpus_are_optional() -> None:
     engine = ["engine", "lab", "vllm", "--model", "a/b", "--name", "b"]
     assert parser.parse_args(engine).gpus is None
     assert parser.parse_args([*engine, "--gpus", "0,1"]).gpus == "0,1"
+
+
+@pytest.mark.parametrize(
+    ("options", "cost", "expected"),
+    [
+        ("", None, {"input": 1.0, "output": 2.0}),
+        ("--output-price 5", None, {"input": 1.0, "output": 5.0}),
+        ("--image-price 0.01", None, {"image": 0.01}),
+        ("--character-price 3", None, {"character": 3.0}),
+        ("", {"output_cost_per_image": 0.02, "input_cost_per_token": 0}, {"image": 0.02}),
+        ("--image-price 0.01", {"output_cost_per_image": 0.02}, {"image": 0.01}),
+        ("--image-price 0.01", {"input_cost_per_token": 0.02}, {"image": 0.01}),
+        ("", {"input_cost_per_token": 0}, {"input": 0, "output": 0}),
+    ],
+)
+def test_prices(options: str, cost: dict[str, Any] | None, expected: dict[str, float]) -> None:
+    parser = argparse.ArgumentParser()
+    add_arguments(parser)
+    args = parser.parse_args(["approve", "lab", *options.split()])
+    same = [{"model_info": cost}] if cost else []
+    assert new_prices(given_prices(args), same) == expected
