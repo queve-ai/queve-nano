@@ -494,6 +494,8 @@ services:
         target: /etc/litellm/models.yaml
       - source: service-classes
         target: /etc/litellm/service_classes.py
+      - source: node-access
+        target: /etc/litellm/node_access.py
     # Not read-only: Compose could not write the embedded configuration.
     tmpfs:
       - /tmp:mode=1777
@@ -700,6 +702,8 @@ configs:
     file: config/prometheus/prometheus.yaml
   realm:
     file: config/keycloak/nano-realm.json
+  node-access:
+    file: config/litellm/node_access.py
   service-classes:
     file: config/litellm/service_classes.py
   update-address:

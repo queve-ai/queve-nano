@@ -278,6 +278,27 @@ arrive cut without an error. In some 20 seconds the platform stops using it, but
 waiting for an answer receives the error after up to 50 seconds. When it comes back, it is used again
 without doing anything, in some 10 to 40 seconds. The batches wait, and go on.
 
+## Which projects use a node
+
+Whoever controls a machine could read the requests that arrive at it. By default, every project uses every
+node. To change it:
+
+```bash
+./queve-nano node access physics-1 --project physics-lab
+```
+
+- **Only for some projects**, such as the one of its owner: `--project`, that can be repeated.
+- **Of trust**: `--trusted`, for the machines whose owner can see sensitive data. A project created with
+  `--trusted-nodes` only uses those, and the engines of the platform. To change a project that exists,
+  write `trusted_nodes: true` in the metadata of its team.
+
+Each `node access` replaces what the last one said: without options, the node is again for everybody, and
+not of trust. It takes some seconds.
+
+The model has the same name for everybody, and each request only goes to the machines of its project. If
+the model is on others, but not on those, people receive `Model is blocked`, and the batches wait. The chat
+uses the personal project of each person, so a node with `--project` does not serve the chat.
+
 ## All the commands
 
 They start with `./queve-nano node`, on the machine of the platform. `--help` shows the options of each
@@ -288,6 +309,7 @@ one.
 | `list` | Both | The nodes, their state, and their models |
 | `add <name>` | Both | Creates it, and shows the command for its machine |
 | `approve <name>` | The engine of its owner | Lets people use one of its models |
+| `access <name>` | Both | Chooses which projects can use it |
 | `engine <name> <engine>` | Managed | Starts this engine and this model, or changes them |
 | `pause <name>` | Both | Sends it nothing new, and waits for its answers |
 | `resume <name>` | Both | Uses it again after a pause |

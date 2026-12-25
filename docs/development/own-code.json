@@ -135,6 +135,12 @@
       "tests/unit/test_managed.py"
     ]
   },
+  "Projects of each node": {
+    "code": [
+      "config/litellm/node_access.py"
+    ],
+    "tests": []
+  },
   "Metrics of the nodes and the batches": {
     "code": [
       "src/nano/metrics.py"

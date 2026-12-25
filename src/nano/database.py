@@ -98,6 +98,12 @@ MIGRATIONS = (
     -- The name that the engine gave to a long work, such as a video.
     ALTER TABLE requests ADD COLUMN job text;
     """,
+    """
+    -- Who can use a node: these projects, or all of them if there is none. And if it is of
+    -- trust, for the projects that only use those.
+    ALTER TABLE nodes ADD COLUMN projects jsonb NOT NULL DEFAULT '[]';
+    ALTER TABLE nodes ADD COLUMN trusted boolean NOT NULL DEFAULT false;
+    """,
 )
 LOCK = 1  # of the migrations; the worker has another
 

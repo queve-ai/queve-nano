@@ -32,6 +32,8 @@ from nano.settings import Settings
 log = logging.getLogger("nano.nodes")
 
 BUSY = 503
+# What the gateway needs to know to choose the machines of each project.
+ACCESS = ("projects", "trusted")
 LOCK = 4  # one change of the deployments at a time
 SECONDS = 5  # between two checks, and the longest wait for an engine
 UPDATE_SECONDS = 300  # between two looks at the versions of the agents
@@ -169,6 +171,17 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     which.add_argument("--no-gpu", action="store_true", help="only with llama-cpp")
     engine.add_argument("--hf-token", action="store_true", help="ask for a token of Hugging Face")
     add_model_arguments(engine)
+    access = commands.add_parser("access", help="choose which projects can use a node")
+    access.add_argument("node")
+    access.add_argument(
+        "--project",
+        action="append",
+        default=[],
+        help="only this one; can be repeated (default: all)",
+    )
+    access.add_argument(
+        "--trusted", action="store_true", help="also the projects that only use nodes of trust"
+    )
     for name, text in {
         "pause": "send it nothing new, and wait for its answers",
         "stop": "pause a managed node, and stop its engine",
@@ -319,7 +332,7 @@ async def read(settings: Settings, pool: Pool) -> list[Row]:
     async with pool.connection() as connection:
         cursor = await connection.execute(
             "SELECT id, name, engine_address, secrets, managed, coalesce(machine, name) AS machine,"
-            " paused, engine, models, seen_at,"
+            " paused, engine, models, seen_at, projects, trusted,"
             " coalesce(seen_at > now() - make_interval(secs => %s), false) AS present"
             " FROM nodes ORDER BY name",
             (AWAY,),
@@ -372,7 +385,13 @@ async def follow(settings: Settings, pool: Pool) -> None:
         async with people.administer(settings) as gateway:
             for item in await deployments(gateway):
                 info = item["model_info"]
-                blocked = not usable(nodes.get(info["node"]), info["node_model"])
+                node = nodes.get(info["node"])
+                access = {key: node[key] for key in ACCESS} if node else {}
+                if any(info.get(key) != value for key, value in access.items()):
+                    path = f"/model/{info['id']}/update"
+                    change = {"model_info": {"id": info["id"], **access}}
+                    (await gateway.client.patch(path, json=change)).raise_for_status()
+                blocked = not usable(node, info["node_model"])
                 if blocked == bool(info.get("blocked")):
                     continue
                 path = "/model/block" if blocked else "/model/unblock"
@@ -500,6 +519,10 @@ def summary(node: Row, approved: list[Row], machines: set[str]) -> str:
         state = state if node["machine"] in machines else "machine not connected"
     if node["paused"]:
         state = f"paused, {state}"
+    if node["projects"]:
+        state = f"{state}, only for {' and '.join(node['projects'])}"
+    if node["trusted"]:
+        state = f"{state}, of trust"
     names: dict[str, list[str]] = {}
     for item in approved:
         names.setdefault(item["model_info"]["node_model"], []).append(item["model_name"])
@@ -697,6 +720,20 @@ async def set_paused(pool: Pool, node: Row, *, paused: bool) -> None:
         await connection.execute("UPDATE nodes SET paused = %s WHERE id = %s", (paused, node["id"]))
 
 
+async def set_access(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
+    node = await find(settings, pool, args.node)
+    async with people.administer(settings) as gateway:
+        for project in args.project:
+            await gateway.get("/team/info", team_id=project)
+    async with pool.connection() as connection:
+        await connection.execute(
+            "UPDATE nodes SET projects = %s, trusted = %s WHERE id = %s",
+            (json.dumps(args.project), args.trusted, node["id"]),
+        )
+    await follow(settings, pool)
+    print(f"{args.node} serves {', '.join(args.project) or 'every project'}.")
+
+
 async def forget(pool: Pool, node: Row) -> None:
     """Do not trust the last answer of an engine that is no longer there."""
     async with pool.connection() as connection:
@@ -782,6 +819,8 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                 await show_list(settings, pool)
             case "approve":
                 await approve(args, settings, pool)
+            case "access":
+                await set_access(args, settings, pool)
             case "engine":
                 await start_engine(args, settings, pool)
             case "pause":
@@ -789,8 +828,9 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                 print("Its engine can be stopped.")
             case "stop":
                 await stop(args, settings, pool)
-            case "start":
-                await start(settings, pool, args.node)
+            case "start" | "renew":
+                action = start if args.action == "start" else renew
+                await action(settings, pool, args.node)
             case "logs":
                 await find_managed(settings, pool, args.node)
                 async with managed.connect(settings) as komodo:
@@ -799,8 +839,6 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                 await set_paused(pool, await find(settings, pool, args.node), paused=False)
                 await follow(settings, pool)
                 print(f"{args.node} is in use again.")
-            case "renew":
-                await renew(settings, pool, args.node)
             case "update":
                 node = await find_managed(settings, pool, args.node)
                 async with managed.connect(settings) as komodo:

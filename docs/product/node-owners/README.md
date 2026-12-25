@@ -35,6 +35,8 @@ some tens.
 
 The requests of people pass through your computer, and you could read them. Treat them as private.
 
+Your computer can be only for your project: ask the administrator for it.
+
 ### If you leave it to the platform
 
 Whoever administers the platform can run **any program** on your computer, inside containers. A filter

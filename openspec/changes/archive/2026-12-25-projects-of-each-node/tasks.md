@@ -1,0 +1,3 @@
+- [x] Hook of the gateway
+- [x] `node access` and `project create --trusted-nodes`
+- [x] Guides, requirements and count of own code
