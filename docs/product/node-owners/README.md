@@ -45,6 +45,13 @@ that also runs there, and that only you can change, rejects:
 - seeing or touching your containers;
 - containers with privileges.
 
+What the filter does **not** stop:
+
+- **Any of your GPUs can be used.** The administrator chooses which ones, and your computer does not check it.
+- **They can download again an image that you have.** A name such as `alpine:latest` can then be another
+  version, also for your own containers. If that matters to you, start yours with the digest of the image,
+  `name@sha256:...`, that never changes.
+
 **It is a barrier, and not a guarantee.** They can use the GPU, the memory, the disk and the network
 without a limit, and a failure in Docker could open the way. Do not accept it on a computer with data
 that you cannot lose or show.

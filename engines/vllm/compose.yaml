@@ -7,6 +7,8 @@ services:
     image: ${ENGINE_IMAGE:-vllm/vllm-openai:v0.35.0@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56}
     restart: unless-stopped
     runtime: ${ENGINE_RUNTIME:-nvidia}
+    # Also in the images that other people make from vLLM, that can start in another way.
+    entrypoint: [vllm, serve]
     # Without priority scheduling, it rejects the flexible requests and the batches.
     command: >-
       --model ${MODEL:?the model, as in Hugging Face}
@@ -26,6 +28,8 @@ services:
       - compiled:/root/.cache/vllm
     # The processes of several GPUs talk through it.
     shm_size: ${ENGINE_SHM:-8gb}
+    # What it keeps in the memory of the machine cannot go to the disk.
+    ulimits: { memlock: -1 }
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:
