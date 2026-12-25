@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.3.0](https://github.com/queve-ai/queve-nano/compare/v0.2.0...v0.3.0) (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* to upgrade from 0.2.0, download the script `queve-nano` in the directory of the configuration, and run `./queve-nano upgrade`. A trial of 0.2.0 cannot be upgraded: install another one.
+
+### Features
+
+* a personal project for each person, used by the chat and the API ([#72](https://github.com/queve-ai/queve-nano/issues/72)) ([5368ea4](https://github.com/queve-ai/queve-nano/commit/5368ea4b5c30c16e291ebf4dc280c417e664b80f))
+* a script to deploy and operate, and the chat is optional ([#83](https://github.com/queve-ai/queve-nano/issues/83)) ([859826d](https://github.com/queve-ai/queve-nano/commit/859826dc354b81e60f7b97e41bcf148010e3a777))
+* an upgrade adds the client of nano to Keycloak ([#82](https://github.com/queve-ai/queve-nano/issues/82)) ([371cac7](https://github.com/queve-ai/queve-nano/commit/371cac7d6c73a4d924c3a0724ed5eaa851f0ed3c))
+* **api:** add batches ([#60](https://github.com/queve-ai/queve-nano/issues/60)) ([426e319](https://github.com/queve-ai/queve-nano/commit/426e319109e83e97aa45fe92bd80bc8282114096))
+* choose from the platform the engine of a node, with Komodo ([#97](https://github.com/queve-ai/queve-nano/issues/97)) ([88bf4bc](https://github.com/queve-ai/queve-nano/commit/88bf4bc6d9682ea18d0ae683ef2a71d6e1f3502d))
+* create projects and synchronize them with the gateway ([#66](https://github.com/queve-ai/queve-nano/issues/66)) ([d3c4f86](https://github.com/queve-ai/queve-nano/commit/d3c4f86cf25f2fd5a06c7bb5f521c71469884582))
+* limit what the platform can do on a managed node ([#106](https://github.com/queve-ai/queve-nano/issues/106)) ([cd16f32](https://github.com/queve-ai/queve-nano/commit/cd16f32b47efd22c82aa3190070c8ad2113c20c9))
+* LiteLLM is the source of the projects ([#68](https://github.com/queve-ai/queve-nano/issues/68)) ([dbc5136](https://github.com/queve-ai/queve-nano/commit/dbc5136e0c4a051010a7a9444b0c666b441f70d7))
+* machines that lend their engine without opening a port ([#93](https://github.com/queve-ai/queve-nano/issues/93)) ([7b3f835](https://github.com/queve-ai/queve-nano/commit/7b3f8351cb4edc122fd7e57370c341831a5e2cee))
+* **metrics:** collect the metrics of the gateway and the engines ([#54](https://github.com/queve-ai/queve-nano/issues/54)) ([58c96c3](https://github.com/queve-ai/queve-nano/commit/58c96c3b3bfff3b9bf06bc15e09cbeea554bed62))
+* **models:** add recipes for vLLM, SGLang and llama.cpp ([#61](https://github.com/queve-ai/queve-nano/issues/61)) ([3f54c0f](https://github.com/queve-ai/queve-nano/commit/3f54c0f792c86f6faadfb21fe70639fb148fa217))
+* **models:** add the flexible class and aliases by use ([#59](https://github.com/queve-ai/queve-nano/issues/59)) ([9eaca82](https://github.com/queve-ai/queve-nano/commit/9eaca82483044c0b2c438952598b6e3d053ef434))
+* owners manage the members of their projects ([#78](https://github.com/queve-ai/queve-nano/issues/78)) ([0c2e383](https://github.com/queve-ai/queve-nano/commit/0c2e383233d95c16538b338de2ab081f2d339443))
+* page of the projects of each person, in English and Spanish ([#74](https://github.com/queve-ai/queve-nano/issues/74)) ([560f29f](https://github.com/queve-ai/queve-nano/commit/560f29f1883edb5928746215c520171fbd23b281))
+* people create and revoke their own keys ([#76](https://github.com/queve-ai/queve-nano/issues/76)) ([6afc45d](https://github.com/queve-ai/queve-nano/commit/6afc45d621825d4c93da762b82a84200384fa371))
+* run several engines on the machine of a node ([#118](https://github.com/queve-ai/queve-nano/issues/118)) ([bc0ec69](https://github.com/queve-ai/queve-nano/commit/bc0ec69d57093f599a6bbfe0cff2a0d48b92f27a))
+* trial and production deployments ([#86](https://github.com/queve-ai/queve-nano/issues/86)) ([474b595](https://github.com/queve-ai/queve-nano/commit/474b595e68a0755609571d1078da519016ec360b))
+* update the agent of a node without its owner ([#116](https://github.com/queve-ai/queve-nano/issues/116)) ([d10ef4b](https://github.com/queve-ai/queve-nano/commit/d10ef4b102996759aa52e33fd7cd7d0bc2519426))
+
+
+### Bug fixes
+
+* bring back the agent of a node after a restart of its machine ([#124](https://github.com/queve-ai/queve-nano/issues/124)) ([1a966af](https://github.com/queve-ai/queve-nano/commit/1a966af8706aa5a86811d529c875008b65db1a53))
+* remove a node without cutting its answers ([#110](https://github.com/queve-ai/queve-nano/issues/110)) ([8eb0195](https://github.com/queve-ai/queve-nano/commit/8eb019521496a00bd801decb25f5f97f77cb6d44))
+* start the engine of a managed node on a real GPU ([#113](https://github.com/queve-ai/queve-nano/issues/113)) ([66ae5d9](https://github.com/queve-ai/queve-nano/commit/66ae5d943c8cd550e17bab5f6842ab957a65df50))
+
 ## [0.2.0](https://github.com/queve-ai/queve-nano/compare/v0.1.0...v0.2.0) (2026-12-24)
 
 
