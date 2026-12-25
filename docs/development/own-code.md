@@ -23,7 +23,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Installation, copies and upgrades | 600 | 620 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
 | Personal quota, and blocking who leaves | 230 | 30 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
-| Flexible and batch prices | 75 | 120 | Who can wait pays the same, and does not leave its place to the others |
+| Flexible and batch prices | 125 | 120 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 920 | 280 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 90 | 300 | People can only ask for text. An image needs its own program, with its own queue and its own files |
 | Page of projects and keys | 800 | 370 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
@@ -33,7 +33,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Nodes managed from the platform | 370 | 350 | The owner of each machine starts and changes its engine |
 | Metrics of the nodes and the batches | 60 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
-| **Total** | **5160** | **2575** | |
+| **Total** | **5210** | **2575** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 
@@ -48,10 +48,10 @@ None of this is in what people install.
 | What | Code | Tests | Without it |
 |---|---|---|---|
 | The components that are only configured | 0 | 480 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
-| The environment of the tests | 0 | 240 | There are no integration tests |
+| The environment of the tests | 0 | 305 | There are no integration tests |
 | Rules of the repository | 270 | 270 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
 | Publishing a version | 30 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **300** | **1000** | |
+| **Total** | **300** | **1065** | |
 
 Which files are in each row is in [`own-code.json`](own-code.json). The Compose files, the configuration of
 the components and the workflows of GitHub are not counted.
@@ -115,6 +115,8 @@ Four scripts prepare the components at the start:
 
 - **What it does.** The price and the priority of the flexible and batch classes. For images and speech it also
   writes the cost in the answer, because LiteLLM ignores there the price of the request.
+  In speech it passes the options of the engine, such as the lyrics of a song, that LiteLLM drops, and counts the
+  seconds of the music.
 - **What exists.** **LiteLLM** has a price for `flex`, but it has to be written in each model, and none for
   `batch`. It does not turn the class into a priority of the engine, and lets anybody send their own priority.
 - **Remove it when** LiteLLM has a factor for each class, and gives the engine its priority.

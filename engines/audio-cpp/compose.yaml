@@ -1,0 +1,49 @@
+# audio.cpp, for models of music, on NVIDIA GPUs. The options go in a file `.env` next to this
+# one: see docs/product/administrators/engines.md.
+name: audio-cpp
+
+# It answers one request at a time, in order of arrival, and it has neither keys nor metrics:
+# whoever reaches its port can use it.
+services:
+  audio-cpp:
+    image: ${ENGINE_IMAGE:-ghcr.io/0xshug0/audio.cpp:0.9.9-full-cuda12@sha256:46247936bdf79043995beb96eb15fe9de46a24e47b6dc695b52e0c4c801d04e9}
+    restart: unless-stopped
+    runtime: ${ENGINE_RUNTIME:-nvidia}
+    # The server does not download its model, and asks where it is and its family.
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        ./audiocpp_model_manager install "$$MODEL"
+        found=$$(./audiocpp_model_manager info "$$MODEL" | python3 -c '
+        import json, sys
+        package = json.load(sys.stdin)[0]["package"]
+        print(package["family"], package["root"] + "/" + package["files"][0])')
+        exec ./audiocpp_server --family "$${found%% *}" --model "$${found#* }" "$$@"
+      - audio-cpp
+    command: >-
+      --model-id ${MODEL_NAME:?the exact name of the model in the platform}
+      --task gen
+      --host 0.0.0.0
+      --port 8080
+      --no-ui
+      ${ENGINE_ARGS:-}
+    environment:
+      MODEL: ${MODEL:?the model, as in the list of audio.cpp}
+      HF_TOKEN: ${HF_TOKEN:-}
+      NVIDIA_VISIBLE_DEVICES: ${ENGINE_GPUS:-all}
+    ports:
+      - "${ENGINE_BIND:?the address of this machine in the network of the platform}:${ENGINE_PORT:-8000}:8080"
+    volumes:
+      - models:/app/models
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      # It downloads the model the first time.
+      start_period: 1h
+
+volumes:
+  models:

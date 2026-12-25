@@ -12,6 +12,7 @@ a recipe for these ones:
 | [vLLM](../../../engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
 | [SGLang](../../../engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
 | [vLLM-Omni](../../../engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | With 2 models on a GPU |
+| [audio.cpp](../../../engines/audio-cpp/compose.yaml) | Music, on NVIDIA GPUs | **No** | On CPU, with 1 model |
 | [llama.cpp](../../../engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
 
 The [tested models](tested-models.md) have the options of each one for several GPUs. They were tested in
@@ -73,6 +74,23 @@ in 4 seconds. With the same few sentences again and again it leaves text out: do
   "guidance_scale_2": 3.0, "boundary_ratio": 0.875, "flow_shift": 5.0`.
 - **Give it a GPU of its own.** It works on a video for minutes, and nothing else can go before.
 - There is another model, with `I2V` in its name, that starts from an image.
+
+**For music**, use `audio-cpp` with its price for a minute of music, `--music-price`:
+
+```bash
+./queve-nano node engine lab-1 audio-cpp --model ace_step_turbo_q8_0 --name songs --music-price 0.1
+```
+
+- `--model` is the name of a package of [audio.cpp][audio-cpp], and not one of Hugging Face: `ace_step_turbo_q8_0`
+  ([ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5), MIT, 6 GB) or `heartmula_q8_0`
+  ([HeartMuLa](https://github.com/HeartMuLa/heartlib), Apache 2.0, 8 GB). **Look at the license of any other**: some do
+  not let you offer the music as a service.
+- **Only tested without a GPU**, with ACE-Step: 20 seconds of a song in 2 minutes, with 8 processors and 8 GB of memory.
+- It makes one song at a time, and a song has to be ready in 10 minutes.
+- It does not say if it is busy. `node pause` stops sending requests to it, and says that it cannot know when it has
+  finished: wait for its batches before you stop it.
+- It has no key. On a managed node only the platform reaches it. On another machine, leave its port only in a private
+  network.
 
 ## On the machine of the platform
 
@@ -166,6 +184,7 @@ first and **a request without it counts as 0**. SGLang, for example, needs
 
 [toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
 [vllm]: https://docs.vllm.ai/en/stable/cli/serve.html
+[audio-cpp]: https://github.com/0xShug0/audio.cpp
 [omni]: https://docs.vllm.ai/projects/vllm-omni/en/latest/
 [wan]: https://huggingface.co/intel-ai/Wan2.2-T2V-A14B-Diffusers-NVFP4-AutoRound
 [sglang]: https://docs.sglang.io/

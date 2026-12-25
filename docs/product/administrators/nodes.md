@@ -119,8 +119,8 @@ The usage that was charged stays in the projects. A name can be used again, and 
 
 - The prices are in credits for a million tokens. Without them, they are the ones of the model with
   the same name, or 1 and 2 if there is none. A model of images has `--image-price`, for each image, one of
-  speech `--character-price`, for a million characters, one of transcription `--audio-price`, for an hour of audio, and
-  one of video `--video-price`, for a minute of video.
+  speech `--character-price`, for a million characters, one of transcription `--audio-price`, for an hour of audio,
+  one of video `--video-price`, for a minute of video, and one of music `--music-price`, for a minute of music.
 - **Several nodes can have the same model**: approve it in each one with the same name, and the
   requests are shared among them. Check that it is really the same model.
 - `--model` chooses one, if the node has several. `--parallel` is the number of requests that it

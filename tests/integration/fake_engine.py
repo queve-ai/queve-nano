@@ -8,8 +8,10 @@ it receives.
 """
 
 import base64
+import io
 import json
 import time
+import wave
 from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -57,6 +59,15 @@ def media(path: str, body: dict[str, Any]) -> dict[str, Any]:
     return {"created": 1, "data": [image] * (number if isinstance(number, int) else 1)}
 
 
+def song(request: bytes) -> bytes:
+    """Two seconds of a recording, with the request as its sound."""
+    file = io.BytesIO()
+    with wave.open(file, "wb") as recording:
+        recording.setparams((1, 1, 8000, 0, "NONE", ""))
+        recording.writeframes(request.ljust(16000))
+    return file.getvalue()
+
+
 class Engine(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         """A video: it is ready the second time that somebody asks."""
@@ -77,7 +88,8 @@ class Engine(BaseHTTPRequestHandler):
         kind = self.headers["Content-Type"]
         body = read_form(kind, content) if kind.startswith("multipart/") else json.loads(content)
         if self.path.endswith("/audio/speech"):
-            self.send(json.dumps(body).encode(), "audio/wav")
+            content = json.dumps(body).encode()
+            self.send(song(content) if "options" in body else content, "audio/wav")
             return
         if "/images/" in self.path or self.path.endswith(("/audio/transcriptions", "/videos")):
             self.answer(media(self.path, body))
