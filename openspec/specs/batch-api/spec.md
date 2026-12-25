@@ -42,6 +42,11 @@ with its budget and its access to models.
 - **WHEN** the key is revoked while the batch runs
 - **THEN** no more requests are sent
 
+#### Scenario: All the requests rejected at once
+
+- **WHEN** all the requests in progress are rejected at the same moment because of the key
+- **THEN** the batch ends, instead of sending them again
+
 ### Requirement: It gives way
 
 The requests of a batch SHALL have a lower priority than the flexible and the interactive

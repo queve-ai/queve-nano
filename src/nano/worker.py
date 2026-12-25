@@ -303,7 +303,7 @@ class Worker:
         elif status == PAUSED and "Model is blocked" in answer.text:
             await self.hold(batch, PAUSED_WAIT)
         elif status == UNAUTHORIZED and await self.is_revoked(batch.key):
-            await self.stop(batch)
+            await self.stop(batch, row)
         elif status in {UNAUTHORIZED, TIMEOUT, BUSY} or answer.is_server_error:
             alive = time.monotonic() - self.last_success.get(batch.model, -MAX_WAIT) < MAX_WAIT
             if answer.is_server_error and row["attempts"] >= PATIENCE and alive:
@@ -443,11 +443,13 @@ class Worker:
         answer = await self.gateway.get("/key/info", headers={"Authorization": f"Bearer {key}"})
         return answer.status_code == UNAUTHORIZED
 
-    async def stop(self, batch: Batch) -> None:
+    async def stop(self, batch: Batch, row: Row) -> None:
         """The key no longer works. It ends when its other requests do."""
         batch.waiting.clear()
         self.active.discard(batch.id)
-        if len(batch.running) > 1:
+        # Before anything else: if all of them are rejected at once, the last one ends it.
+        batch.running.discard(row["line"])
+        if batch.running:
             await self.execute(
                 "UPDATE batches SET paused_until = now() + interval '5 seconds' WHERE id = %s",
                 (batch.id,),
