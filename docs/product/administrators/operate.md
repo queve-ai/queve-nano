@@ -61,6 +61,24 @@ The options are at the beginning of `.env`, each one explained. Change what you 
 > again. To delete them for good, run `docker volume rm queve-nano_documentdb` after
 > `./queve-nano start`.
 
+## Many people at the same time
+
+The gateway takes some 45 milliseconds of a processor for each request, whatever the engine. If many arrive at the same
+instant, they wait for each other. With more processes they wait less: write `GATEWAY_WORKERS=4` in `.env`, and run
+`./queve-nano start`.
+
+| | 1 process | 4 processes |
+|---|---|---|
+| Added wait with 1 request | 0.05 s | 0.05 s |
+| Added wait with 32 at the same instant | 1 s | 0.3 s |
+| Requests in a second | 21 | 85 |
+| Memory | 0.9 GB | 4.4 GB |
+
+- **One is enough for a few dozen people.** Long answers do not need more: the wait is only before the first word.
+- Do not write more than half of the processors of the machine.
+- A blocked key stops at once in all of them. A change in the models takes up to 5 seconds, so pausing a node takes 10
+  seconds more.
+
 ## Upgrade
 
 Read the [release notes](../../../CHANGELOG.md) first, and run `./queve-nano upgrade`. It copies

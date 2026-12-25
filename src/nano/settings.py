@@ -20,6 +20,7 @@ class Settings:
     gateway_url: str = field(
         default_factory=lambda: os.environ.get("GATEWAY_URL", "http://litellm:4000")
     )
+    gateway_workers: int = field(default_factory=lambda: number("GATEWAY_WORKERS", 1))
     gateway_key: str = field(default_factory=lambda: os.environ["LITELLM_MASTER_KEY"])
     identity_url: str = field(
         default_factory=lambda: os.environ.get("IDENTITY_URL", "http://keycloak:8080/auth")
