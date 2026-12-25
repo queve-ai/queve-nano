@@ -84,6 +84,10 @@ services:
       BATCH_PARALLEL: ${BATCH_PARALLEL:-4}
       BATCH_RETENTION_DAYS: ${BATCH_RETENTION_DAYS:-7}
       TUNNEL_IMAGE: *tunnel
+      # What Komodo runs on the nodes. The same version as the service `komodo`.
+      AGENT_IMAGE: ghcr.io/moghtech/komodo-periphery:2.4.0@sha256:f7bc1821f469c3e689411467685d210a785e6a76cc51337113dbced26a5ddef3
+      KOMODO_ADMIN_PASSWORD: ${KOMODO_ADMIN_PASSWORD:?create the configuration with nano init, see the README}
+      KOMODO_PRIVATE_KEY: ${KOMODO_PRIVATE_KEY:?create the configuration with nano init, see the README}
     read_only: true
     # Where a file waits while it is received.
     tmpfs: ["/tmp:mode=1777"]
@@ -236,7 +240,7 @@ services:
   ferretdb:
     restart: unless-stopped
     profiles: [chat]
-    image: ghcr.io/ferretdb/ferretdb:2.7.0@sha256:5706414241eb84f0515512c37b46db0f1b1eac9e5ceb7e4c2523211c184b1985
+    image: &ferretdb ghcr.io/ferretdb/ferretdb:2.7.0@sha256:5706414241eb84f0515512c37b46db0f1b1eac9e5ceb7e4c2523211c184b1985
     environment:
       FERRETDB_POSTGRESQL_URL: postgres://chat:${CHAT_DB_PASSWORD}@documentdb:5432/postgres
       FERRETDB_TELEMETRY: disable
@@ -264,6 +268,71 @@ services:
       - documentdb:/var/lib/postgresql/data
     healthcheck:
       test: [CMD, pg_isready, -h, 127.0.0.1, -U, chat, -d, postgres]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  # It starts the engines on the nodes that are managed here. Its page is for administrators.
+  komodo:
+    restart: unless-stopped
+    profiles: [managed-nodes]
+    image: ghcr.io/moghtech/komodo-core:2.4.0@sha256:696ccc8a657c7ebb1020ef3adfd4c02e360f11bd9f58867b01adc36c6bd871aa
+    ports:
+      - "127.0.0.1:${KOMODO_PORT:-9120}:9120"
+    environment:
+      KOMODO_HOST: ${BASE_URL:?create the configuration with nano init, see the README}
+      KOMODO_DATABASE_ADDRESS: komodo-ferretdb:27017
+      KOMODO_DATABASE_USERNAME: komodo
+      KOMODO_DATABASE_PASSWORD: ${KOMODO_DB_PASSWORD}
+      KOMODO_ENCRYPTION_KEY: ${KOMODO_ENCRYPTION_KEY:?create the configuration with nano init, see the README}
+      KOMODO_PRIVATE_KEY: ${KOMODO_PRIVATE_KEY}
+      KOMODO_JWT_SECRET: ${KOMODO_JWT_SECRET:?create the configuration with nano init, see the README}
+      KOMODO_LOCAL_AUTH: "true"
+      KOMODO_INIT_ADMIN_USERNAME: admin
+      KOMODO_INIT_ADMIN_PASSWORD: ${KOMODO_ADMIN_PASSWORD}
+      KOMODO_DISABLE_USER_REGISTRATION: "true"
+      KOMODO_DISABLE_INIT_RESOURCES: "true"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: curl -fs -o /dev/null http://127.0.0.1:9120
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      komodo-ferretdb:
+        condition: service_healthy
+
+  # Its database is not the one of the chat, because it opens the machines of the nodes.
+  komodo-ferretdb:
+    restart: unless-stopped
+    profiles: [managed-nodes]
+    image: *ferretdb
+    environment:
+      FERRETDB_POSTGRESQL_URL: postgres://komodo:${KOMODO_DB_PASSWORD}@komodo-database:5432/postgres
+      FERRETDB_TELEMETRY: disable
+    healthcheck:
+      test: [CMD, /ferretdb, ping]
+      interval: 10s
+      retries: 6
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      komodo-database:
+        condition: service_healthy
+
+  komodo-database:
+    restart: unless-stopped
+    profiles: [managed-nodes]
+    image: *documentdb
+    environment:
+      POSTGRES_USER: komodo
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${KOMODO_DB_PASSWORD:?create the configuration with nano init, see the README}
+    volumes:
+      - komodo:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, komodo, -d, postgres]
       interval: 10s
       start_period: 60s
       start_interval: 1s
@@ -487,6 +556,7 @@ volumes:
   ca:
   caddy:
   documentdb:
+  komodo:
   postgres:
   prometheus:
   redis:

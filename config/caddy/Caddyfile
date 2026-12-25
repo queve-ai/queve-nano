@@ -59,6 +59,15 @@
 		reverse_proxy tunnel:8080
 	}
 
+	# The agents of Komodo, and nothing else of it.
+	@agents {
+		path /ws/periphery
+		header Upgrade websocket
+	}
+	handle @agents {
+		reverse_proxy komodo:9120
+	}
+
 	# The rest of these services is private.
 	@private path /auth /auth/* /v1 /v1/*
 	handle @private {

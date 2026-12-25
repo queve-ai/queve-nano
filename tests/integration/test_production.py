@@ -39,6 +39,7 @@ def test_production(tmp_path: Path) -> None:
         nothing_else(deployment)
         person(deployment)
         engine_and_chat(deployment)
+        managed_nodes(deployment)
     finally:
         deployment.compose("down", "--volumes", "--remove-orphans")
 
@@ -102,3 +103,21 @@ def engine_and_chat(deployment: Release) -> None:
     carol = Chat(deployment, "carol")
     assert carol.send("Hello")["type"] == "text"
     carol.http.close()
+
+
+def managed_nodes(deployment: Release) -> None:
+    """What Komodo knows of the nodes is also in the copies."""
+    deployment.change("MANAGED_NODES", "yes")
+    deployment.script("start")
+    assert "PERIPHERY_ONBOARDING_KEY" in deployment.script("node", "add", "lab", "--managed")
+    deployment.script("backup")
+    (copy,) = (deployment.directory / "backups").iterdir()
+    assert (copy / "komodo-database.tar.gz").exists()
+    deployment.script("node", "remove", "lab")
+    deployment.script("restore", str(copy), answer="restore\n")
+    assert "machine not connected" in deployment.script("node", "list")
+    deployment.script("node", "remove", "lab")
+
+    deployment.change("MANAGED_NODES", "no")
+    deployment.script("start")
+    assert not [name for name in deployment.compose("ps", "--services").split() if "komodo" in name]

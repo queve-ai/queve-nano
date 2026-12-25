@@ -90,6 +90,10 @@ start() {
   if ! has_chat; then
     compose --profile chat rm --stop --force chat ferretdb documentdb > /dev/null
   fi
+  if [ "$(option MANAGED_NODES)" != yes ]; then
+    compose --profile managed-nodes rm --stop --force komodo komodo-ferretdb komodo-database \
+      > /dev/null
+  fi
   # It only reads the certificate when it starts.
   [ "$(option CERTIFICATE)" != files ] || compose stop caddy > /dev/null
   echo "Starting. The first time takes several minutes."
@@ -164,6 +168,7 @@ backup() {
   target=backups/$(date +%Y%m%d-%H%M%S)
   # 0.2.0 always had the chat.
   case $(option CHAT) in no) ;; *) services+=(documentdb) ;; esac
+  case $(option MANAGED_NODES) in yes) services+=(komodo-database) ;; esac
   compose up --detach --wait "${services[@]}"
   (umask 077 && cd "$directory" && write_copy "$target.part" "${services[@]}" \
     && mv "$target.part" "$target") \
@@ -202,7 +207,7 @@ restore() {
   for file in .env compose.yaml engine.yaml queve-nano; do
     if [ -f "$copy/$file" ]; then cp "$copy/$file" "$directory"; fi
   done
-  for service in postgres documentdb; do
+  for service in postgres documentdb komodo-database; do
     [ -f "$copy/$service.tar.gz" ] || continue
     # shellcheck disable=SC2016  # the variables are the ones of the container
     gunzip --stdout "$copy/$service.tar.gz" \

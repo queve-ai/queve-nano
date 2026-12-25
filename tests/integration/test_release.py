@@ -46,7 +46,7 @@ class Release(Stack):
         super().__init__(directory / ".env")
         self.directory = directory
         # What could be in use on this machine.
-        ports = ("HTTP_PORT", "KEYCLOAK_PORT", "LITELLM_PORT", "PROMETHEUS_PORT")
+        ports = ("HTTP_PORT", "KEYCLOAK_PORT", "KOMODO_PORT", "LITELLM_PORT", "PROMETHEUS_PORT")
         self.environment = {**os.environ, **dict.fromkeys(ports, "0")}
         self.environment |= {"ENGINE_PORT": "0"}
         self.environment |= {"COMPOSE_PROJECT_NAME": PROJECT, "QUEVE_NANO_VERSION": "test"}

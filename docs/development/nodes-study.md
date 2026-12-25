@@ -15,7 +15,7 @@ makes outgoing connections, to port 443 of the platform.
 | Who chooses the engine and the model | The owner | The administrator, from the platform | As in A or B, which it completes |
 | What the platform can do on the machine | Only talk to the engine | Start any container | As in A or B |
 | With | A tunnel, [Chisel][chisel] | The same tunnel, and [Komodo][komodo] | To be designed |
-| State | [Available](../product/nodes.md) | Next, on trial | Later |
+| State | [Available](../product/nodes.md) | [Available](../product/nodes.md#managed-from-the-platform), on trial | Later |
 
 - **A comes first** because it works with any engine without touching it, and B needs its tunnel.
 - **B is on trial.** The agent of Komodo controls Docker, which is the same as being root on the
@@ -63,6 +63,39 @@ tunnel, the client may receive them as if they were complete.
   be anchored**: without `^` and `$` it also accepts other addresses.
 - It reads the passwords again when their file changes, but does not cut what is already
   connected.
+
+### Komodo
+
+Version 2.4.0, with its server and its agent on different machines, and llama.cpp without a GPU.
+
+- **Its agent only makes outgoing connections**, to one path of the platform, `/ws/periphery`. The
+  rest of Komodo is not published. It joins with a key that expires, and only obeys the server whose
+  key it was given.
+- An engine was answering 11 s after asking for it, and another model 14 s after changing it.
+- With the server stopped, the engine goes on. The agent was back about 5 s after starting it.
+- A second machine that said to be one that was already connected was rejected.
+- Memory: 58 MB the server and 83 MB its database.
+- **The agent is root on the machine.** With its terminals disabled, and without privileges itself,
+  it started a privileged container that read `/etc/shadow`. It has no list of what is allowed.
+- Whoever administers Komodo can read there the key of the engine and the password of the tunnel.
+
+**Docker inside a container**, for the agent to control only that one, was tried without the agent
+and on Ubuntu 24.04:
+
+- With `docker:dind`, it does not see the containers of the machine, and its owner takes everything
+  away by removing one container. But it needs `--privileged`, and from inside it could still read
+  the disk of the machine: **it avoids accidents, not an attack**.
+- `docker:dind-rootless`, which would avoid both, did not start: this version of Ubuntu does not let
+  programs without a profile of AppArmor create user namespaces. An administrator has to add the
+  profile on each machine, and then it is no longer only one command.
+- With a GPU, the image also needs the tools of NVIDIA. Not tried.
+
+Two other ways to limit it, **not tried**:
+
+- Docker without root, installed on the node, so that the agent is only an unprivileged user. On
+  Ubuntu it needs the same profile, and Komodo does not document it.
+- An agent of our own that only accepts the recipes, with their options. The machine would decide
+  what is allowed, and not the platform. It is more own code.
 
 ### With a GPU
 
