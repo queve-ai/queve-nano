@@ -186,28 +186,10 @@ def read(path: Path) -> dict[str, str]:
     return {name.strip(): value.strip() for name, value in pairs}
 
 
-def from_0_2_0(saved: dict[str, str]) -> dict[str, str]:
-    """The options of who has 0.2.0, which had other names. Remove it in 0.4.0 (#79)."""
-    if saved["SETUP"] == "trial":
-        sys.exit("A trial of 0.2.0 cannot be upgraded. Install another one, in another directory.")
-    tls = saved["TLS"]
-    kept = ("BASE_URL", "BIND_ADDRESS", "IDP_ISSUER", "IDP_CLIENT_ID", "IDP_CLIENT_SECRET")
-    return {name: saved[name] for name in kept} | {
-        "DEPLOYMENT": "production",
-        "CERTIFICATE": "internal" if tls == "internal" else "letsencrypt",
-        "CERTIFICATE_EMAIL": "" if tls == "internal" else tls,
-        "SIGN_IN": "organization",
-        "CHAT": "yes",
-        "PERSONAL_BUDGET": saved.get("PERSONAL_BUDGET", "5"),
-    }
-
-
 def choose(args: argparse.Namespace, saved: dict[str, str]) -> dict[str, str]:
     """The options: the ones of the parameters, the saved ones or the default ones."""
     parameters = {name: getattr(args, name.lower(), None) for name in OPTIONS}
     given = {name: value for name, value in parameters.items() if value is not None}
-    if saved and "DEPLOYMENT" not in saved:
-        saved = {**saved, **from_0_2_0(saved)}
     different = [name for name in given if name in saved and saved[name] != given[name]]
     if different:
         sys.exit(f"Already configured: {', '.join(different)}. To change it, edit the .env file.")
@@ -297,9 +279,7 @@ def provider(options: dict[str, str], saved: dict[str, str]) -> dict[str, str]:
     if options["SIGN_IN"] == "keycloak":
         return dict.fromkeys(names, "")
     issuer = options["IDP_ISSUER"]
-    # 0.2.0 asked them in the installation.
-    resolved = saved.get("IDP_RESOLVED") if "DEPLOYMENT" in saved else saved.get("IDP_ISSUER")
-    if resolved == issuer:
+    if saved.get("IDP_RESOLVED") == issuer:
         return {**{name: saved[name] for name in names if name in saved}, "IDP_RESOLVED": issuer}
     try:
         document = json.loads(fetch(f"{issuer.rstrip('/')}/.well-known/openid-configuration"))
@@ -383,7 +363,7 @@ def write_env(path: Path, values: dict[str, str], options: dict[str, str]) -> No
     """Keep the lines of the person, with their comments and other options."""
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     if options and "DEPLOYMENT" not in read(path):
-        old = "|".join((*OPTIONS, *CALCULATED, "TRIAL_REALM"))
+        old = "|".join((*OPTIONS, *CALCULATED))
         text = re.sub(rf"(?m)^({old})=.*\n?", "", text)
         text = f"{described(options)}\n{text or GENERATED}"
     if text and not text.endswith("\n"):

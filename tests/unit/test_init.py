@@ -163,44 +163,6 @@ def test_upgrade_only_adds_what_is_missing(tmp_path, share):
     assert after == before
 
 
-def test_upgrade_from_0_2_0(tmp_path, asked):
-    path = tmp_path / ".env"
-    old = {
-        "BASE_URL": "https://ai.example.org",
-        "SITE_ADDRESS": "https://ai.example.org",
-        "HTTPS_PORT": "443",
-        "BIND_ADDRESS": "0.0.0.0",
-        "TLS": "admin@example.org",
-        "SETUP": "external",
-        "COMPOSE_PROFILES": "",
-        "TRIAL_REALM": "unused",
-        "IDP_ISSUER": ISSUER,
-        "IDP_CLIENT_ID": "platform",
-        "IDP_CLIENT_SECRET": "saved",
-        "IDP_AUTHORIZATION_URL": "a",
-        "IDP_LOGOUT_URL": "",
-        "IDP_TOKEN_URL": "t",
-        "IDP_JWKS_URL": "j",
-        "POSTGRES_PASSWORD": "p",
-    }
-    text = "# My notes\n" + "".join(f"{name}={value}\n" for name, value in old.items())
-    path.write_text(text, encoding="utf-8")
-    values = init(tmp_path)
-    assert values["DEPLOYMENT"] == "production"
-    assert values["CERTIFICATE"] == "letsencrypt"
-    assert values["SIGN_IN"] == "organization"
-    assert values["IDP_CLIENT_SECRET"] == "saved"
-    assert values["COMPOSE_PROFILES"] == "chat"
-    assert values["IDP_TOKEN_URL"] == "t"
-    assert not asked
-    assert values["POSTGRES_PASSWORD"] == "p"
-    text = path.read_text(encoding="utf-8")
-    assert "# My notes\n" in text
-    assert "TRIAL_REALM" not in text
-    assert all(text.count(f"\n{name}=") == 1 for name in values)
-    assert init(tmp_path) == values
-
-
 def test_does_not_replace_another_compose_file(tmp_path):
     (tmp_path / "compose.yaml").write_text("services: {}\n", encoding="utf-8")
     with pytest.raises(SystemExit, match=r"compose\.yaml"):

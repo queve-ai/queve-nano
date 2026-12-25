@@ -56,22 +56,6 @@ the public entry point.
 - **WHEN** a client requests one of those paths through the entry point
 - **THEN** the response is 404
 
-### Requirement: Upgrades of Keycloak
-
-A release SHALL apply the changes that it needs to a Keycloak that already has data, and MUST
-keep what the administrators changed.
-
-#### Scenario: Upgrade from 0.2.0
-
-- **WHEN** an installation without the client of `nano` is upgraded
-- **THEN** people can sign in to the page without any action by an administrator
-
-#### Scenario: Changes of an administrator
-
-- **WHEN** an administrator has added or changed clients, or the realm, and the platform is
-  upgraded
-- **THEN** their changes are still there
-
 ### Requirement: People managed in Keycloak
 
 Without an identity provider of the organization, people SHALL sign in with the accounts that
@@ -81,3 +65,14 @@ the administrator creates in Keycloak. Nobody SHALL be able to register by thems
 
 - **WHEN** the administrator creates a person with a password in Keycloak
 - **THEN** that person signs in once and uses every component
+
+### Requirement: Changes of a release in Keycloak
+
+A release SHALL apply the changes that it needs to a Keycloak that already has data, and MUST
+keep what the administrators changed.
+
+#### Scenario: Changes of an administrator
+
+- **WHEN** an administrator has added or changed clients, or the realm, and the platform is
+  upgraded
+- **THEN** their changes are still there

@@ -17,7 +17,8 @@ Before merging a release pull request:
    *BREAKING CHANGES*. If it is missing, edit the description of its merged pull
    request with a [`BEGIN_COMMIT_OVERRIDE`][override] block.
 4. After publishing, start the summary of the GitHub release with one or two
-   sentences on what people can do now that they could not do before.
+   sentences on what people can do now that they could not do before. Then write the version in
+   `PREVIOUS`, in `tests/integration/test_upgrade.py`, and remove what only served the one before.
 
 The release pull request is opened by GitHub Actions, so its CI run waits until a
 maintainer approves it ("Approve workflows to run"). Approve it only when you are

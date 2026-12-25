@@ -166,8 +166,7 @@ install() {
 backup() {
   local target services=(postgres)
   target=backups/$(date +%Y%m%d-%H%M%S)
-  # 0.2.0 always had the chat.
-  case $(option CHAT) in no) ;; *) services+=(documentdb) ;; esac
+  case $(option CHAT) in yes) services+=(documentdb) ;; esac
   case $(option MANAGED_NODES) in yes) services+=(komodo-database) ;; esac
   compose up --detach --wait "${services[@]}"
   (umask 077 && cd "$directory" && write_copy "$target.part" "${services[@]}" \
@@ -217,7 +216,7 @@ restore() {
   done
   # The spend that the gateway remembers is the one of before.
   compose run --rm --no-deps -T --user root --entrypoint sh redis -c 'rm -rf /data/*'
-  # Not with "start": the copy can be of a version that did not have this script.
+  # Not with "start": the copy already has what it calculates.
   cd "$directory"
   exec docker compose up --detach --wait --remove-orphans
 }
