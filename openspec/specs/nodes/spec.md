@@ -152,6 +152,11 @@ what protects the machine: only its owner can.
 - **WHEN** the platform tries to change the filter of the machine
 - **THEN** the machine rejects it
 
+#### Scenario: Restart of the machine
+
+- **WHEN** the machine restarts
+- **THEN** the platform can change its engine again, and nobody has done anything on the machine
+
 ### Requirement: Several engines on one machine
 
 An administrator SHALL be able to have several engines at the same time on the machine of a managed node,
