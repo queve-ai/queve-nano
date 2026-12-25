@@ -10,7 +10,12 @@
 (api) {
 	# Only the paths that use a model. Others under /v1 administer LiteLLM or store
 	# content (files, memory, conversations, traces).
-	@models path /v1/chat/completions /v1/completions /v1/embeddings /v1/models /v1/models/*
+	@models path /v1/chat/completions /v1/completions /v1/embeddings /v1/models /v1/models/* /v1/audio/transcriptions
+	# Only a short recording: a long one goes in a batch.
+	@recording path /v1/audio/transcriptions
+	request_body @recording {
+		max_size 25MB
+	}
 	handle @models {
 		# Whose the spend is depends only on the key. This header has priority over the
 		# field `user` of the body, which could be anybody.

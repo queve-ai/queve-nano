@@ -274,27 +274,36 @@ class Worker:
             self.wake.set()
 
     async def send(self, batch: Batch, row: Row) -> None:
-        if batch.endpoint in media.ENDPOINTS and media.is_full():
+        if batch.endpoint in media.MAKERS and media.is_full():
             log.warning("There is no room for more files on the disk")
             await self.hold(batch, PAUSED_WAIT)
             return
         headers = {
             "Authorization": f"Bearer {batch.key}",
-            "Content-Type": "application/json",
             "x-nano-batch": self.settings.batch_token,
             # As the entry point does: the budget of the chat is not for the keys.
             "x-litellm-customer-id": "api",
         }
         request = json.loads(row["body"])
-        body = json.dumps({**media.prepare(batch.endpoint, request), "service_tier": "batch"})
+        body = {**media.prepare(batch.endpoint, request), "service_tier": "batch"}
+        options: dict[str, Any] = {"json": body}
+        if batch.endpoint in media.FORMS:
+            names = {name for names in media.references(request).values() for name in names}
+            files = await self.inputs(batch, names)
+            if missing := names - files.keys():
+                message = f"There is no file {min(missing)}"
+                problem = {"error": {"message": message, "type": "invalid_request_error"}}
+                await self.store(batch, row, httpx2.Response(404), problem)
+                return
+            options = media.form(body, files)
         try:
-            answer = await self.gateway.post(batch.endpoint, content=body, headers=headers)
+            answer = await self.gateway.post(batch.endpoint, headers=headers, **options)
         except httpx2.TransportError:
             await self.retry(batch, row)
             return
         status = answer.status_code
         prefix = f"file-{batch.id.removeprefix('batch_')}-{row['line']}"
-        content, files = media.read(batch.endpoint, prefix, request, answer)
+        content, made = media.read(batch.endpoint, prefix, request, answer)
         kind = content.get("error") if isinstance(content, dict) else None
         kind = kind.get("type") if isinstance(kind, dict) else None
 
@@ -313,7 +322,22 @@ class Worker:
         else:
             if answer.is_success:
                 self.last_success[batch.model] = time.monotonic()
-            await self.store(batch, row, answer, content, files)
+            await self.store(batch, row, answer, content, made)
+
+    async def inputs(self, batch: Batch, names: set[str]) -> dict[str, media.File]:
+        """The files of a request, only if they are of the person of the batch."""
+        rows = await self.execute(
+            "SELECT f.id, f.filename, f.kind FROM files f JOIN batches b ON b.owner = f.owner"
+            " WHERE b.id = %s AND f.id = ANY(%s) AND f.kind IS NOT NULL",
+            (batch.id, list(names)),
+        )
+        found = {}
+        for row in rows:
+            path = media.DIRECTORY / row["id"]
+            if path.exists():
+                content = await asyncio.to_thread(path.read_bytes)
+                found[row["id"]] = media.File(row["id"], row["filename"], row["kind"], content)
+        return found
 
     async def hold(self, batch: Batch, seconds: int) -> None:
         """The batch sends nothing for a while, and its requests stay pending."""
@@ -393,14 +417,14 @@ class Worker:
             "DELETE FROM batches WHERE ended_at < now() - make_interval(days => %s)", (days,)
         )
         await self.execute(
-            "DELETE FROM files WHERE created_at < now() - make_interval(days => %s) AND id NOT IN"
-            " (SELECT input_file_id FROM batches WHERE status = 'validating') AND batch_id IS NULL",
-            (days,),
+            "DELETE FROM files WHERE batch_id IS NULL AND created_at < now()"
+            " - make_interval(days => %s + CASE WHEN kind IS NULL THEN 0 ELSE %s END)"
+            " AND id NOT IN (SELECT input_file_id FROM batches WHERE status = 'validating')",
+            (days, media.KEEP),
         )
         found = {path.name for path in media.DIRECTORY.iterdir()} - self.writing
         kept = {
-            row["id"]
-            for row in await self.execute("SELECT id FROM files WHERE batch_id IS NOT NULL")
+            row["id"] for row in await self.execute("SELECT id FROM files WHERE kind IS NOT NULL")
         }
         for name in found - kept:
             (media.DIRECTORY / name).unlink(missing_ok=True)

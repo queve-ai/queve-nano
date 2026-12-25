@@ -40,5 +40,7 @@ The files and the results are in PostgreSQL, and **their content is not encrypte
 keys of the batches that are running are encrypted. Leave free disk for them: several times
 the size of the files that people send in a week.
 
-The images and the audio that the batches make are in the volume `media`, also without encryption. They are
-**not in the copies** of `./queve-nano backup`. With less than 2 GB free on the disk, the batches that make them wait.
+The images and the audio, the ones that the batches make and the ones that people upload for them, are in the volume
+`media`, also without encryption. They are **not in the copies** of `./queve-nano backup`. With less than 2 GB free on the
+disk, the batches that make them wait, and nobody can upload more. What people upload is deleted 7 days later than the rest,
+because a batch can last a week.

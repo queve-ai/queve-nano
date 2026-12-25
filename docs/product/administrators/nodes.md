@@ -118,8 +118,8 @@ The usage that was charged stays in the projects. A name can be used again, and 
 > that you trust with that content.
 
 - The prices are in credits for a million tokens. Without them, they are the ones of the model with
-  the same name, or 1 and 2 if there is none. A model of images has `--image-price`, for each image, and one of
-  speech `--character-price`, for a million characters.
+  the same name, or 1 and 2 if there is none. A model of images has `--image-price`, for each image, one of
+  speech `--character-price`, for a million characters, and one of transcription `--audio-price`, for an hour of audio.
 - **Several nodes can have the same model**: approve it in each one with the same name, and the
   requests are shared among them. Check that it is really the same model.
 - `--model` chooses one, if the node has several. `--parallel` is the number of requests that it
@@ -184,7 +184,7 @@ The machine downloads the engine and the model, and people can use it when `node
 - To **change the engine or the model**, run `node engine` again. The machine downloads the new image
   while the node still serves, and then it waits until the answers in progress end. Until the new
   model is loaded, the node serves nothing.
-- For [images or speech](engines.md#images-and-speech), choose `vllm-omni`, with its price.
+- For [images or speech](engines.md#images-and-audio), choose `vllm-omni`, with its price.
 - `--args` are the options of the engine, as in [its recipe](engines.md#on-another-machine). If it is only one
   option, write `--args=--option`, with an equals sign.
   `--image` uses another image, for the models that need a special one. `--hf-token` asks for a

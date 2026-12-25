@@ -39,10 +39,14 @@ litellm /model/new '{
   budget.
 - `max_parallel_requests` is the number of requests that the engine serves at the same time.
 
-For a model of images, the price is `output_cost_per_image`, and for one of speech,
-`input_cost_per_character`, instead of the two by token. They are only used in the
-[batches](../users/api.md#images-and-speech), which pay `BATCH_PRICE` of it. The engine needs the endpoints of
-OpenAI, `/v1/images/generations` or `/v1/audio/speech`.
+For a model of [images or audio](../users/api.md#images-and-audio), there is another price instead of the two by token.
+**Without it, using the model is free.** The engine needs the endpoints of OpenAI:
+
+| For | Price | Endpoint |
+|---|---|---|
+| Images | `output_cost_per_image` | `/v1/images/generations`, `/v1/images/edits` |
+| Speech | `input_cost_per_character` | `/v1/audio/speech` |
+| Transcription | `input_cost_per_second`, of the recording | `/v1/audio/transcriptions` |
 
 ## Aliases by use
 

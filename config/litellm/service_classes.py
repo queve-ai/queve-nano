@@ -15,8 +15,8 @@ PRIORITY = {"flex": 10, "batch": 20}
 PRICE = {"flex": float(os.environ["FLEX_PRICE"]), "batch": float(os.environ["BATCH_PRICE"])}
 # By token, by image, by character or by second.
 PRICES = "_cost_per_"
-# These engines do not have priorities: only batches use them.
-MEDIA = ("aimage_generation", "aspeech")
+# Their engines, or vLLM for these requests, do not have priorities.
+MEDIA = ("aimage_generation", "aimage_edit", "aspeech", "atranscription")
 # The other providers reject a request with a field that they do not know.
 ENGINES = ("hosted_vllm/",)
 
@@ -71,20 +71,30 @@ class ServiceClasses(CustomLogger):
         response: Any,
         call_type: Any,
     ) -> Any:
-        """LiteLLM takes the price of an image or of a character from the model, and not from
-        the request, where the one of the class is. If the answer has its cost, it uses it.
+        """LiteLLM takes the price of what is not a token from the model, and not from the
+        request, where the one of the class is. If the answer has its cost, it uses it.
         """
         kind = getattr(call_type, "value", call_type)
-        if kind == "aimage_generation":
+        price, units = None, None
+        if kind in {"aimage_generation", "aimage_edit"}:
             price, units = request_data.get("output_cost_per_image"), len(response.data or ())
         elif kind == "aspeech":
             price = request_data.get("input_cost_per_character")
             units = len(request_data.get("input") or "")
-        else:
-            return response
-        if price is not None:
+        elif kind == "atranscription":
+            price, units = request_data.get("input_cost_per_second"), seconds(response)
+        if price is not None and units is not None:
             response._hidden_params["response_cost"] = float(price) * units
         return response
+
+
+def seconds(response: Any) -> float | None:
+    """Of the audio of a transcription. Its place depends on the format of the answer."""
+    usage = getattr(response, "usage", None)
+    found = usage.get("seconds") if isinstance(usage, dict) else getattr(usage, "seconds", None)
+    measured = response._hidden_params.get("audio_transcription_duration")
+    found = found or getattr(response, "duration", None) or measured
+    return float(found) if found else None
 
 
 hook = ServiceClasses()

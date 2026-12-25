@@ -12,8 +12,14 @@ from .conftest import Stack
 from .test_batches import ended, execute, new_client, wait
 
 __all__ = ["new_client"]
-IMAGES, SPEECH = "/v1/images/generations", "/v1/audio/speech"
-PRICES = {"output_cost_per_image": 2.0, "input_cost_per_character": 0.5}
+IMAGES, EDITS = "/v1/images/generations", "/v1/images/edits"
+SPEECH, TRANSCRIPTIONS = "/v1/audio/speech", "/v1/audio/transcriptions"
+PRICES = {
+    "output_cost_per_image": 2.0,
+    "input_cost_per_character": 0.5,
+    "input_cost_per_second": 0.1,
+}
+SECONDS = 6  # of any recording, for the engine of the tests
 BATCH = 0.25  # the part of the price that a batch pays
 
 
@@ -102,15 +108,82 @@ def test_speech(admin: httpx2.Client, new_client: Callable[..., openai.OpenAI], 
     wait_for_spend(admin, client, len(text) * PRICES["input_cost_per_character"] * BATCH)
 
 
+def test_transcription_of_an_uploaded_file(
+    admin: httpx2.Client, new_client: Callable[..., openai.OpenAI], model: str
+) -> None:
+    client, other = new_client(), new_client()
+    file, foreign = (
+        item.files.create(file=("talk.wav", b"recording"), purpose="user_data")
+        for item in (client, other)
+    )
+    assert file.purpose == "user_data"
+    assert client.files.content(file.id).content == b"recording"
+    with pytest.raises(openai.BadRequestError):
+        client.batches.create(
+            input_file_id=file.id, endpoint=TRANSCRIPTIONS, completion_window="24h"
+        )
+
+    body = {"model": model, "language": "es", "file": {"file_id": file.id}}
+    batch, answers = results(
+        client, TRANSCRIPTIONS, body, {**body, "file": {"file_id": foreign.id}}
+    )
+    assert len(answers) == 1
+    received = json.loads(answers[0]["text"])
+    assert received["file"] == ["recording"]
+    assert received["language"] == ["es"]
+    assert "priority" not in received
+    # The file of another person is as if it did not exist.
+    errors = client.batches.retrieve(batch).error_file_id
+    assert errors
+    assert f"There is no file {foreign.id}" in client.files.content(errors).text
+    wait_for_spend(admin, client, SECONDS * PRICES["input_cost_per_second"] * BATCH)
+
+    client.files.delete(file.id)
+    with pytest.raises(openai.NotFoundError):
+        client.files.content(file.id)
+
+
+def test_edit_an_image_that_a_batch_has_made(
+    admin: httpx2.Client, new_client: Callable[..., openai.OpenAI], model: str
+) -> None:
+    client = new_client()
+    _, answers = results(client, IMAGES, {"model": model, "prompt": "A cat"})
+    first = answers[0]["data"][0]["file_id"]
+    body = {"model": model, "prompt": "With a hat", "images": [{"file_id": first}]}
+    _, answers = results(client, EDITS, body)
+    received = json.loads(client.files.content(answers[0]["data"][0]["file_id"]).content)
+    assert received["prompt"] == ["With a hat"]
+    assert json.loads(next(iter(received.get("image[]") or received["image"])))["prompt"] == "A cat"
+    wait_for_spend(admin, client, 2 * PRICES["output_cost_per_image"] * BATCH)
+
+
+@pytest.mark.parametrize(("tier", "part"), [("default", 1), ("flex", 0.5)])
+def test_a_short_transcription_without_a_batch(
+    admin: httpx2.Client,
+    new_client: Callable[..., openai.OpenAI],
+    model: str,
+    tier: str,
+    part: float,
+) -> None:
+    client = new_client()
+    recording = ("talk.wav", b"recording")
+    extra = {"service_tier": tier}
+    answer = client.audio.transcriptions.create(model=model, file=recording, extra_body=extra)
+    assert json.loads(answer.text)["file"] == ["recording"]
+    wait_for_spend(admin, client, SECONDS * PRICES["input_cost_per_second"] * part)
+
+
 def wait_for_spend(admin: httpx2.Client, client: openai.OpenAI, expected: float) -> None:
     """The gateway writes it some seconds later."""
     deadline = time.monotonic() + 90
-    while (found := spent(admin, client)) == 0 and time.monotonic() < deadline:
+    found = 0.0
+    while found < expected * 0.999 and time.monotonic() < deadline:
         time.sleep(1)
+        found = spent(admin, client)
     assert found == pytest.approx(expected)
 
 
-@pytest.mark.parametrize("endpoint", [IMAGES, SPEECH])
+@pytest.mark.parametrize("endpoint", [IMAGES, EDITS, SPEECH])
 def test_only_in_a_batch(
     public: httpx2.Client, new_client: Callable[..., openai.OpenAI], model: str, endpoint: str
 ) -> None:

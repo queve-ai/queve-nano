@@ -112,6 +112,7 @@ def test_the_gpus_are_optional() -> None:
         ("--output-price 5", None, {"input": 1.0, "output": 5.0}),
         ("--image-price 0.01", None, {"image": 0.01}),
         ("--character-price 3", None, {"character": 3.0}),
+        ("--audio-price 0.1", None, {"audio": 0.1}),
         ("", {"output_cost_per_image": 0.02, "input_cost_per_token": 0}, {"image": 0.02}),
         ("--image-price 0.01", {"output_cost_per_image": 0.02}, {"image": 0.01}),
         ("--image-price 0.01", {"input_cost_per_token": 0.02}, {"image": 0.01}),

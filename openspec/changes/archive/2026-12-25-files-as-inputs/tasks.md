@@ -1,0 +1,6 @@
+- [x] Uploaded files on the volume, private and with an end
+- [x] Requests as forms, with the content of their files
+- [x] Direct transcription, up to 25 MB
+- [x] Prices by second, for the three classes and the nodes
+- [x] Tested on a real GPU
+- [x] Guides

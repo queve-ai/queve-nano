@@ -52,6 +52,7 @@ UNITS = {
     "output": ("output_cost_per_token", MILLION),
     "image": ("output_cost_per_image", 1),
     "character": ("input_cost_per_character", MILLION),
+    "audio": ("input_cost_per_second", 3600),
 }
 # The requests that each engine has, running and waiting. Not the ones of each stage of
 # vLLM-Omni, that do not change when it has nothing to do.
@@ -113,6 +114,9 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--image-price", type=price, help="credits for an image")
     parser.add_argument(
         "--character-price", type=price, help="credits for a million characters, for speech"
+    )
+    parser.add_argument(
+        "--audio-price", type=price, help="credits for an hour of audio, for transcription"
     )
     parser.add_argument("--parallel", type=int, help="requests at the same time")
 
@@ -588,6 +592,8 @@ def show_prices(prices: Row) -> None:
         print(f"An image costs {prices['image']:g} credits.")
     if "character" in prices:
         print(f"A million characters cost {prices['character']:g} credits.")
+    if "audio" in prices:
+        print(f"An hour of audio costs {prices['audio']:g} credits.")
     if prices.keys() & PRICES.keys():
         read, written = (prices.get(side, 0) for side in PRICES)
         print(f"A million tokens cost {read:g} credits, and {written:g} if written.")

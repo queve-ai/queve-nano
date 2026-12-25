@@ -3,17 +3,19 @@
 The first time, it answers with an error to a text that starts with `fail once` or `busy`. It
 always rejects one that starts with `wrong`, and takes 3 seconds with `slow`.
 
-The images and the speech that it makes are also the request that it receives.
+The images, the speech and the transcriptions that it makes are also the request that it receives.
 """
 
 import base64
 import json
 import time
+from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 # Texts that have already been answered with an error.
 failed: set[str] = set()
+SECONDS = 6  # of any recording
 
 
 def embedding(body: dict[str, Any]) -> dict[str, Any]:
@@ -22,16 +24,35 @@ def embedding(body: dict[str, Any]) -> dict[str, Any]:
     return {"object": "list", "model": body["model"], "data": data, "usage": usage}
 
 
+def read_form(kind: str, content: bytes) -> dict[str, Any]:
+    message = BytesParser().parsebytes(f"Content-Type: {kind}\r\n\r\n".encode() + content)
+    body: dict[str, Any] = {}
+    for part in message.get_payload():
+        assert not isinstance(part, str)
+        name = str(part.get_param("name", header="content-disposition"))
+        body.setdefault(name, []).append(part.get_payload(decode=True).decode().strip())
+    return body
+
+
+def media(path: str, body: dict[str, Any]) -> dict[str, Any]:
+    text = json.dumps(body)
+    if path.endswith("/audio/transcriptions"):
+        return {"text": text, "usage": {"type": "duration", "seconds": SECONDS}}
+    image = {"b64_json": base64.b64encode(text.encode()).decode()}
+    number = body.get("n", 1)
+    return {"created": 1, "data": [image] * (number if isinstance(number, int) else 1)}
+
+
 class Engine(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        content = json.dumps(body).encode()
-        if self.path.endswith("/images/generations"):
-            image = {"b64_json": base64.b64encode(content).decode()}
-            self.answer({"created": 1, "data": [image] * body.get("n", 1)})
-            return
+        content = self.rfile.read(int(self.headers["Content-Length"]))
+        kind = self.headers["Content-Type"]
+        body = read_form(kind, content) if kind.startswith("multipart/") else json.loads(content)
         if self.path.endswith("/audio/speech"):
-            self.send(content, "audio/wav")
+            self.send(json.dumps(body).encode(), "audio/wav")
+            return
+        if "/images/" in self.path or self.path.endswith("/audio/transcriptions"):
+            self.answer(media(self.path, body))
             return
         if "input" in body:
             self.answer(embedding(body))
