@@ -2,11 +2,13 @@ import base64
 import json
 import re
 import stat
+from pathlib import Path
 
 import pytest
 
 from nano.__main__ import main
 
+ROOT = Path(__file__).parents[2]
 ISSUER = "https://login.example.org/realms/people"
 
 
@@ -238,3 +240,27 @@ def test_managed_nodes(tmp_path):
     assert values["COMPOSE_PROFILES"] == "managed-nodes"
     change(tmp_path, "CHAT", "yes")
     assert init(tmp_path)["COMPOSE_PROFILES"] == "chat,managed-nodes"
+
+
+def test_compose_notices_a_change_in_its_files(tmp_path, share):
+    """It does not compare their content, and would leave the previous one."""
+    compose = share / "compose.yaml"
+    compose.write_text(f"{compose.read_text()}\nconfigs:\n  a: ${{MODEL_INPUT_COST}}\n")
+    before = init(tmp_path, *TRIAL)["CONFIG_HASH"]
+    change(tmp_path, "PERSONAL_BUDGET", "7")
+    assert init(tmp_path)["CONFIG_HASH"] == before  # it is not in those files
+    change(tmp_path, "MODEL_INPUT_PRICE", "7")
+    price = init(tmp_path)["CONFIG_HASH"]
+    assert price != before
+    compose.write_text(f"{compose.read_text()}  b: new\n")
+    assert init(tmp_path)["CONFIG_HASH"] != price
+
+
+def test_every_service_with_files_has_their_hash():
+    text = (ROOT / "compose.release.yaml").read_text()
+    services = text[text.index("\nservices:\n") : text.index("\nvolumes:\n")]
+    found = dict(re.findall(r"(?m)^  ([\w-]+):\n((?:(?:    .*)?\n)+)", services))
+    with_files = {name for name, body in found.items() if "- source:" in body}
+    # These two only read them the first time.
+    labelled = {name for name, body in found.items() if "${CONFIG_HASH" in body}
+    assert labelled == with_files - {"keycloak", "postgres"}
