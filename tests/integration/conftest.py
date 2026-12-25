@@ -157,7 +157,7 @@ class Keycloak:
 
     def __init__(self, stack: Stack) -> None:
         self.url = stack.url("keycloak", 8080) + "/auth"
-        self.secret = stack.secrets.get("NANO_CLIENT_SECRET", "")  # 0.2.0 has none
+        self.secret = stack.secrets.get("NANO_CLIENT_SECRET", "")
         password = stack.secrets["KEYCLOAK_ADMIN_PASSWORD"]
         self.admin = self.connect(
             "master", grant_type="password", client_id="admin-cli", username="admin",

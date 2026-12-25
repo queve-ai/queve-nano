@@ -65,18 +65,12 @@ the databases to the directory `backups`, and goes to the latest version, or to 
 you write after it. It adds to `.env` what is missing, and keeps everything else. To return to
 the previous version, [restore the copy](#go-back).
 
-**From 0.2.0**, which did not have the script, download it in the directory of the
-configuration, as in the [installation](install.md#the-script), and run `./queve-nano upgrade`.
-A trial of 0.2.0 cannot be upgraded: install another one. The volume `queve-nano_models` of
-0.2.0 is no longer used: `docker volume rm queve-nano_models` frees its space.
+A release can be upgraded from the previous one. From an older one, go through each of them:
+`./queve-nano upgrade 0.3.0`, and then the next one.
 
 In Keycloak, a release only changes its own client, `nano`. It does it as `admin`, with
 `KEYCLOAK_ADMIN_PASSWORD` of `.env`: if you change that password in Keycloak, change it there
 too, or the platform does not start.
-
-The first time that a release with personal projects starts, it creates one for each person,
-about three per second. Until then, their chat does not answer. Opening `/portal` creates
-your own at once.
 
 ### Go back
 

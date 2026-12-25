@@ -1,48 +1,43 @@
 """The last release, with data, is upgraded to this version."""
 
-import json
-import re
-import shutil
 from pathlib import Path
 
 from .browser import Chat
-from .conftest import MODEL, ROOT, Keycloak
+from .conftest import ROOT, Keycloak
 from .test_pages import enter
 from .test_release import IMAGE, Release, free_port, run
 
-PREVIOUS = "queveai/queve-nano:0.2.0"
-
-
-class Upgraded(Release):
-    """It has the external provider that 0.2.0 simulated in its trial."""
-
-    realm = "organization"
-    model = MODEL
+PREVIOUS = "0.3.0"
 
 
 def test_upgrade_from_the_last_release(tmp_path: Path) -> None:
     run("docker", "build", "--build-arg", "RELEASE=test", "--tag", IMAGE, ".", cwd=ROOT)
-    deployment = Upgraded(tmp_path)
+    deployment = Release(tmp_path)
     deployment.environment["COMPOSE_PROJECT_NAME"] = "nano-upgrade-test"
+    deployment.environment["QUEVE_NANO_VERSION"] = PREVIOUS
     volume = ["--volume", f"{tmp_path}:/config", "--workdir", "/config"]
-    address = f"https://127.0.0.1:{free_port()}"
     user = f"{tmp_path.stat().st_uid}:{tmp_path.stat().st_gid}"
-    run("docker", "run", "--rm", "--user", user, *volume, PREVIOUS, "init", "--base-url", address)
+    options = ["--deployment", "trial", "--base-url", f"https://127.0.0.1:{free_port()}"]
+    image = f"queveai/queve-nano:{PREVIOUS}"
+    # It writes the script of that release, which is the one that upgrades.
+    run("docker", "run", "--rm", "--user", user, *volume, image, "init", *options)
     try:
-        deployment.compose("up", "--detach", "--wait", "--wait-timeout", "300")
+        deployment.script("start")
+        deployment.compose("exec", "-T", "nano", "nano", "examples")
         with_data(deployment)
+        assert version(deployment) == PREVIOUS
 
-        # A trial is not upgraded: from here on, it is a deployment with an external provider.
-        text = deployment.env_file.read_text(encoding="utf-8")
-        text = re.sub(r"(?m)^SETUP=.*$", "SETUP=external", text)
-        deployment.env_file.write_text(text, encoding="utf-8")
-        shutil.copy(ROOT / "queve-nano", tmp_path)
+        deployment.environment["QUEVE_NANO_VERSION"] = "test"
         deployment.script("upgrade", "test")
         del deployment.secrets
 
         check(deployment)
     finally:
-        deployment.compose("down", "--volumes", "--remove-orphans")
+        deployment.compose("--profile", "*", "down", "--volumes", "--remove-orphans")
+
+
+def version(deployment: Release) -> str:
+    return deployment.compose("exec", "-T", "nano", "nano", "--version").split()[-1]
 
 
 def with_data(deployment: Release) -> None:
@@ -57,14 +52,15 @@ def with_data(deployment: Release) -> None:
 
 
 def check(deployment: Release) -> None:
-    assert deployment.secrets["DEPLOYMENT"] == "production"
+    images = deployment.compose("ps", "--format", "{{.Image}}", "nano")
+    assert images.strip() == IMAGE
     person = Chat(deployment, "alice")
     assert len(person.http.get("/api/convos").json()["conversations"]) == 1
     person.http.close()
     with enter(deployment, "alice") as browser:
         page = browser.http.get(f"{deployment.base_url}/portal").text
         assert "personal-" in page
-        assert "physics-lab" not in page
+        assert "physics-lab" in page
 
     # What the administrator changed in Keycloak stays.
     admin = Keycloak(deployment).admin
@@ -72,4 +68,3 @@ def check(deployment: Release) -> None:
     clients = {item["clientId"]: item for item in admin.get("clients").json()}
     assert "wiki" in clients
     assert clients["chat"]["description"] == "Changed"
-    assert json.dumps(clients["chat"]["redirectUris"]).count(deployment.base_url) == 1
