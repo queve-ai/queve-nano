@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -13,8 +14,10 @@ def root(tmp_path):
         (tmp_path / place).mkdir(parents=True)
     (tmp_path / "src/nano/web.py").write_text("# A comment\n\n" + "x = 1\n" * 100)
     (tmp_path / "docs/development/own-code.md").write_text(
-        "| Web | 110 | Nothing | `src/nano/web.py` |\n"
+        "| Web | 110 | 0 | Nothing |\n\n`src/nano/web.py`\n"
     )
+    files = {"Web": {"code": ["src/nano/web.py"], "tests": []}}
+    (tmp_path / "docs/development/own-code.json").write_text(json.dumps(files))
     return tmp_path
 
 
@@ -44,11 +47,11 @@ def test_rejects_an_old_number_of_lines(root):
     (root / "src/nano/web.py").write_text("x = 1\n" * 200)
     result = check(root)
     assert result.returncode == 1
-    assert "it says 110 lines, and there are 200" in result.stdout
+    assert "110 lines of code, and there are 200" in result.stdout
 
 
 def test_rejects_code_in_no_feature(root):
-    (root / "config/hook.sh").touch()
+    (root / "config/hook.sh").write_text("true\n")
     with (root / "docs/development/own-code.md").open("a") as page:
         page.write("| `config/hook.sh` | Why |\n")
     assert "config/hook.sh: it is in no feature" in check(root).stdout

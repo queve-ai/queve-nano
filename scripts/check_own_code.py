@@ -4,6 +4,7 @@
 The reasons are in docs/development/own-code.md, with the lines that each feature costs.
 """
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -11,9 +12,9 @@ from pathlib import Path
 PAGE = "docs/development/own-code.md"
 PLACES = ("src/nano", "config", "scripts")
 CODE = {".py", ".sh"}
-PRODUCT = ("src/nano/", "config/")
-TOLERANCE = 0.2
-FEATURE = re.compile(r"^\| [^|]+ \| (\d+) \| [^|]+ \| ([^|]+) \|$", re.MULTILINE)
+FILES = "docs/development/own-code.json"
+TOLERANCE, MARGIN = 0.2, 20
+ROW = re.compile(r"^\| ([^|*]+) \| (\d+) \| (\d+) \|", re.MULTILINE)
 
 
 def problems(root: Path) -> list[str]:
@@ -32,19 +33,34 @@ def lines(path: Path) -> int:
 
 
 def costs(root: Path) -> list[str]:
-    """The table of the features: approximate, but not old."""
+    """The tables of what each feature costs: approximate, but not old."""
     page = (root / PAGE).read_text(encoding="utf-8")
+    features = json.loads((root / FILES).read_text(encoding="utf-8"))
+    said = {row[0]: [int(cell) for cell in row[1:]] for row in ROW.findall(page)}
+    found = [f"{PAGE}: {name} is not in {FILES}" for name in sorted(said.keys() - features.keys())]
     counted: set[str] = set()
-    found = []
-    for said, where in FEATURE.findall(page):
-        files = re.findall(r"`([^`]+)`", where)
-        counted.update(files)
-        real = sum(lines(root / file) for file in files if (root / file).exists())
-        if abs(real - int(said)) > TOLERANCE * real:
-            found.append(f"{PAGE}: it says {said} lines, and there are {real}: {files[0]}...")
-    every = (path for place in PRODUCT for path in (root / place).rglob("*"))
-    code = {path.relative_to(root).as_posix() for path in every if path.suffix in CODE}
-    return found + [f"{path}: it is in no feature of {PAGE}" for path in sorted(code - counted)]
+    for name, parts in features.items():
+        for index, kind in enumerate(("code", "tests")):
+            counted.update(parts[kind])
+            real = sum(lines(root / file) for file in parts[kind] if (root / file).exists())
+            written = said.get(name, [0, 0])[index]
+            if abs(real - written) > max(MARGIN, TOLERANCE * real):
+                found.append(f"{PAGE}: {name}: {written} lines of {kind}, and there are {real}")
+    paths = (path for place in (*PLACES, "tests") for path in (root / place).rglob("*.*"))
+    existing = {path.relative_to(root).as_posix() for path in paths if path.suffix in CODE}
+    return [
+        *found,
+        *(
+            f"{path}: it is in no feature of {FILES}"
+            for path in sorted(existing - counted)
+            if (root / path).stat().st_size
+        ),
+        *(
+            f"{FILES}: {path} does not exist"
+            for path in sorted(counted)
+            if not (root / path).exists()
+        ),
+    ]
 
 
 def main() -> int:
