@@ -268,7 +268,9 @@ def test_same_images_as_in_development(tmp_path: Path, configured: Stack) -> Non
     env_file = tmp_path / ".env"
     shutil.copy(configured.env_file, env_file)
     with env_file.open("a", encoding="utf-8") as file:
-        file.write("BASE_URL=https://ai.example.org\nSETUP=trial\nCOMPOSE_PROFILES=chat\n")
+        file.write(
+            "BASE_URL=https://ai.example.org\nSETUP=trial\nCOMPOSE_PROFILES=chat,managed-nodes\n"
+        )
     images = {n: s.get("image") for n, s in resolved(tmp_path, env_file)["services"].items()}
     assert images.pop("nano") == images.pop("batch") == IMAGE
     development = {n: s.get("image") for n, s in configured.config()["services"].items()}
