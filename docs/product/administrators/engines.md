@@ -12,7 +12,7 @@ a recipe for these ones:
 | [vLLM](../../../engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
 | [SGLang](../../../engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
 | [vLLM-Omni](../../../engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | With 2 models on a GPU |
-| [audio.cpp](../../../engines/audio-cpp/compose.yaml) | Music, on NVIDIA GPUs | **No** | On CPU, and with 3 models on a GPU |
+| [audio.cpp](../../../engines/audio-cpp/compose.yaml) | Music, on NVIDIA GPUs | **No** | On CPU, and with 3 models on 2 GPUs |
 | [llama.cpp](../../../engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
 
 The [tested models](tested-models.md) have the options of each one for several GPUs. They were tested in
@@ -88,9 +88,12 @@ in 4 seconds. With the same few sentences again and again it leaves text out: do
 - `ace_step_xl_turbo_q8dit` is the large ACE-Step, 10 GB. With 10 songs in Spanish, their lyrics were understood
   as well with any of the three.
 - HeartMuLa needs the style also in `tags`, in the `options` of the request.
+- **On an NVIDIA V100**, ACE-Step fails with `found no finite logits`, unless you add
+  `--args "--session-option ace_step.planner_weight_type=f32"`. HeartMuLa does not need anything.
 - On an NVIDIA H100, a song of a minute takes some 4 seconds with ACE-Step and 10 with HeartMuLa, that can end
-  before the length you ask for. Without a GPU, 20 seconds of a song take 2 minutes, with 8 processors and 8 GB of
-  memory.
+  before the length you ask for. On a V100, 9 with ACE-Step, 12 with the large one and 30 with HeartMuLa. On
+  that V100 they used up to 17 GB of its memory with ACE-Step, and 9 with HeartMuLa. Without a GPU, 20 seconds
+  of a song take 2 minutes, with 8 processors and 8 GB of memory.
 - It makes one song at a time, and the others wait. A batch waits up to 6 hours for each one, with the queue.
 - It has no key. On a managed node only the platform reaches it. On another machine, leave its port only in a private
   network.
