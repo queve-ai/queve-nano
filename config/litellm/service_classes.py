@@ -13,7 +13,10 @@ from litellm.integrations.custom_logger import CustomLogger
 
 PRIORITY = {"flex": 10, "batch": 20}
 PRICE = {"flex": float(os.environ["FLEX_PRICE"]), "batch": float(os.environ["BATCH_PRICE"])}
-PRICES = ("input_cost_per_token", "output_cost_per_token")
+# By token, by image, by character or by second.
+PRICES = "_cost_per_"
+# These engines do not have priorities: only batches use them.
+MEDIA = ("aimage_generation", "aspeech")
 # The other providers reject a request with a field that they do not know.
 ENGINES = ("hosted_vllm/",)
 
@@ -40,7 +43,7 @@ class ServiceClasses(CustomLogger):
     async def async_pre_call_deployment_hook(
         self,
         kwargs: dict[str, Any],
-        call_type: Any,  # noqa: ARG002
+        call_type: Any,
     ) -> dict[str, Any]:
         """Runs with the model already chosen, so `kwargs` has its price."""
         kwargs.pop("priority", None)
@@ -50,16 +53,38 @@ class ServiceClasses(CustomLogger):
 
         tier = kwargs.get("service_tier")
         if tier in PRIORITY:
-            for price in PRICES:
-                if kwargs.get(price) is not None:
-                    kwargs[price] = float(kwargs[price]) * PRICE[tier]
-            if str(kwargs.get("model")).startswith(ENGINES):
+            for name, price in kwargs.items():
+                if PRICES in name and price is not None:
+                    kwargs[name] = float(price) * PRICE[tier]
+            media = getattr(call_type, "value", call_type) in MEDIA
+            if str(kwargs.get("model")).startswith(ENGINES) and not media:
                 extra["priority"] = PRIORITY[tier]
             if tier == "batch":  # it is ours: no engine knows it
                 del kwargs["service_tier"]
         if extra:
             kwargs["extra_body"] = extra
         return kwargs
+
+    async def async_post_call_success_deployment_hook(
+        self,
+        request_data: dict[str, Any],
+        response: Any,
+        call_type: Any,
+    ) -> Any:
+        """LiteLLM takes the price of an image or of a character from the model, and not from
+        the request, where the one of the class is. If the answer has its cost, it uses it.
+        """
+        kind = getattr(call_type, "value", call_type)
+        if kind == "aimage_generation":
+            price, units = request_data.get("output_cost_per_image"), len(response.data or ())
+        elif kind == "aspeech":
+            price = request_data.get("input_cost_per_character")
+            units = len(request_data.get("input") or "")
+        else:
+            return response
+        if price is not None:
+            response._hidden_params["response_cost"] = float(price) * units
+        return response
 
 
 hook = ServiceClasses()

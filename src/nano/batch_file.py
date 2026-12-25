@@ -4,7 +4,9 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-ENDPOINTS = ("/v1/chat/completions", "/v1/completions", "/v1/embeddings")
+from nano import media
+
+ENDPOINTS = ("/v1/chat/completions", "/v1/completions", "/v1/embeddings", *media.ENDPOINTS)
 MAX_ERRORS = 20
 
 

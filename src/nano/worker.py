@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 import httpx2
 
-from nano import hold, nodes, people
+from nano import hold, media, nodes, people
 from nano.batch_file import Request, error, parse
 from nano.crypto import decrypt
 from nano.database import Pool, create_pool, migrate
@@ -72,6 +72,8 @@ class Worker:
         self.hours = hold.parse(settings.batch_pause_hours)
         self.zone = ZoneInfo(settings.timezone)
         self.busy: set[str] = set()
+        # Files that are on the disk, and not yet in the database.
+        self.writing: set[str] = set()
         self.looked = -float(LOOK)
 
     def slots(self, model: str) -> int:
@@ -272,6 +274,10 @@ class Worker:
             self.wake.set()
 
     async def send(self, batch: Batch, row: Row) -> None:
+        if batch.endpoint in media.ENDPOINTS and media.is_full():
+            log.warning("There is no room for more files on the disk")
+            await self.hold(batch, PAUSED_WAIT)
+            return
         headers = {
             "Authorization": f"Bearer {batch.key}",
             "Content-Type": "application/json",
@@ -279,17 +285,16 @@ class Worker:
             # As the entry point does: the budget of the chat is not for the keys.
             "x-litellm-customer-id": "api",
         }
-        body = json.dumps({**json.loads(row["body"]), "service_tier": "batch"})
+        request = json.loads(row["body"])
+        body = json.dumps({**media.prepare(batch.endpoint, request), "service_tier": "batch"})
         try:
             answer = await self.gateway.post(batch.endpoint, content=body, headers=headers)
         except httpx2.TransportError:
             await self.retry(batch, row)
             return
         status = answer.status_code
-        try:
-            content = answer.json()
-        except ValueError:
-            content = {"error": {"message": "The answer is not JSON."}}
+        prefix = f"file-{batch.id.removeprefix('batch_')}-{row['line']}"
+        content, files = media.read(batch.endpoint, prefix, request, answer)
         kind = content.get("error") if isinstance(content, dict) else None
         kind = kind.get("type") if isinstance(kind, dict) else None
 
@@ -308,7 +313,7 @@ class Worker:
         else:
             if answer.is_success:
                 self.last_success[batch.model] = time.monotonic()
-            await self.store(batch, row, answer, content)
+            await self.store(batch, row, answer, content, files)
 
     async def hold(self, batch: Batch, seconds: int) -> None:
         """The batch sends nothing for a while, and its requests stay pending."""
@@ -319,19 +324,41 @@ class Worker:
         batch.waiting.clear()
         self.active.discard(batch.id)
 
-    async def store(self, batch: Batch, row: Row, answer: httpx2.Response, content: Any) -> None:
+    async def store(
+        self,
+        batch: Batch,
+        row: Row,
+        answer: httpx2.Response,
+        content: Any,
+        files: list[media.File] | None = None,
+    ) -> None:
         request_id = answer.headers.get("x-litellm-call-id", "")
         response = {"status_code": answer.status_code, "request_id": request_id, "body": content}
-        await self.execute(
-            "UPDATE requests SET ok = %s, result = %s"
-            " WHERE batch_id = %s AND line = %s AND ok IS NULL",
-            (
-                answer.is_success,
-                result_line(batch, row, response, None),
-                batch.id,
-                row["line"],
-            ),
-        )
+        names = {file.id for file in files or []}
+        self.writing |= names
+        try:
+            for file in files or []:
+                path = media.DIRECTORY / file.id
+                await asyncio.to_thread(path.write_bytes, file.content)
+            async with self.pool.connection() as connection, connection.transaction():
+                cursor = await connection.execute(
+                    "UPDATE requests SET ok = %s, result = %s"
+                    " WHERE batch_id = %s AND line = %s AND ok IS NULL",
+                    (
+                        answer.is_success,
+                        result_line(batch, row, response, None),
+                        batch.id,
+                        row["line"],
+                    ),
+                )
+                for file in files if files and cursor.rowcount else []:
+                    await connection.execute(
+                        "INSERT INTO files (id, owner, filename, batch_id, kind, size)"
+                        " SELECT %s, owner, %s, id, %s, %s FROM batches WHERE id = %s",
+                        (file.id, file.name, file.kind, len(file.content), batch.id),
+                    )
+        finally:
+            self.writing -= names
 
     async def retry(self, batch: Batch, row: Row) -> None:
         wait = min(2 ** min(row["attempts"], 10), MAX_WAIT)
@@ -367,9 +394,16 @@ class Worker:
         )
         await self.execute(
             "DELETE FROM files WHERE created_at < now() - make_interval(days => %s) AND id NOT IN"
-            " (SELECT input_file_id FROM batches WHERE status = 'validating')",
+            " (SELECT input_file_id FROM batches WHERE status = 'validating') AND batch_id IS NULL",
             (days,),
         )
+        found = {path.name for path in media.DIRECTORY.iterdir()} - self.writing
+        kept = {
+            row["id"]
+            for row in await self.execute("SELECT id FROM files WHERE batch_id IS NOT NULL")
+        }
+        for name in found - kept:
+            (media.DIRECTORY / name).unlink(missing_ok=True)
 
 
 async def work(settings: Settings) -> None:

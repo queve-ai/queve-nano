@@ -12,9 +12,10 @@ from psycopg.types.json import Jsonb
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response, StreamingResponse
+from starlette.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
+from nano import media
 from nano.batch_file import ENDPOINTS
 from nano.crypto import encrypt
 from nano.database import Pool
@@ -141,7 +142,8 @@ async def find_file(request: Request, owner: str) -> Row:
                         "ok": ok,
                     }
         cursor = await connection.execute(
-            "SELECT id, filename, created_at, length(content) AS bytes, 'batch' AS purpose"
+            "SELECT id, filename, created_at, kind, coalesce(size, length(content)) AS bytes,"
+            " CASE WHEN batch_id IS NULL THEN 'batch' ELSE 'batch_output' END AS purpose"
             " FROM files WHERE id = %s AND owner = %s",
             (name, owner),
         )
@@ -163,7 +165,8 @@ async def list_files(request: Request) -> Response:
     async with pool(request).connection() as connection:
         cursor = await connection.execute(
             "SELECT id, filename, created_at, length(content) AS bytes, 'batch' AS purpose"
-            " FROM files WHERE owner = %s ORDER BY created_at DESC, id LIMIT 1000",
+            " FROM files WHERE owner = %s AND batch_id IS NULL"
+            " ORDER BY created_at DESC, id LIMIT 1000",
             (owner,),
         )
         rows = await cursor.fetchall()
@@ -205,6 +208,12 @@ async def download_file(request: Request) -> Response:
     if "batch_id" in row:
         lines = results(pool(request), row["batch_id"], row["ok"])
         return StreamingResponse(lines, media_type="application/octet-stream")
+    if row["kind"]:
+        path = media.DIRECTORY / row["id"]
+        if not path.exists():
+            raise missing("file")
+        # Never shown as a page: a browser would run what somebody else has made.
+        return FileResponse(path, media_type=row["kind"], filename=row["filename"])
     async with pool(request).connection() as connection:
         cursor = await connection.execute(
             "SELECT content FROM files WHERE id = %s", (row["id"],), binary=True

@@ -2,8 +2,11 @@
 
 The first time, it answers with an error to a text that starts with `fail once` or `busy`. It
 always rejects one that starts with `wrong`, and takes 3 seconds with `slow`.
+
+The images and the speech that it makes are also the request that it receives.
 """
 
+import base64
 import json
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,6 +25,14 @@ def embedding(body: dict[str, Any]) -> dict[str, Any]:
 class Engine(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        content = json.dumps(body).encode()
+        if self.path.endswith("/images/generations"):
+            image = {"b64_json": base64.b64encode(content).decode()}
+            self.answer({"created": 1, "data": [image] * body.get("n", 1)})
+            return
+        if self.path.endswith("/audio/speech"):
+            self.send(content, "audio/wav")
+            return
         if "input" in body:
             self.answer(embedding(body))
             return
@@ -54,9 +65,11 @@ class Engine(BaseHTTPRequestHandler):
         self.answer(answer)
 
     def answer(self, answer: dict[str, Any]) -> None:
-        content = json.dumps(answer).encode()
+        self.send(json.dumps(answer).encode(), "application/json")
+
+    def send(self, content: bytes, kind: str) -> None:
         self.send_response(200)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(content)))
         self.end_headers()
         self.wfile.write(content)
