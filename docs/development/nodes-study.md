@@ -140,8 +140,27 @@ The chat, tools, JSON schemas, reasoning and streaming worked.
 - **Pause:** with 12 answers of 3000 tokens in progress, the 12 ended complete, and the command
   waited for them, 59 s.
 
-Not tried with a GPU: SGLang, llama.cpp, a long batch, and turning the machine off without a
-warning.
+**On two machines**, with the same GPU and model, joined by a real network and with the node behind a
+firewall. It could not reach the platform on 443, so it went through SSH, which adds another tunnel.
+Reaching the platform took 15 ms.
+
+| | The engine | Through the tunnel | Through the whole platform |
+|---|---|---|---|
+| Tokens a second, with 32 requests at a time | 1487 | 1497 | 1303 |
+| An answer of one token, median | 23 ms | 80 ms | 99 ms |
+
+- **Priorities:** with 420 flexible requests in progress, the interactive ones took from 0.3 to 1.8 s.
+- **A machine that is turned off without a warning**, with its containers frozen: the platform stopped
+  using it after 21 s. Who was already waiting received an error after 47 s, when the tunnel noticed
+  it. When it came back, it attended again after some 9 s.
+- **If only the tunnel dies**, the answers in progress that were being written end as if they were
+  complete, with fewer words, and the others receive an error.
+- **A batch of 3000 requests** ended with 3000 answers, none repeated, with that interruption of one
+  minute and a restart of the worker in the middle.
+- **llama.cpp**, with Qwen3 8B in Q4: chat, tools, JSON schemas, reasoning and streaming worked, with
+  586 tokens a second and 16 requests at a time.
+
+Not tried with a GPU: SGLang, and the managed nodes.
 
 ### LocalAI
 

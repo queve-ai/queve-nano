@@ -17,6 +17,71 @@ There are two ways to add one:
 
 [toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
 
+## The life of a node
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Waiting: node add
+    Waiting --> Ready: the machine runs the command
+    Ready --> InUse: node approve, or node engine
+    InUse --> Paused: node pause, or node stop
+    Paused --> InUse: node resume, or node start
+    InUse --> Away: it stops answering
+    Away --> InUse: it answers again
+    InUse --> [*]: node remove
+    Paused --> [*]: node remove
+    Away --> [*]: node remove
+```
+
+| State | What `node list` says | What people notice | Who does the next step |
+|---|---|---|---|
+| **Waiting** | `never connected`, or `machine not connected` if it is managed | Nothing | The owner runs the command on the machine |
+| **Ready**, without approval | `ready` and `to approve`, or `without engine` if it is managed | Nothing: its models cannot be used | The administrator approves a model, or chooses the engine |
+| **In use** | `ready` and `as` the name for people | They can use the model | Nobody |
+| **Away** | `away`, `without engine` or `machine not connected` | The other nodes with the model attend. If there are none, `Model is blocked` | Nobody: it comes back by itself |
+| **Paused** | `paused`, and the state of the machine | The same as away, but no answer is cut | The administrator resumes it or removes it |
+
+What happens by itself, and what does not:
+
+- **It joins again by itself** after a cut or a restart of the machine, with the same command and
+  the same password. Nobody has to approve it again.
+- **A pause lasts until somebody ends it**, also if the machine is restarted.
+- **A new model in the engine of its owner has to be approved.** If the engine leaves one that was
+  approved, people stop seeing it, and the list says `not in the node`.
+- **The approval is for a name.** The platform cannot check that an owner has not changed what is behind
+  it.
+- **The invitation of a managed node ends in one day**, or when its first engine starts. Until then,
+  whoever has the command can join in its place.
+
+### Add a node: who does what
+
+| Step | The owner of the machine | The administrator |
+|---|---|---|
+| 1. Agree | Decides if they start the engine or leave it to the platform. Knows [what they give](#nodes) | Decides if the machine can see the requests of people |
+| 2. Prepare | Installs Docker, and starts the engine if it is theirs | Chooses a name that will not change |
+| 3. Create | | `node add`, and sends the command by a private channel: it has a password |
+| 4. Join | Runs the command | Sees it in `node list` |
+| 5. Publish | | `node approve`, or `node engine` if it is managed |
+| 6. Check | | Asks the model something, and looks at `node list` |
+
+### Remove a node
+
+1. `./queve-nano node remove physics-1`. It pauses the node and waits for its answers, 10 minutes at
+   most. Then its models leave the list, except the ones that other nodes have, its password is no
+   longer valid, and the engine of a managed node stops.
+2. On the machine, the command that `node remove` shows. If its owner started the engine, they stop it
+   as they started it.
+3. If the machine will not be used again, delete there the models that a managed node downloaded: the
+   volumes `queve-nano-lab-1_*`.
+
+**If the owner leaves without saying anything**, stopping the container or turning the machine off is
+enough for them: the platform stops using it. Remove it later on the platform. If the machine is lost
+or stolen, remove the node with `--now`, which does not wait, and restart the tunnel, `docker compose restart tunnel`, which
+closes a connection that was already open.
+
+The usage that was charged stays in the projects. A name can be used again, and starts from nothing.
+
 ## With the engine of its owner
 
 1. On its machine, start any engine with the API of OpenAI, for example with one of the
@@ -119,7 +184,7 @@ that it has downloaded stay on its disk, in the volumes `queve-nano-lab-1_*`, wh
 there by hand.
 
 > [!NOTE]
-> Tested on CPU, with llama.cpp. With a GPU, not yet.
+> Managed nodes are tested on CPU, with llama.cpp. With a GPU, not yet.
 
 ## Turn off a machine, or use it for something else
 
@@ -136,8 +201,9 @@ can be stopped. `./queve-nano node resume physics-1` uses it again.
   is paused, but the command cannot say when it ends.
 
 If the machine is turned off **without pausing it**, its answers in progress are lost, and some may
-arrive cut without an error. In up to 20 seconds the platform stops using it. When it comes back, it
-is used again without doing anything.
+arrive cut without an error. In some 20 seconds the platform stops using it, but who was already
+waiting for an answer receives the error after up to 50 seconds. When it comes back, it is used again
+without doing anything, in some 10 to 40 seconds. The batches wait, and go on.
 
 ## Other commands
 
@@ -145,7 +211,7 @@ is used again without doing anything.
 |---|---|
 | `./queve-nano node list` | The nodes, their state, and their models |
 | `./queve-nano node renew <name>` | Changes the password, and shows the new command for the machine. For a managed node that has not joined, a new command for another day |
-| `./queve-nano node remove <name>` | Removes the node, with its models |
+| `./queve-nano node remove <name>` | Waits for its answers, and removes the node with its models. `--now` does not wait |
 
 After `renew` or `remove`, a connection that was already open stays until the tunnel starts again:
 `docker compose restart tunnel` closes them all, and the other nodes come back in some seconds.
