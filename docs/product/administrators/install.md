@@ -27,7 +27,7 @@ configuration:
 
 ```bash
 mkdir queve-nano && cd queve-nano
-curl -fLO https://github.com/queve-ai/queve-nano/releases/download/v0.4.0/queve-nano
+curl -fLO https://github.com/queve-ai/queve-nano/releases/download/v0.5.0/queve-nano
 chmod +x queve-nano
 ./queve-nano install
 ```
