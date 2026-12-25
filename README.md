@@ -28,6 +28,9 @@ amount of own code.
   [vLLM](https://docs.vllm.ai), [SGLang](https://docs.sglang.io) and
   [llama.cpp](https://github.com/ggml-org/llama.cpp). The trial brings a small model that
   runs without a GPU.
+- **Machines of other people** can lend their GPU, without opening any port: with their own
+  engine, or with one that you choose from the platform. On those machines, their owner could
+  read the requests that arrive.
 - **Sign-in** with the provider of your organization, through OpenID Connect, or with
   accounts that you create in [Keycloak](https://www.keycloak.org).
 - **Privacy.** Prompts and answers are not in the usage records, the logs or the metrics.
@@ -56,15 +59,15 @@ warning about the certificate and sign in as `alice`, with the `DEV_USER_PASSWOR
 
 <!-- x-release-please-start-version -->
 
-**[Documentation of the latest release, 0.2.0][docs]**: first steps, installation for an
-organization, administration, the chat, the API and links to the documentation of each
-service.
+**[Documentation of the latest release, 0.2.0][docs]**, with a guide for whoever uses
+it, for whoever administers it, and for whoever lends a machine to it.
 
 [docs]: https://github.com/queve-ai/queve-nano/tree/v0.2.0/docs/product
 
 <!-- x-release-please-end -->
 
-What changes in each version is in the
+[What each feature costs in own code, and why](docs/development/own-code.md) says what you would
+lose without it. What changes in each version is in the
 [releases](https://github.com/queve-ai/queve-nano/releases).
 
 ## Contributing
