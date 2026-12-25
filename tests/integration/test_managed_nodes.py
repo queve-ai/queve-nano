@@ -164,6 +164,7 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
             assert "denied" in answer.stderr, (options, answer.stderr)
         for command in (
             ["stop", owner],
+            ["stop", f"queve-nano-agent-{node}-guard-1"],
             ["rm", "--force", f"queve-nano-agent-{node}-guard-1"],
             ["rm", "--force", owner],
             ["logs", owner],
@@ -174,7 +175,12 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
         ):
             answer = order(*command)
             assert answer.returncode, command
-        assert docker("inspect", "--format", "{{.State.Running}}", owner).strip() == "true"
+        # What it can write next to the filter does not reach anything else.
+        assert docker("exec", agent, "ls", "-A", "/guard").split() == ["docker.sock"]
+        guard = f"queve-nano-agent-{node}-guard-1"
+        for running in (owner, guard):
+            state = docker("inspect", "--format", "{{.State.Running}}", running)
+            assert state.strip() == "true"
         assert owner[:12] not in order("ps", "--all", "--quiet").stdout
     finally:
         docker("volume", "rm", volume)
