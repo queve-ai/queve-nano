@@ -114,6 +114,14 @@ its own preset for Komodo, with less: no folder, no port, and every container wi
 - **Its risk:** it is from March of 2026, with 22 stars, and almost all of it is from one person. Its
   version is fixed by its digest, and `test_managed_nodes.py` tries to go around it, as whoever
   controls the agent would do. With a new version, that test decides.
+- **The platform can replace the agent through it**, so the owner of the machine runs only one
+  command. The agent and its volumes have the label of the filter, and a container that is used once
+  changes it from outside, because an agent that replaces itself stops before it ends. The engine did
+  not notice. The filter does not have the label, and nobody can change it but its owner.
+- **Between versions of Komodo:** its notes say that an agent of 2.3 still connects to a server of 2.4,
+  which is what an upgrade needs. They do not promise it for all of them, and from 1 to 2 both had to
+  change at once. Going back does not work: 2.3 could not read the key of 2.4. An upgrade between two
+  real versions is not tried, because 2.4.0 is the first one that can invite nodes as here.
 - Other filters, such as the ones of Tecnativa and LinuxServer, only look at the path of the order,
   and the one of wollomatic, besides, at the folders. A container with privileges would pass.
 
