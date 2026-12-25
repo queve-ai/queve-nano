@@ -35,6 +35,7 @@ LOCK = 4  # one change of the deployments at a time
 SECONDS = 5  # between two checks, and the longest wait for an engine
 UPDATE_SECONDS = 300  # between two looks at the versions of the agents
 AWAY = 15  # seconds without an answer
+SPREAD = 10  # seconds until all the processes of the gateway know a change: 5, measured
 # The ports are never used again: a removed node can still be connected to its own.
 FIRST_PORT = 20000
 MILLION = 1_000_000
@@ -694,10 +695,10 @@ async def drain(settings: Settings, pool: Pool, node: Row, timeout: int) -> None
     await follow(settings, pool)
     print(f"{node['name']} receives nothing new. Waiting for its answers...", flush=True)
     deadline = time.monotonic() + timeout
-    # Twice, because a request can be on its way.
-    quiet = 0
+    # A request can be on its way, and other processes of the gateway do not know it yet.
+    quiet, enough = 0, 2 if settings.gateway_workers == 1 else SPREAD
     async with engine_client(settings, node) as client:
-        while quiet < 2:  # noqa: PLR2004
+        while quiet < enough:
             await asyncio.sleep(1)
             try:
                 left = requests((await client.get("/metrics")).raise_for_status().text)

@@ -98,7 +98,9 @@ def engine_and_chat(deployment: Release) -> None:
         "MODEL_NAME": deployment.model,
     }.items():
         deployment.change(name, value)
+    deployment.environment["GATEWAY_WORKERS"] = "2"
     deployment.script("start")
+    assert "2 worker(s)" in deployment.compose("logs", "litellm")
     assert deployment.model in models(deployment)
     carol = Chat(deployment, "carol")
     assert carol.send("Hello")["type"] == "text"

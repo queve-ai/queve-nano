@@ -1,0 +1,3 @@
+- [x] Profile of the gateway, and measures with one and four processes
+- [x] The option, and the wait of the nodes
+- [x] Guide

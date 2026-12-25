@@ -89,6 +89,7 @@ Add `--insecure` to the last one if the certificate is the internal one.
 | 429 | Prometheus, and `litellm` | Too many requests for the limit of the key, or for the engine |
 | The answers are slow | The engine, and Prometheus | It is full, or does not use the GPU: `nvidia-smi` has to show it |
 | The engine restarts | The engine | The model does not fit in the GPU: lower its context, with `ENGINE_ARGS` |
+| The answers start late when many people ask | `litellm`, and `docker stats` | It uses a whole processor: give it [more processes](operate.md#many-people-at-the-same-time) |
 | A batch does not advance | `batch` | It waits for the budget to be renewed, or for the engine to have room |
 | A node does not connect | `tunnel`, and [its page](nodes.md#if-it-does-not-connect) | An old password, or a proxy without WebSocket |
 | After an upgrade, it does not start | The one that says `Restarting` | [Go back](operate.md#go-back) to the copy |
