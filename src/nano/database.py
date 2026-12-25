@@ -104,6 +104,10 @@ MIGRATIONS = (
     ALTER TABLE nodes ADD COLUMN projects jsonb NOT NULL DEFAULT '[]';
     ALTER TABLE nodes ADD COLUMN trusted boolean NOT NULL DEFAULT false;
     """,
+    """
+    -- When a node can be used. Empty: always.
+    ALTER TABLE nodes ADD COLUMN hours text NOT NULL DEFAULT '';
+    """,
 )
 LOCK = 1  # of the migrations; the worker has another
 

@@ -1,9 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 import pytest
 
-from nano.hold import busy, engines, parse, paused
+from nano.hold import busy, dates, engines, parse, within
 
 HOURS = "mon-fri 9-20, sat 10-14"
 
@@ -21,13 +21,23 @@ HOURS = "mon-fri 9-20, sat 10-14"
     ],
 )
 def test_peak_hours(moment: str, expected: bool) -> None:
-    assert paused(parse(HOURS), datetime.fromisoformat(moment)) == expected
-    assert not paused(parse(""), datetime.fromisoformat(moment))
+    assert within(parse(HOURS), datetime.fromisoformat(moment)) == expected
+    assert not within(parse(""), datetime.fromisoformat(moment))
+
+
+def test_a_holiday_is_a_sunday() -> None:
+    holidays = dates("2026-05-29/2026-06-01, 2026-12-25")
+    assert len(holidays) == 5
+    monday, tuesday = datetime(2026, 6, 1, 10), datetime(2026, 6, 2, 10)
+    assert {monday.date(), date(2026, 12, 25)} < holidays
+    assert not within(parse("mon-fri 9-20"), monday, holidays)
+    assert within(parse("sun 9-20"), monday, holidays)
+    assert within(parse("mon-fri 9-20"), tuesday, holidays)
 
 
 @pytest.mark.parametrize("text", ["mon", "mon-fri 20-9", "fri-mon 9-20", "lun 9-20", "mon 9-25"])
 def test_wrong_hours(text: str) -> None:
-    with pytest.raises(ValueError, match="BATCH_PAUSE_HOURS"):
+    with pytest.raises(ValueError, match="Hours"):
         parse(text)
 
 

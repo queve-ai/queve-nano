@@ -52,6 +52,7 @@ class Settings:
     parallel: int = field(default_factory=lambda: number("BATCH_PARALLEL", 4))
     batch_pause_hours: str = field(default_factory=lambda: os.environ.get("BATCH_PAUSE_HOURS", ""))
     timezone: str = field(default_factory=lambda: os.environ.get("TIMEZONE") or "UTC")
+    holidays: str = field(default_factory=lambda: os.environ.get("HOLIDAYS", ""))
     metrics_url: str = "http://prometheus:9090"
     max_requests: int = field(default_factory=lambda: number("BATCH_MAX_REQUESTS", 50_000))
     max_bytes: int = field(default_factory=lambda: number("BATCH_MAX_MEGABYTES", 100) * 1_000_000)

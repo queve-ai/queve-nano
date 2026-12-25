@@ -82,10 +82,18 @@ def test_engines() -> None:
 
 @pytest.mark.parametrize(
     ("change", "expected"),
-    [({}, True), ({"paused": True}, False), ({"present": False}, False), ({"models": []}, False)],
+    [
+        ({}, True),
+        ({"paused": True}, False),
+        ({"present": False}, False),
+        ({"models": []}, False),
+        ({"open": False}, False),
+        ({"closing": True}, False),
+    ],
 )
 def test_usable(change: dict[str, Any], expected: bool) -> None:
-    node = {"present": True, "paused": False, "models": [{"id": "m"}], **change}
+    state = {"present": True, "paused": False, "open": True, "closing": False}
+    node = {**state, "models": [{"id": "m"}], **change}
     assert usable(node, "m") is expected
     assert not usable(None, "m")
 

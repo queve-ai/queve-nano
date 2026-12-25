@@ -278,6 +278,24 @@ arrive cut without an error. In some 20 seconds the platform stops using it, but
 waiting for an answer receives the error after up to 50 seconds. When it comes back, it is used again
 without doing anything, in some 10 to 40 seconds. The batches wait, and go on.
 
+## Hours of a node
+
+For a machine that other people use by day, such as the ones of a classroom:
+
+```bash
+./queve-nano node hours classroom-1 "mon-fri 0-8, mon-fri 21-24, sat-sun 0-24"
+```
+
+- They are in the time of [`TIMEZONE`](batches.md), and `21-24` ends at midnight. `""` is always.
+- **Ten minutes before the end**, the node receives nothing new, so that its answers end. What has not ended
+  then is cut, and a batch asks for it again.
+- **At the end**, the engine of a managed node stops and leaves the GPU free. When its hours come, it starts again.
+  If the machine is off, it starts when it is turned on, and never out of its hours.
+- **The engine of an owner** goes on running: the platform only stops sending it requests.
+
+`HOLIDAYS`, in `.env`, has the days that count as a Sunday, also for the batches: `2026-12-25,
+2027-08-01/2027-08-31`. Then run `./queve-nano start`.
+
 ## Which projects use a node
 
 Whoever controls a machine could read the requests that arrive at it. By default, every project uses every
@@ -310,6 +328,7 @@ one.
 | `add <name>` | Both | Creates it, and shows the command for its machine |
 | `approve <name>` | The engine of its owner | Lets people use one of its models |
 | `access <name>` | Both | Chooses which projects can use it |
+| `hours <name> <hours>` | Both | Chooses when it can be used |
 | `engine <name> <engine>` | Managed | Starts this engine and this model, or changes them |
 | `pause <name>` | Both | Sends it nothing new, and waits for its answers |
 | `resume <name>` | Both | Uses it again after a pause |

@@ -122,7 +122,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | NOD-02 | Each node has its own password and opens **outbound connections only** (HTTPS/443), which only give the platform its engine, and give it nothing of the platform | Must | M4 |
 | NOD-03 | An administrator can choose the engine and the model of a node from the platform, or the owner of the machine can bring their own | Must | M4 |
 | NOD-04 | LiteLLM has one deployment for each model and node, only while the node can serve it; people and projects only see LiteLLM. An administrator approves each model of a node | Must | M4 |
-| NOD-05 | **Time-windowed nodes:** before the window closes minus a margin, the node is withdrawn from the gateway, its in-flight requests end or a timeout passes, and its engine stops; when the window opens, the reverse. Non-working days come from a calendar file | Must | M4 |
+| NOD-05 | **Time-windowed nodes:** before the window closes minus a margin, the node is withdrawn from the gateway, its in-flight requests end or a timeout passes, and its engine stops; when the window opens, the reverse. The holidays, in the options, count as a Sunday | Must | M4 |
 | NOD-06 | The engines of time-windowed nodes are started **without automatic restart**, so that they do not come back when the machine is powered on outside the window | Must | M4 |
 | NOD-07 | The password of a node can be changed, and a node can be removed | Should | M4 |
 | NOD-08 | Nodes whose owners do not accept that the platform controls Docker join with their own engine, without privileges | Must | M4 |

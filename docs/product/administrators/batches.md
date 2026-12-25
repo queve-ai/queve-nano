@@ -10,6 +10,7 @@ People can send [batches](../users/api.md#batches) through the API. These option
 |---|---|---|
 | `BATCH_PARALLEL` | 4 | Requests of batches running at the same time, for each model. **With a GPU, raise it**: see below |
 | `BATCH_PAUSE_HOURS` | None | Hours in which they wait, such as `mon-fri 9-20, sat 10-14` |
+| `HOLIDAYS` | None | Days that count as a Sunday: `2026-12-25, 2027-08-01/2027-08-31` |
 | `TIMEZONE` | `UTC` | The one of those hours, such as `Europe/Paris` |
 | `BATCH_PRICE` | 0.25 | Part of the normal price that they cost |
 | `BATCH_MAX_REQUESTS` | 50000 | Requests in a file |

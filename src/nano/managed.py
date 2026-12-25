@@ -46,6 +46,9 @@ WEIGHTS = {
     "    volumes:\n": "      - weights:/root/.cache/huggingface/hub:ro\n",
     "\nvolumes:\n": "  weights:\n    external: true\n    name: {volume}\n",
 }
+RESTART = re.compile(r"\brestart: .*")
+# The states of an engine in Komodo that its hours can change.
+STOPPED, RUNNING = {"down", "stopped"}, {"running", "restarting", "unhealthy"}
 PORTS = re.compile(r"^    ports:\n(?:      .*\n)+", re.MULTILINE)
 # What only the owner of the machine can change. It has the same user as Docker, and nothing else.
 GUARD = """\
@@ -127,9 +130,13 @@ class Komodo:
         found = await self.call("/read/ListServers", query={}, limit=0)
         return {server["name"]: server for server in found}
 
-    async def exists(self, stack: str) -> bool:
+    async def stacks(self) -> dict[str, str]:
+        """The state of each one, such as `running` or `down`."""
         found = await self.call("/read/ListStacks", query={}, limit=0)
-        return any(item["name"] == stack for item in found)
+        return {item["name"]: str(item["info"]["state"]) for item in found}
+
+    async def exists(self, stack: str) -> bool:
+        return stack in await self.stacks()
 
     async def execute(self, action: str, stack: str) -> None:
         """Wait until it ends, and fail with what the machine said."""
@@ -275,6 +282,19 @@ def compose_file(
     return f"{start}\n{service}{rest}"
 
 
+def restarts(contents: str, hours: str) -> str:
+    """With hours, only the platform starts it, and not Docker when the machine is turned on."""
+    return RESTART.sub('restart: "no"' if hours else "restart: unless-stopped", contents)
+
+
+async def set_hours(komodo: Komodo, node: str, hours: str) -> None:
+    """For the next time that its engine starts."""
+    name = stack_name(node)
+    if await komodo.exists(name):
+        contents = (await komodo.call("/read/GetStack", stack=name))["config"]["file_contents"]
+        await save(komodo, name, {"file_contents": restarts(contents, hours)})
+
+
 def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
     image = choice["image"]
     if not image and choice["engine"] == "llama-cpp" and choice["gpu"]:
@@ -299,11 +319,12 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
     recipe = recipe.replace("    environment:\n", f"    environment:\n{own}", 1)
     if choice["weights"]:
         recipe = with_weights(recipe, choice["weights"])
+    contents = compose_file(
+        recipe, settings.tunnel_image, tunnel, gpu=choice["gpu"], gpus=choice["gpus"]
+    )
     return {
         "server": node["machine"],
-        "file_contents": compose_file(
-            recipe, settings.tunnel_image, tunnel, gpu=choice["gpu"], gpus=choice["gpus"]
-        ),
+        "file_contents": restarts(contents, node["hours"]),
         "environment": "".join(f"{key}={quote(value)}\n" for key, value in variables.items()),
         # The engine that it had is not in the new recipe, and it would keep the GPU.
         # The volumes that an image declares do not have the label to use them again.
