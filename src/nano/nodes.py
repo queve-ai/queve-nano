@@ -31,6 +31,7 @@ from nano.settings import Settings
 
 log = logging.getLogger("nano.nodes")
 
+BUSY = 503
 LOCK = 4  # one change of the deployments at a time
 SECONDS = 5  # between two checks, and the longest wait for an engine
 UPDATE_SECONDS = 300  # between two looks at the versions of the agents
@@ -45,7 +46,8 @@ IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 ADDRESS = re.compile(r"[A-Za-z0-9.-]+:\d{1,5}")
 ENGINES = {"vllm": "vLLM", "sglang": "SGLang", "llamacpp": "llama.cpp", "engine": "audio.cpp"}
-PRIORITIES = {"vLLM", "SGLang"}
+# The gateway sends to these ones their own fields, such as the priority or the lyrics of a song.
+OWN_FIELDS = {"vLLM", "SGLang", "audio.cpp"}
 PRICES = {"input": INPUT_PRICE, "output": OUTPUT_PRICE}
 # How the gateway calls each price, and for how many units people read it.
 UNITS = {
@@ -264,6 +266,17 @@ def requests(metrics: str) -> int | None:
     """How many the engine has, or None if it does not say it."""
     found = REQUESTS.findall(metrics)
     return int(sum(map(float, found))) if found else None
+
+
+async def in_progress(client: httpx2.AsyncClient, node: Row) -> int | None:
+    if node["engine"] == "audio.cpp":
+        # It has no metrics. Busy, it rejects at once what does not want to wait. Free, it rejects
+        # this because of its length.
+        wrong = {"input": "-", "options": {"duration_sec": "none"}, "busy_timeout_ms": 1}
+        body = {"model": node["models"][0]["id"], **wrong}
+        return int((await client.post("/v1/audio/speech", json=body)).status_code == BUSY)
+    answer = await client.get("/metrics")
+    return requests(answer.text) if answer.is_success else None
 
 
 def describe(listing: Any) -> tuple[str, list[Row]]:
@@ -557,8 +570,7 @@ async def publish(
     same = [item for item in everything if item["model_name"] == name]
     prices = new_prices(given_prices(args), same)
     parameters = {
-        # Only these ones know the priorities.
-        "model": f"{'hosted_vllm' if node['engine'] in PRIORITIES else 'openai'}/{model}",
+        "model": f"{'hosted_vllm' if node['engine'] in OWN_FIELDS else 'openai'}/{model}",
         "api_base": f"http://{settings.tunnel_host}:{node['port']}/v1",
         "api_key": node["engine_key"] or "none",
         **{UNITS[side][0]: value / UNITS[side][1] for side, value in prices.items()},
@@ -707,14 +719,12 @@ async def drain(settings: Settings, pool: Pool, node: Row, timeout: int) -> None
         while quiet < enough:
             await asyncio.sleep(1)
             try:
-                left = requests((await client.get("/metrics")).raise_for_status().text)
+                left = await in_progress(client, node)
             except httpx2.TransportError:
                 if not (await find(settings, pool, node["name"]))["present"]:
                     print("It is away.")
                     return
                 left = 1
-            except httpx2.HTTPStatusError:
-                left = None
             if left is None:
                 message = "It is paused, but its engine does not say if it has requests."
                 raise ValueError(message)

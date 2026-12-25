@@ -1,0 +1,3 @@
+- [x] Send the options to audio.cpp on a node
+- [x] Know if it is busy
+- [x] Tested on a GPU, with three models

@@ -1,8 +1,10 @@
 import argparse
+import asyncio
 import json
 import re
 from typing import Any
 
+import httpx2
 import pytest
 
 from nano.nodes import (
@@ -13,6 +15,7 @@ from nano.nodes import (
     fingerprint,
     given_prices,
     gpu_numbers,
+    in_progress,
     new_prices,
     requests,
     usable,
@@ -55,6 +58,16 @@ def test_the_platform_is_always_recognized() -> None:
 )
 def test_requests_of_each_engine(metrics: str, expected: int | None) -> None:
     assert requests(metrics) == expected
+
+
+@pytest.mark.parametrize(("status", "expected"), [(503, 1), (400, 0)])
+def test_an_engine_of_music_says_if_it_is_busy(status: int, expected: int) -> None:
+    async def ask() -> int | None:
+        transport = httpx2.MockTransport(lambda _: httpx2.Response(status))
+        async with httpx2.AsyncClient(transport=transport, base_url="http://engine") as client:
+            return await in_progress(client, {"engine": "audio.cpp", "models": [{"id": "a"}]})
+
+    assert asyncio.run(ask()) == expected
 
 
 def test_engines() -> None:
