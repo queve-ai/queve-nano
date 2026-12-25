@@ -33,6 +33,7 @@ def wait_for_series(prometheus: httpx2.Client, expression: str) -> list[dict[str
 def test_the_gateway_and_the_engine_are_measured(prometheus: httpx2.Client) -> None:
     assert wait_for_series(prometheus, 'up{job="litellm"} == 1')
     assert wait_for_series(prometheus, 'up{job="engines"} == 1')
+    assert wait_for_series(prometheus, 'up{job="nano"} == 1')
 
 
 def test_a_request_is_measured_without_its_content(

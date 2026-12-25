@@ -180,6 +180,33 @@ def test_a_machine_brings_its_engine(
     wait(lambda: answers() == {first.name, second.name})
 
 
+def test_its_metrics_are_with_the_others(
+    machine: Callable[[str], Machine], nano: Nano, stack: Stack, public: httpx2.Client
+) -> None:
+    node = machine("m")
+    node.connect()
+    wait(lambda: "own-model" in node.state())
+    with httpx2.Client(base_url=stack.url("prometheus", 9090), timeout=30) as prometheus:
+
+        def value(expression: str) -> str:
+            params = {"query": expression.replace("NODE", f'node="{node.name}"')}
+            found = prometheus.get("/api/v1/query", params=params).raise_for_status().json()
+            return "".join(item["value"][1] for item in found["data"]["result"])
+
+        # Nobody writes the node in the configuration of Prometheus.
+        wait(lambda: value("up{NODE}") == "1", 60)
+        assert value("vllm:num_requests_running{NODE}") == "0"
+        assert value("nano_node_ready{NODE}") == "1"
+        nano("nodes", "pause", node.name)
+        wait(lambda: value("nano_node_ready{NODE}") == "0")
+        assert value("nano_node_paused{NODE}") == "1"
+        node.disconnect()
+        wait(lambda: value("up{NODE}") == "0")
+    for path in ("/internal/metrics", "/internal/nodes", f"/internal/nodes/{node.name}/metrics"):
+        assert node.name not in public.get(path).text
+        assert "vllm" not in public.get(path).text
+
+
 def test_a_removal_waits_for_the_answers(
     machine: Callable[[str], Machine], nano: Nano, public: httpx2.Client, key: str, name: str
 ) -> None:

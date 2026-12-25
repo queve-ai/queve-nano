@@ -280,4 +280,17 @@ Look at `docker logs queve-nano-physics-1` on the machine:
 | `Invalid fingerprint` | It is not talking to this platform, or its `.env` is not the same one |
 | `Connected`, and the list says `never connected` | The engine does not answer in the address of `--engine`, or its key is wrong |
 
-The metrics of its engine are not in Prometheus by themselves.
+## Their state and their metrics
+
+They are in [Prometheus](operate.md#administration), without doing anything: a node appears some seconds after
+it is added. Each one has its name in the label `node`.
+
+| In Prometheus | What it is |
+|---|---|
+| `nano_node_ready` | 1 if people can use it, and 0 if it is away or paused |
+| `nano_node_paused` | 1 if an administrator has paused it |
+| `up{job="nodes"}` | 1 if its engine gives its metrics |
+| `{job="nodes"}` | All that its engine measures, with the names of each engine |
+| `nano_batch_requests_waiting` | The requests of batches that wait, for each model |
+
+The engine writes its own metrics, so the owner of the machine could change them.
