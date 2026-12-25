@@ -519,11 +519,13 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     }  # fmt: skip
     tunnel = client_options(settings, node, managed.ADDRESSES[args.engine])
     config = managed.stack(settings, node, choice, tunnel)
-    if node["present"]:
-        await drain(settings, pool, node, 600)
     async with managed.connect(settings) as komodo:
-        print("Starting it. The first time, its machine downloads the image...", flush=True)
-        await managed.deploy(komodo, node["name"], config)
+        print("Its machine downloads the image, if it does not have it...", flush=True)
+        await managed.prepare(komodo, node["name"], config)
+        if (await find(settings, pool, node["name"]))["present"]:
+            await drain(settings, pool, node, 600)
+        print("Starting it...", flush=True)
+        await managed.deploy(komodo, node["name"])
         if "invitation" in node:
             await managed.end_invitation(komodo, node["invitation"])
     async with pool.connection() as connection:
@@ -542,6 +544,15 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
 async def set_paused(pool: Pool, node: Row, *, paused: bool) -> None:
     async with pool.connection() as connection:
         await connection.execute("UPDATE nodes SET paused = %s WHERE id = %s", (paused, node["id"]))
+
+
+async def forget(pool: Pool, node: Row) -> None:
+    """Do not trust the last answer of an engine that is no longer there."""
+    async with pool.connection() as connection:
+        await connection.execute(
+            "UPDATE nodes SET seen_at = now() - make_interval(secs => %s) WHERE id = %s",
+            (AWAY, node["id"]),
+        )
 
 
 async def drain(settings: Settings, pool: Pool, node: Row, timeout: int) -> None:
@@ -618,12 +629,13 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                 node = await find_managed(settings, pool, args.node)
                 await drain(settings, pool, node, args.timeout)
                 async with managed.connect(settings) as komodo:
-                    await komodo.execute("DestroyStack", managed.stack_name(args.node))
+                    await managed.stop(komodo, args.node)
+                await forget(pool, node)
                 print("Its engine is stopped.")
             case "start":
                 node = await find_managed(settings, pool, args.node)
                 async with managed.connect(settings) as komodo:
-                    await komodo.execute("DeployStack", managed.stack_name(args.node))
+                    await managed.deploy(komodo, args.node)
                 await set_paused(pool, node, paused=False)
                 print(f"The engine of {args.node} is starting.")
             case "resume":

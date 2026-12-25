@@ -71,6 +71,7 @@ def test_the_platform_chooses_the_engine(
     assert chat(public, key, "Hello", model=f"{node}-a").status_code == 400  # it no longer exists
 
     nano("nodes", "stop", node)
+    assert "ready" not in nano("nodes", "list")
     assert not docker("ps", "--quiet", "--filter", f"name={container}")
     assert chat(public, key, "Hello", model=f"{node}-b").status_code == 403
     nano("nodes", "start", node)
@@ -106,9 +107,10 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
     docker("volume", "create", volume)
     docker("network", "create", network)
     try:
-        allowed = create()
-        assert allowed.returncode == 0, allowed.stderr
-        assert order("rm", allowed.stdout.strip()).returncode == 0
+        for options in ([], ["--gpus", "driver=nvidia,count=all"]):
+            allowed = create(*options)
+            assert allowed.returncode == 0, allowed.stderr
+            assert order("rm", allowed.stdout.strip()).returncode == 0
         for options in (
             ["--privileged"],
             ["--volume", "/:/machine"],
@@ -121,6 +123,8 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
             ],
             ["--volumes-from", owner],
             ["--device", "/dev/null"],
+            ["--gpus", "driver=cdi,device=vendor.com/disk=0"],
+            ["--gpus", "driver=nvidia,count=all", "--privileged"],
             ["--cap-add", "SYS_ADMIN"],
             ["--security-opt", "apparmor=unconfined"],
             ["--security-opt", "seccomp=unconfined"],
