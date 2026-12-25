@@ -35,6 +35,9 @@ def test_the_recipe_with_the_tunnel(engine: str, tmp_path: Path) -> None:
     assert set(services) == {"tunnel", engine}
     assert services["tunnel"]["command"] == ["client", "a b"]
     assert services["tunnel"]["environment"]["AUTH"] == "lab:secret"
+    # The filter of the node does not allow either of them.
+    assert all("ports" not in service for service in services.values())
+    assert all("network_mode" not in service for service in services.values())
     words = services[engine]["command"]
     assert words[words.index("--limit") + 1] == '{"image":0}'
     assert re.search(r"@sha256:", services[engine]["image"])

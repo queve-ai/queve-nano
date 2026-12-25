@@ -1,11 +1,13 @@
 """The nodes whose engine is chosen here: Komodo starts it on their machine.
 
 What is started on each one is a recipe of `engines/`, the same as on any other machine, and
-the tunnel. The agent of Komodo on the node controls its Docker, and so the machine.
+the tunnel. The agent of Komodo on the node only reaches its Docker through a filter, Sockguard,
+that denies whatever these recipes do not need: see `config/sockguard`.
 """
 
 import asyncio
 import json
+import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -21,8 +23,48 @@ from nano.init import LLAMA_CPP_GPU, SHARE
 from nano.settings import Settings
 
 ENGINES = {"vllm": "vLLM", "sglang": "SGLang", "llama-cpp": "llama.cpp"}
+# Where each recipe listens, inside its network.
+ADDRESSES = {"vllm": "vllm:8000", "sglang": "sglang:8000", "llama-cpp": "llama-cpp:8080"}
 DAY = 86400
 DEPLOY_SECONDS = 1800  # the image of an engine can be 20 GB
+PORTS = re.compile(r"^    ports:\n(?:      .*\n)+", re.MULTILINE)
+AGENT = """\
+services:
+  guard:
+    image: {guard_image}
+    restart: unless-stopped
+    network_mode: none
+    group_add: ["$DOCKER_GID"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    configs:
+      - {{ source: policy, target: /etc/sockguard/sockguard.yaml }}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - guard:/var/run/sockguard
+  agent:
+    image: {agent_image}
+    restart: unless-stopped
+    depends_on: [guard]
+    cap_drop: [ALL]
+    # The socket of the filter is of another user.
+    cap_add: [DAC_OVERRIDE]
+    security_opt: [no-new-privileges:true]
+    environment:
+{environment}
+    volumes:
+      - guard:/var/run/sockguard
+      - data:/etc/komodo
+      - keys:/config/keys
+configs:
+  policy:
+    content: |
+{policy}
+volumes:
+  data:
+  guard:
+  keys:
+"""
 Row = dict[str, Any]
 
 
@@ -71,6 +113,10 @@ async def connect(settings: Settings) -> AsyncIterator[Komodo]:
         yield Komodo(client)
 
 
+def agent_name(node: str) -> str:
+    return f"queve-nano-agent-{node}"
+
+
 def public_key(private: str) -> str:
     """With it, an agent only obeys this platform."""
     key = x25519.X25519PrivateKey.from_private_bytes(private.encode()).public_key()
@@ -97,9 +143,11 @@ async def end_invitation(komodo: Komodo, invitation: Row) -> None:
 
 
 def command(settings: Settings, name: str, invitation: Row) -> str:
-    """For the machine. It checks the key of the platform, so it does not need the certificate."""
+    """For the machine: the agent, which only reaches Docker through the filter."""
     variables = {
-        "PERIPHERY_CORE_ADDRESS": f"wss://{urlsplit(settings.base_url).netloc}",
+        "DOCKER_HOST": "unix:///var/run/sockguard/docker.sock",
+        "PERIPHERY_CORE_ADDRESS": f"wss://{urlsplit(settings.nodes_url).netloc}",
+        # It checks the key of the platform, so it does not need the certificate.
         "PERIPHERY_CORE_TLS_INSECURE_SKIP_VERIFY": "true",
         "PERIPHERY_CORE_PUBLIC_KEYS": public_key(settings.komodo_key),
         "PERIPHERY_CONNECT_AS": name,
@@ -108,16 +156,18 @@ def command(settings: Settings, name: str, invitation: Row) -> str:
         "PERIPHERY_DISABLE_TERMINALS": "true",
         "PERIPHERY_DISABLE_CONTAINER_TERMINALS": "true",
     }
-    return " \\\n  ".join(
-        (
-            f"docker run --detach --restart unless-stopped --name queve-nano-agent-{name}",
-            "--network host --cap-drop ALL --security-opt no-new-privileges",
-            "--volume /var/run/docker.sock:/var/run/docker.sock",
-            f"--volume queve-nano-agent-{name}:/etc/komodo",
-            f"--volume queve-nano-agent-{name}-keys:/config/keys",
-            *(f"--env {variable}={value}" for variable, value in variables.items()),
-            settings.agent_image,
-        )
+    environment = "\n".join(f"      {key}: {json.dumps(text)}" for key, text in variables.items())
+    policy = Path(SHARE, "sockguard", "managed-node.yaml").read_text(encoding="utf-8")
+    lines = [line for line in policy.splitlines() if not line.lstrip().startswith("#")]
+    file = AGENT.format(
+        guard_image=settings.guard_image,
+        agent_image=settings.agent_image,
+        environment=environment,
+        policy="\n".join(f"      {line}" for line in lines),
+    )
+    return (
+        "DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker compose \\\n"
+        f"  --project-name {agent_name(name)} --file - up --detach <<'END'\n{file}END"
     )
 
 
@@ -135,12 +185,11 @@ def stack_name(node: str) -> str:
 
 
 def compose_file(recipe: str, tunnel_image: str, tunnel: list[str]) -> str:
-    """The recipe of the engine, and the tunnel next to it."""
+    """The recipe of the engine, without ports of the machine, and the tunnel next to it."""
     service = f"""services:
   tunnel:
     image: {tunnel_image}
     restart: unless-stopped
-    network_mode: host
     command: {json.dumps(tunnel)}
     environment:
       AUTH: ${{NODE_PASSWORD}}
@@ -153,11 +202,10 @@ def compose_file(recipe: str, tunnel_image: str, tunnel: list[str]) -> str:
     if not mark:
         message = "The recipe has no services."
         raise ValueError(message)
-    return f"{start}\n{service}{rest}"
+    return f"{start}\n{service}{PORTS.sub('', rest)}"
 
 
 def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
-    host, _, port = node["engine_address"].rpartition(":")
     image = choice["image"]
     if not image and choice["engine"] == "llama-cpp" and choice["gpu"]:
         image = LLAMA_CPP_GPU
@@ -168,8 +216,6 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         "ENGINE_IMAGE": image,
         "ENGINE_RUNTIME": "nvidia" if choice["gpu"] else "runc",
         "ENGINE_API_KEY": node["engine_key"],
-        "ENGINE_BIND": host,
-        "ENGINE_PORT": port,
         "HF_TOKEN": choice["hf_token"],
         "NODE_PASSWORD": f"{node['name']}:{node['password']}",
     }

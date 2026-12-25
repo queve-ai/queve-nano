@@ -12,8 +12,8 @@ There are two ways to add one:
 | | With the engine of its owner | Managed from the platform |
 |---|---|---|
 | Who chooses the engine and the model | The owner of the machine | The administrator of the platform |
-| What its machine needs | Docker, and an engine that is running | Docker, and for a GPU the [NVIDIA Container Toolkit][toolkit] |
-| What the platform can do on the machine | Only talk to the engine | **Anything**, as its administrator |
+| What its machine needs | Docker, and an engine that is running | Docker with Compose 2.23.1 or later, and for a GPU the [NVIDIA Container Toolkit][toolkit] |
+| What the platform can do on the machine | Only talk to the engine | Run any program, in containers without access to the files of the machine |
 
 [toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
 
@@ -62,9 +62,22 @@ There are two ways to add one:
 [Komodo](https://komo.do) starts on the machine the engine that you choose.
 
 > [!WARNING]
-> The agent of Komodo controls the Docker of the machine. **Whoever administers the platform, or
-> enters in it, can read and change everything on that machine.** Use this only with machines of
-> your organization, and tell it to their owners. For the others, use the engine of its owner.
+> **Whoever administers the platform, or enters in it, can run any program on that machine**, in
+> containers. They can use its GPU, its memory, its disk and its network. Use this only with
+> machines of your organization, and tell it to their owners. For the others, use the engine of its
+> owner.
+
+The agent of Komodo does not reach the Docker of the machine directly.
+[Sockguard](https://getsockguard.com), which also runs on the machine, checks each order before, and
+rejects:
+
+- containers with privileges, with folders or disks of the machine, or in its network;
+- opening ports;
+- seeing or touching the containers, the volumes and the networks that the platform has not created.
+
+It is one more barrier, and not a guarantee: a failure in Sockguard, in Docker or in the kernel of
+the machine could open it. The list is in
+[`managed-node.yaml`](../../config/sockguard/managed-node.yaml).
 
 1. Choose `MANAGED_NODES=yes` in `.env`, and run `./queve-nano start`. It adds Komodo, with its own
    database, to the platform.
@@ -93,15 +106,17 @@ The machine downloads the engine and the model, and people can use it when `node
 - `--no-gpu` is for a machine without a GPU, with `llama-cpp`.
 - `./queve-nano node stop lab-1` waits for its answers and stops the engine, which frees the GPU.
   `./queve-nano node start lab-1` starts it again.
-- The engine listens on port 8000 of the machine itself. For another one, add the node with
-  `--engine 127.0.0.1:8001`.
+- The engine does not open any port, not even on the machine itself. Only the tunnel reaches it.
+- The machine has to reach the platform at its `BASE_URL`: a trial on `127.0.0.1` cannot have
+  managed nodes.
 
 If the engine does not start, look at its messages in Komodo, in <http://127.0.0.1:9120>: the user
 is `admin`, and the password `KOMODO_ADMIN_PASSWORD` of `.env`. It only listens on the machine of
 the platform.
 
-The models that it has downloaded stay on the disk of the machine. The volumes `queve-nano-lab-1_*`
-and `queve-nano-agent-lab-1*` have to be deleted there by hand.
+`./queve-nano node remove lab-1` shows the command that removes the agent from the machine. The models
+that it has downloaded stay on its disk, in the volumes `queve-nano-lab-1_*`, which have to be deleted
+there by hand.
 
 > [!NOTE]
 > Tested on CPU, with llama.cpp. With a GPU, not yet.

@@ -94,11 +94,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     add = commands.add_parser("add", help="add a node, and show the command for its machine")
     add.add_argument("name", type=identifier)
     add.add_argument(
-        "--engine", type=address, default="127.0.0.1:8000", help="its engine, seen from the machine"
+        "--engine", type=address, help="its engine, seen from the machine (127.0.0.1:8000)"
     )
     add.add_argument("--engine-key", action="store_true", help="ask for the key of the engine")
     add.add_argument(
-        "--managed", action="store_true", help="choose its engine here: it gives access to Docker"
+        "--managed", action="store_true", help="choose its engine from here, with Komodo"
     )
     commands.add_parser("list", help="the nodes and their models")
     approve = commands.add_parser("approve", help="let people use a model of a node")
@@ -177,12 +177,12 @@ def write_tunnel(settings: Settings, nodes: list[Row]) -> None:
     write(directory / "users.json", users(nodes).encode())
 
 
-def client_options(settings: Settings, node: Row) -> list[str]:
+def client_options(settings: Settings, node: Row, engine: str) -> list[str]:
     """It checks the fingerprint, so it does not need the certificate."""
     return [
         "client", "--fingerprint", fingerprint(settings.encryption_key), "--tls-skip-verify",
-        "--max-retry-interval", "30s", f"{settings.base_url}/nodes",
-        f"R:0.0.0.0:{node['port']}:{node['engine_address']}",
+        "--max-retry-interval", "30s", f"{settings.nodes_url}/nodes",
+        f"R:0.0.0.0:{node['port']}:{engine}",
     ]  # fmt: skip
 
 
@@ -195,7 +195,7 @@ def command(settings: Settings, node: Row) -> str:
             "--security-opt no-new-privileges",
             f"--env AUTH={node['name']}:{node['password']}",
             settings.tunnel_image,
-            " ".join(client_options(settings, node)),
+            " ".join(client_options(settings, node, node["engine_address"])),
         )
     )
 
@@ -336,6 +336,9 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
     if any(node["name"] == args.name for node in await read(settings, pool)):
         message = f"The node {args.name} already exists."
         raise ValueError(message)
+    if args.managed and (args.engine or args.engine_key):
+        message = "The engine of a managed node is chosen later, with: node engine"
+        raise ValueError(message)
     values: Row = {"password": secrets.token_hex(32), "engine_key": ""}
     if args.managed:
         values["engine_key"] = f"sk-{secrets.token_hex(32)}"
@@ -348,7 +351,7 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
             "INSERT INTO nodes (name, engine_address, managed, secrets) VALUES (%s, %s, %s, %s)",
             (
                 args.name,
-                args.engine,
+                "" if args.managed else args.engine or "127.0.0.1:8000",
                 args.managed,
                 encrypt(settings.encryption_key, json.dumps(values)),
             ),
@@ -376,7 +379,8 @@ async def show(settings: Settings, pool: Pool, name: str) -> None:
     node = await find(settings, pool, name)
     if node["managed"]:
         print("Run this on its machine before a day passes. Whoever administers the platform")
-        print("will be able to do anything on that machine:\n")
+        print("will be able to run any program on it, inside containers that do not see its")
+        print("files or its other containers:\n")
         print(managed.command(settings, name, node["invitation"]))
         return
     print("Run this on its machine. It has the password of the node:\n")
@@ -509,7 +513,8 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
         "image": args.image, "gpu": not args.no_gpu,
         "hf_token": ask("Token of Hugging Face") if args.hf_token else "",
     }  # fmt: skip
-    config = managed.stack(settings, node, choice, client_options(settings, node))
+    tunnel = client_options(settings, node, managed.ADDRESSES[args.engine])
+    config = managed.stack(settings, node, choice, tunnel)
     if node["present"]:
         await drain(settings, pool, node, 600)
     async with managed.connect(settings) as komodo:
@@ -577,8 +582,11 @@ async def remove(settings: Settings, pool: Pool, name: str) -> None:
     async with people.administer(settings) as gateway:
         for item in await deployments(gateway, name):
             await gateway.post("/model/delete", {"id": item["model_info"]["id"]})
-    container = f"queve-nano-{'agent-' if node['managed'] else ''}{name}"
-    print(f"Node removed: {name}. Remove also the container of its machine, {container}.")
+    print(f"Node removed: {name}. On its machine, run also:")
+    if node["managed"]:
+        print(f"  docker compose --project-name {managed.agent_name(name)} down --volumes")
+    else:
+        print(f"  docker rm --force queve-nano-{name}")
 
 
 async def execute(args: argparse.Namespace, settings: Settings) -> None:

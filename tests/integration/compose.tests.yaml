@@ -1,5 +1,12 @@
 # Added to compose.yaml by the tests: nothing has to survive them.
 services:
+  # The engines of the managed nodes connect from another network of Docker.
+  caddy:
+    environment:
+      SITE_ADDRESS: https://127.0.0.1, https://caddy
+  nano:
+    environment:
+      NODES_URL: https://caddy
   batch:
     environment:
       BATCH_BUDGET_WAIT: "2"

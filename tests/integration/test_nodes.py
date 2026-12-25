@@ -65,6 +65,8 @@ class Machine:
         start = output.index("docker run")
         self.command = shlex.split(output[start:].replace("\\\n", " "))
         self.command[self.command.index("--name") + 1] = self.container
+        # This one is in the network of the machine: see compose.tests.yaml.
+        self.command = [word.replace("https://caddy", stack.base_url) for word in self.command]
 
     def connect(self) -> None:
         subprocess.run(self.command, check=True, capture_output=True)

@@ -69,6 +69,7 @@ services:
       TUNNEL_IMAGE: *tunnel
       # What Komodo runs on the nodes. The same version as the service `komodo`.
       AGENT_IMAGE: ghcr.io/moghtech/komodo-periphery:2.4.0@sha256:f7bc1821f469c3e689411467685d210a785e6a76cc51337113dbced26a5ddef3
+      GUARD_IMAGE: codeswhat/sockguard:3.5.13@sha256:717da08236aa48421fc156b3f40acae412388be55719d5f18e9c965aea99913c
       KOMODO_ADMIN_PASSWORD: ${KOMODO_ADMIN_PASSWORD:?run uv run nano init --secrets-only}
       KOMODO_PRIVATE_KEY: ${KOMODO_PRIVATE_KEY:?run uv run nano init --secrets-only}
     read_only: true
