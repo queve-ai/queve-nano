@@ -118,7 +118,7 @@ Four scripts prepare the components at the start:
 
 ### Batches
 
-`src/nano/batches.py`, `src/nano/batch_file.py`, `src/nano/worker.py`
+`src/nano/batches.py`, `src/nano/batch_file.py`, `src/nano/worker.py`, `src/nano/hold.py`
 
 - **What it does.** The batch API: files, batches, and the worker that sends the requests.
 - **What exists.** **LiteLLM** has `/v1/batches`, but only forwards it to a provider that runs batches, and to
@@ -126,6 +126,9 @@ Four scripts prepare the components at the start:
   program that takes the whole engine, without budgets or keys. **Celery** distributes tasks, but the API, the
   files, the budgets and the state of a batch would still be own code, plus one more service.
 - **Remove it when** LiteLLM, or the engines, run batches on the same engine as the chat, with its budgets.
+
+Holding them at peak hours and while the engine has a queue is about 100 of those lines. The priorities of vLLM and
+SGLang already make a batch give way, but llama.cpp has none, and no engine knows the hours.
 
 The worker also has the clock of the checks of people and nodes.
 

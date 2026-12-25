@@ -23,6 +23,7 @@ scrape_configs:
 
   # The engines of the nodes, through their tunnels. Their owners could send anything.
   - job_name: nodes
+    scrape_interval: 5s  # the batches wait while there is a queue
     http_sd_configs:
       - url: http://nano:8000/internal/nodes
         refresh_interval: 15s

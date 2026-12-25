@@ -58,11 +58,13 @@
     "code": [
       "src/nano/batches.py",
       "src/nano/batch_file.py",
-      "src/nano/worker.py"
+      "src/nano/worker.py",
+      "src/nano/hold.py"
     ],
     "tests": [
       "tests/integration/test_batches.py",
-      "tests/unit/test_batch_file.py"
+      "tests/unit/test_batch_file.py",
+      "tests/unit/test_hold.py"
     ]
   },
   "Page of projects and keys": {

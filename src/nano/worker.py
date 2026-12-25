@@ -12,11 +12,13 @@ import signal
 import time
 from collections import Counter, deque
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx2
 
-from nano import nodes, people
+from nano import hold, nodes, people
 from nano.batch_file import Request, error, parse
 from nano.crypto import decrypt
 from nano.database import Pool, create_pool, migrate
@@ -31,6 +33,7 @@ MAX_WAIT = 300  # seconds between two attempts
 # After these attempts, a request that fails while others succeed is the problem.
 PATIENCE = 8
 UNAUTHORIZED, PAUSED, TIMEOUT, BUDGET, BUSY = 401, 403, 408, 422, 429
+LOOK = 5  # seconds between two looks at the queues of the engines
 PAUSED_WAIT = 10  # seconds, while no machine can serve the model
 Row = dict[str, Any]
 
@@ -66,14 +69,38 @@ class Worker:
         self.last_success: dict[str, float] = {}
         self.active: set[str] = set()
         self.wake = asyncio.Event()
+        self.hours = hold.parse(settings.batch_pause_hours)
+        self.zone = ZoneInfo(settings.timezone)
+        self.busy: set[str] = set()
+        self.looked = -float(LOOK)
 
-    def slots(self, model: str) -> int:  # noqa: ARG002
-        """How many requests to this model can be running now.
-
-        This is the only place that decides it: here would go holding the batches at peak
-        hours, when the engine has a queue or when there are fewer engines.
-        """
+    def slots(self, model: str) -> int:
+        """How many requests to this model can be running now: the only place that decides it."""
+        if model in self.busy or hold.paused(self.hours, datetime.now(self.zone)):
+            return 0
         return self.settings.parallel
+
+    async def look(self) -> None:
+        """Which models have a queue. Without the metrics, none."""
+        if not self.active or time.monotonic() - self.looked < LOOK:
+            return
+        self.looked = time.monotonic()
+        try:
+            authorization = {"Authorization": f"Bearer {self.settings.gateway_key}"}
+            models = await self.gateway.get("/model/info", headers=authorization, timeout=LOOK)
+            url = f"{self.settings.metrics_url}/api/v1/query"
+            answer = await self.gateway.get(url, params={"query": hold.QUEUES}, timeout=LOOK)
+            queues = {
+                item["metric"].get("instance", ""): float(item["value"][1])
+                for item in answer.raise_for_status().json()["data"]["result"]
+            }
+            found = hold.busy(hold.engines(models.raise_for_status().json()["data"]), queues)
+        except (httpx2.HTTPError, ValueError, KeyError) as problem:
+            log.warning("The queues of the engines are not known: %s", type(problem).__name__)
+            found = set()
+        for model in found ^ self.busy:
+            log.info("The batches of %s %s", model, "wait" if model in found else "go on")
+        self.busy = found
 
     async def execute(self, query: str, values: tuple[Any, ...] = ()) -> list[Row]:
         async with self.pool.connection() as connection:
@@ -91,6 +118,7 @@ class Worker:
                 await self.validate()
                 await self.refresh()
                 await self.finish()
+                await self.look()
                 await self.send_waiting()
             except Exception as problem:
                 # Without the message, which can have content.
