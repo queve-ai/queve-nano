@@ -9,13 +9,13 @@ a recipe for these ones:
 
 | Engine | For | Priorities | Tested |
 |---|---|---|---|
-| [vLLM](../../../engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU. vLLM 0.34 also on a GPU, without the recipe |
-| [SGLang](../../../engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, version 1.0.0 |
-| [vLLM-Omni](../../../engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | On a GB10, as a managed node |
-| [llama.cpp](../../../engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU |
+| [vLLM](../../../engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
+| [SGLang](../../../engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
+| [vLLM-Omni](../../../engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | With 2 models on a GPU |
+| [llama.cpp](../../../engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
 
-> [!WARNING]
-> No recipe has been tested on a GPU yet.
+The [tested models](tested-models.md) have the options of each one for several GPUs. They were tested in
+managed nodes, that use these same recipes.
 
 With **priorities**, when the engine is full the interactive requests go first, then the
 [flexible ones](../users/api.md#service-classes) and then the [batches](../users/api.md#batches). llama.cpp
