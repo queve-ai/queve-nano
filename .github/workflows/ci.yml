@@ -182,15 +182,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The second part is everything else, so that a new file is never left out.
+        # The last part is everything else, so that a new file is never left out.
         include:
           - part: batches and nodes
             files: tests/integration/test_batches.py tests/integration/test_nodes.py
+          - part: media and managed nodes
+            files: tests/integration/test_media.py tests/integration/test_managed_nodes.py
           - part: the rest
             files: >-
               tests/integration
               --ignore tests/integration/test_batches.py
               --ignore tests/integration/test_nodes.py
+              --ignore tests/integration/test_media.py
+              --ignore tests/integration/test_managed_nodes.py
               --ignore tests/integration/test_release.py
               --ignore tests/integration/test_upgrade.py
               --ignore tests/integration/test_production.py

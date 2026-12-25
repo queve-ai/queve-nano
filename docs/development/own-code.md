@@ -24,8 +24,8 @@ code of others, and a test often checks several. All of them need the first row.
 | The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
 | Personal quota, and blocking who leaves | 230 | 30 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
 | Flexible and batch prices | 75 | 120 | Who can wait pays the same, and does not leave its place to the others |
-| Batches | 720 | 280 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
-| Batches of images and speech | 90 | 225 | People can only ask for text. An image needs its own program, with its own queue and its own files |
+| Batches | 920 | 280 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
+| Batches of images, audio and video | 90 | 300 | People can only ask for text. An image needs its own program, with its own queue and its own files |
 | Page of projects and keys | 800 | 370 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 270 | 230 | An administrator adds and removes every member, and changes their limits |
@@ -33,7 +33,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Nodes managed from the platform | 370 | 350 | The owner of each machine starts and changes its engine |
 | Metrics of the nodes and the batches | 60 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
-| **Total** | **4960** | **2500** | |
+| **Total** | **5160** | **2575** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 
@@ -135,13 +135,14 @@ SGLang already make a batch give way, but llama.cpp has none, and no engine know
 
 The worker also has the clock of the checks of people and nodes.
 
-### Batches of images and speech
+### Batches of images, audio and video
 
 `src/nano/media.py`
 
 - **What it does.** It takes the images and the audio out of the answers of the engines, and stores them as files. For what needs a
-  file, it turns the line into a form. The rest is in the code of the batches.
-- **What exists.** **LiteLLM** reaches the engines and charges for each image, but does not keep what they make. The batches of
+  file, it turns the line into a form. The rest is in the code of the batches,
+  such as waiting for a video: some 60 lines that ask the engine for its state, also after a restart.
+- **What exists.** **LiteLLM** reaches the engines and charges for what they make, but does not keep it, nor waits for a video. The batches of
   **OpenAI** leave the images inside the file with the results, which is then too large, and do not have speech.
 - **Remove it when** the batches above are removed.
 

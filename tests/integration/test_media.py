@@ -1,3 +1,4 @@
+import contextlib
 import json
 import time
 import uuid
@@ -7,49 +8,70 @@ from typing import Any
 import httpx2
 import openai
 import pytest
+from openai.types import Batch
 
 from .conftest import Stack
 from .test_batches import ended, execute, new_client, wait
 
 __all__ = ["new_client"]
 IMAGES, EDITS = "/v1/images/generations", "/v1/images/edits"
+VIDEOS = "/v1/videos"
 SPEECH, TRANSCRIPTIONS = "/v1/audio/speech", "/v1/audio/transcriptions"
 PRICES = {
     "output_cost_per_image": 2.0,
     "input_cost_per_character": 0.5,
     "input_cost_per_second": 0.1,
 }
-SECONDS = 6  # of any recording, for the engine of the tests
+VIDEO_PRICE = 0.2
+SECONDS = 6  # of any recording and video, for the engine of the tests
 BATCH = 0.25  # the part of the price that a batch pays
 
 
-@pytest.fixture(scope="module")
-def model(admin: httpx2.Client) -> Iterator[str]:
+@contextlib.contextmanager
+def registered(admin: httpx2.Client, prices: dict[str, float]) -> Iterator[str]:
     name = f"media-{uuid.uuid4().hex[:8]}"
     parameters = {
         "model": f"hosted_vllm/{name}",
         "api_base": "http://fake-engine:9000/v1",
         "api_key": "none",
-        **PRICES,
+        **prices,
     }
     body = {"model_name": name, "litellm_params": parameters, "model_info": {}}
     identifier = admin.post("/model/new", json=body).raise_for_status().json()["model_id"]
-    yield name
-    admin.post("/model/delete", json={"id": identifier})
+    try:
+        yield name
+    finally:
+        admin.post("/model/delete", json={"id": identifier})
 
 
-def results(
-    client: openai.OpenAI, endpoint: Any, *bodies: dict[str, Any]
-) -> tuple[str, list[dict[str, Any]]]:
-    """Run a batch, and return its name and the body of each answer."""
+@pytest.fixture(scope="module")
+def model(admin: httpx2.Client) -> Iterator[str]:
+    with registered(admin, PRICES) as name:
+        yield name
+
+
+@pytest.fixture(scope="module")
+def video_model(admin: httpx2.Client) -> Iterator[str]:
+    """Alone: with a price by second of audio, LiteLLM also charges each look at its state."""
+    with registered(admin, {"output_cost_per_video_per_second": VIDEO_PRICE}) as name:
+        yield name
+
+
+def start_batch(client: openai.OpenAI, endpoint: Any, *bodies: dict[str, Any]) -> Batch:
     requests = [
         {"custom_id": f"request-{number}", "method": "POST", "url": endpoint, "body": body}
         for number, body in enumerate(bodies)
     ]
     content = "\n".join(json.dumps(request) for request in requests).encode()
     file = client.files.create(file=("requests.jsonl", content), purpose="batch")
-    batch = client.batches.create(input_file_id=file.id, endpoint=endpoint, completion_window="24h")
-    batch = wait(client, batch, ended)
+    return client.batches.create(input_file_id=file.id, endpoint=endpoint, completion_window="24h")
+
+
+def results(
+    client: openai.OpenAI, endpoint: Any, *bodies: dict[str, Any]
+) -> tuple[str, list[dict[str, Any]]]:
+    """Run a batch, and return its name and the body of each answer."""
+    batch = wait(client, start_batch(client, endpoint, *bodies), ended)
     assert batch.output_file_id, batch
     lines = client.files.content(batch.output_file_id).text.splitlines()
     return batch.id, [json.loads(line)["response"]["body"] for line in lines]
@@ -157,6 +179,62 @@ def test_edit_an_image_that_a_batch_has_made(
     wait_for_spend(admin, client, 2 * PRICES["output_cost_per_image"] * BATCH)
 
 
+def jobs(stack: Stack, batch: str) -> str:
+    query = "SELECT job FROM requests WHERE job IS NOT NULL"
+    return execute(stack, f"{query} AND batch_id = '{batch}'")
+
+
+def test_video(
+    admin: httpx2.Client, new_client: Callable[..., openai.OpenAI], video_model: str, stack: Stack
+) -> None:
+    client = new_client()
+    image = client.files.create(file=("boat.png", b"a boat"), purpose="user_data")
+    body = {"model": video_model, "prompt": "It sails"}
+    frames = {"num_frames": 81, "fps": 16}
+    requests = [{**body, **frames}, {**body, "input_reference": {"file_id": image.id}}]
+    batch, answers = results(client, VIDEOS, *requests)
+    assert [answer["content_type"] for answer in answers] == ["video/mp4"] * 2
+    alone, moved = (json.loads(client.files.content(item["file_id"]).content) for item in answers)
+    assert alone["prompt"] == ["It sails"]
+    assert alone["num_frames"] == ["81"]
+    assert moved["input_reference"] == ["a boat"]
+    assert len(jobs(stack, batch).split()) == 2
+    wait_for_spend(admin, client, (81 / 16 + SECONDS) * VIDEO_PRICE * BATCH)
+
+
+def test_a_restart_does_not_make_the_video_again(
+    new_client: Callable[..., openai.OpenAI], video_model: str, stack: Stack
+) -> None:
+    client = new_client()
+    batch = start_batch(client, VIDEOS, {"model": video_model, "prompt": "It sails"})
+    deadline = time.monotonic() + 30
+    while not (job := jobs(stack, batch.id)):
+        assert time.monotonic() < deadline
+        time.sleep(0.2)
+    stack.compose("restart", "batch")
+    batch = wait(client, batch, ended)
+    assert batch.request_counts
+    assert batch.request_counts.completed == 1
+    assert jobs(stack, batch.id) == job
+
+
+def test_an_engine_that_lost_the_video(
+    new_client: Callable[..., openai.OpenAI], video_model: str, stack: Stack
+) -> None:
+    batch, answers = results(new_client(), VIDEOS, {"model": video_model, "prompt": "lost"})
+    assert answers[0]["content_type"] == "video/mp4"
+    query = "SELECT attempts FROM requests"
+    assert execute(stack, f"{query} WHERE batch_id = '{batch}'") == "1"
+
+
+def test_a_video_that_fails(new_client: Callable[..., openai.OpenAI], video_model: str) -> None:
+    client = new_client()
+    batch = start_batch(client, VIDEOS, {"model": video_model, "prompt": "wrong"})
+    batch = wait(client, batch, ended)
+    assert batch.error_file_id
+    assert "could not make it" in client.files.content(batch.error_file_id).text
+
+
 @pytest.mark.parametrize(("tier", "part"), [("default", 1), ("flex", 0.5)])
 def test_a_short_transcription_without_a_batch(
     admin: httpx2.Client,
@@ -183,7 +261,7 @@ def wait_for_spend(admin: httpx2.Client, client: openai.OpenAI, expected: float)
     assert found == pytest.approx(expected)
 
 
-@pytest.mark.parametrize("endpoint", [IMAGES, EDITS, SPEECH])
+@pytest.mark.parametrize("endpoint", [IMAGES, EDITS, SPEECH, VIDEOS])
 def test_only_in_a_batch(
     public: httpx2.Client, new_client: Callable[..., openai.OpenAI], model: str, endpoint: str
 ) -> None:

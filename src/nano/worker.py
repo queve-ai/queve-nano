@@ -33,7 +33,9 @@ MAX_WAIT = 300  # seconds between two attempts
 # After these attempts, a request that fails while others succeed is the problem.
 PATIENCE = 8
 UNAUTHORIZED, PAUSED, TIMEOUT, BUDGET, BUSY = 401, 403, 408, 422, 429
-LOOK = 5  # seconds between two looks at the queues of the engines
+LOOK = 5  # seconds between two looks at the queues of the engines, or at a long work
+LOST = 600  # seconds without news of a long work, until it starts again
+MISSING = 404
 PAUSED_WAIT = 10  # seconds, while no machine can serve the model
 Row = dict[str, Any]
 
@@ -228,7 +230,7 @@ class Worker:
     async def refill(self, batch: Batch) -> None:
         batch.waiting.extend(
             await self.execute(
-                "SELECT line, custom_id, body, attempts FROM requests WHERE batch_id = %s"
+                "SELECT line, custom_id, body, attempts, job FROM requests WHERE batch_id = %s"
                 " AND ok IS NULL AND next_at <= now() AND line <> ALL(%s) ORDER BY line LIMIT %s",
                 (batch.id, list(batch.running), BUFFER),
             )
@@ -285,19 +287,8 @@ class Worker:
             "x-litellm-customer-id": "api",
         }
         request = json.loads(row["body"])
-        body = {**media.prepare(batch.endpoint, request), "service_tier": "batch"}
-        options: dict[str, Any] = {"json": body}
-        if batch.endpoint in media.FORMS:
-            names = {name for names in media.references(request).values() for name in names}
-            files = await self.inputs(batch, names)
-            if missing := names - files.keys():
-                message = f"There is no file {min(missing)}"
-                problem = {"error": {"message": message, "type": "invalid_request_error"}}
-                await self.store(batch, row, httpx2.Response(404), problem)
-                return
-            options = media.form(body, files)
         try:
-            answer = await self.gateway.post(batch.endpoint, headers=headers, **options)
+            answer = await self.ask(batch, row, request, headers)
         except httpx2.TransportError:
             await self.retry(batch, row)
             return
@@ -338,6 +329,61 @@ class Worker:
                 content = await asyncio.to_thread(path.read_bytes)
                 found[row["id"]] = media.File(row["id"], row["filename"], row["kind"], content)
         return found
+
+    async def ask(
+        self, batch: Batch, row: Row, request: Row, headers: dict[str, str]
+    ) -> httpx2.Response:
+        if row["job"]:
+            return await self.wait(batch, row, headers)
+        names = set[str]()
+        if batch.endpoint in media.ENDPOINTS:
+            names = {name for names in media.references(request).values() for name in names}
+        files = await self.inputs(batch, names) if names else {}
+        if missing := names - files.keys():
+            problem = {
+                "message": f"There is no file {min(missing)}",
+                "type": "invalid_request_error",
+            }
+            return httpx2.Response(MISSING, json={"error": problem})
+        body = {**media.prepare(batch.endpoint, request), "service_tier": "batch"}
+        options = media.content_of(body, files)
+        answer = await self.gateway.post(batch.endpoint, headers=headers, **options)
+        if batch.endpoint != media.VIDEOS or not answer.is_success:
+            return answer
+        row["job"] = answer.json()["id"]
+        await self.save_job(batch, row)
+        return await self.wait(batch, row, headers)
+
+    async def save_job(self, batch: Batch, row: Row) -> None:
+        await self.execute(
+            "UPDATE requests SET job = %s WHERE batch_id = %s AND line = %s",
+            (row["job"], batch.id, row["line"]),
+        )
+
+    async def wait(self, batch: Batch, row: Row, headers: dict[str, str]) -> httpx2.Response:
+        """Until the engine has made it. Also after a restart of the platform."""
+        path = f"{batch.endpoint}/{row['job']}"
+        seen = time.monotonic()
+        while True:
+            answer = None
+            with contextlib.suppress(httpx2.TransportError):
+                answer = await self.gateway.get(path, headers=headers)
+            if answer is not None and answer.is_success:
+                seen = time.monotonic()
+                state = answer.json()
+                if state["status"] == "completed":
+                    return await self.gateway.get(f"{path}/content", headers=headers)
+                if state["status"] == "failed":
+                    problem = state.get("error") or {"message": "The engine could not make it."}
+                    return httpx2.Response(422, json={"error": problem})
+            elif time.monotonic() - seen > LOST or (
+                answer is not None and answer.status_code == MISSING
+            ):
+                # The engine has started again, and does not know it.
+                row["job"] = None
+                await self.save_job(batch, row)
+                return httpx2.Response(503, json={"error": {"message": "The engine lost it."}})
+            await asyncio.sleep(LOOK)
 
     async def hold(self, batch: Batch, seconds: int) -> None:
         """The batch sends nothing for a while, and its requests stay pending."""

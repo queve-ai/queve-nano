@@ -53,6 +53,7 @@ UNITS = {
     "image": ("output_cost_per_image", 1),
     "character": ("input_cost_per_character", MILLION),
     "audio": ("input_cost_per_second", 3600),
+    "video": ("output_cost_per_video_per_second", 60),
 }
 # The requests that each engine has, running and waiting. Not the ones of each stage of
 # vLLM-Omni, that do not change when it has nothing to do.
@@ -118,6 +119,7 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--audio-price", type=price, help="credits for an hour of audio, for transcription"
     )
+    parser.add_argument("--video-price", type=price, help="credits for a minute of video")
     parser.add_argument("--parallel", type=int, help="requests at the same time")
 
 
@@ -594,6 +596,8 @@ def show_prices(prices: Row) -> None:
         print(f"A million characters cost {prices['character']:g} credits.")
     if "audio" in prices:
         print(f"An hour of audio costs {prices['audio']:g} credits.")
+    if "video" in prices:
+        print(f"A minute of video costs {prices['video']:g} credits.")
     if prices.keys() & PRICES.keys():
         read, written = (prices.get(side, 0) for side in PRICES)
         print(f"A million tokens cost {read:g} credits, and {written:g} if written.")
@@ -614,7 +618,7 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
         message = "Without a GPU, choose llama-cpp."
         raise ValueError(message)
     if args.engine == "vllm-omni" and not given_prices(args):
-        message = "Say what it costs, with --image-price or --character-price."
+        message = "Say what it costs, with --image-price, --character-price or --video-price."
         raise ValueError(message)
     choice = {
         "engine": args.engine, "model": args.model, "name": args.name, "args": args.args,

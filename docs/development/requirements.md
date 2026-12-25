@@ -137,7 +137,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 |---|---|---|---|
 | DEF-01 | Deferred work authenticates with the person's LiteLLM key, which is stored encrypted only while the work runs | Must | M5 |
 | DEF-02 | A worker forwards each request to LiteLLM with the person's key and the batch class, and retries 429 responses with backoff; **every call is charged to the person's key when it runs**. How many requests can be sent at each moment is decided in one place | Must | M5 |
-| DEF-03 | Long jobs are split and merged: long transcriptions (split on silences and merged), long speech synthesis, document batches (docling-serve), video and music (call the engine and wait) | Could | Later |
+| DEF-03 | Long jobs are split and merged: long transcriptions (split on silences and merged), long speech synthesis, document batches (docling-serve), music (call the engine and wait). Video is done | Could | Later |
 | DEF-04 | A **Batch API** compatible with OpenAI's (`/v1/files`, `/v1/batches`). The gateway's own batch execution is not used, because it depends on a non-open-source module | Must | M5 |
 | DEF-05 | Deferred work **survives restarts** of the gateway and of the workers: completed parts are not repeated and pending parts continue | Must | M5 |
 | DEF-06 | Deferred work can be held at peak hours, when the engine is busy (from its metrics; it matters most with llama.cpp, which has no priorities) or when fewer nodes are available, and nothing that would not finish is sent to a closing node | Should | M4 |

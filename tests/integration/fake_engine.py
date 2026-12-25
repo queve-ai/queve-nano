@@ -3,7 +3,8 @@
 The first time, it answers with an error to a text that starts with `fail once` or `busy`. It
 always rejects one that starts with `wrong`, and takes 3 seconds with `slow`.
 
-The images, the speech and the transcriptions that it makes are also the request that it receives.
+The images, the speech, the videos and the transcriptions that it makes are also the request that
+it receives.
 """
 
 import base64
@@ -15,7 +16,14 @@ from typing import Any
 
 # Texts that have already been answered with an error.
 failed: set[str] = set()
-SECONDS = 6  # of any recording
+SECONDS = 6  # of any recording, and of any video
+videos: dict[str, dict[str, Any]] = {}
+lost: dict[str, str] = {}  # the first video of the text `lost`, which disappears
+
+
+def video(name: str, state: str) -> dict[str, Any]:
+    about = {"object": "video", "created_at": 1, "model": "a", "seconds": str(SECONDS)}
+    return {"id": name, "status": state, **about}
 
 
 def embedding(body: dict[str, Any]) -> dict[str, Any]:
@@ -35,6 +43,12 @@ def read_form(kind: str, content: bytes) -> dict[str, Any]:
 
 
 def media(path: str, body: dict[str, Any]) -> dict[str, Any]:
+    if path.endswith("/videos"):
+        name = f"video_{len(videos)}"
+        videos[name] = {"request": body, "asked": 0}
+        if body["prompt"] == ["lost"]:
+            lost.setdefault("first", name)
+        return video(name, "queued")
     text = json.dumps(body)
     if path.endswith("/audio/transcriptions"):
         return {"text": text, "usage": {"type": "duration", "seconds": SECONDS}}
@@ -44,6 +58,20 @@ def media(path: str, body: dict[str, Any]) -> dict[str, Any]:
 
 
 class Engine(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        """A video: it is ready the second time that somebody asks."""
+        path = self.path.partition("?")[0]
+        name = path.removesuffix("/content").rpartition("/")[2]
+        if name not in videos or name == lost.get("first"):
+            self.send_error(404)
+        elif path.endswith("/content"):
+            self.send(json.dumps(videos[name]["request"]).encode(), "video/mp4")
+        else:
+            videos[name]["asked"] += 1
+            state = "completed" if videos[name]["asked"] > 1 else "in_progress"
+            state = "failed" if videos[name]["request"]["prompt"] == ["wrong"] else state
+            self.answer(video(name, state))
+
     def do_POST(self) -> None:
         content = self.rfile.read(int(self.headers["Content-Length"]))
         kind = self.headers["Content-Type"]
@@ -51,7 +79,7 @@ class Engine(BaseHTTPRequestHandler):
         if self.path.endswith("/audio/speech"):
             self.send(json.dumps(body).encode(), "audio/wav")
             return
-        if "/images/" in self.path or self.path.endswith("/audio/transcriptions"):
+        if "/images/" in self.path or self.path.endswith(("/audio/transcriptions", "/videos")):
             self.answer(media(self.path, body))
             return
         if "input" in body:

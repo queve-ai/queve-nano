@@ -12,9 +12,8 @@ import httpx2
 
 IMAGES, EDITS = "/v1/images/generations", "/v1/images/edits"
 SPEECH, TRANSCRIPTIONS = "/v1/audio/speech", "/v1/audio/transcriptions"
-MAKERS = (IMAGES, EDITS, SPEECH)
-# They receive files, so the engine expects a form.
-FORMS = (EDITS, TRANSCRIPTIONS)
+VIDEOS = "/v1/videos"  # the engine answers before it is made
+MAKERS = (IMAGES, EDITS, SPEECH, VIDEOS)
 ENDPOINTS = (*MAKERS, TRANSCRIPTIONS)
 # On a volume, and not in PostgreSQL: the copies of the database would be too large.
 DIRECTORY = Path("/media")
@@ -52,6 +51,11 @@ def references(request: dict[str, Any]) -> dict[str, list[str]]:
         if names and len(names) == len(items):
             found[name] = [str(text) for text in names]
     return found
+
+
+def content_of(request: dict[str, Any], files: dict[str, File]) -> dict[str, Any]:
+    """What is sent: JSON, or a form if there are files."""
+    return form(request, files) if files else {"json": request}
 
 
 def form(request: dict[str, Any], files: dict[str, File]) -> dict[str, Any]:
@@ -99,7 +103,7 @@ def read(
     endpoint: str, prefix: str, request: dict[str, Any], answer: httpx2.Response
 ) -> tuple[Any, list[File]]:
     """What goes in the results, and the files that it names."""
-    if endpoint == SPEECH and answer.is_success:
+    if endpoint in {SPEECH, VIDEOS} and answer.is_success:
         file = make(prefix, 0, answer.headers.get("Content-Type", ""), answer.content)
         return file.describe(), [file]
     try:

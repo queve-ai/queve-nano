@@ -94,6 +94,10 @@ MIGRATIONS = (
     ALTER TABLE files ADD COLUMN size bigint;
     CREATE INDEX ON files (batch_id);
     """,
+    """
+    -- The name that the engine gave to a long work, such as a video.
+    ALTER TABLE requests ADD COLUMN job text;
+    """,
 )
 LOCK = 1  # of the migrations; the worker has another
 
