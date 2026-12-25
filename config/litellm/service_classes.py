@@ -5,11 +5,16 @@ becomes the priority that the engine receives and a part of the price of the mod
 """
 
 import hmac
+import io
 import os
+import wave
+from functools import partial
 from typing import Any
 
+import litellm
 from fastapi import HTTPException
 from litellm.integrations.custom_logger import CustomLogger
+from openai import AsyncOpenAI
 
 PRIORITY = {"flex": 10, "batch": 20}
 PRICE = {"flex": float(os.environ["FLEX_PRICE"]), "batch": float(os.environ["BATCH_PRICE"])}
@@ -19,6 +24,8 @@ PRICES = "_cost_per_"
 MEDIA = ("aimage_generation", "aimage_edit", "aspeech", "atranscription", "avideo_generation")
 # The other providers reject a request with a field that they do not know.
 ENGINES = ("hosted_vllm/",)
+# What LiteLLM does not pass to an engine of speech. Not the fields that name a file or an address.
+SPEECH_OPTIONS = ("language", "options", "seed")
 FPS = 24  # of a video, for vLLM-Omni, if the request does not say it
 
 
@@ -62,7 +69,9 @@ class ServiceClasses(CustomLogger):
                 extra["priority"] = PRIORITY[tier]
             if tier == "batch":  # it is ours: no engine knows it
                 del kwargs["service_tier"]
-        if extra:
+        if getattr(call_type, "value", call_type) == "aspeech":
+            speech(kwargs)
+        elif extra:
             kwargs["extra_body"] = extra
         return kwargs
 
@@ -82,6 +91,8 @@ class ServiceClasses(CustomLogger):
         elif kind == "aspeech":
             price = request_data.get("input_cost_per_character")
             units = len(request_data.get("input") or "")
+            if request_data.get("output_cost_per_second") is not None:
+                price, units = request_data["output_cost_per_second"], duration(response.content)
         elif kind == "atranscription":
             price, units = request_data.get("input_cost_per_second"), seconds(response)
         elif kind == "avideo_generation":
@@ -90,6 +101,31 @@ class ServiceClasses(CustomLogger):
         if price is not None and units is not None:
             response._hidden_params["response_cost"] = float(price) * units
         return response
+
+
+def speech(request: dict[str, Any]) -> None:
+    """LiteLLM drops the options of the engine, such as the lyrics of a song, but it accepts a
+    client, and the one of OpenAI can send them.
+    """
+    request["voice"] = request.get("voice") or ""  # a song has none, and LiteLLM asks for it
+    if request.get("output_cost_per_second") is not None:
+        request.pop("response_format", None)  # only in WAV its seconds can be counted
+    options = {name: request[name] for name in SPEECH_OPTIONS if request.get(name) is not None}
+    if options and str(request.get("model")).startswith(ENGINES):
+        client = AsyncOpenAI(
+            base_url=request["api_base"],
+            api_key=request.get("api_key") or "none",
+            timeout=request.get("timeout") or litellm.request_timeout,
+            max_retries=0,
+        )
+        create = partial(client.audio.speech.create, extra_body=options)
+        client.audio.speech.create = create  # type: ignore[method-assign]
+        request["client"] = client
+
+
+def duration(recording: bytes) -> float:
+    with wave.open(io.BytesIO(recording)) as file:
+        return file.getnframes() / file.getframerate()
 
 
 def length(request: dict[str, Any]) -> float | None:

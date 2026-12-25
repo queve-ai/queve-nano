@@ -1,7 +1,9 @@
 import contextlib
+import io
 import json
 import time
 import uuid
+import wave
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -23,6 +25,7 @@ PRICES = {
     "input_cost_per_second": 0.1,
 }
 VIDEO_PRICE = 0.2
+MUSIC_PRICE = 0.3
 SECONDS = 6  # of any recording and video, for the engine of the tests
 BATCH = 0.25  # the part of the price that a batch pays
 
@@ -128,6 +131,23 @@ def test_speech(admin: httpx2.Client, new_client: Callable[..., openai.OpenAI], 
     assert len(content) == answers[0]["bytes"]
     assert json.loads(content)["input"] == text
     wait_for_spend(admin, client, len(text) * PRICES["input_cost_per_character"] * BATCH)
+
+
+def test_music(admin: httpx2.Client, new_client: Callable[..., openai.OpenAI]) -> None:
+    client = new_client()
+    options = {"lyrics": "[verse]\nThe sun rises", "duration_seconds": "2"}
+    with registered(admin, {"output_cost_per_second": MUSIC_PRICE}) as name:
+        body = {"model": name, "input": "pop", "language": "en", "options": options}
+        # In another format, its seconds could not be counted.
+        body |= {"response_format": "mp3", "voice_ref": "/etc/passwd"}
+        _, answers = results(client, SPEECH, body)
+        content = client.files.content(answers[0]["file_id"]).content
+        with wave.open(io.BytesIO(content)) as song:
+            received = json.loads(song.readframes(song.getnframes()))
+        assert received["options"] == options
+        assert received["language"] == "en"
+        assert received.keys().isdisjoint({"response_format", "service_tier", "voice_ref"})
+        wait_for_spend(admin, client, 2 * MUSIC_PRICE * BATCH)
 
 
 def test_transcription_of_an_uploaded_file(

@@ -81,7 +81,7 @@ def test_old_agents(settings: Settings, state: str, version: str, expected: bool
 
 
 @pytest.mark.parametrize("gpu", [True, False])
-@pytest.mark.parametrize("engine", ["vllm", "vllm-omni", "sglang", "llama-cpp"])
+@pytest.mark.parametrize("engine", ["vllm", "vllm-omni", "sglang", "llama-cpp", "audio-cpp"])
 def test_the_recipe_with_the_tunnel(engine: str, gpu: bool, tmp_path: Path) -> None:
     recipe = (ROOT / "engines" / engine / "compose.yaml").read_text(encoding="utf-8")
     arguments = """--limit '{"image":0}' --path $HOME\\x"""

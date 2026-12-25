@@ -46,6 +46,7 @@ For a model of [images or audio](../users/api.md#images-and-audio), there is ano
 |---|---|---|
 | Images | `output_cost_per_image` | `/v1/images/generations`, `/v1/images/edits` |
 | Speech | `input_cost_per_character` | `/v1/audio/speech` |
+| Music | `output_cost_per_second`, of the song | `/v1/audio/speech`, that answers in WAV |
 | Transcription | `input_cost_per_second`, of the recording | `/v1/audio/transcriptions` |
 | Video | `output_cost_per_video_per_second`, and no other | `/v1/videos`, that answers at once and makes it later |
 

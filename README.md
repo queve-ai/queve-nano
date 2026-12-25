@@ -19,7 +19,7 @@ amount of own code.
   of their organization, choose a model and keep their conversations. It is optional.
 - **API compatible with OpenAI's** ([LiteLLM](https://docs.litellm.ai)), also for batches
   and for flexible requests, which cost less because they can wait.
-- **Images, speech, transcription and video**, with their own prices. What takes long goes in a batch.
+- **Images, speech, music, transcription and video**, with their own prices. What takes long goes in a batch.
 - **Personal budget.** Everyone has one for the chat and their own keys, renewed every
   week.
 - **Projects** with a shared weekly budget. Their owners invite people and can limit what

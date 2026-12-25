@@ -44,7 +44,7 @@ INPUT_PRICE, OUTPUT_PRICE = 1.0, 2.0
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 ADDRESS = re.compile(r"[A-Za-z0-9.-]+:\d{1,5}")
-ENGINES = {"vllm": "vLLM", "sglang": "SGLang", "llamacpp": "llama.cpp"}
+ENGINES = {"vllm": "vLLM", "sglang": "SGLang", "llamacpp": "llama.cpp", "engine": "audio.cpp"}
 PRIORITIES = {"vLLM", "SGLang"}
 PRICES = {"input": INPUT_PRICE, "output": OUTPUT_PRICE}
 # How the gateway calls each price, and for how many units people read it.
@@ -55,6 +55,7 @@ UNITS = {
     "character": ("input_cost_per_character", MILLION),
     "audio": ("input_cost_per_second", 3600),
     "video": ("output_cost_per_video_per_second", 60),
+    "music": ("output_cost_per_second", 60),
 }
 # The requests that each engine has, running and waiting. Not the ones of each stage of
 # vLLM-Omni, that do not change when it has nothing to do.
@@ -121,6 +122,7 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
         "--audio-price", type=price, help="credits for an hour of audio, for transcription"
     )
     parser.add_argument("--video-price", type=price, help="credits for a minute of video")
+    parser.add_argument("--music-price", type=price, help="credits for a minute of music")
     parser.add_argument("--parallel", type=int, help="requests at the same time")
 
 
@@ -597,8 +599,9 @@ def show_prices(prices: Row) -> None:
         print(f"A million characters cost {prices['character']:g} credits.")
     if "audio" in prices:
         print(f"An hour of audio costs {prices['audio']:g} credits.")
-    if "video" in prices:
-        print(f"A minute of video costs {prices['video']:g} credits.")
+    for made in ("video", "music"):
+        if made in prices:
+            print(f"A minute of {made} costs {prices[made]:g} credits.")
     if prices.keys() & PRICES.keys():
         read, written = (prices.get(side, 0) for side in PRICES)
         print(f"A million tokens cost {read:g} credits, and {written:g} if written.")
@@ -618,8 +621,11 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     if args.no_gpu and args.engine != "llama-cpp":
         message = "Without a GPU, choose llama-cpp."
         raise ValueError(message)
-    if args.engine == "vllm-omni" and not given_prices(args):
-        message = "Say what it costs, with --image-price, --character-price or --video-price."
+    if args.engine in {"vllm-omni", "audio-cpp"} and not given_prices(args):
+        message = "Say what it costs, with the option of its price: see `node engine --help`."
+        raise ValueError(message)
+    if args.engine == "audio-cpp" and args.weights:
+        message = "audio-cpp downloads its models: it cannot use the ones of the machine."
         raise ValueError(message)
     choice = {
         "engine": args.engine, "model": args.model, "name": args.name, "args": args.args,

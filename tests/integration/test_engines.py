@@ -38,7 +38,7 @@ def service(engine: str, options: dict[str, str]) -> dict[str, Any]:
     return found
 
 
-@pytest.mark.parametrize("engine", ["vllm", "vllm-omni", "sglang", "llama-cpp"])
+@pytest.mark.parametrize("engine", ["vllm", "vllm-omni", "sglang", "llama-cpp", "audio-cpp"])
 def test_only_options_change_between_machines(engine: str) -> None:
     options = {"ENGINE_RUNTIME": "other", "ENGINE_GPUS": "2,3", "ENGINE_ARGS": "--one 1 --two"}
     found = service(engine, REQUIRED | options)
