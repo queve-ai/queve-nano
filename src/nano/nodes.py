@@ -122,6 +122,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     engine.add_argument("--name", type=identifier_of_model, required=True, help="for people")
     engine.add_argument("--args", default="", help="other options of the engine, in one text")
     engine.add_argument("--image", default="", help="another image of the engine")
+    engine.add_argument(
+        "--weights",
+        type=identifier_of_model,
+        help="a volume of the machine with the models, made by its owner: no downloads",
+    )
     which = engine.add_mutually_exclusive_group()
     which.add_argument(
         "--gpus", type=gpu_numbers, help="only these GPUs, such as 0,1 (default: all)"
@@ -563,6 +568,7 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     choice = {
         "engine": args.engine, "model": args.model, "name": args.name, "args": args.args,
         "image": args.image, "gpu": not args.no_gpu, "gpus": args.gpus or "",
+        "weights": args.weights or "",
         "hf_token": ask("Token of Hugging Face") if args.hf_token else "",
     }  # fmt: skip
     tunnel = client_options(settings, node, managed.ADDRESSES[args.engine])

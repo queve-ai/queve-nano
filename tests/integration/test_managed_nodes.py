@@ -4,8 +4,11 @@ The agent uses the Docker of the tests, so this machine is also the node.
 """
 
 import json
+import shutil
 import subprocess
+import tempfile
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import httpx2
 import pytest
@@ -73,11 +76,22 @@ def test_the_platform_chooses_the_engine(
     container = f"queve-nano-{node}-llama-cpp-1"
     assert not json.loads(docker("inspect", container))[0]["HostConfig"]["PortBindings"]
 
-    # Another one, with an option that has quotes.
+    # Another one, with an option that has quotes, an image that is only on the machine, and the
+    # models that its owner lends: here, the ones that it has just downloaded.
     arguments = """--chat-template-kwargs '{"enable_thinking":false}'"""
-    nano("nodes", "engine", node, "llama-cpp", *options, f"{node}-b", f"--args={arguments}")
+    image, lent = f"only-here:{node}", f"lent-{node}"
+    docker("tag", json.loads(docker("inspect", container))[0]["Image"], image)
+    volume = json.loads(docker("volume", "inspect", f"queve-nano-{node}_models"))[0]["Mountpoint"]
+    bind = ["type=none", "o=bind,ro", f"device={volume}/huggingface/hub"]
+    label = ["--label", "com.sockguard.owner=queve-nano"]
+    docker("volume", "create", *label, *(f"--opt={item}" for item in bind), lent)
+    local = ["--image", image, "--weights", lent, f"--args={arguments}"]
+    nano("nodes", "engine", node, "llama-cpp", *options, f"{node}-b", *local)
     wait(lambda: chat(public, key, "Hello", model=f"{node}-b").status_code == 200, 60)
-    assert '{"enable_thinking":false}' in json.loads(docker("inspect", container))[0]["Args"]
+    found = json.loads(docker("inspect", container))[0]
+    assert '{"enable_thinking":false}' in found["Args"]
+    assert found["Config"]["Image"] == image
+    assert not next(item for item in found["Mounts"] if item.get("Name") == lent)["RW"]
     assert chat(public, key, "Hello", model=f"{node}-a").status_code == 400  # it no longer exists
 
     nano("nodes", "stop", node)
@@ -111,6 +125,8 @@ def test_the_platform_chooses_the_engine(
         nano("nodes", "engine", node, "vllm", *other)
     assert "nvidia" in error.value.stderr
     assert not docker("ps", "--all", "--quiet", "--filter", f"name={container}")
+    docker("volume", "rm", lent)
+    docker("rmi", image)
 
 
 def test_two_engines_on_a_machine(
@@ -161,12 +177,20 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
         return order("create", *safe, *options, image)
 
     docker("volume", "create", volume)
+    # The one that an owner makes for the models, as the guide says.
+    folder = Path(tempfile.mkdtemp())
+    (folder / "model").write_text("weights")
+    bind = ["type=none", "o=bind,ro", f"device={folder}"]
+    label = ["--label", "com.sockguard.owner=queve-nano"]
+    docker("volume", "create", *label, *(f"--opt={item}" for item in bind), f"{volume}-models")
     docker("network", "create", network)
     try:
         for options in (
             [],
             ["--gpus", "driver=nvidia,count=all"],
             ["--gpus", '"driver=nvidia","device=0,3"'],
+            ["--volume", f"{volume}-models:/models:ro"],
+            ["--volume", f"{volume}-models:/models"],
         ):
             allowed = create(*options)
             assert allowed.returncode == 0, allowed.stderr
@@ -207,10 +231,17 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
             ["inspect", "--type", "container", owner],
             ["exec", owner, "id"],
             ["volume", "rm", volume],
+            ["volume", "rm", f"{volume}-models"],
             ["volume", "create", "--opt", "type=none", "--opt", "o=bind", "--opt", "device=/"],
         ):
             answer = order(*command)
             assert answer.returncode, command
+        # Even without `ro`, it cannot write in the models.
+        safe = ["--rm", "--user", "0", "--entrypoint", "sh", "--volume", f"{volume}-models:/m"]
+        write = "cat /m/model; echo changed > /m/model"
+        done = docker("run", *safe, "alpine", "-c", f"{write} || true")
+        assert "weights" in done
+        assert (folder / "model").read_text() == "weights"
         # What it can write next to the filter does not reach anything else.
         assert docker("exec", agent, "ls", "-A", "/guard").split() == ["docker.sock"]
         guard = f"queve-nano-agent-{node}-guard-1"
@@ -219,7 +250,8 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
             assert state.strip() == "true"
         assert owner[:12] not in order("ps", "--all", "--quiet").stdout
     finally:
-        docker("volume", "rm", volume)
+        docker("volume", "rm", volume, f"{volume}-models")
+        shutil.rmtree(folder)
         docker("network", "rm", network)
 
 

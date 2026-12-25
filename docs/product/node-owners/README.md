@@ -55,6 +55,8 @@ that you cannot lose or show.
   later: `docker compose version` says it.
 - With an NVIDIA GPU, the [NVIDIA Container Toolkit][toolkit].
 - Permission to use Docker on that computer, and to lend it.
+- To leave it to the platform, check that Docker only listens on its socket: `ss -ltn` must not show the ports
+  2375 or 2376. Through one without a certificate, the filter would be useless.
 
 To keep the control, start your engine too. The [recipes](../administrators/engines.md#on-another-machine)
 are the short way: with `ENGINE_BIND=127.0.0.1` only your computer reaches it.
@@ -70,6 +72,22 @@ changes the model, the engine or its own version.
 
 You would only need another command to accept something that the filter rejects today, or for a new
 version of the filter. Nobody can do that for you.
+
+### Models that you already have
+
+If you leave it to the platform and the models are already in the cache of Hugging Face, you can lend that
+directory, so that they are not downloaded again. The engines only read it, and the platform cannot change nor
+delete it:
+
+```bash
+docker volume create --label com.sockguard.owner=queve-nano \
+  --opt type=none --opt o=bind,ro --opt device=$HOME/.cache/huggingface/hub models
+```
+
+- Lend only `hub`: the directory above it can have your token.
+- **They could read all that there is in it**, also the models that are private.
+- Tell the administrator the name of the volume, here `models`, and what it has.
+- To stop lending it, wait until no engine uses it, and run `docker volume rm models`. Your files stay.
 
 ## Day to day
 

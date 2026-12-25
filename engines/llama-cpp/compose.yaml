@@ -14,6 +14,8 @@ services:
       --hf-repo ${MODEL:?the model, as in Hugging Face, with its quantization}
       --alias ${MODEL_NAME:?the exact name of the model in the platform}
       --parallel ${ENGINE_PARALLEL:-8}
+      --host 0.0.0.0
+      --port 8080
       --no-slots
       --metrics
       ${ENGINE_ARGS:-}
