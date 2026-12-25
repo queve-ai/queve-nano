@@ -33,6 +33,7 @@ log = logging.getLogger("nano.nodes")
 
 LOCK = 4  # one change of the deployments at a time
 SECONDS = 5  # between two checks, and the longest wait for an engine
+UPDATE_SECONDS = 300  # between two looks at the versions of the agents
 AWAY = 15  # seconds without an answer
 # The ports are never used again: a removed node can still be connected to its own.
 FIRST_PORT = 20000
@@ -130,6 +131,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "resume": "use it again after a pause",
         "start": "start again the engine of a managed node",
         "renew": "change its password, and show the new command",
+        "update": "replace the agent of a managed node, without its owner",
     }.items():
         commands.add_parser(name, help=text).add_argument("node")
 
@@ -327,6 +329,27 @@ async def repeat(settings: Settings, pool: Pool) -> None:
         except Exception as problem:
             log.error("The check of the nodes failed: %s", problem)
         await asyncio.sleep(SECONDS)
+
+
+async def update_agents(settings: Settings, pool: Pool) -> None:
+    """After an upgrade of the platform, so that the owners do not have to do anything."""
+    async with managed.connect(settings) as komodo:
+        servers = await komodo.servers()
+        for node in await read(settings, pool):
+            server = servers.get(node["name"])
+            if node["managed"] and server and managed.old(settings, server):
+                log.warning("Node %s: its agent is replaced", node["name"])
+                await managed.update(settings, komodo, node["name"])
+
+
+async def repeat_updates(settings: Settings, pool: Pool) -> None:
+    """Apart from the checks, because a machine can take minutes to download it."""
+    while settings.komodo_password:
+        await asyncio.sleep(UPDATE_SECONDS)
+        try:
+            await update_agents(settings, pool)
+        except Exception as problem:
+            log.error("The agents of the nodes could not be updated: %s", problem)
 
 
 # The commands
@@ -643,6 +666,11 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                 print(f"{args.node} is in use again.")
             case "renew":
                 await renew(settings, pool, args.node)
+            case "update":
+                node = await find_managed(settings, pool, args.node)
+                async with managed.connect(settings) as komodo:
+                    await managed.update(settings, komodo, node["name"])
+                print(f"{args.node} replaces its agent, and its engine goes on.")
             case "remove":
                 await remove(args, settings, pool)
 
