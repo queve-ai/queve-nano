@@ -4,10 +4,13 @@
 # The configuration is in the .env file that `nano init` creates.
 name: queve-nano
 
+# Compose does not notice that the content of a file in `configs` has changed: `nano init` writes
+# in CONFIG_HASH what changes with it, and the services that use them have it.
 services:
   caddy:
     restart: unless-stopped
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    labels: { nano.config: "${CONFIG_HASH}" }
     ports:
       - host_ip: 127.0.0.1
         published: ${HTTP_PORT:-8080}
@@ -130,6 +133,7 @@ services:
 
   nano-database:
     image: &postgres postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    labels: { nano.config: "${CONFIG_HASH}" }
     entrypoint: [sh, /config/create-database.sh]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -145,6 +149,7 @@ services:
     restart: unless-stopped
     profiles: [chat]
     image: &librechat librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
+    labels: { nano.config: "${CONFIG_HASH}" }
     environment:
       HOST: 0.0.0.0
       DOMAIN_CLIENT: ${BASE_URL:?create the configuration with nano init, see the README}
@@ -208,6 +213,7 @@ services:
   chat-address:
     profiles: [chat]
     image: *librechat
+    labels: { nano.config: "${CONFIG_HASH}" }
     entrypoint: [node, /config/update-address.js]
     environment:
       BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
@@ -224,6 +230,7 @@ services:
   # The key of the chat in the gateway, and the budget of each person.
   chat-key:
     image: &litellm ghcr.io/berriai/litellm:v1.115.0@sha256:985c86adab944dc7d8dc88ff8a1b8d325c221b196c965ab1747f29eb5a33fc07
+    labels: { nano.config: "${CONFIG_HASH}" }
     entrypoint: [python3, /config/create-chat-key.py]
     environment:
       CHAT_API_KEY: ${CHAT_API_KEY:?create the configuration with nano init, see the README}
@@ -345,6 +352,7 @@ services:
   # files or the options change, and does not touch anything else of the realm.
   identity:
     image: adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe0823820981c5d33d0e7682a27a817f4a178ab6933387a5c2fca366f92f2
+    labels: { nano.config: "${CONFIG_HASH}" }
     environment:
       KEYCLOAK_URL: http://keycloak:8080/auth
       KEYCLOAK_USER: admin
@@ -442,6 +450,7 @@ services:
 
   certificate:
     image: *documentdb
+    labels: { nano.config: "${CONFIG_HASH}" }
     entrypoint: [sh, /config/create-certificate.sh]
     configs:
       - source: create-certificate
@@ -453,6 +462,7 @@ services:
   litellm:
     restart: unless-stopped
     image: *litellm
+    labels: { nano.config: "${CONFIG_HASH}" }
     command: [--config, /etc/litellm/config.yaml]
     environment:
       DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/litellm
@@ -501,6 +511,7 @@ services:
   prometheus:
     restart: unless-stopped
     image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    labels: { nano.config: "${CONFIG_HASH}" }
     command:
       - --config.file=/etc/prometheus/prometheus.yaml
       - --storage.tsdb.path=/prometheus

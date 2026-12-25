@@ -204,7 +204,9 @@ def test_changes_of_the_configuration(release: Release) -> None:
     run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", *names, *files)
     release.change("BASE_URL", f"https://127.0.0.1:{free_port()}")
     release.change("CERTIFICATE", "files")
+    release.change("MODEL_INPUT_PRICE", "9")  # it is only in a file inside the Compose file
     release.script("start")
+    assert "0.000009" in release.compose("exec", "-T", "litellm", "cat", "/etc/litellm/models.yaml")
     old = release.base_url
     del release.secrets  # to read them again
     assert release.base_url != old

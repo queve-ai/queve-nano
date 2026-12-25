@@ -8,6 +8,7 @@ change, and what is calculated from the options each time. `compose.yaml` and th
 import argparse
 import base64
 import getpass
+import hashlib
 import json
 import os
 import re
@@ -133,6 +134,7 @@ CALCULATED = (
     "COMPOSE_PROFILES",
     "COMPOSE_FILE",
     "COMPOSE_PROJECT_NAME",
+    "CONFIG_HASH",
     "MODELS",
     "MODEL_ADDRESS",
     "MODEL_PROVIDER",
@@ -394,6 +396,14 @@ def write_release(directory: Path, engine_name: str) -> None:
         new.replace(directory / name)
 
 
+def config_hash(directory: Path, values: dict[str, str]) -> str:
+    """Of the files that the Compose file has inside, with the values that they use."""
+    files = (directory / "compose.yaml").read_text(encoding="utf-8").partition("\nconfigs:\n")[2]
+    used = sorted(set(re.findall(r"\$\{(\w+)", files)))
+    text = json.dumps([files, [values.get(name) for name in used]])
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
 def run(args: argparse.Namespace) -> None:
     path = args.directory / ".env"
     saved = read(path)
@@ -408,6 +418,9 @@ def run(args: argparse.Namespace) -> None:
     if args.secrets_only:  # there, the provider is simulated
         generated = SECRETS | {"IDP_CLIENT_SECRET": ""}
     new = {name: prefix + generate(name) for name, prefix in generated.items() if name not in saved}
+    if not args.secrets_only:
+        values = saved | options | new | calculated
+        calculated["CONFIG_HASH"] = config_hash(args.directory, values)
     write_env(path, options | new | calculated, options)
     if args.secrets_only:
         print(f".env: {len(new)} secrets added.")
