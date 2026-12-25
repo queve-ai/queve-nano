@@ -46,7 +46,7 @@ class Release(Stack):
         super().__init__(directory / ".env")
         self.directory = directory
         # What could be in use on this machine.
-        ports = ("HTTP_PORT", "KEYCLOAK_PORT", "LITELLM_PORT", "PROMETHEUS_PORT")
+        ports = ("HTTP_PORT", "KEYCLOAK_PORT", "KOMODO_PORT", "LITELLM_PORT", "PROMETHEUS_PORT")
         self.environment = {**os.environ, **dict.fromkeys(ports, "0")}
         self.environment |= {"ENGINE_PORT": "0"}
         self.environment |= {"COMPOSE_PROJECT_NAME": PROJECT, "QUEVE_NANO_VERSION": "test"}
@@ -268,7 +268,9 @@ def test_same_images_as_in_development(tmp_path: Path, configured: Stack) -> Non
     env_file = tmp_path / ".env"
     shutil.copy(configured.env_file, env_file)
     with env_file.open("a", encoding="utf-8") as file:
-        file.write("BASE_URL=https://ai.example.org\nSETUP=trial\nCOMPOSE_PROFILES=chat\n")
+        file.write(
+            "BASE_URL=https://ai.example.org\nSETUP=trial\nCOMPOSE_PROFILES=chat,managed-nodes\n"
+        )
     images = {n: s.get("image") for n, s in resolved(tmp_path, env_file)["services"].items()}
     assert images.pop("nano") == images.pop("batch") == IMAGE
     development = {n: s.get("image") for n, s in configured.config()["services"].items()}

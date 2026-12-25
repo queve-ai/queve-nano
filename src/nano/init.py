@@ -6,6 +6,7 @@ change, and what is calculated from the options each time. `compose.yaml` and th
 """
 
 import argparse
+import base64
 import getpass
 import json
 import os
@@ -72,6 +73,11 @@ OPTIONS = {
     "MODEL_NAME": Option("name of the model for people"),
     "MODEL_INPUT_PRICE": Option("credits for a million input tokens", default="1"),
     "MODEL_OUTPUT_PRICE": Option("credits for a million output tokens", default="2"),
+    "MANAGED_NODES": Option(
+        "start engines on other machines from here, with Komodo, which controls their Docker",
+        ("yes", "no"),
+        "no",
+    ),
     "PERSONAL_BUDGET": Option("credits of each person for a week", default="5"),
 }
 
@@ -100,6 +106,11 @@ SECRETS = {
     "ENGINE_API_KEY": "sk-",
     "KEYCLOAK_ADMIN_PASSWORD": "",
     "KEYCLOAK_DB_PASSWORD": "",
+    "KOMODO_ADMIN_PASSWORD": "",
+    "KOMODO_DB_PASSWORD": "",
+    "KOMODO_ENCRYPTION_KEY": "",
+    "KOMODO_JWT_SECRET": "",
+    "KOMODO_PRIVATE_KEY": "",
     "LITELLM_MASTER_KEY": "sk-",
     "LITELLM_SALT_KEY": "sk-",
     "NANO_BATCH_TOKEN": "",
@@ -109,7 +120,8 @@ SECRETS = {
     "POSTGRES_PASSWORD": "",
 }
 # The chat encrypts with AES-256-CBC, whose initialization vector has 16 bytes.
-BYTES = {"CHAT_CREDS_IV": 16}
+# Komodo uses the 32 characters of its private key as they are.
+BYTES = {"CHAT_CREDS_IV": 16, "KOMODO_PRIVATE_KEY": 16}
 
 
 # Calculated again each time from the options.
@@ -135,6 +147,13 @@ CALCULATED = (
     "IDP_TOKEN_URL",
     "IDP_JWKS_URL",
 )
+
+
+def generate(name: str) -> str:
+    size = BYTES.get(name, 32)
+    if name == "KOMODO_ENCRYPTION_KEY":
+        return base64.b64encode(secrets.token_bytes(size)).decode()
+    return secrets.token_hex(size)
 
 
 def flag(name: str) -> str:
@@ -339,7 +358,11 @@ def calculate(options: dict[str, str], saved: dict[str, str], directory: Path) -
         "HTTPS_PORT": str(url.port or 443),
         "TLS": certificates[options["CERTIFICATE"]],
         "SETUP": "trial" if trial else "external",
-        "COMPOSE_PROFILES": "chat" if options["CHAT"] == "yes" else "",
+        "COMPOSE_PROFILES": ",".join(
+            profile
+            for option, profile in (("CHAT", "chat"), ("MANAGED_NODES", "managed-nodes"))
+            if options[option] == "yes"
+        ),
         "COMPOSE_FILE": compose_files(options, directory),
         # The recipe of the engine has another one.
         "COMPOSE_PROJECT_NAME": saved.get("COMPOSE_PROJECT_NAME") or "queve-nano",
@@ -404,11 +427,7 @@ def run(args: argparse.Namespace) -> None:
     generated = SECRETS
     if args.secrets_only:  # there, the provider is simulated
         generated = SECRETS | {"IDP_CLIENT_SECRET": ""}
-    new = {
-        name: prefix + secrets.token_hex(BYTES.get(name, 32))
-        for name, prefix in generated.items()
-        if name not in saved
-    }
+    new = {name: prefix + generate(name) for name, prefix in generated.items() if name not in saved}
     write_env(path, options | new | calculated, options)
     if args.secrets_only:
         print(f".env: {len(new)} secrets added.")

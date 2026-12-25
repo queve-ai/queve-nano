@@ -7,7 +7,17 @@
 A node is another machine that lends its engine to the platform. **It does not open any port**: it
 connects to the platform, by HTTPS, and the requests arrive through that connection.
 
-## Add a node
+There are two ways to add one:
+
+| | With the engine of its owner | Managed from the platform |
+|---|---|---|
+| Who chooses the engine and the model | The owner of the machine | The administrator of the platform |
+| What its machine needs | Docker, and an engine that is running | Docker, and for a GPU the [NVIDIA Container Toolkit][toolkit] |
+| What the platform can do on the machine | Only talk to the engine | **Anything**, as its administrator |
+
+[toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
+
+## With the engine of its owner
 
 1. On its machine, start any engine with the API of OpenAI, for example with one of the
    [recipes](engines.md#on-another-machine) and `ENGINE_BIND=127.0.0.1`. It has to listen only on
@@ -47,6 +57,55 @@ connects to the platform, by HTTPS, and the requests arrive through that connect
 - An approved model is one more [model](models.md) of LiteLLM, where you can give access to it or
   change its price.
 
+## Managed from the platform
+
+[Komodo](https://komo.do) starts on the machine the engine that you choose.
+
+> [!WARNING]
+> The agent of Komodo controls the Docker of the machine. **Whoever administers the platform, or
+> enters in it, can read and change everything on that machine.** Use this only with machines of
+> your organization, and tell it to their owners. For the others, use the engine of its owner.
+
+1. Choose `MANAGED_NODES=yes` in `.env`, and run `./queve-nano start`. It adds Komodo, with its own
+   database, to the platform.
+2. Choose a name, and run on the machine the command that it shows, before a day passes:
+
+   ```bash
+   ./queve-nano node add lab-1 --managed
+   ```
+
+3. When `./queve-nano node list` says `without engine`, the machine is connected. Choose its engine,
+   `vllm`, `sglang` or `llama-cpp`:
+
+   ```bash
+   ./queve-nano node engine lab-1 vllm --model Qwen/Qwen3-8B --name qwen3-8b \
+     --args "--max-model-len 32768"
+   ```
+
+The machine downloads the engine and the model, and people can use it when `node list` says
+`ready`. The model is already approved, and its options for the price are the ones of `approve`.
+
+- To **change the engine or the model**, run `node engine` again. It first waits until the answers
+  in progress end.
+- `--args` are the options of the engine, as in [its recipe](engines.md#on-another-machine).
+  `--image` uses another image, for the models that need a special one. `--hf-token` asks for a
+  token, for the models that need permission.
+- `--no-gpu` is for a machine without a GPU, with `llama-cpp`.
+- `./queve-nano node stop lab-1` waits for its answers and stops the engine, which frees the GPU.
+  `./queve-nano node start lab-1` starts it again.
+- The engine listens on port 8000 of the machine itself. For another one, add the node with
+  `--engine 127.0.0.1:8001`.
+
+If the engine does not start, look at its messages in Komodo, in <http://127.0.0.1:9120>: the user
+is `admin`, and the password `KOMODO_ADMIN_PASSWORD` of `.env`. It only listens on the machine of
+the platform.
+
+The models that it has downloaded stay on the disk of the machine. The volumes `queve-nano-lab-1_*`
+and `queve-nano-agent-lab-1*` have to be deleted there by hand.
+
+> [!NOTE]
+> Tested on CPU, with llama.cpp. With a GPU, not yet.
+
 ## Turn off a machine, or use it for something else
 
 ```bash
@@ -70,7 +129,7 @@ is used again without doing anything.
 | Command | What it does |
 |---|---|
 | `./queve-nano node list` | The nodes, their state, and their models |
-| `./queve-nano node renew <name>` | Changes the password, and shows the new command for the machine |
+| `./queve-nano node renew <name>` | Changes the password, and shows the new command for the machine. For a managed node that has not joined, a new command for another day |
 | `./queve-nano node remove <name>` | Removes the node, with its models |
 
 After `renew` or `remove`, a connection that was already open stays until the tunnel starts again:

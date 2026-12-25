@@ -8,9 +8,10 @@ def number(name: str, default: int) -> int:
     return int(os.environ.get(name) or default)
 
 
-def chat_secret() -> str:
-    has_chat = "chat" in os.environ.get("PROFILES", "").split(",")
-    return os.environ["CHAT_PERSON_SECRET"] if has_chat else ""
+def with_profile(profile: str, name: str) -> str:
+    """Empty without that part of the platform."""
+    chosen = profile in os.environ.get("PROFILES", "").split(",")
+    return os.environ[name] if chosen else ""
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,7 @@ class Settings:
         default_factory=lambda: os.environ.get("PERSONAL_BUDGET_PERIOD") or "7d"
     )
     # Empty without the chat: then nobody has a key for it.
-    chat_secret: str = field(default_factory=chat_secret)
+    chat_secret: str = field(default_factory=lambda: with_profile("chat", "CHAT_PERSON_SECRET"))
     # Empty: all of them.
     email_domains: tuple[str, ...] = field(
         default_factory=lambda: tuple(
@@ -51,6 +52,13 @@ class Settings:
     tunnel_host: str = "tunnel"
     tunnel_image: str = field(default_factory=lambda: os.environ.get("TUNNEL_IMAGE", ""))
     tunnel_directory: str = "/tunnel"
+    # Komodo, only if it manages nodes: its service, and the image of its agent.
+    komodo_url: str = "http://komodo:9120"
+    komodo_password: str = field(
+        default_factory=lambda: with_profile("managed-nodes", "KOMODO_ADMIN_PASSWORD")
+    )
+    komodo_key: str = field(default_factory=lambda: os.environ.get("KOMODO_PRIVATE_KEY", ""))
+    agent_image: str = field(default_factory=lambda: os.environ.get("AGENT_IMAGE", ""))
     # How long a batch waits when its budget is exhausted, before trying again.
     budget_wait: int = field(default_factory=lambda: number("BATCH_BUDGET_WAIT", 300))
 

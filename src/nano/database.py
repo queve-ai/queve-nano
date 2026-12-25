@@ -74,6 +74,8 @@ MIGRATIONS = (
         engine_address text NOT NULL,
         -- The passwords of the tunnel and of the engine, encrypted.
         secrets bytea NOT NULL,
+        -- Its engine is chosen on the platform, and Komodo starts it.
+        managed boolean NOT NULL DEFAULT false,
         paused boolean NOT NULL DEFAULT false,
         engine text,
         models jsonb NOT NULL DEFAULT '[]',

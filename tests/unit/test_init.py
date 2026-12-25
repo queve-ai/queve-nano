@@ -1,3 +1,4 @@
+import base64
 import json
 import re
 import stat
@@ -35,6 +36,8 @@ def test_generates_different_secrets_only_readable_by_the_owner(tmp_path):
     assert len(set(values.values())) == len(values)
     assert len(bytes.fromhex(values["CHAT_CREDS_KEY"])) == 32
     assert len(bytes.fromhex(values["CHAT_CREDS_IV"])) == 16
+    assert len(base64.b64decode(values["KOMODO_ENCRYPTION_KEY"])) == 32
+    assert len(values["KOMODO_PRIVATE_KEY"]) == 32
     assert stat.S_IMODE((tmp_path / ".env").stat().st_mode) == 0o600
 
 
@@ -266,3 +269,10 @@ def test_engine_on_this_machine(tmp_path):
     values = init(tmp_path)
     assert values["COMPOSE_FILE"] == "compose.yaml:compose.override.yaml"
     assert values["MODELS"] == "external"
+
+
+def test_managed_nodes(tmp_path):
+    values = init(tmp_path, *PRODUCTION, "--managed-nodes", "yes", "--chat", "no")
+    assert values["COMPOSE_PROFILES"] == "managed-nodes"
+    change(tmp_path, "CHAT", "yes")
+    assert init(tmp_path)["COMPOSE_PROFILES"] == "chat,managed-nodes"

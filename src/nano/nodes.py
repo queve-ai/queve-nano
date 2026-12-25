@@ -24,7 +24,7 @@ import httpx2
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from nano import people
+from nano import managed, people
 from nano.crypto import decrypt, encrypt
 from nano.database import Pool, create_pool
 from nano.settings import Settings
@@ -40,9 +40,11 @@ MILLION = 1_000_000
 # Credits for a million tokens, as in the installation.
 INPUT_PRICE, OUTPUT_PRICE = 1.0, 2.0
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 ADDRESS = re.compile(r"[A-Za-z0-9.-]+:\d{1,5}")
 ENGINES = {"vllm": "vLLM", "sglang": "SGLang", "llamacpp": "llama.cpp"}
 PRIORITIES = {"vLLM", "SGLang"}
+PRICES = (("input", INPUT_PRICE), ("output", OUTPUT_PRICE))
 # The requests that each engine has, running and waiting.
 REQUESTS = re.compile(
     r"^(?:vllm:num_requests_(?:running|waiting)|sglang:num_(?:running|queue)_reqs"
@@ -67,11 +69,24 @@ def address(text: str) -> str:
     return text
 
 
+def identifier_of_model(text: str) -> str:
+    if not MODEL_NAME.fullmatch(text):
+        message = "use letters, digits, dots and hyphens"
+        raise argparse.ArgumentTypeError(message)
+    return text
+
+
 def price(text: str) -> float:
     amount = float(text)
     if not 0 <= amount < float("inf"):
         raise ValueError
     return amount
+
+
+def add_model_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--input-price", type=price, help="credits for a million tokens")
+    parser.add_argument("--output-price", type=price, help="credits for a million tokens")
+    parser.add_argument("--parallel", type=int, help="requests at the same time")
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -82,19 +97,35 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "--engine", type=address, default="127.0.0.1:8000", help="its engine, seen from the machine"
     )
     add.add_argument("--engine-key", action="store_true", help="ask for the key of the engine")
+    add.add_argument(
+        "--managed", action="store_true", help="choose its engine here: it gives access to Docker"
+    )
     commands.add_parser("list", help="the nodes and their models")
     approve = commands.add_parser("approve", help="let people use a model of a node")
     approve.add_argument("node")
     approve.add_argument("--model", help="as the node calls it, if it has several")
     approve.add_argument("--name", help="the name for people (default: the one of the node)")
-    approve.add_argument("--input-price", type=price, help="credits for a million tokens")
-    approve.add_argument("--output-price", type=price, help="credits for a million tokens")
-    approve.add_argument("--parallel", type=int, help="requests at the same time")
-    pause = commands.add_parser("pause", help="send it nothing new, and wait for its answers")
-    pause.add_argument("node")
-    pause.add_argument("--timeout", type=int, default=600, help="seconds (default: 600)")
+    add_model_arguments(approve)
+    engine = commands.add_parser("engine", help="start this engine on a managed node")
+    engine.add_argument("node")
+    engine.add_argument("engine", choices=managed.ENGINES)
+    engine.add_argument("--model", required=True, help="as in Hugging Face")
+    engine.add_argument("--name", type=identifier_of_model, required=True, help="for people")
+    engine.add_argument("--args", default="", help="other options of the engine, in one text")
+    engine.add_argument("--image", default="", help="another image of the engine")
+    engine.add_argument("--no-gpu", action="store_true", help="only with llama-cpp")
+    engine.add_argument("--hf-token", action="store_true", help="ask for a token of Hugging Face")
+    add_model_arguments(engine)
+    for name, text in {
+        "pause": "send it nothing new, and wait for its answers",
+        "stop": "pause a managed node, and stop its engine",
+    }.items():
+        command = commands.add_parser(name, help=text)
+        command.add_argument("node")
+        command.add_argument("--timeout", type=int, default=600, help="seconds (default: 600)")
     for name, text in {
         "resume": "use it again after a pause",
+        "start": "start again the engine of a managed node",
         "renew": "change its password, and show the new command",
         "remove": "remove it, with its models",
     }.items():
@@ -146,18 +177,25 @@ def write_tunnel(settings: Settings, nodes: list[Row]) -> None:
     write(directory / "users.json", users(nodes).encode())
 
 
+def client_options(settings: Settings, node: Row) -> list[str]:
+    """It checks the fingerprint, so it does not need the certificate."""
+    return [
+        "client", "--fingerprint", fingerprint(settings.encryption_key), "--tls-skip-verify",
+        "--max-retry-interval", "30s", f"{settings.base_url}/nodes",
+        f"R:0.0.0.0:{node['port']}:{node['engine_address']}",
+    ]  # fmt: skip
+
+
 def command(settings: Settings, node: Row) -> str:
-    """For the machine. It checks the fingerprint, so it does not need the certificate."""
+    """For the machine."""
     return " \\\n  ".join(
         (
             f"docker run --detach --restart unless-stopped --name queve-nano-{node['name']}",
             "--network host --user 65534:65534 --read-only --cap-drop ALL",
             "--security-opt no-new-privileges",
             f"--env AUTH={node['name']}:{node['password']}",
-            f"{settings.tunnel_image} client",
-            f"--fingerprint {fingerprint(settings.encryption_key)} --tls-skip-verify",
-            f"--max-retry-interval 30s {settings.base_url}/nodes",
-            f"R:0.0.0.0:{node['port']}:{node['engine_address']}",
+            settings.tunnel_image,
+            " ".join(client_options(settings, node)),
         )
     )
 
@@ -208,7 +246,7 @@ async def look(settings: Settings, pool: Pool, node: Row) -> None:
 async def read(settings: Settings, pool: Pool) -> list[Row]:
     async with pool.connection() as connection:
         cursor = await connection.execute(
-            "SELECT id, name, engine_address, secrets, paused, engine, models, seen_at,"
+            "SELECT id, name, engine_address, secrets, managed, paused, engine, models, seen_at,"
             " coalesce(seen_at > now() - make_interval(secs => %s), false) AS present"
             " FROM nodes ORDER BY name",
             (AWAY,),
@@ -290,28 +328,42 @@ async def repeat(settings: Settings, pool: Pool) -> None:
 # The commands
 
 
+def ask(text: str) -> str:
+    return (getpass.getpass(f"{text}: ") if sys.stdin.isatty() else input()).strip()
+
+
 async def add(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
-    engine_key = ""
-    if args.engine_key:
-        engine_key = (
-            getpass.getpass("Key of the engine: ") if sys.stdin.isatty() else input()
-        ).strip()
-    values = {"password": secrets.token_hex(32), "engine_key": engine_key}
-    async with pool.connection() as connection:
-        cursor = await connection.execute(
-            "INSERT INTO nodes (name, engine_address, secrets) VALUES (%s, %s, %s)"
-            " ON CONFLICT DO NOTHING",
-            (args.name, args.engine, encrypt(settings.encryption_key, json.dumps(values))),
-        )
-    if not cursor.rowcount:
+    if any(node["name"] == args.name for node in await read(settings, pool)):
         message = f"The node {args.name} already exists."
         raise ValueError(message)
+    values: Row = {"password": secrets.token_hex(32), "engine_key": ""}
+    if args.managed:
+        values["engine_key"] = f"sk-{secrets.token_hex(32)}"
+        async with managed.connect(settings) as komodo:
+            values["invitation"] = await managed.invite(komodo, args.name)
+    elif args.engine_key:
+        values["engine_key"] = ask("Key of the engine")
+    async with pool.connection() as connection:
+        await connection.execute(
+            "INSERT INTO nodes (name, engine_address, managed, secrets) VALUES (%s, %s, %s, %s)",
+            (
+                args.name,
+                args.engine,
+                args.managed,
+                encrypt(settings.encryption_key, json.dumps(values)),
+            ),
+        )
     await show(settings, pool, args.name)
 
 
 async def renew(settings: Settings, pool: Pool, name: str) -> None:
     node = await find(settings, pool, name)
-    values = {"password": secrets.token_hex(32), "engine_key": node["engine_key"]}
+    values = {"password": node["password"], "engine_key": node["engine_key"]}
+    if node["managed"]:
+        async with managed.connect(settings) as komodo:
+            values["invitation"] = await managed.invite(komodo, name)
+    else:
+        values["password"] = secrets.token_hex(32)
     async with pool.connection() as connection:
         await connection.execute(
             "UPDATE nodes SET secrets = %s WHERE id = %s",
@@ -322,12 +374,19 @@ async def renew(settings: Settings, pool: Pool, name: str) -> None:
 
 async def show(settings: Settings, pool: Pool, name: str) -> None:
     node = await find(settings, pool, name)
+    if node["managed"]:
+        print("Run this on its machine before a day passes. Whoever administers the platform")
+        print("will be able to do anything on that machine:\n")
+        print(managed.command(settings, name, node["invitation"]))
+        return
     print("Run this on its machine. It has the password of the node:\n")
     print(command(settings, node))
 
 
-def summary(node: Row, approved: list[Row]) -> str:
+def summary(node: Row, approved: list[Row], machines: set[str]) -> str:
     state = "ready" if node["present"] else "away" if node["seen_at"] else "never connected"
+    if node["managed"] and not node["present"]:
+        state = "without engine" if node["name"] in machines else "machine not connected"
     if node["paused"]:
         state = f"paused, {state}"
     names: dict[str, list[str]] = {}
@@ -347,8 +406,14 @@ async def show_list(settings: Settings, pool: Pool) -> None:
     async with people.administer(settings) as gateway:
         approved = await deployments(gateway)
     nodes = await read(settings, pool)
+    machines: set[str] = set()
+    if any(node["managed"] for node in nodes) and settings.komodo_password:
+        async with managed.connect(settings) as komodo:
+            servers = (await komodo.servers()).items()
+            machines = {name for name, server in servers if server["info"]["state"] == "Ok"}
     for node in nodes:
-        print(summary(node, [i for i in approved if i["model_info"]["node"] == node["name"]]))
+        own = [item for item in approved if item["model_info"]["node"] == node["name"]]
+        print(summary(node, own, machines))
     if not nodes:
         print("There are no nodes.")
 
@@ -366,48 +431,103 @@ def choose(node: Row, model: str | None) -> str:
     raise ValueError(message)
 
 
+def million(item: Row) -> Row:
+    """The price of a model of the gateway, in credits for a million tokens."""
+    info = item["model_info"]
+    return {side: (info.get(f"{side}_cost_per_token") or 0) * MILLION for side, _ in PRICES}
+
+
+async def publish(
+    settings: Settings, gateway: people.Gateway, node: Row, model: str, args: argparse.Namespace
+) -> Row:
+    """A new deployment, paused until it is checked. It returns its price."""
+    name = args.name or model
+    # All the machines with a model have its price.
+    everything = (await gateway.get("/model/info"))["data"]
+    same = [item for item in everything if item["model_name"] == name]
+    prices = million(same[0]) if same else dict(PRICES)
+    given = {"input": args.input_price, "output": args.output_price}
+    prices |= {side: value for side, value in given.items() if value is not None}
+    parameters = {
+        # Only these ones know the priorities.
+        "model": f"{'hosted_vllm' if node['engine'] in PRIORITIES else 'openai'}/{model}",
+        "api_base": f"http://{settings.tunnel_host}:{node['port']}/v1",
+        "api_key": node["engine_key"] or "none",
+        **{f"{side}_cost_per_token": value / MILLION for side, value in prices.items()},
+    }
+    if args.parallel:
+        parameters["max_parallel_requests"] = args.parallel
+    await gateway.post(
+        "/model/new",
+        {
+            "model_name": name,
+            "litellm_params": parameters,
+            "model_info": {"node": node["name"], "node_model": model},
+            "blocked": True,
+        },
+    )
+    return prices
+
+
 async def approve(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
     node = await find(settings, pool, args.node)
     model = choose(node, args.model)
     name = args.name or model
     async with people.administer(settings) as gateway:
-        same = [i for i in (await gateway.get("/model/info"))["data"] if i["model_name"] == name]
-        mine = {(i["model_info"].get("node"), i["model_info"].get("node_model")) for i in same}
-        if (node["name"], model) in mine:
-            message = f"{model} is already approved as {name}."
-            raise ValueError(message)
-        # All the machines with a model have its price.
-        info = same[0]["model_info"] if same else {}
-        prices = {}
-        for side, given, default in (
-            ("input", args.input_price, INPUT_PRICE),
-            ("output", args.output_price, OUTPUT_PRICE),
-        ):
-            current = (info.get(f"{side}_cost_per_token") or 0) * MILLION if same else default
-            prices[side] = current if given is None else given
-        parameters = {
-            # Only these ones know the priorities.
-            "model": f"{'hosted_vllm' if node['engine'] in PRIORITIES else 'openai'}/{model}",
-            "api_base": f"http://{settings.tunnel_host}:{node['port']}/v1",
-            "api_key": node["engine_key"] or "none",
-            **{f"{side}_cost_per_token": value / MILLION for side, value in prices.items()},
-        }
-        if args.parallel:
-            parameters["max_parallel_requests"] = args.parallel
-        await gateway.post(
-            "/model/new",
-            {
-                "model_name": name,
-                "litellm_params": parameters,
-                "model_info": {"node": node["name"], "node_model": model},
-                "blocked": True,  # until it is checked
-            },
-        )
+        for item in await deployments(gateway, node["name"]):
+            if item["model_name"] == name and item["model_info"]["node_model"] == model:
+                message = f"{model} is already approved as {name}."
+                raise ValueError(message)
+        prices = await publish(settings, gateway, node, model, args)
     await follow(settings, pool)
     print(f"People can use {model}, of {node['name']}, as {name}.")
+    show_prices(prices)
+
+
+def show_prices(prices: Row) -> None:
     print(
         f"A million tokens cost {prices['input']:g} credits, and {prices['output']:g} if written."
     )
+
+
+async def find_managed(settings: Settings, pool: Pool, name: str) -> Row:
+    node = await find(settings, pool, name)
+    if not node["managed"]:
+        message = f"The engine of {name} is of its owner. Add a node with --managed."
+        raise ValueError(message)
+    return node
+
+
+async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
+    """Change what a managed node runs, without cutting the answers of what it had."""
+    node = await find_managed(settings, pool, args.node)
+    if args.no_gpu and args.engine != "llama-cpp":
+        message = "Without a GPU, choose llama-cpp."
+        raise ValueError(message)
+    choice = {
+        "engine": args.engine, "model": args.model, "name": args.name, "args": args.args,
+        "image": args.image, "gpu": not args.no_gpu,
+        "hf_token": ask("Token of Hugging Face") if args.hf_token else "",
+    }  # fmt: skip
+    config = managed.stack(settings, node, choice, client_options(settings, node))
+    if node["present"]:
+        await drain(settings, pool, node, 600)
+    async with managed.connect(settings) as komodo:
+        print("Starting it. The first time, its machine downloads the image...", flush=True)
+        await managed.deploy(komodo, node["name"], config)
+        if "invitation" in node:
+            await managed.end_invitation(komodo, node["invitation"])
+    async with pool.connection() as connection:
+        await connection.execute("UPDATE nodes SET models = '[]' WHERE id = %s", (node["id"],))
+    node["engine"] = managed.ENGINES[args.engine]
+    async with people.administer(settings) as gateway:
+        old = await deployments(gateway, node["name"])
+        prices = await publish(settings, gateway, node, args.name, args)
+        for item in old:
+            await gateway.post("/model/delete", {"id": item["model_info"]["id"]})
+    await set_paused(pool, node, paused=False)
+    print(f"{node['name']} will serve {args.name} when it has downloaded and loaded the model.")
+    show_prices(prices)
 
 
 async def set_paused(pool: Pool, node: Row, *, paused: bool) -> None:
@@ -415,12 +535,12 @@ async def set_paused(pool: Pool, node: Row, *, paused: bool) -> None:
         await connection.execute("UPDATE nodes SET paused = %s WHERE id = %s", (paused, node["id"]))
 
 
-async def pause(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
-    node = await find(settings, pool, args.node)
+async def drain(settings: Settings, pool: Pool, node: Row, timeout: int) -> None:
+    """Pause a node, and wait until its engine has nothing left."""
     await set_paused(pool, node, paused=True)
     await follow(settings, pool)
     print(f"{node['name']} receives nothing new. Waiting for its answers...", flush=True)
-    deadline = time.monotonic() + args.timeout
+    deadline = time.monotonic() + timeout
     # Twice, because a request can be on its way.
     quiet = 0
     async with engine_client(settings, node) as client:
@@ -429,7 +549,7 @@ async def pause(args: argparse.Namespace, settings: Settings, pool: Pool) -> Non
             try:
                 left = requests((await client.get("/metrics")).raise_for_status().text)
             except httpx2.TransportError:
-                if not (await find(settings, pool, args.node))["present"]:
+                if not (await find(settings, pool, node["name"]))["present"]:
                     print("It is away.")
                     return
                 left = 1
@@ -442,17 +562,23 @@ async def pause(args: argparse.Namespace, settings: Settings, pool: Pool) -> Non
             if time.monotonic() > deadline:
                 message = "It is paused, but it still has requests."
                 raise ValueError(message)
-    print("Its engine can be stopped.")
+    print("It has nothing left.")
 
 
 async def remove(settings: Settings, pool: Pool, name: str) -> None:
     node = await find(settings, pool, name)
+    if node["managed"]:
+        async with managed.connect(settings) as komodo:
+            await managed.remove(komodo, name)
+            if "invitation" in node:
+                await managed.end_invitation(komodo, node["invitation"])
     async with pool.connection() as connection:
         await connection.execute("DELETE FROM nodes WHERE id = %s", (node["id"],))
     async with people.administer(settings) as gateway:
         for item in await deployments(gateway, name):
             await gateway.post("/model/delete", {"id": item["model_info"]["id"]})
-    print(f"Node removed: {name}. Remove also its container, queve-nano-{name}.")
+    container = f"queve-nano-{'agent-' if node['managed'] else ''}{name}"
+    print(f"Node removed: {name}. Remove also the container of its machine, {container}.")
 
 
 async def execute(args: argparse.Namespace, settings: Settings) -> None:
@@ -464,8 +590,23 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                 await show_list(settings, pool)
             case "approve":
                 await approve(args, settings, pool)
+            case "engine":
+                await start_engine(args, settings, pool)
             case "pause":
-                await pause(args, settings, pool)
+                await drain(settings, pool, await find(settings, pool, args.node), args.timeout)
+                print("Its engine can be stopped.")
+            case "stop":
+                node = await find_managed(settings, pool, args.node)
+                await drain(settings, pool, node, args.timeout)
+                async with managed.connect(settings) as komodo:
+                    await komodo.execute("DestroyStack", managed.stack_name(args.node))
+                print("Its engine is stopped.")
+            case "start":
+                node = await find_managed(settings, pool, args.node)
+                async with managed.connect(settings) as komodo:
+                    await komodo.execute("DeployStack", managed.stack_name(args.node))
+                await set_paused(pool, node, paused=False)
+                print(f"The engine of {args.node} is starting.")
             case "resume":
                 await set_paused(pool, await find(settings, pool, args.node), paused=False)
                 await follow(settings, pool)
