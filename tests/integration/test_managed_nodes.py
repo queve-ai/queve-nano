@@ -43,7 +43,7 @@ def node(stack: Stack, nano: Nano, name: str) -> Iterator[str]:
     project = f"queve-nano-agent-{name}"
     caddy = stack.compose("ps", "--quiet", "caddy").strip()
     try:
-        command = output[output.index("DOCKER_GID=") :]
+        command = output[output.index("docker compose") :]
         subprocess.run(["bash", "-c", command], check=True, capture_output=True)  # noqa: S607
         docker("network", "connect", "--alias", "caddy", f"{project}_default", caddy)
         yield name
@@ -83,6 +83,17 @@ def test_the_platform_chooses_the_engine(
     nano("nodes", "start", node)
     reach(node)
     wait(lambda: chat(public, key, "Hello", model=f"{node}-b").status_code == 200, 60)
+
+    # A new agent, without its owner, and with the same engine.
+    agent = f"queve-nano-agent-{node}-agent-1"
+    before, running = (
+        docker("inspect", "-f", "{{.Id}}", agent),
+        docker("ps", "-q", "-f", f"name={container}"),
+    )
+    nano("nodes", "update", node)
+    wait(lambda: docker("inspect", "-f", "{{.Id}}", agent) not in {before, ""}, 60)
+    wait(lambda: "machine not connected" not in nano("nodes", "list"), 60)
+    assert docker("ps", "-q", "-f", f"name={container}") == running
 
     # Another engine takes the place of this one. Without a GPU, it does not start.
     other = ["--model", "a/b", "--name", "c", "--image", guard_image(node)]
@@ -153,6 +164,8 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
             assert "denied" in answer.stderr, (options, answer.stderr)
         for command in (
             ["stop", owner],
+            ["stop", f"queve-nano-agent-{node}-guard-1"],
+            ["rm", "--force", f"queve-nano-agent-{node}-guard-1"],
             ["rm", "--force", owner],
             ["logs", owner],
             ["inspect", "--type", "container", owner],
@@ -162,7 +175,12 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
         ):
             answer = order(*command)
             assert answer.returncode, command
-        assert docker("inspect", "--format", "{{.State.Running}}", owner).strip() == "true"
+        # What it can write next to the filter does not reach anything else.
+        assert docker("exec", agent, "ls", "-A", "/guard").split() == ["docker.sock"]
+        guard = f"queve-nano-agent-{node}-guard-1"
+        for running in (owner, guard):
+            state = docker("inspect", "--format", "{{.State.Running}}", running)
+            assert state.strip() == "true"
         assert owner[:12] not in order("ps", "--all", "--quiet").stdout
     finally:
         docker("volume", "rm", volume)

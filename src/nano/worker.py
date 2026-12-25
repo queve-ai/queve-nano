@@ -359,7 +359,8 @@ async def work(settings: Settings) -> None:
             await connection.execute("SELECT pg_advisory_lock(%s)", (LOCK,))
             log.info("Waiting for batches")
             checks = [
-                asyncio.create_task(module.repeat(settings, pool)) for module in (people, nodes)
+                asyncio.create_task(repeat(settings, pool))
+                for repeat in (people.repeat, nodes.repeat, nodes.repeat_updates)
             ]
             await Worker(settings, pool, gateway).run(stop)
             for task in checks:

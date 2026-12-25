@@ -30,42 +30,68 @@ DEPLOY_SECONDS = 1800  # the image of an engine can be 20 GB
 GPU = "    gpus: [{ driver: nvidia, count: all }]\n"
 RUNTIME = re.compile(r"^    runtime: .*\n", re.MULTILINE)
 PORTS = re.compile(r"^    ports:\n(?:      .*\n)+", re.MULTILINE)
-AGENT = """\
-services:
+# What only the owner of the machine can change. It has the same user as Docker, and nothing else.
+GUARD = """\
   guard:
-    image: {guard_image}
-    restart: unless-stopped
+    image: {image}
+    user: "0:0"
     network_mode: none
-    group_add: ["$DOCKER_GID"]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     configs:
       - {{ source: policy, target: /etc/sockguard/sockguard.yaml }}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - guard:/var/run/sockguard
-  agent:
-    image: {agent_image}
-    restart: unless-stopped
-    depends_on: [guard]
-    cap_drop: [ALL]
-    # The socket of the filter is of another user.
-    cap_add: [DAC_OVERRIDE]
-    security_opt: [no-new-privileges:true]
-    environment:
-{environment}
-    volumes:
-      - guard:/var/run/sockguard
-      - data:/etc/komodo
-      - keys:/config/keys
+      - guard:/guard
+"""
+POLICY = """\
 configs:
   policy:
     content: |
 {policy}
+"""
+# What the platform can change through the filter, that looks at the label.
+AGENT = """\
+services:
+  agent:
+    image: {image}
+    labels: &own {{ com.sockguard.owner: queve-nano }}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+{environment}
+    volumes:
+      - guard:/guard
+      - data:/etc/komodo
+      - keys:/config/keys
 volumes:
-  data:
-  guard:
-  keys:
+  data: {{ labels: *own }}
+  guard: {{ labels: *own }}
+  keys: {{ labels: *own }}
+networks:
+  default: {{ labels: *own }}
+"""
+# An agent cannot replace itself: this does it from outside, once.
+UPDATE = """\
+services:
+  update:
+    image: {image}
+    entrypoint: [sh, -c]
+    command:
+      - |
+        sleep 5
+        printf %s "$$FILE" | docker compose --project-name {project} --file - up --detach agent
+        docker rm --force "$$HOSTNAME"
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      DOCKER_HOST: unix:///guard/docker.sock
+      FILE: {file}
+    volumes:
+      - guard:/guard
+volumes:
+  guard: {{ external: true, name: {project}_guard }}
 """
 Row = dict[str, Any]
 
@@ -144,32 +170,34 @@ async def end_invitation(komodo: Komodo, invitation: Row) -> None:
         await komodo.call("/write/DeleteOnboardingKey", public_key=invitation["id"])
 
 
-def command(settings: Settings, name: str, invitation: Row) -> str:
-    """For the machine: the agent, which only reaches Docker through the filter."""
+def agent(settings: Settings, name: str, invitation: str = "") -> str:
+    """Its file of Docker Compose. After the invitation, it uses the key that it has."""
     variables = {
-        "DOCKER_HOST": "unix:///var/run/sockguard/docker.sock",
+        "DOCKER_HOST": "unix:///guard/docker.sock",
         "PERIPHERY_CORE_ADDRESS": f"wss://{urlsplit(settings.nodes_url).netloc}",
         # It checks the key of the platform, so it does not need the certificate.
         "PERIPHERY_CORE_TLS_INSECURE_SKIP_VERIFY": "true",
         "PERIPHERY_CORE_PUBLIC_KEYS": public_key(settings.komodo_key),
         "PERIPHERY_CONNECT_AS": name,
-        "PERIPHERY_ONBOARDING_KEY": invitation["key"],
         "PERIPHERY_SERVER_ENABLED": "false",
         "PERIPHERY_DISABLE_TERMINALS": "true",
         "PERIPHERY_DISABLE_CONTAINER_TERMINALS": "true",
     }
+    if invitation:
+        variables["PERIPHERY_ONBOARDING_KEY"] = invitation
     environment = "\n".join(f"      {key}: {json.dumps(text)}" for key, text in variables.items())
+    return AGENT.format(image=settings.agent_image, environment=environment)
+
+
+def command(settings: Settings, name: str, invitation: Row) -> str:
+    """For the machine: the agent, which only reaches Docker through the filter."""
     policy = Path(SHARE, "sockguard", "managed-node.yaml").read_text(encoding="utf-8")
-    lines = [line for line in policy.splitlines() if not line.lstrip().startswith("#")]
-    file = AGENT.format(
-        guard_image=settings.guard_image,
-        agent_image=settings.agent_image,
-        environment=environment,
-        policy="\n".join(f"      {line}" for line in lines),
-    )
+    lines = [f"      {x}" for x in policy.splitlines() if not x.lstrip().startswith("#")]
+    guard = GUARD.format(image=settings.guard_image)
+    services, mark, rest = agent(settings, name, invitation["key"]).partition("services:\n")
+    file = "".join([services, mark, guard, rest, POLICY.format(policy="\n".join(lines))])
     return (
-        "DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker compose \\\n"
-        f"  --project-name {agent_name(name)} --file - up --detach <<'END'\n{file}END"
+        f"docker compose --project-name {agent_name(name)} --file - up --detach <<'END'\n{file}END"
     )
 
 
@@ -238,6 +266,13 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
     }
 
 
+async def save(komodo: Komodo, stack: str, config: Row) -> None:
+    if await komodo.exists(stack):
+        await komodo.call("/write/UpdateStack", id=stack, config=config)
+    else:
+        await komodo.call("/write/CreateStack", name=stack, config=config)
+
+
 async def prepare(komodo: Komodo, node: str, config: Row) -> None:
     """Download its image, while the node still serves what it had."""
     server = (await komodo.servers()).get(node)
@@ -245,10 +280,7 @@ async def prepare(komodo: Komodo, node: str, config: Row) -> None:
         message = f"The machine of {node} is not connected."
         raise ValueError(message)
     name = stack_name(node)
-    if await komodo.exists(name):
-        await komodo.call("/write/UpdateStack", id=name, config=config)
-    else:
-        await komodo.call("/write/CreateStack", name=name, config=config)
+    await save(komodo, name, config)
     await komodo.execute("PullStack", name)
 
 
@@ -258,6 +290,27 @@ async def deploy(komodo: Komodo, node: str) -> None:
 
 async def stop(komodo: Komodo, node: str) -> None:
     await komodo.execute("DestroyStack", stack_name(node))
+
+
+def old(settings: Settings, server: Row) -> bool:
+    """If its agent is of another version than the platform."""
+    version = settings.agent_image.partition("@")[0].rpartition(":")[2]
+    return bool(server["info"]["state"] == "Ok" and server["info"]["version"] != version)
+
+
+async def update(settings: Settings, komodo: Komodo, node: str) -> None:
+    """Replace the agent of a node, without its owner. The engine goes on."""
+    file = UPDATE.format(
+        image=settings.agent_image,
+        project=agent_name(node),
+        file=json.dumps(agent(settings, node).replace("$", "$$")),
+    )
+    name = f"{agent_name(node)}-update"
+    await save(komodo, name, {"server": node, "file_contents": file})
+    try:
+        await komodo.execute("DeployStack", name)
+    finally:
+        await komodo.call("/write/DeleteStack", id=name)
 
 
 async def remove(komodo: Komodo, node: str) -> None:

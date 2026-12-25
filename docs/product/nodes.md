@@ -144,6 +144,19 @@ It is one more barrier, and not a guarantee: a failure in Sockguard, in Docker o
 the machine could open it. The list is in
 [`managed-node.yaml`](../../config/sockguard/managed-node.yaml).
 
+**The owner of the machine runs one command, once.** What it leaves there does not name any model or
+engine:
+
+| | Who changes it |
+|---|---|
+| Models, engines, their versions and their options | You, with `node engine` |
+| The agent of Komodo | The platform, some minutes after an upgrade, or `node update` |
+| The filter and its rules | Only the owner, with a new command |
+
+The filter is what protects the machine, so the platform cannot change it. A new command would be
+needed only for what it rejects today, such as a GPU that is not from NVIDIA, or for a new version of
+the filter.
+
 1. Choose `MANAGED_NODES=yes` in `.env`, and run `./queve-nano start`. It adds Komodo, with its own
    database, to the platform.
 2. Choose a name, and run on the machine the command that it shows, before a day passes:

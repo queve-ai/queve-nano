@@ -1,7 +1,7 @@
 # What the platform can do with the Docker of a managed node. It is on the node, between the agent
 # of Komodo and Docker, and denies everything else. From the preset of Sockguard for Komodo.
 upstream: { socket: /var/run/docker.sock }
-listen: { socket: /var/run/sockguard/docker.sock }
+listen: { socket: /guard/docker.sock }
 health: { enabled: true, path: /health }
 # To follow the messages of the engines.
 insecure_allow_read_exfiltration: true

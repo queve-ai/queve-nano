@@ -6,7 +6,8 @@ from typing import Any
 
 import pytest
 
-from nano.managed import compose_file, public_key, quote
+from nano.managed import UPDATE, agent, command, compose_file, old, public_key, quote
+from nano.settings import Settings
 
 ROOT = Path(__file__).parents[2]
 IMAGE = "tunnel:1"
@@ -16,6 +17,64 @@ def test_the_agent_knows_the_key_of_the_platform() -> None:
     assert public_key("a" * 32) == public_key("a" * 32) != public_key("b" * 32)
     # The start of any X25519 key.
     assert public_key("a" * 32).startswith("MCowBQYDK2VuAyEA")
+
+
+@pytest.fixture
+def settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
+    monkeypatch.setattr("nano.managed.SHARE", str(ROOT / "config"))
+    for name in (
+        "DATABASE_URL",
+        "LITELLM_MASTER_KEY",
+        "NANO_CLIENT_SECRET",
+        "BASE_URL",
+        "BASE_URL",
+        "NANO_ENCRYPTION_KEY",
+        "NANO_BATCH_TOKEN",
+    ):
+        monkeypatch.setenv(name, "x")
+    return Settings(
+        komodo_key="a" * 32, agent_image="agent:2.4.0@sha256:0", guard_image="guard:1",
+        nodes_url="https://ai.example.org",
+    )  # fmt: skip
+
+
+def read(file: str, folder: Path) -> dict[str, Any]:
+    (folder / "compose.yaml").write_text(file)
+    done = subprocess.run(
+        ["docker", "compose", "config", "--format", "json"],  # noqa: S607
+        cwd=folder, check=True, capture_output=True, text=True,
+    )  # fmt: skip
+    config: dict[str, Any] = json.loads(done.stdout)
+    return config
+
+
+def test_only_the_filter_reaches_docker(settings: Settings, tmp_path: Path) -> None:
+    text = command(settings, "lab", {"key": "invited"})
+    config = read(text[text.index("services:") : text.rindex("END")], tmp_path)
+    guard, agent = config["services"]["guard"], config["services"]["agent"]
+    assert "/var/run/docker.sock" in str(guard["volumes"])
+    assert "docker.sock" not in str(agent["volumes"])
+    assert agent["environment"]["PERIPHERY_ONBOARDING_KEY"] == "invited"
+    # The platform can replace the agent, and not the filter.
+    assert "labels" in agent
+    assert "labels" not in guard
+    assert "cap_add" not in guard
+    assert "cap_add" not in agent
+
+
+def test_the_update_does_not_have_the_invitation(settings: Settings, tmp_path: Path) -> None:
+    assert "ONBOARDING" not in agent(settings, "lab")
+    file = json.dumps(agent(settings, "lab").replace("$", "$$"))
+    config = read(UPDATE.format(image="agent:1", project="p", file=file), tmp_path)
+    assert config["services"]["update"]["environment"]["FILE"] == agent(settings, "lab")
+
+
+@pytest.mark.parametrize(
+    ("state", "version", "expected"),
+    [("Ok", "2.4.0", False), ("Ok", "2.3.4", True), ("NotOk", "2.3.4", False)],
+)
+def test_old_agents(settings: Settings, state: str, version: str, expected: bool) -> None:
+    assert old(settings, {"info": {"state": state, "version": version}}) is expected
 
 
 @pytest.mark.parametrize("gpu", [True, False])
