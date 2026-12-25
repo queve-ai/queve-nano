@@ -191,7 +191,25 @@ everything else was done from the platform, with Qwen3 4B:
   `--tool-call-parser qwen25`, and the engine ended. The platform only says `without engine`: the
   reason is in Komodo.
 
-Not tried: several GPUs, and llama.cpp with a GPU on a managed node.
+**Two models on that GPU at the same time**, chosen from the platform, without running anything else on
+the machine. Qwen3 4B in vLLM with half of the memory, and Qwen3 1.7B in vLLM with 30 % of it, or in
+llama.cpp in Q4. Tokens a second, with 8 requests at a time in each one:
+
+| | Alone | With the other one working |
+|---|---|---|
+| 4B in vLLM, next to vLLM | 415 | 296 |
+| 1.7B in vLLM | 815 | 426 |
+| 4B in vLLM, next to llama.cpp | 449 | 301 |
+| 1.7B in llama.cpp | 833 | 301 |
+
+- While the engine of the second one was changed and the agent of the machine was replaced, the first one
+  answered 211 requests, all of them well, and the slowest took 1.2 s. The same when the second one was
+  removed.
+- The memory is shared out by hand. The engines do not know about each other, so they have to start one
+  at a time.
+- It fits, but it is not free: each one loses from a quarter to two thirds of its speed when both work.
+
+Not tried: several GPUs, and big models together.
 
 ### LocalAI
 
