@@ -60,7 +60,8 @@ administrator MUST know when the engine can be stopped.
 
 An administrator SHALL be able to choose the engine, its image, its options and the model of a
 managed node from the platform. Its machine MUST only need one command, and only outgoing
-connections. The option MUST be disabled by default.
+connections, and for a GPU the tools of NVIDIA, without changing the configuration of Docker. The option
+MUST be disabled by default.
 
 #### Scenario: New machine
 
@@ -70,7 +71,8 @@ connections. The option MUST be disabled by default.
 #### Scenario: Another model
 
 - **WHEN** the administrator chooses another engine or model for the node
-- **THEN** the answers in progress end, and then the new one replaces it
+- **THEN** the machine downloads the new engine while the node still serves, the answers in progress end,
+  and then the new one replaces it
 
 #### Scenario: It cannot start
 
@@ -81,6 +83,7 @@ connections. The option MUST be disabled by default.
 
 - **WHEN** the administrator stops the engine of the node
 - **THEN** it ends its answers and leaves the GPU, until it is started again
+- **AND** it receives nothing until its engine has loaded the model
 
 ### Requirement: The owner knows what they give
 

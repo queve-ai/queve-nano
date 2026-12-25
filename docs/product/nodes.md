@@ -12,7 +12,7 @@ There are two ways to add one:
 | | With the engine of its owner | Managed from the platform |
 |---|---|---|
 | Who chooses the engine and the model | The owner of the machine | The administrator of the platform |
-| What its machine needs | Docker, and an engine that is running | Docker with Compose 2.23.1 or later, and for a GPU the [NVIDIA Container Toolkit][toolkit] |
+| What its machine needs | Docker, and an engine that is running | Docker with Compose 2.23.1 or later, and for a GPU the [NVIDIA Container Toolkit][toolkit], installed |
 | What the platform can do on the machine | Only talk to the engine | Run any program, in containers without access to the files of the machine |
 
 [toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
@@ -163,8 +163,9 @@ the machine could open it. The list is in
 The machine downloads the engine and the model, and people can use it when `node list` says
 `ready`. The model is already approved, and its options for the price are the ones of `approve`.
 
-- To **change the engine or the model**, run `node engine` again. It first waits until the answers
-  in progress end.
+- To **change the engine or the model**, run `node engine` again. The machine downloads the new image
+  while the node still serves, and then it waits until the answers in progress end. Until the new
+  model is loaded, the node serves nothing.
 - `--args` are the options of the engine, as in [its recipe](engines.md#on-another-machine).
   `--image` uses another image, for the models that need a special one. `--hf-token` asks for a
   token, for the models that need permission.
@@ -184,7 +185,8 @@ that it has downloaded stay on its disk, in the volumes `queve-nano-lab-1_*`, wh
 there by hand.
 
 > [!NOTE]
-> Managed nodes are tested on CPU, with llama.cpp. With a GPU, not yet.
+> Managed nodes are tested with vLLM and SGLang on one NVIDIA GPU, and with llama.cpp on CPU. With
+> several GPUs, not yet.
 
 ## Turn off a machine, or use it for something else
 

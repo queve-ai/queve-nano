@@ -27,6 +27,8 @@ ENGINES = {"vllm": "vLLM", "sglang": "SGLang", "llama-cpp": "llama.cpp"}
 ADDRESSES = {"vllm": "vllm:8000", "sglang": "sglang:8000", "llama-cpp": "llama-cpp:8080"}
 DAY = 86400
 DEPLOY_SECONDS = 1800  # the image of an engine can be 20 GB
+GPU = "    gpus: [{ driver: nvidia, count: all }]\n"
+RUNTIME = re.compile(r"^    runtime: .*\n", re.MULTILINE)
 PORTS = re.compile(r"^    ports:\n(?:      .*\n)+", re.MULTILINE)
 AGENT = """\
 services:
@@ -184,8 +186,12 @@ def stack_name(node: str) -> str:
     return f"queve-nano-{node}"
 
 
-def compose_file(recipe: str, tunnel_image: str, tunnel: list[str]) -> str:
-    """The recipe of the engine, without ports of the machine, and the tunnel next to it."""
+def compose_file(recipe: str, tunnel_image: str, tunnel: list[str], *, gpu: bool) -> str:
+    """The recipe of the engine, without ports of the machine, and the tunnel next to it.
+
+    It asks Docker for the GPU, and not for the runtime of NVIDIA, that the machine may not have in
+    its configuration.
+    """
     service = f"""services:
   tunnel:
     image: {tunnel_image}
@@ -202,7 +208,8 @@ def compose_file(recipe: str, tunnel_image: str, tunnel: list[str]) -> str:
     if not mark:
         message = "The recipe has no services."
         raise ValueError(message)
-    return f"{start}\n{service}{PORTS.sub('', rest)}"
+    rest = RUNTIME.sub(GPU if gpu else "", PORTS.sub("", rest))
+    return f"{start}\n{service}{rest}"
 
 
 def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
@@ -214,7 +221,6 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         "MODEL_NAME": choice["name"],
         "ENGINE_ARGS": choice["args"],
         "ENGINE_IMAGE": image,
-        "ENGINE_RUNTIME": "nvidia" if choice["gpu"] else "runc",
         "ENGINE_API_KEY": node["engine_key"],
         "HF_TOKEN": choice["hf_token"],
         "NODE_PASSWORD": f"{node['name']}:{node['password']}",
@@ -222,15 +228,18 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
     recipe = Path(SHARE, "engines", choice["engine"], "compose.yaml").read_text(encoding="utf-8")
     return {
         "server": node["name"],
-        "file_contents": compose_file(recipe, settings.tunnel_image, tunnel),
+        "file_contents": compose_file(recipe, settings.tunnel_image, tunnel, gpu=choice["gpu"]),
         "environment": "".join(f"{key}={quote(value)}\n" for key, value in variables.items()),
+        # The engine that it had is not in the new recipe, and it would keep the GPU.
+        "extra_args": ["--remove-orphans"],
         # Only what an administrator decides.
         "poll_for_updates": False,
         "auto_update": False,
     }
 
 
-async def deploy(komodo: Komodo, node: str, config: Row) -> None:
+async def prepare(komodo: Komodo, node: str, config: Row) -> None:
+    """Download its image, while the node still serves what it had."""
     server = (await komodo.servers()).get(node)
     if server is None or server["info"]["state"] != "Ok":
         message = f"The machine of {node} is not connected."
@@ -240,7 +249,15 @@ async def deploy(komodo: Komodo, node: str, config: Row) -> None:
         await komodo.call("/write/UpdateStack", id=name, config=config)
     else:
         await komodo.call("/write/CreateStack", name=name, config=config)
-    await komodo.execute("DeployStack", name)
+    await komodo.execute("PullStack", name)
+
+
+async def deploy(komodo: Komodo, node: str) -> None:
+    await komodo.execute("DeployStack", stack_name(node))
+
+
+async def stop(komodo: Komodo, node: str) -> None:
+    await komodo.execute("DestroyStack", stack_name(node))
 
 
 async def remove(komodo: Komodo, node: str) -> None:

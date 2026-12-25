@@ -16,7 +16,10 @@ request_body:
   # By default it already denies privileges, devices, folders, and the network and the processes
   # of the machine.
   container_create:
-    allowed_runtimes: [runc, nvidia]
+    allowed_runtimes: [runc]
+    # Any GPU of NVIDIA, and no other device.
+    allowed_device_requests:
+      - { driver: nvidia, allowed_capabilities: [[gpu]], max_count: -1 }
     deny_published_ports: true
     require_no_new_privileges: true
     require_drop_all_capabilities: true
