@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from nano.managed import UPDATE, agent, command, compose_file, old, public_key, quote
+from nano.managed import UPDATE, agent, command, compose_file, old, public_key, quote, stack
 from nano.settings import Settings
 
 ROOT = Path(__file__).parents[2]
@@ -34,6 +34,7 @@ def settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
         monkeypatch.setenv(name, "x")
     return Settings(
         komodo_key="a" * 32, agent_image="agent:2.4.0@sha256:0", guard_image="guard:1",
+        tunnel_image=IMAGE,
         nodes_url="https://ai.example.org",
     )  # fmt: skip
 
@@ -106,6 +107,26 @@ def test_the_recipe_with_the_tunnel(engine: str, gpu: bool, tmp_path: Path) -> N
     words = services[engine]["command"]
     assert words[words.index("--limit") + 1] == '{"image":0}'
     assert re.search(r"@sha256:", services[engine]["image"])
+
+
+@pytest.mark.parametrize(("chosen", "expected"), [("", {"count": -1}), ("2,5", ["2", "5"])])
+def test_the_gpus_of_each_node(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, chosen: str, expected: Any
+) -> None:
+    monkeypatch.setattr("nano.managed.SHARE", str(ROOT))
+    node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k"}
+    choice = {
+        "engine": "vllm", "model": "a/b", "name": "b", "args": "", "image": "", "gpu": True,
+        "gpus": chosen, "hf_token": "",
+    }  # fmt: skip
+    config = stack(settings, node, choice, ["client"])
+    (tmp_path / ".env").write_text(config["environment"])
+    engine = read(config["file_contents"], tmp_path)["services"]["vllm"]
+    (gpu,) = engine["gpus"]
+    assert gpu["driver"] == "nvidia"
+    assert (gpu.get("device_ids") or {"count": gpu["count"]}) == expected
+    # The recipe says it too, and both have to agree.
+    assert engine["environment"]["NVIDIA_VISIBLE_DEVICES"] == (chosen or "all")
 
 
 def test_only_one_line() -> None:

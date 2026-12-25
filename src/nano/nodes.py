@@ -77,6 +77,13 @@ def identifier_of_model(text: str) -> str:
     return text
 
 
+def gpu_numbers(text: str) -> str:
+    if not re.fullmatch(r"\d+(,\d+)*", text) or len(set(text.split(","))) != text.count(",") + 1:
+        message = "use the numbers of nvidia-smi, such as 0,1"
+        raise argparse.ArgumentTypeError(message)
+    return text
+
+
 def price(text: str) -> float:
     amount = float(text)
     if not 0 <= amount < float("inf"):
@@ -115,7 +122,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     engine.add_argument("--name", type=identifier_of_model, required=True, help="for people")
     engine.add_argument("--args", default="", help="other options of the engine, in one text")
     engine.add_argument("--image", default="", help="another image of the engine")
-    engine.add_argument("--no-gpu", action="store_true", help="only with llama-cpp")
+    which = engine.add_mutually_exclusive_group()
+    which.add_argument(
+        "--gpus", type=gpu_numbers, default="", help="only these GPUs, such as 0,1 (default: all)"
+    )
+    which.add_argument("--no-gpu", action="store_true", help="only with llama-cpp")
     engine.add_argument("--hf-token", action="store_true", help="ask for a token of Hugging Face")
     add_model_arguments(engine)
     for name, text in {
@@ -551,7 +562,7 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
         raise ValueError(message)
     choice = {
         "engine": args.engine, "model": args.model, "name": args.name, "args": args.args,
-        "image": args.image, "gpu": not args.no_gpu,
+        "image": args.image, "gpu": not args.no_gpu, "gpus": args.gpus,
         "hf_token": ask("Token of Hugging Face") if args.hf_token else "",
     }  # fmt: skip
     tunnel = client_options(settings, node, managed.ADDRESSES[args.engine])

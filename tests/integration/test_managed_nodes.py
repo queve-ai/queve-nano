@@ -163,7 +163,11 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
     docker("volume", "create", volume)
     docker("network", "create", network)
     try:
-        for options in ([], ["--gpus", "driver=nvidia,count=all"]):
+        for options in (
+            [],
+            ["--gpus", "driver=nvidia,count=all"],
+            ["--gpus", '"driver=nvidia","device=0,3"'],
+        ):
             allowed = create(*options)
             assert allowed.returncode == 0, allowed.stderr
             assert order("rm", allowed.stdout.strip()).returncode == 0
