@@ -101,6 +101,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     add.add_argument(
         "--managed", action="store_true", help="choose its engine from here, with Komodo"
     )
+    add.add_argument("--on", metavar="NODE", help="another engine on the machine of a managed node")
     commands.add_parser("list", help="the nodes and their models")
     approve = commands.add_parser("approve", help="let people use a model of a node")
     approve.add_argument("node")
@@ -252,7 +253,8 @@ async def look(settings: Settings, pool: Pool, node: Row) -> None:
 async def read(settings: Settings, pool: Pool) -> list[Row]:
     async with pool.connection() as connection:
         cursor = await connection.execute(
-            "SELECT id, name, engine_address, secrets, managed, paused, engine, models, seen_at,"
+            "SELECT id, name, engine_address, secrets, managed, coalesce(machine, name) AS machine,"
+            " paused, engine, models, seen_at,"
             " coalesce(seen_at > now() - make_interval(secs => %s), false) AS present"
             " FROM nodes ORDER BY name",
             (AWAY,),
@@ -363,26 +365,35 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
     if any(node["name"] == args.name for node in await read(settings, pool)):
         message = f"The node {args.name} already exists."
         raise ValueError(message)
+    if args.on:
+        args.managed = True
+        machine = (await find_managed(settings, pool, args.on))["machine"]
     if args.managed and (args.engine or args.engine_key):
         message = "The engine of a managed node is chosen later, with: node engine"
         raise ValueError(message)
     values: Row = {"password": secrets.token_hex(32), "engine_key": ""}
     if args.managed:
         values["engine_key"] = f"sk-{secrets.token_hex(32)}"
-        async with managed.connect(settings) as komodo:
-            values["invitation"] = await managed.invite(komodo, args.name)
+        if not args.on:
+            async with managed.connect(settings) as komodo:
+                values["invitation"] = await managed.invite(komodo, args.name)
     elif args.engine_key:
         values["engine_key"] = ask("Key of the engine")
     async with pool.connection() as connection:
         await connection.execute(
-            "INSERT INTO nodes (name, engine_address, managed, secrets) VALUES (%s, %s, %s, %s)",
+            "INSERT INTO nodes (name, engine_address, managed, machine, secrets)"
+            " VALUES (%s, %s, %s, %s, %s)",
             (
                 args.name,
                 "" if args.managed else args.engine or "127.0.0.1:8000",
                 args.managed,
+                machine if args.on else None,
                 encrypt(settings.encryption_key, json.dumps(values)),
             ),
         )
+    if args.on:
+        print(f"{args.name} is on the machine of {machine}, that does not have to run anything.")
+        return
     await show(settings, pool, args.name)
 
 
@@ -390,6 +401,9 @@ async def renew(settings: Settings, pool: Pool, name: str) -> None:
     node = await find(settings, pool, name)
     values = {"password": node["password"], "engine_key": node["engine_key"]}
     if node["managed"]:
+        if node["machine"] != name:
+            message = f"Its machine is the one of {node['machine']}."
+            raise ValueError(message)
         async with managed.connect(settings) as komodo:
             values["invitation"] = await managed.invite(komodo, name)
     else:
@@ -417,7 +431,7 @@ async def show(settings: Settings, pool: Pool, name: str) -> None:
 def summary(node: Row, approved: list[Row], machines: set[str]) -> str:
     state = "ready" if node["present"] else "away" if node["seen_at"] else "never connected"
     if node["managed"] and not node["present"]:
-        state = "without engine" if node["name"] in machines else "machine not connected"
+        state = "without engine" if node["machine"] in machines else "machine not connected"
     if node["paused"]:
         state = f"paused, {state}"
     names: dict[str, list[str]] = {}
@@ -544,7 +558,7 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     config = managed.stack(settings, node, choice, tunnel)
     async with managed.connect(settings) as komodo:
         print("Its machine downloads the image, if it does not have it...", flush=True)
-        await managed.prepare(komodo, node["name"], config)
+        await managed.prepare(komodo, node, config)
         if (await find(settings, pool, node["name"]))["present"]:
             await drain(settings, pool, node, 600)
         print("Starting it...", flush=True)
@@ -610,6 +624,13 @@ async def drain(settings: Settings, pool: Pool, node: Row, timeout: int) -> None
 async def remove(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
     name = args.node
     node = await find(settings, pool, name)
+    others = [
+        other["name"] for other in await read(settings, pool)
+        if other["machine"] == name and other["name"] != name
+    ]  # fmt: skip
+    if others:
+        message = f"Remove first the others of its machine: {', '.join(others)}"
+        raise ValueError(message)
     if node["present"] and not args.now:
         try:
             await drain(settings, pool, node, args.timeout)
@@ -618,7 +639,7 @@ async def remove(args: argparse.Namespace, settings: Settings, pool: Pool) -> No
             raise ValueError(message) from None
     if node["managed"]:
         async with managed.connect(settings) as komodo:
-            await managed.remove(komodo, name)
+            await managed.remove(komodo, node)
             if "invitation" in node:
                 await managed.end_invitation(komodo, node["invitation"])
     async with pool.connection() as connection:
@@ -626,6 +647,9 @@ async def remove(args: argparse.Namespace, settings: Settings, pool: Pool) -> No
     async with people.administer(settings) as gateway:
         for item in await deployments(gateway, name):
             await gateway.post("/model/delete", {"id": item["model_info"]["id"]})
+    if node["managed"] and node["machine"] != name:
+        print(f"Node removed: {name}. The machine is still the one of {node['machine']}.")
+        return
     print(f"Node removed: {name}. On its machine, run also:")
     if node["managed"]:
         print(f"  docker compose --project-name {managed.agent_name(name)} down --volumes")
@@ -669,7 +693,7 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
             case "update":
                 node = await find_managed(settings, pool, args.node)
                 async with managed.connect(settings) as komodo:
-                    await managed.update(settings, komodo, node["name"])
+                    await managed.update(settings, komodo, node["machine"])
                 print(f"{args.node} replaces its agent, and its engine goes on.")
             case "remove":
                 await remove(args, settings, pool)

@@ -189,7 +189,29 @@ The machine downloads the engine and the model, and people can use it when `node
 - The machine has to reach the platform at its `BASE_URL`: a trial on `127.0.0.1` cannot have
   managed nodes.
 
-If the engine does not start, look at its messages in Komodo, in <http://127.0.0.1:9120>: the user
+### Several models on one machine
+
+Add another node on the same machine. Its owner does not have to run anything:
+
+```bash
+./queve-nano node add lab-1-documents --on lab-1
+./queve-nano node engine lab-1-documents llama-cpp --model owner/model-GGUF:Q4_K_M --name documents
+```
+
+Each one is stopped, changed and removed alone. The platform does not share out the memory of the GPU:
+you decide it with `--args`.
+
+- In vLLM, `--gpu-memory-utilization` is the part of the **whole** GPU for that engine; in SGLang,
+  `--mem-fraction-static`. Set it in all of them, and leave at least a tenth free.
+- llama.cpp takes what its context, its requests and its layers need, and does not have a limit.
+  Start it first.
+- Start them one at a time, and wait until each one is `ready`. If two start together, each one counts
+  as free the memory that the other is about to take.
+- They also share the speed of the GPU: each one is slower while the others work.
+
+### If it does not start
+
+Look at its messages in Komodo, in <http://127.0.0.1:9120>: the user
 is `admin`, and the password `KOMODO_ADMIN_PASSWORD` of `.env`. It only listens on the machine of
 the platform.
 
