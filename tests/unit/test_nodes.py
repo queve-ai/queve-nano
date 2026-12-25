@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 
 from nano.nodes import (
+    add_arguments,
     address,
     choose,
     describe,
@@ -86,3 +87,11 @@ def test_invalid_address(text: str) -> None:
 def test_wrong_gpus(text: str) -> None:
     with pytest.raises(argparse.ArgumentTypeError):
         gpu_numbers(text)
+
+
+def test_the_gpus_are_optional() -> None:
+    parser = argparse.ArgumentParser()
+    add_arguments(parser)
+    engine = ["engine", "lab", "vllm", "--model", "a/b", "--name", "b"]
+    assert parser.parse_args(engine).gpus is None
+    assert parser.parse_args([*engine, "--gpus", "0,1"]).gpus == "0,1"
