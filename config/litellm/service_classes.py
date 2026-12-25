@@ -26,6 +26,9 @@ MEDIA = ("aimage_generation", "aimage_edit", "aspeech", "atranscription", "avide
 ENGINES = ("hosted_vllm/",)
 # What LiteLLM does not pass to an engine of speech. Not the fields that name a file or an address.
 SPEECH_OPTIONS = ("language", "options", "seed")
+# Seconds that a batch waits for an answer, with the queue of the engine: nobody waits for it with
+# an open connection. After them it asks again, from the beginning.
+LONG = 6 * 3600
 FPS = 24  # of a video, for vLLM-Omni, if the request does not say it
 
 
@@ -69,6 +72,7 @@ class ServiceClasses(CustomLogger):
                 extra["priority"] = PRIORITY[tier]
             if tier == "batch":  # it is ours: no engine knows it
                 del kwargs["service_tier"]
+                kwargs["timeout"] = LONG
         if getattr(call_type, "value", call_type) == "aspeech":
             speech(kwargs)
         elif extra:

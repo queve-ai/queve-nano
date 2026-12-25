@@ -150,6 +150,16 @@ def test_music(admin: httpx2.Client, new_client: Callable[..., openai.OpenAI]) -
         wait_for_spend(admin, client, 2 * MUSIC_PRICE * BATCH)
 
 
+@pytest.mark.parametrize("options", [{}, {"options": {"lyrics": "La"}}])
+def test_a_batch_waits_more_than_the_others(
+    admin: httpx2.Client, new_client: Callable[..., openai.OpenAI], options: dict[str, Any]
+) -> None:
+    with registered(admin, {"timeout": 1}) as name:
+        body = {"model": name, "input": "slow song", "voice": "one", **options}
+        _, answers = results(new_client(), SPEECH, body)
+        assert answers[0]["file_id"]
+
+
 def test_transcription_of_an_uploaded_file(
     admin: httpx2.Client, new_client: Callable[..., openai.OpenAI], model: str
 ) -> None:

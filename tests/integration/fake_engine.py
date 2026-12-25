@@ -87,6 +87,8 @@ class Engine(BaseHTTPRequestHandler):
         content = self.rfile.read(int(self.headers["Content-Length"]))
         kind = self.headers["Content-Type"]
         body = read_form(kind, content) if kind.startswith("multipart/") else json.loads(content)
+        if str(body.get("input")).startswith("slow"):
+            time.sleep(3)
         if self.path.endswith("/audio/speech"):
             content = json.dumps(body).encode()
             self.send(song(content) if "options" in body else content, "audio/wav")
