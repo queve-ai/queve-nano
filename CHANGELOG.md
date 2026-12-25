@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4.0](https://github.com/queve-ai/queve-nano/compare/v0.3.0...v0.4.0) (2026-12-25)
+
+
+### Features
+
+* batches of images and speech ([#145](https://github.com/queve-ai/queve-nano/issues/145)) ([6c75d40](https://github.com/queve-ai/queve-nano/commit/6c75d40d6e7bb18b567e2ddd33c8097f4e50fa64))
+* batches of video ([#154](https://github.com/queve-ai/queve-nano/issues/154)) ([b9efd74](https://github.com/queve-ai/queve-nano/commit/b9efd7408604cfe4e9739646f00dd9be0d69af19))
+* **batches:** hold them at peak hours and while the engine has a queue ([#133](https://github.com/queve-ai/queve-nano/issues/133)) ([3b2f38c](https://github.com/queve-ai/queve-nano/commit/3b2f38c25819a0fb9013b50aa32d708795f5f368))
+* choose the GPUs of each managed node ([#131](https://github.com/queve-ai/queve-nano/issues/131)) ([f731b04](https://github.com/queve-ai/queve-nano/commit/f731b047ac58d297a7c3ea6f0839e5528314f04c))
+* dashboards of the platform, with Grafana ([#136](https://github.com/queve-ai/queve-nano/issues/136)) ([f658852](https://github.com/queve-ai/queve-nano/commit/f658852ec8ae4a098501d42a45cf12a6f40d8d61))
+* engines of images and speech in the managed nodes ([#149](https://github.com/queve-ai/queve-nano/issues/149)) ([61e4288](https://github.com/queve-ai/queve-nano/commit/61e428802c366ef62c2408e3488d71b30d967d89))
+* files as the input of a batch, and transcription ([#151](https://github.com/queve-ai/queve-nano/issues/151)) ([d9e9c17](https://github.com/queve-ai/queve-nano/commit/d9e9c17c47f41e759615ac56dc813932e4bdacb5))
+* **metrics:** the nodes and the batches that wait, with the others ([#132](https://github.com/queve-ai/queve-nano/issues/132)) ([98e3a9f](https://github.com/queve-ai/queve-nano/commit/98e3a9f66bace58a489f288bb00932a2a2ba06f5))
+* several processes in the gateway ([#155](https://github.com/queve-ai/queve-nano/issues/155)) ([b5faab7](https://github.com/queve-ai/queve-nano/commit/b5faab7877a2d394004a933ea0b8b27ebaf70bba))
+* stop an engine that hangs without removing its node ([#143](https://github.com/queve-ai/queve-nano/issues/143)) ([cf4619b](https://github.com/queve-ai/queve-nano/commit/cf4619b52c97e1d25108b506247bc0b499dd336f))
+* use the models and the images that a machine already has ([#135](https://github.com/queve-ai/queve-nano/issues/135)) ([678edda](https://github.com/queve-ai/queve-nano/commit/678edda0128f27e47f7ea5c3705091393d0834d0))
+
+
+### Bug fixes
+
+* apply the configuration files that change ([#138](https://github.com/queve-ai/queve-nano/issues/138)) ([9bb1667](https://github.com/queve-ai/queve-nano/commit/9bb16678df3c6d995bbe7041e74874d76631aa32))
+* end a batch whose key was deleted ([#157](https://github.com/queve-ai/queve-nano/issues/157)) ([19fd0d0](https://github.com/queve-ai/queve-nano/commit/19fd0d06e725cb4bcb588f6f878849ad9437c3b3))
+* use in a managed node the images made from an engine ([#140](https://github.com/queve-ai/queve-nano/issues/140)) ([746b601](https://github.com/queve-ai/queve-nano/commit/746b6010206d0058d7fd55c5c18eaa29ecd479d0))
+
 ## [0.3.0](https://github.com/queve-ai/queve-nano/compare/v0.2.0...v0.3.0) (2026-12-25)
 
 
