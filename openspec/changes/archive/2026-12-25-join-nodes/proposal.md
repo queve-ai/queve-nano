@@ -14,7 +14,7 @@ machines cannot, or should not, open a port, and turning one off cuts its answer
 - A node can be paused without cutting its answers, to use or turn off the machine.
 - A batch waits for a model whose nodes are away, instead of failing.
 
-It is mode A of [the study](../../../docs/development/nodes-study.md). Issue: #90.
+It is mode A of [the study](../../../../docs/development/nodes-study.md). Issue: #90.
 
 ## Capabilities
 
