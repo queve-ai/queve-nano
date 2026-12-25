@@ -73,7 +73,8 @@ What happens by itself, and what does not:
 2. On the machine, the command that `node remove` shows. If its owner started the engine, they stop it
    as they started it.
 3. If the machine will not be used again, delete there the models that a managed node downloaded: the
-   volumes `queve-nano-lab-1_*`.
+   volumes `queve-nano-lab-1_*`. With [several models](#several-models-on-one-machine), remove first the
+   nodes that were added with `--on`.
 
 **If the owner leaves without saying anything**, stopping the container or turning the machine off is
 enough for them: the platform stops using it. Remove it later on the platform. If the machine is lost
@@ -211,13 +212,12 @@ you decide it with `--args`.
 
 ### If it does not start
 
-Look at its messages in Komodo, in <http://127.0.0.1:9120>: the user
-is `admin`, and the password `KOMODO_ADMIN_PASSWORD` of `.env`. It only listens on the machine of
-the platform.
+The list says `without engine`, and not why. Look at its messages in Komodo, in
+<http://127.0.0.1:9120>: the user is `admin`, and the password `KOMODO_ADMIN_PASSWORD` of `.env`. It
+only listens on the machine of the platform.
 
-`./queve-nano node remove lab-1` shows the command that removes the agent from the machine. The models
-that it has downloaded stay on its disk, in the volumes `queve-nano-lab-1_*`, which have to be deleted
-there by hand.
+The usual reasons are an option that this version of the engine does not have, or a model that does not
+fit in the memory of the GPU. Correct it with another `node engine`.
 
 > [!NOTE]
 > Managed nodes are tested with vLLM and SGLang on one NVIDIA GPU, and with llama.cpp on CPU. With
@@ -232,6 +232,8 @@ there by hand.
 The node receives nothing new, and the command ends when its last answer has ended. Then the engine
 can be stopped. `./queve-nano node resume physics-1` uses it again.
 
+- **With [several models on the machine](#several-models-on-one-machine)**, each one is a node: pause all
+  of them.
 - If the model is in other nodes, people do not notice it. If not, it disappears from the list of
   models and who asks for it receives `Model is blocked`. The [batches](api.md#batches) wait.
 - With llama.cpp, it needs the option `--metrics`, which the recipe has. An engine without metrics
@@ -242,13 +244,24 @@ arrive cut without an error. In some 20 seconds the platform stops using it, but
 waiting for an answer receives the error after up to 50 seconds. When it comes back, it is used again
 without doing anything, in some 10 to 40 seconds. The batches wait, and go on.
 
-## Other commands
+## All the commands
 
-| Command | What it does |
-|---|---|
-| `./queve-nano node list` | The nodes, their state, and their models |
-| `./queve-nano node renew <name>` | Changes the password, and shows the new command for the machine. For a managed node that has not joined, a new command for another day |
-| `./queve-nano node remove <name>` | Waits for its answers, and removes the node with its models. `--now` does not wait |
+They start with `./queve-nano node`, on the machine of the platform. `--help` shows the options of each
+one.
+
+| Command | For | What it does |
+|---|---|---|
+| `list` | Both | The nodes, their state, and their models |
+| `add <name>` | Both | Creates it, and shows the command for its machine |
+| `approve <name>` | The engine of its owner | Lets people use one of its models |
+| `engine <name> <engine>` | Managed | Starts this engine and this model, or changes them |
+| `pause <name>` | Both | Sends it nothing new, and waits for its answers |
+| `resume <name>` | Both | Uses it again after a pause |
+| `stop <name>` | Managed | Pauses it, and stops its engine |
+| `start <name>` | Managed | Starts its engine again |
+| `renew <name>` | Both | Changes the password, and shows the new command for the machine. For a managed node that has not joined, a new command for another day |
+| `update <name>` | Managed | Replaces the agent of Komodo now, instead of waiting for the platform |
+| `remove <name>` | Both | Waits for its answers, and removes the node with its models. `--now` does not wait |
 
 After `renew` or `remove`, a connection that was already open stays until the tunnel starts again:
 `docker compose restart tunnel` closes them all, and the other nodes come back in some seconds.
