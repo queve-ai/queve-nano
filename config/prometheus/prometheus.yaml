@@ -14,3 +14,17 @@ scrape_configs:
       - source_labels: [__name__]
         regex: litellm_(.*_)?(api_key|team|user)_.*
         action: drop
+
+  # The state of the nodes, and the batches that wait.
+  - job_name: nano
+    metrics_path: /internal/metrics
+    static_configs:
+      - targets: [nano:8000]
+
+  # The engines of the nodes, through their tunnels. Their owners could send anything.
+  - job_name: nodes
+    http_sd_configs:
+      - url: http://nano:8000/internal/nodes
+        refresh_interval: 15s
+    body_size_limit: 5MB
+    sample_limit: 10000

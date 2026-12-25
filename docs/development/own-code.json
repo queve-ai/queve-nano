@@ -124,6 +124,12 @@
       "tests/unit/test_managed.py"
     ]
   },
+  "Metrics of the nodes and the batches": {
+    "code": [
+      "src/nano/metrics.py"
+    ],
+    "tests": []
+  },
   "The components that are only configured": {
     "code": [],
     "tests": [

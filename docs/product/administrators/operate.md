@@ -38,7 +38,8 @@ It only listens on the machine itself. From another one, open a tunnel with `ssh
 
 The metrics are kept for 30 days: change it with `METRICS_RETENTION`. They have neither
 content nor people, keys or projects. The ones of
-engines on other machines have to be [added](engines.md#its-metrics).
+engines on other machines, that are not [nodes](nodes.md#their-state-and-their-metrics), have to be
+[added](engines.md#its-metrics).
 
 ## Change the configuration
 

@@ -30,9 +30,10 @@ code of others, and a test often checks several. All of them need the first row.
 | Owners who manage their project | 270 | 230 | An administrator adds and removes every member, and changes their limits |
 | Nodes with the engine of their owner | 590 | 290 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
 | Nodes managed from the platform | 330 | 270 | The owner of each machine starts and changes its engine |
-| **Total** | **4860** | **2340** | |
+| Metrics of the nodes and the batches | 60 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
+| **Total** | **4920** | **2370** | |
 
-The personal quota is also tested with the projects.
+The personal quota is also tested with the projects, and the metrics with the nodes.
 
 Seen by size: the page of the projects, with its design and its owners, is four tenths of the code, and the
 batches and the nodes are more than a third. The gateway, the chat, the sign-in, the budgets, the engines and
@@ -174,6 +175,16 @@ The worker also has the clock of the checks of people and nodes.
   gateway, or waiting for the answers in progress. The rules are the preset of **Sockguard** for Komodo,
   stricter.
 - **Remove it when** you do not manage machines of others, or they join a cluster, as with Kubernetes.
+
+### Metrics of the nodes and the batches
+
+`src/nano/metrics.py`
+
+- **What it does.** It tells Prometheus which nodes there are, gives it the metrics of their engines through
+  the tunnel, and says which nodes are ready and how many requests of batches wait.
+- **What exists.** **Prometheus** can ask for a list of targets, but somebody has to give it, and it uses only
+  one key for all of them. **Komodo** measures the machines, but not the engines, and only of the managed nodes.
+- **Remove it when** the nodes are removed.
 
 ## The console of the projects
 

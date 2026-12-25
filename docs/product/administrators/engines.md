@@ -83,8 +83,8 @@ If not, a batch can fill the engine, and the chat waits for it.
 
 ### Its metrics
 
-The engine of the machine of the platform is already in Prometheus. For the ones of other
-machines, write this in `compose.override.yaml`, next to `.env`, with the key and the addresses
+The engine of the machine of the platform and the ones of the [nodes](nodes.md) are already in Prometheus. For
+the others, write this in `compose.override.yaml`, next to `.env`, with the key and the addresses
 of your engines, and run `./queve-nano start`:
 
 ```yaml
