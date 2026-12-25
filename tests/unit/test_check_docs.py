@@ -58,3 +58,12 @@ def test_requires_the_notice_in_every_page(root):
     result = check(root)
     assert result.returncode == 1
     assert "docs/product/chat.md" in result.stdout
+
+
+def test_the_notice_links_to_the_readme_from_any_folder(root):
+    page = root / "docs/product/users/chat.md"
+    page.parent.mkdir()
+    page.write_text(f"# Chat\n\n{NOTICE}")
+    assert check(root).returncode == 1
+    page.write_text(f"# Chat\n\n{NOTICE}".replace("../../README.md", "../../../README.md"))
+    assert check(root).returncode == 0

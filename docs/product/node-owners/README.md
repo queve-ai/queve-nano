@@ -1,0 +1,125 @@
+# For owners of a node
+
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../../README.md) links to the documentation of the latest release.
+
+A **node** is a computer that lends its GPU to the platform, to run models for other people. If you have
+been asked to lend yours, this page says what you give, what you do, and how to leave.
+
+It does not matter where the computer is. It connects to the platform by HTTPS, as a browser does, and
+**does not open any port**.
+
+## Two ways to lend it
+
+| | You keep the control | You leave it to the platform |
+|---|---|---|
+| Who chooses and starts the model | You | The administrator of the platform |
+| What you run | Your engine, and a container that connects it | One command, once |
+| What the platform can do on your computer | Only send requests to your engine | Run programs in containers, with limits |
+| Choose it if | You already have an engine, or you do not depend on the same organization | The computer is of the organization, and you do not want to look after it |
+
+Agree on it with the administrator, who sends you the command. **The command has a password**: do not
+publish it.
+
+## What you give
+
+In both:
+
+- **The GPU, while a model is loaded.** An engine reserves almost all of its memory, also when nobody is
+  asking anything. Your own programs may not fit until you stop it.
+- Network, electricity and some memory of the computer.
+
+If you leave it to the platform, also disk: an engine takes from 10 to 50 GB, and a model from 1 to
+some tens.
+
+The requests of people pass through your computer, and you could read them. Treat them as private.
+
+### If you leave it to the platform
+
+Whoever administers the platform can run **any program** on your computer, inside containers. A filter
+that also runs there, and that only you can change, rejects:
+
+- seeing your files, your disks, or the network of the computer;
+- opening ports;
+- seeing or touching your containers;
+- containers with privileges.
+
+**It is a barrier, and not a guarantee.** They can use the GPU, the memory, the disk and the network
+without a limit, and a failure in Docker could open the way. Do not accept it on a computer with data
+that you cannot lose or show.
+
+## Before you start
+
+- [Docker](https://docs.docker.com/engine/install/). To leave it to the platform, with Compose 2.23.1 or
+  later: `docker compose version` says it.
+- With an NVIDIA GPU, the [NVIDIA Container Toolkit][toolkit].
+- Permission to use Docker on that computer, and to lend it.
+
+To keep the control, start your engine too. The [recipes](../administrators/engines.md#on-another-machine)
+are the short way: with `ENGINE_BIND=127.0.0.1` only your computer reaches it.
+
+## Join
+
+1. Run the command that the administrator sends you. If you leave it to the platform, before a day
+   passes: then it is no longer valid, and you need another one.
+2. Tell the administrator, who sees your computer and does the rest.
+
+You do not have to run it again: it connects by itself after a cut or a restart. Nor when the platform
+changes the model, the engine or its own version.
+
+You would only need another command to accept something that the filter rejects today, or for a new
+version of the filter. Nobody can do that for you.
+
+## Day to day
+
+| You want | What to do |
+|---|---|
+| Use the GPU yourself, or turn off the computer | Tell the administrator, who pauses it: nobody notices, and no answer is cut |
+| Do it now, without waiting for anybody | Stop the containers, as below, or turn it off. Some answers are cut, and in some 20 seconds the platform stops counting on you |
+| Come back | Start the containers, or turn it on. If the administrator paused it, tell them too |
+| Know what is running | `docker ps`: everything of the platform starts with `queve-nano-` |
+
+To stop everything that you leave to the platform:
+
+```bash
+docker ps --quiet --filter name=queve-nano- | xargs docker stop
+```
+
+And to start it again:
+
+```bash
+docker ps --all --quiet --filter name=queve-nano- | xargs docker start
+```
+
+There are no schedules yet, nor a way for your programs to go first by themselves.
+
+## Leave
+
+You can leave when you want.
+
+1. Tell the administrator, who removes the node without cutting any answer, and sends you a command that
+   deletes what is left. If you do not want to wait, stop the containers first.
+2. Run it. If you kept the control, it deletes the container that connected your engine, and you stop
+   the engine as you started it. If you left it to the platform, it deletes the agent and the filter.
+3. The models that the platform downloaded are still on your disk. To see them and delete them:
+
+   ```bash
+   docker volume ls --filter name=queve-nano-
+   docker volume rm <the ones that you want to delete>
+   ```
+
+   The images of the engines take the most: `docker images` lists them, and `docker rmi` deletes them.
+
+## If it does not work
+
+| What happens | Why |
+|---|---|
+| `could not select device driver "nvidia"` | The NVIDIA Container Toolkit is missing |
+| `permission denied` when talking to Docker | Your user cannot use Docker |
+| The administrator does not see it | The command is older than a day, or something in the middle does not allow WebSocket on port 443 |
+| Your programs do not have memory in the GPU | A model of the platform is loaded: ask for a pause |
+
+For anything else, send the administrator what `docker logs` says of the container that fails.
+
+[toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html

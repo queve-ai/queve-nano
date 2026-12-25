@@ -42,5 +42,5 @@ only source of the requirements. The process is in
 | `tests/unit/`, `tests/integration/` | Tests; the integration ones need Docker |
 | `scripts/` | Checks used by continuous integration and pre-commit |
 | `openspec/` | Specifications (`specs/`) and changes (`changes/`) |
-| `docs/product/` | Documentation of the product, for users and administrators |
+| `docs/product/` | Documentation of the product, in one part for each reader: `users/`, `administrators/` and `node-owners/` |
 | `docs/development/` | Requirements, development environment and releases |

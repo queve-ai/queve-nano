@@ -101,6 +101,6 @@ def test_llama_cpp_behind_the_gateway(
 
 
 def test_every_recipe_is_in_the_guide() -> None:
-    guide = (ROOT / "docs/product/engines.md").read_text(encoding="utf-8")
+    guide = (ROOT / "docs/product/administrators/engines.md").read_text(encoding="utf-8")
     for recipe in ENGINES.glob("*/compose.yaml"):
         assert Path("engines", recipe.parent.name, "compose.yaml").as_posix() in guide

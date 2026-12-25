@@ -2,27 +2,27 @@
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../README.md) links to the documentation of the latest release.
+> [README](../../../README.md) links to the documentation of the latest release.
 
 An engine runs a model. queve-nano works with any engine that has the API of OpenAI, and has
 a recipe for these ones:
 
 | Engine | For | Priorities | Tested |
 |---|---|---|---|
-| [vLLM](../../engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU. vLLM 0.34 also on a GPU, without the recipe |
-| [SGLang](../../engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, version 1.0.0 |
-| [llama.cpp](../../engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU |
+| [vLLM](../../../engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU. vLLM 0.34 also on a GPU, without the recipe |
+| [SGLang](../../../engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, version 1.0.0 |
+| [llama.cpp](../../../engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU |
 
 > [!WARNING]
 > No recipe has been tested on a GPU yet.
 
 With **priorities**, when the engine is full the interactive requests go first, then the
-[flexible ones](api.md#service-classes) and then the [batches](api.md#batches). llama.cpp
+[flexible ones](../users/api.md#service-classes) and then the [batches](../users/api.md#batches). llama.cpp
 answers in order of arrival: the flexible requests cost less but do not give way.
 
 ## On the machine of the platform
 
-Choose it in the [installation](deployment.md#engine), or with `ENGINE`, `MODEL` and
+Choose it in the [installation](install.md#engine), or with `ENGINE`, `MODEL` and
 `MODEL_NAME` in `.env`. Its model appears in the platform by itself, with the prices of
 `MODEL_INPUT_PRICE` and `MODEL_OUTPUT_PRICE`. The other options of the table below go at the end
 of `.env`, except the key, the address and the image for the GPU, which are automatic.
@@ -78,7 +78,7 @@ To use llama.cpp with an NVIDIA GPU, add `ENGINE_RUNTIME=nvidia` and
 See [Add a model](models.md#add-a-model). In `model`, use `hosted_vllm/` before the name for
 vLLM and SGLang, and `openai/` for llama.cpp.
 
-With llama.cpp, keep `ENGINE_PARALLEL` larger than [`BATCH_PARALLEL`](deployment.md#batches).
+With llama.cpp, keep `ENGINE_PARALLEL` larger than [`BATCH_PARALLEL`](batches.md).
 If not, a batch can fill the engine, and the chat waits for it.
 
 ### Its metrics

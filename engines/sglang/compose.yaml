@@ -1,5 +1,5 @@
 # SGLang, for NVIDIA GPUs. The options go in a file `.env` next to this one: see
-# docs/product/engines.md.
+# docs/product/administrators/engines.md.
 name: sglang
 
 services:

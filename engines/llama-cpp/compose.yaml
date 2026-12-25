@@ -1,5 +1,5 @@
 # llama.cpp, for machines without a GPU or with a small one. The options go in a file `.env`
-# next to this one: see docs/product/engines.md.
+# next to this one: see docs/product/administrators/engines.md.
 name: llama-cpp
 
 # It has no priorities: it answers in order of arrival. With more requests at the same time

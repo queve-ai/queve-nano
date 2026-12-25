@@ -15,7 +15,7 @@ makes outgoing connections, to port 443 of the platform.
 | Who chooses the engine and the model | The owner | The administrator, from the platform | As in A or B, which it completes |
 | What the platform can do on the machine | Only talk to the engine | Start any container without privileges | As in A or B |
 | With | A tunnel, [Chisel][chisel] | The same tunnel, [Komodo][komodo], and [Sockguard][sockguard] | To be designed |
-| State | [Available](../product/nodes.md) | [Available](../product/nodes.md#managed-from-the-platform), on trial | Later |
+| State | [Available](../product/administrators/nodes.md) | [Available](../product/administrators/nodes.md#managed-from-the-platform), on trial | Later |
 
 - **A comes first** because it works with any engine without touching it, and B needs its tunnel.
 - **B is on trial.** The agent of Komodo controls Docker, which by itself is the same as being root

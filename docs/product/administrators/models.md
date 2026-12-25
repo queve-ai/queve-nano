@@ -2,10 +2,10 @@
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../README.md) links to the documentation of the latest release.
+> [README](../../../README.md) links to the documentation of the latest release.
 
 Models are managed in LiteLLM, which only listens on the machine itself: in its
-[interface](deployment.md#administration) or with its [administration API][api], as in
+[interface](operate.md#administration) or with its [administration API][api], as in
 these examples. Changes take effect at once, without a restart.
 
 ```bash
@@ -69,9 +69,9 @@ two models cannot be mixed.
 
 ## Price of the service classes
 
-An application can ask for the [flexible class](api.md#service-classes), which gives way to
+An application can ask for the [flexible class](../users/api.md#service-classes), which gives way to
 the other requests and is cheaper. `FLEX_PRICE`, in `.env`, is the part of the normal price
-that it costs: `0.5` by default, for every model. For the [batches](api.md#batches) it is
+that it costs: `0.5` by default, for every model. For the [batches](../users/api.md#batches) it is
 `BATCH_PRICE`, `0.25` by default.
 
 An engine without priorities, such as llama.cpp, serves the flexible requests like the
