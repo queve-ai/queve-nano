@@ -278,6 +278,8 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         "NODE_PASSWORD": f"{node['name']}:{node['password']}",
     }
     recipe = Path(SHARE, "engines", choice["engine"], "compose.yaml").read_text(encoding="utf-8")
+    if choice["model"].startswith("/"):  # the other engines have one option for both
+        recipe = recipe.replace("--hf-repo ", "--model ")
     if choice["weights"]:
         recipe = with_weights(recipe, choice["weights"])
     return {

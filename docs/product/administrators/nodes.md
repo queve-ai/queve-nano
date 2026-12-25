@@ -190,7 +190,8 @@ The machine downloads the engine and the model, and people can use it when `node
   takes all of them. To divide a model among several, `--args` also needs the option of [its
   engine](engines.md#on-another-machine).
 - `--weights models` uses the models that the machine already has, and downloads nothing. Its owner has to
-  [lend them](../node-owners/README.md#models-that-you-already-have) first, with that name.
+  [lend them](../node-owners/README.md#models-that-you-already-have) first, with that name. If the engine does not
+  find one by its name, `--model` can be its path, below `/root/.cache/huggingface/hub`.
 - An image that is only on the machine also works with `--image`: it is not downloaded if it is there.
 - `--no-gpu` is for a machine without a GPU, with `llama-cpp`.
 - `./queve-nano node stop lab-1` waits for its answers and stops the engine, which frees the GPU.
