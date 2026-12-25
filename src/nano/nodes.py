@@ -154,7 +154,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         command = commands.add_parser(name, help=text)
         command.add_argument("node")
         command.add_argument("--timeout", type=int, default=600, help="seconds (default: 600)")
-        if name == "remove":
+        if name != "pause":
             command.add_argument("--now", action="store_true", help="cut its answers in progress")
     for name, text in {
         "resume": "use it again after a pause",
@@ -610,6 +610,19 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     show_prices(prices)
 
 
+async def stop(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
+    node = await find_managed(settings, pool, args.node)
+    if args.now:  # an engine that hangs never ends its answers
+        await set_paused(pool, node, paused=True)
+        await follow(settings, pool)
+    else:
+        await drain(settings, pool, node, args.timeout)
+    async with managed.connect(settings) as komodo:
+        await managed.stop(komodo, args.node)
+    await forget(pool, node)
+    print("Its engine is stopped.")
+
+
 async def start(settings: Settings, pool: Pool, name: str) -> None:
     node = await find_managed(settings, pool, name)
     if node["present"]:  # it would cut its answers
@@ -717,12 +730,7 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                 await drain(settings, pool, await find(settings, pool, args.node), args.timeout)
                 print("Its engine can be stopped.")
             case "stop":
-                node = await find_managed(settings, pool, args.node)
-                await drain(settings, pool, node, args.timeout)
-                async with managed.connect(settings) as komodo:
-                    await managed.stop(komodo, args.node)
-                await forget(pool, node)
-                print("Its engine is stopped.")
+                await stop(args, settings, pool)
             case "start":
                 await start(settings, pool, args.node)
             case "logs":

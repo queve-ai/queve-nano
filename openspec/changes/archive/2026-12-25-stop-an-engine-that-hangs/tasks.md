@@ -1,0 +1,3 @@
+- [x] Test: stop without waiting, and start again
+- [x] Option and guide
+- [x] Use it with an engine that hangs on a real GPU

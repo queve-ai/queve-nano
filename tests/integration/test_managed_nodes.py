@@ -115,7 +115,7 @@ def test_the_platform_chooses_the_engine(
     # The machine restarts, and its owner does nothing.
     docker("restart", f"queve-nano-agent-{node}-guard-1", agent)
     wait(lambda: "machine not connected" not in nano("nodes", "list"), 60)
-    nano("nodes", "stop", node)
+    nano("nodes", "stop", node, "--now")
     nano("nodes", "start", node)
 
     # Another engine takes the place of this one. Without a GPU, it does not start.

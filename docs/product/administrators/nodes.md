@@ -241,6 +241,18 @@ fit in the memory of the GPU. Correct it with another `node engine`.
 > Managed nodes are tested with vLLM and SGLang on one NVIDIA GPU, and with llama.cpp on CPU. With
 > several GPUs, not yet.
 
+### If it hangs
+
+`node engine` and `node stop` wait for the answers in progress, and an engine that hangs never ends them. If the
+node still has requests after some minutes, and `node logs` shows nothing new, cut them:
+
+```bash
+./queve-nano node stop lab-1 --now
+./queve-nano node start lab-1
+```
+
+Or choose another engine, instead of starting the same one again.
+
 ## Turn off a machine, or use it for something else
 
 ```bash
@@ -275,7 +287,7 @@ one.
 | `engine <name> <engine>` | Managed | Starts this engine and this model, or changes them |
 | `pause <name>` | Both | Sends it nothing new, and waits for its answers |
 | `resume <name>` | Both | Uses it again after a pause |
-| `stop <name>` | Managed | Pauses it, and stops its engine |
+| `stop <name>` | Managed | Pauses it, waits for its answers, and stops its engine. `--now` does not wait |
 | `start <name>` | Managed | Starts its engine again |
 | `renew <name>` | Both | Changes the password, and shows the new command for the machine. For a managed node that has not joined, a new command for another day |
 | `update <name>` | Managed | Replaces the agent of Komodo now, instead of waiting for the platform |
