@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/queve-ai/queve-nano/compare/v0.4.0...v0.5.0) (2026-12-25)
+
+
+### Features
+
+* music in the batches ([#161](https://github.com/queve-ai/queve-nano/issues/161)) ([25ffb2f](https://github.com/queve-ai/queve-nano/commit/25ffb2f085a19b833915ea10f4494067ccd0eb82))
+* **nodes:** choose when a node can be used ([#169](https://github.com/queve-ai/queve-nano/issues/169)) ([f0c02c0](https://github.com/queve-ai/queve-nano/commit/f0c02c09a00301357be98e30ca0d451d8b1a7e00))
+* **nodes:** choose which projects use each node ([#168](https://github.com/queve-ai/queve-nano/issues/168)) ([3e49967](https://github.com/queve-ai/queve-nano/commit/3e4996753c89f06ebdfcbbec94ee3ae6aa3b95b0))
+
+
+### Bug fixes
+
+* **nodes:** send the lyrics to audio.cpp and know if it is busy ([#167](https://github.com/queve-ai/queve-nano/issues/167)) ([e6e5d60](https://github.com/queve-ai/queve-nano/commit/e6e5d6097f61acd89cf99dafa989e5ae818f5836))
+* wait for the long answers of the batches ([#164](https://github.com/queve-ai/queve-nano/issues/164)) ([01d2d2b](https://github.com/queve-ai/queve-nano/commit/01d2d2b929e930fc9e198c2161866fe839a6090e))
+
 ## [0.4.0](https://github.com/queve-ai/queve-nano/compare/v0.3.0...v0.4.0) (2026-12-25)
 
 

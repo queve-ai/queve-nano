@@ -62,10 +62,10 @@ warning about the certificate and sign in as `alice`, with the `DEV_USER_PASSWOR
 
 <!-- x-release-please-start-version -->
 
-**[Documentation of the latest release, 0.4.0][docs]**, with a guide for whoever uses
+**[Documentation of the latest release, 0.5.0][docs]**, with a guide for whoever uses
 it, for whoever administers it, and for whoever lends a machine to it.
 
-[docs]: https://github.com/queve-ai/queve-nano/tree/v0.4.0/docs/product
+[docs]: https://github.com/queve-ai/queve-nano/tree/v0.5.0/docs/product
 
 <!-- x-release-please-end -->
 
