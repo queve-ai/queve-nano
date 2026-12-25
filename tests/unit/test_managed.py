@@ -55,6 +55,8 @@ def test_only_the_filter_reaches_docker(settings: Settings, tmp_path: Path) -> N
     assert "/var/run/docker.sock" in str(guard["volumes"])
     assert "docker.sock" not in str(agent["volumes"])
     assert agent["environment"]["PERIPHERY_ONBOARDING_KEY"] == "invited"
+    # They come back after a restart of the machine.
+    assert guard["restart"] == agent["restart"] == "unless-stopped"
     # The platform can replace the agent, and not the filter.
     assert "labels" in agent
     assert "labels" not in guard

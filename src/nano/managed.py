@@ -34,6 +34,7 @@ PORTS = re.compile(r"^    ports:\n(?:      .*\n)+", re.MULTILINE)
 GUARD = """\
   guard:
     image: {image}
+    restart: unless-stopped
     user: "0:0"
     network_mode: none
     cap_drop: [ALL]
@@ -55,6 +56,7 @@ AGENT = """\
 services:
   agent:
     image: {image}
+    restart: unless-stopped
     labels: &own {{ com.sockguard.owner: queve-nano }}
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

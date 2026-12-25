@@ -99,6 +99,12 @@ def test_the_platform_chooses_the_engine(
     wait(lambda: "machine not connected" not in nano("nodes", "list"), 60)
     assert docker("ps", "-q", "-f", f"name={container}") == running
 
+    # The machine restarts, and its owner does nothing.
+    docker("restart", f"queve-nano-agent-{node}-guard-1", agent)
+    wait(lambda: "machine not connected" not in nano("nodes", "list"), 60)
+    nano("nodes", "stop", node)
+    nano("nodes", "start", node)
+
     # Another engine takes the place of this one. Without a GPU, it does not start.
     other = ["--model", "a/b", "--name", "c", "--image", guard_image(node)]
     with pytest.raises(subprocess.CalledProcessError) as error:
