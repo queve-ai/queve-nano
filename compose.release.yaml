@@ -95,7 +95,7 @@ services:
       KOMODO_ADMIN_PASSWORD: ${KOMODO_ADMIN_PASSWORD:?create the configuration with nano init, see the README}
       KOMODO_PRIVATE_KEY: ${KOMODO_PRIVATE_KEY:?create the configuration with nano init, see the README}
     volumes:
-      - media:/media:ro
+      - media:/media
     read_only: true
     # Where a file waits while it is received.
     tmpfs: ["/tmp:mode=1777"]

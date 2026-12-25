@@ -21,9 +21,9 @@ With **priorities**, when the engine is full the interactive requests go first, 
 [flexible ones](../users/api.md#service-classes) and then the [batches](../users/api.md#batches). llama.cpp
 answers in order of arrival: the flexible requests cost less but do not give way.
 
-## Images and speech
+## Images and audio
 
-vLLM-Omni has the endpoints that the [batches of images and speech](../users/api.md#images-and-speech) need. It does not
+vLLM-Omni has the endpoints that the [batches of images and speech](../users/api.md#images-and-audio) need. It does not
 have priorities, and does not need them: people can only use these models in batches. On a
 [managed node](nodes.md#managed-from-the-platform):
 
@@ -36,7 +36,7 @@ Tested on a GB10, with four requests at the same time:
 
 | Model | For | What it did | What the request needs |
 |---|---|---|---|
-| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Images | 24 of 1024x1024 in 58 seconds | `"num_inference_steps": 4, "guidance_scale": 1.0` |
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Images, and changing them | 24 of 1024x1024 in 58 seconds | `"num_inference_steps": 4, "guidance_scale": 1.0` |
 | [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | Speech | 16 sentences of 67 characters in 20 seconds | `"voice": "vivian"` |
 
 - **Tell people the steps and the guidance of each model.** With the default ones it can take many times longer.
@@ -47,6 +47,18 @@ Tested on a GB10, with four requests at the same time:
   stages share the GPU: `--stage-overrides '{"0": {"gpu_memory_utilization": 0.1}, "1": {"gpu_memory_utilization": 0.1}}'`
   says how much each one takes.
 - It needs a GPU of the Turing generation or later.
+
+**To transcribe**, use `vllm` with a model of transcription, and its price for an hour of audio, `--audio-price`. vLLM does not
+order these requests by priority, so a batch waits only [while the engine has a queue](batches.md#when-they-wait). Tested on the
+same machine, with the image that its authors recommend:
+
+```bash
+./queve-nano node engine lab-1 vllm --model CohereLabs/cohere-transcribe-2.0-vllm --name cohere-transcribe \
+  --audio-price 0.1 --image vllm/vllm-openai:cohere-asr-v2 --env VLLM_USE_V2_MODEL_RUNNER=1 \
+  --args "--trust-remote-code --gpu-memory-utilization 0.15"
+```
+
+For recordings of more than 10 minutes, it also needs `--env VLLM_MAX_AUDIO_DECODE_DURATION_S=4000`.
 
 ## On the machine of the platform
 

@@ -25,7 +25,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Personal quota, and blocking who leaves | 230 | 30 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
 | Flexible and batch prices | 75 | 120 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 720 | 280 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
-| Batches of images and speech | 60 | 140 | People can only ask for text. An image needs its own program, with its own queue and its own files |
+| Batches of images and speech | 90 | 225 | People can only ask for text. An image needs its own program, with its own queue and its own files |
 | Page of projects and keys | 800 | 370 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 270 | 230 | An administrator adds and removes every member, and changes their limits |
@@ -139,8 +139,8 @@ The worker also has the clock of the checks of people and nodes.
 
 `src/nano/media.py`
 
-- **What it does.** It takes the images and the audio out of the answers of the engines, and stores them as files. The rest is
-  in the code of the batches.
+- **What it does.** It takes the images and the audio out of the answers of the engines, and stores them as files. For what needs a
+  file, it turns the line into a form. The rest is in the code of the batches.
 - **What exists.** **LiteLLM** reaches the engines and charges for each image, but does not keep what they make. The batches of
   **OpenAI** leave the images inside the file with the results, which is then too large, and do not have speech.
 - **Remove it when** the batches above are removed.

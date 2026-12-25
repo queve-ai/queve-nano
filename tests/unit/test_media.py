@@ -56,3 +56,31 @@ def test_room_on_the_disk(monkeypatch: pytest.MonkeyPatch) -> None:
     for free, full in ((media.MIN_FREE - 1, True), (media.MIN_FREE, False)):
         monkeypatch.setattr(media.shutil, "disk_usage", lambda _, free=free: usage(free))
         assert media.is_full() is full
+
+
+def test_a_form() -> None:
+    request = {
+        "model": "a",
+        "images": [{"file_id": "file-1"}, {"file_id": "file-2"}],
+        "mask": {"file_id": "file-1"},
+        "n": 2,
+        "kinds": ["one", "two"],
+        "chunking": {"type": "auto"},
+    }
+    assert media.references(request) == {"images": ["file-1", "file-2"], "mask": ["file-1"]}
+    files = {
+        name: media.File(name, f"{name}.png", "image/png", PNG) for name in ("file-1", "file-2")
+    }
+    assert media.form(request, files) == {
+        "files": [
+            ("image[]", ("file-1.png", PNG)),
+            ("image[]", ("file-2.png", PNG)),
+            ("mask", ("file-1.png", PNG)),
+        ],
+        "data": {"model": "a", "n": "2", "kinds[]": ["one", "two"], "chunking": '{"type": "auto"}'},
+    }
+
+
+def test_a_transcription_can_be_text() -> None:
+    text = httpx2.Response(200, text="Hello")
+    assert media.read(media.TRANSCRIPTIONS, "file-a-1", {}, text) == ({"text": "Hello"}, [])

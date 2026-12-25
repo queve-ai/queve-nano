@@ -91,14 +91,14 @@ if batch.output_file_id:
   revoked, the batch ends.
 - A file can have 50,000 requests and 100 MB, unless the administrator has changed it. The
   endpoints are `/v1/chat/completions`, `/v1/completions` and `/v1/embeddings`, without
-  `stream`, and the ones of [images and speech](#images-and-speech).
+  `stream`, and the ones of [images and audio](#images-and-audio).
 - Only you can see your files and batches, with any of your keys. If the key belongs to no
   person, only with that key. **They are deleted 7 days** after the batch ends, so download
   the results before.
 - After a restart of the platform, a request that was running may be sent, and charged,
   again.
 
-### Images and speech
+### Images and audio
 
 They take some seconds or more, and can only be asked for in a batch, even if it is only one. The body of each line is the
 one of OpenAI for that endpoint:
@@ -124,8 +124,38 @@ for line in client.files.content(batch.output_file_id).text.splitlines():
 ```
 
 `content_type` says what kind of file it is. To have the images inside the results, as OpenAI does, add
-`"response_format": "b64_json"` to the body. OpenAI does not have speech in its batches: it is an addition of
+`"response_format": "b64_json"` to the body. OpenAI does not have audio in its batches: it is an addition of
 queve-nano.
+
+To **transcribe a recording or change an image**, upload it first, with the purpose `user_data`, and write its name in the
+line:
+
+```python
+recording = client.files.create(file=open("lecture.mp3", "rb"), purpose="user_data")
+```
+
+```json
+{"custom_id": "one", "method": "POST", "url": "/v1/audio/transcriptions", "body": {"model": "a-transcription-model", "language": "en", "file": {"file_id": "file-..."}}}
+```
+
+```json
+{"custom_id": "one", "method": "POST", "url": "/v1/images/edits", "body": {"model": "an-image-model", "prompt": "Make it a winter day", "images": [{"file_id": "file-..."}]}}
+```
+
+- The text of a transcription is in the result itself, in `text`.
+- An image that another batch has made can also be the input.
+- The files that you upload are deleted after 14 days, or before if you delete them.
+
+## Short recordings
+
+A recording of up to 25 MB can also be transcribed without a batch, at the normal price:
+
+```python
+answer = client.audio.transcriptions.create(
+    model="a-transcription-model", language="en", file=open("question.wav", "rb")
+)
+print(answer.text)
+```
 
 ## Errors
 

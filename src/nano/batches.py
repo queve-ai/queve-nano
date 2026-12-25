@@ -1,7 +1,9 @@
 """Files and batches, with the API of OpenAI."""
 
+import asyncio
 import hashlib
 import json
+import mimetypes
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime, timedelta
@@ -74,7 +76,16 @@ def missing(what: str) -> HTTPException:
 # Files
 
 
+FILE = """
+    SELECT id, filename, created_at, kind, coalesce(size, length(content)) AS bytes,
+    CASE WHEN batch_id IS NOT NULL THEN 'batch_output'
+        WHEN kind IS NOT NULL THEN 'user_data' ELSE 'batch' END AS purpose
+    FROM files
+"""
+
+
 def file_object(row: Row, days: int) -> Row:
+    days += media.KEEP if row["purpose"] == "user_data" else 0
     return {
         "id": row["id"],
         "object": "file",
@@ -101,20 +112,31 @@ async def create_file(request: Request) -> Response:
         file = form.get("file")
         if not isinstance(file, UploadFile):
             raise HTTPException(400, "The field `file` is needed.")
-        if form.get("purpose") != "batch":
-            raise HTTPException(400, "The only possible `purpose` is `batch`.")
+        purpose = form.get("purpose")
+        if purpose not in {"batch", "user_data"}:
+            message = "`purpose` can be `batch`, or `user_data` for what its requests use."
+            raise HTTPException(400, message)
         content = await file.read()
         name = (file.filename or "file.jsonl").replace("\0", "")
     if len(content) > limit:
         raise too_large
+    on_disk = purpose == "user_data"
+    if on_disk and media.is_full():
+        raise HTTPException(503, "There is no room for more files now.")
+    kind = (mimetypes.guess_type(name)[0] or "application/octet-stream") if on_disk else None
+    identifier = new_id("file-")
     async with pool(request).connection() as connection:
-        cursor = await connection.execute(
-            "INSERT INTO files (id, owner, filename, content) VALUES (%s, %s, %s, %b)"
-            " RETURNING id, filename, created_at, length(content) AS bytes, 'batch' AS purpose",
-            (new_id("file-"), owner, name, content),
+        await connection.execute(
+            "INSERT INTO files (id, owner, filename, content, kind, size)"
+            " VALUES (%s, %s, %s, %b, %s, %s)",
+            (identifier, owner, name, None if on_disk else content, kind, len(content)),
         )
+        cursor = await connection.execute(FILE + " WHERE id = %s", (identifier,))
         row = await cursor.fetchone()
     assert row  # noqa: S101
+    if on_disk:
+        # After its row: the worker deletes the files that have none.
+        await asyncio.to_thread((media.DIRECTORY / identifier).write_bytes, content)
     return JSONResponse(file_object(row, settings(request).retention_days))
 
 
@@ -142,9 +164,7 @@ async def find_file(request: Request, owner: str) -> Row:
                         "ok": ok,
                     }
         cursor = await connection.execute(
-            "SELECT id, filename, created_at, kind, coalesce(size, length(content)) AS bytes,"
-            " CASE WHEN batch_id IS NULL THEN 'batch' ELSE 'batch_output' END AS purpose"
-            " FROM files WHERE id = %s AND owner = %s",
+            FILE + " WHERE id = %s AND owner = %s",
             (name, owner),
         )
         row = await cursor.fetchone()
@@ -164,9 +184,7 @@ async def list_files(request: Request) -> Response:
     _, owner = await authenticate(request)
     async with pool(request).connection() as connection:
         cursor = await connection.execute(
-            "SELECT id, filename, created_at, length(content) AS bytes, 'batch' AS purpose"
-            " FROM files WHERE owner = %s AND batch_id IS NULL"
-            " ORDER BY created_at DESC, id LIMIT 1000",
+            FILE + " WHERE owner = %s AND batch_id IS NULL ORDER BY created_at DESC, id LIMIT 1000",
             (owner,),
         )
         rows = await cursor.fetchall()
@@ -184,6 +202,7 @@ async def delete_file(request: Request) -> Response:
         )
     if not cursor.rowcount:
         raise missing("file")
+    (media.DIRECTORY / name).unlink(missing_ok=True)
     return JSONResponse({"id": name, "object": "file", "deleted": True})
 
 
@@ -301,7 +320,7 @@ async def create_batch(request: Request) -> Response:
             "INSERT INTO batches"
             " (id, owner, key, endpoint, input_file_id, completion_window, metadata, expires_at)"
             " SELECT %s, %s, %s, %s, id, %s, %s, now() + make_interval(hours => %s)"
-            " FROM files WHERE id = %s AND owner = %s",
+            " FROM files WHERE id = %s AND owner = %s AND kind IS NULL",
             (
                 name,
                 owner,
@@ -315,7 +334,7 @@ async def create_batch(request: Request) -> Response:
             ),
         )
     if not cursor.rowcount:
-        raise HTTPException(400, "`input_file_id` is not one of your files.")
+        raise HTTPException(400, "`input_file_id` is not one of your files with `purpose` `batch`.")
     return JSONResponse(batch_object(await find_batch(request, name, owner)))
 
 
