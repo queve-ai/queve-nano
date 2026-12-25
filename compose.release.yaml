@@ -94,6 +94,8 @@ services:
       GUARD_IMAGE: codeswhat/sockguard:3.5.13@sha256:717da08236aa48421fc156b3f40acae412388be55719d5f18e9c965aea99913c
       KOMODO_ADMIN_PASSWORD: ${KOMODO_ADMIN_PASSWORD:?create the configuration with nano init, see the README}
       KOMODO_PRIVATE_KEY: ${KOMODO_PRIVATE_KEY:?create the configuration with nano init, see the README}
+    volumes:
+      - media:/media:ro
     read_only: true
     # Where a file waits while it is received.
     tmpfs: ["/tmp:mode=1777"]
@@ -119,6 +121,7 @@ services:
     command: [batch]
     environment: *nano
     volumes:
+      - media:/media
       - tunnel:/tunnel
     read_only: true
     cap_drop: [ALL]
@@ -625,6 +628,7 @@ volumes:
   caddy:
   documentdb:
   komodo:
+  media:
   postgres:
   prometheus:
   redis:

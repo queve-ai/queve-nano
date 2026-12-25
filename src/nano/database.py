@@ -86,6 +86,14 @@ MIGRATIONS = (
     -- For a managed node on a machine that is already here: the node whose command it ran.
     ALTER TABLE nodes ADD COLUMN machine text REFERENCES nodes (name);
     """,
+    """
+    -- What a batch makes, such as an image: its content is on the disk, with this name.
+    ALTER TABLE files ALTER COLUMN content DROP NOT NULL;
+    ALTER TABLE files ADD COLUMN batch_id text REFERENCES batches ON DELETE CASCADE;
+    ALTER TABLE files ADD COLUMN kind text;
+    ALTER TABLE files ADD COLUMN size bigint;
+    CREATE INDEX ON files (batch_id);
+    """,
 )
 LOCK = 1  # of the migrations; the worker has another
 

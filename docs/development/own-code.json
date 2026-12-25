@@ -67,6 +67,15 @@
       "tests/unit/test_hold.py"
     ]
   },
+  "Batches of images and speech": {
+    "code": [
+      "src/nano/media.py"
+    ],
+    "tests": [
+      "tests/integration/test_media.py",
+      "tests/unit/test_media.py"
+    ]
+  },
   "Page of projects and keys": {
     "code": [
       "src/nano/pages.py",

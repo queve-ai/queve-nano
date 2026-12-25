@@ -39,3 +39,6 @@ expire. `./queve-nano logs batch` says when the batches of a model start and sto
 The files and the results are in PostgreSQL, and **their content is not encrypted**. Only the
 keys of the batches that are running are encrypted. Leave free disk for them: several times
 the size of the files that people send in a week.
+
+The images and the audio that the batches make are in the volume `media`, also without encryption. They are
+**not in the copies** of `./queve-nano backup`. With less than 2 GB free on the disk, the batches that make them wait.

@@ -91,12 +91,41 @@ if batch.output_file_id:
   revoked, the batch ends.
 - A file can have 50,000 requests and 100 MB, unless the administrator has changed it. The
   endpoints are `/v1/chat/completions`, `/v1/completions` and `/v1/embeddings`, without
-  `stream`.
+  `stream`, and the ones of [images and speech](#images-and-speech).
 - Only you can see your files and batches, with any of your keys. If the key belongs to no
   person, only with that key. **They are deleted 7 days** after the batch ends, so download
   the results before.
 - After a restart of the platform, a request that was running may be sent, and charged,
   again.
+
+### Images and speech
+
+They take some seconds or more, and can only be asked for in a batch, even if it is only one. The body of each line is the
+one of OpenAI for that endpoint:
+
+```json
+{"custom_id": "one", "method": "POST", "url": "/v1/images/generations", "body": {"model": "an-image-model", "prompt": "A lighthouse at night", "size": "1024x1024"}}
+```
+
+```json
+{"custom_id": "one", "method": "POST", "url": "/v1/audio/speech", "body": {"model": "a-speech-model", "input": "Good morning.", "voice": "one-of-its-voices"}}
+```
+
+What the model makes is a file, and the result has its name. Download it before it is deleted with its batch:
+
+```python
+import json
+
+for line in client.files.content(batch.output_file_id).text.splitlines():
+    answer = json.loads(line)["response"]["body"]
+    # Speech is one file. A request for images can have several.
+    for item in answer.get("data", [answer]):
+        client.files.content(item["file_id"]).write_to_file(item["file_id"])
+```
+
+`content_type` says what kind of file it is. To have the images inside the results, as OpenAI does, add
+`"response_format": "b64_json"` to the body. OpenAI does not have speech in its batches: it is an addition of
+queve-nano.
 
 ## Errors
 

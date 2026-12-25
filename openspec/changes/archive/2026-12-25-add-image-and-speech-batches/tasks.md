@@ -1,0 +1,5 @@
+- [x] An engine that pretends, with images and speech, for the tests
+- [x] Files on a volume: store, download, delete, and wait without room
+- [x] Endpoints, with a file as a result
+- [x] Prices by image and by character, with the part of the batches
+- [x] Guides for users and administrators

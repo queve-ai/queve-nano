@@ -34,11 +34,12 @@ its owner. Images are different from OpenAI, that puts them in the line: `respon
 
 The content goes to a volume, and not to PostgreSQL, where the text files are: a day of images can be
 several GB, and each copy before an upgrade would have them. They are deleted with their batch, after
-`BATCH_RETENTION_DAYS`. `BATCH_MEDIA_GIGABYTES` limits each person.
+`BATCH_RETENTION_DAYS`. With less than 2 GB free on the disk, these batches wait: a full disk would stop
+PostgreSQL, and with it everything.
 
 An object store, such as MinIO, would be one more service to maintain. It is worth it when there is more than one machine.
 
-### 3. A file as an input
+### 3. A file as an input, in a later change
 
 `{"file": {"file_id": "file-…"}}` in the place where the API of OpenAI has an upload, as it does with video. The worker
 sends to the gateway the form with the content. It has to be a file of the same owner.
@@ -49,13 +50,13 @@ LiteLLM has prices by image, by character and by second. The hook of the service
 change the others too. A test for each one checks the budget that is spent, because a wrong name of a price would make it
 free without an error.
 
-### 5. Long work
+### 5. Long work, in a later change
 
 A video can take half an hour. For the engines of video, the worker creates the work, keeps its identifier in
 the database, and asks for its state. After a restart of the platform it goes on asking, instead of starting again.
 If the node leaves, that request starts again.
 
-### 6. Engines
+### 6. Engines, in later changes
 
 | For | Engine | Its image |
 |---|---|---|
@@ -63,7 +64,7 @@ If the node leaves, that request starts again.
 | Transcription | vLLM, with a model of speech | Official |
 | Transcription, on small or old GPUs | Speaches | Official |
 | Images, on small or old GPUs | stable-diffusion.cpp | To check |
-| Music | To choose | To check: none is known with this interface |
+| Music | To choose | None is known with this interface |
 
 **Only engines with this interface.** An adapter of our own for each model would be code to maintain for ever.
 
