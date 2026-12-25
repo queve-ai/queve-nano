@@ -230,6 +230,8 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         "server": node["name"],
         "file_contents": compose_file(recipe, settings.tunnel_image, tunnel, gpu=choice["gpu"]),
         "environment": "".join(f"{key}={quote(value)}\n" for key, value in variables.items()),
+        # The engine that it had is not in the new recipe, and it would keep the GPU.
+        "extra_args": ["--remove-orphans"],
         # Only what an administrator decides.
         "poll_for_updates": False,
         "auto_update": False,

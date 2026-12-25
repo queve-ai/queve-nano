@@ -10,6 +10,7 @@ sent it requests before it was ready.
 ## What Changes
 
 - The engine of a managed node asks Docker for the GPU, and the filter only allows that device.
+- The new engine replaces the old one, that went on and kept the GPU.
 - The machine downloads the image before the node is paused.
 - The platform forgets the engine that it stops.
 

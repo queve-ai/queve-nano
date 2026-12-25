@@ -21,6 +21,12 @@ def docker(*args: str) -> str:
     return done.stdout
 
 
+def guard_image(node: str) -> str:
+    """One that the machine already has."""
+    found = json.loads(docker("inspect", f"queve-nano-agent-{node}-guard-1"))
+    return str(found[0]["Config"]["Image"])
+
+
 def reach(name: str) -> None:
     """The entry point of the platform is in the network of the agent: here it has no address."""
     network = f"queve-nano-agent-{name}_default"
@@ -78,6 +84,13 @@ def test_the_platform_chooses_the_engine(
     reach(node)
     wait(lambda: chat(public, key, "Hello", model=f"{node}-b").status_code == 200, 60)
 
+    # Another engine takes the place of this one. Without a GPU, it does not start.
+    other = ["--model", "a/b", "--name", "c", "--image", guard_image(node)]
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        nano("nodes", "engine", node, "vllm", *other)
+    assert "nvidia" in error.value.stderr
+    assert not docker("ps", "--all", "--quiet", "--filter", f"name={container}")
+
 
 def test_what_the_machine_says(node: str, nano: Nano) -> None:
     wait(lambda: "without engine" in nano("nodes", "list"))
@@ -93,7 +106,7 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
 ) -> None:
     agent = f"queve-nano-agent-{node}-agent-1"
     owner = stack.compose("ps", "--quiet", "redis").strip()  # a container that is not of the node
-    image = json.loads(docker("inspect", f"queve-nano-agent-{node}-guard-1"))[0]["Config"]["Image"]
+    image = guard_image(node)
     volume, network = f"owner-{name}", f"owner-net-{name}"
 
     def order(*args: str) -> subprocess.CompletedProcess[str]:
