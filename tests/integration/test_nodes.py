@@ -198,7 +198,7 @@ def test_its_metrics_are_with_the_others(
         # Nobody writes the node in the configuration of Prometheus.
         wait(lambda: value("up{NODE}") == "1", 60)
         assert value("vllm:num_requests_running{NODE}") == "0"
-        assert value("nano_node_ready{NODE}") == "1"
+        wait(lambda: value("nano_node_ready{NODE}") == "1")
         nano("nodes", "pause", node.name)
         wait(lambda: value("nano_node_ready{NODE}") == "0")
         assert value("nano_node_paused{NODE}") == "1"
