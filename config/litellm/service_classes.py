@@ -16,9 +16,10 @@ PRICE = {"flex": float(os.environ["FLEX_PRICE"]), "batch": float(os.environ["BAT
 # By token, by image, by character or by second.
 PRICES = "_cost_per_"
 # Their engines, or vLLM for these requests, do not have priorities.
-MEDIA = ("aimage_generation", "aimage_edit", "aspeech", "atranscription")
+MEDIA = ("aimage_generation", "aimage_edit", "aspeech", "atranscription", "avideo_generation")
 # The other providers reject a request with a field that they do not know.
 ENGINES = ("hosted_vllm/",)
+FPS = 24  # of a video, for vLLM-Omni, if the request does not say it
 
 
 class ServiceClasses(CustomLogger):
@@ -83,9 +84,21 @@ class ServiceClasses(CustomLogger):
             units = len(request_data.get("input") or "")
         elif kind == "atranscription":
             price, units = request_data.get("input_cost_per_second"), seconds(response)
+        elif kind == "avideo_generation":
+            price = request_data.get("output_cost_per_video_per_second")
+            units = length(request_data) or (response.usage or {}).get("duration_seconds")
         if price is not None and units is not None:
             response._hidden_params["response_cost"] = float(price) * units
         return response
+
+
+def length(request: dict[str, Any]) -> float | None:
+    """The seconds of a video. vLLM-Omni answers `4`, whatever its frames are. What it takes to
+    make it depends on them, so a video of many frames by second is not cheaper.
+    """
+    asked = {**request, **(request.get("extra_body") or {})}
+    frames = asked.get("num_frames")
+    return float(frames) / min(float(asked.get("fps") or FPS), FPS) if frames else None
 
 
 def seconds(response: Any) -> float | None:

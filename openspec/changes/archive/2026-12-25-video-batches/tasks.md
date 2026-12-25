@@ -1,0 +1,5 @@
+- [x] Create, look at and download the videos of a batch
+- [x] Go on after a restart, and start again if the engine lost it
+- [x] Price by second of video
+- [x] Tested on a real GPU
+- [x] Guides

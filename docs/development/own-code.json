@@ -67,7 +67,7 @@
       "tests/unit/test_hold.py"
     ]
   },
-  "Batches of images and speech": {
+  "Batches of images, audio and video": {
     "code": [
       "src/nano/media.py"
     ],

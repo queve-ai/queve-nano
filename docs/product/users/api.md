@@ -142,6 +142,17 @@ recording = client.files.create(file=open("lecture.mp3", "rb"), purpose="user_da
 {"custom_id": "one", "method": "POST", "url": "/v1/images/edits", "body": {"model": "an-image-model", "prompt": "Make it a winter day", "images": [{"file_id": "file-..."}]}}
 ```
 
+To **make a video**, describe it in a batch for `/v1/videos`. The length is its number of frames, and each model has the
+ones that it can do:
+
+```json
+{"custom_id": "one", "method": "POST", "url": "/v1/videos", "body": {"model": "a-video-model", "prompt": "A boat sails past a lighthouse", "size": "832x480", "num_frames": 81, "fps": 16}}
+```
+
+- **A video takes minutes**, also a short one. The batch goes on by itself, and you can close your program.
+- With a model that starts from an image, add `"input_reference": {"file_id": "file-..."}`.
+- The price is by second of video, `num_frames` divided by `fps` (24 at most), and it is spent when the engine accepts
+  the request.
 - The text of a transcription is in the result itself, in `text`.
 - An image that another batch has made can also be the input.
 - The files that you upload are deleted after 14 days, or before if you delete them.

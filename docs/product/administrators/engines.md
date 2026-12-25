@@ -58,7 +58,21 @@ same machine, with the image that its authors recommend:
   --args "--trust-remote-code --gpu-memory-utilization 0.15"
 ```
 
-For recordings of more than 10 minutes, it also needs `--env VLLM_MAX_AUDIO_DECODE_DURATION_S=4000`.
+For recordings of more than 10 minutes, it also needs `--env VLLM_MAX_AUDIO_DECODE_DURATION_S=4000`. It wrote one of 9 minutes
+in 4 seconds. With the same few sentences again and again it leaves text out: do not test it with a loop.
+
+**For video**, use `vllm-omni` with its price for a minute of video, `--video-price`. Tested on an H100 with
+[Wan 2.2][wan], which makes 5 seconds of video of 832x480 in 5 minutes:
+
+```bash
+./queve-nano node engine lab-1 vllm-omni --model intel-ai/Wan2.2-T2V-A14B-Diffusers-NVFP4-AutoRound --name wan-video \
+  --video-price 1 --env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True --args "--enforce-eager --vae-use-tiling"
+```
+
+- People have to ask for `"num_frames": 81, "fps": 16, "num_inference_steps": 40, "guidance_scale": 4.0,
+  "guidance_scale_2": 3.0, "boundary_ratio": 0.875, "flow_shift": 5.0`.
+- **Give it a GPU of its own.** It works on a video for minutes, and nothing else can go before.
+- There is another model, with `I2V` in its name, that starts from an image.
 
 ## On the machine of the platform
 
@@ -153,5 +167,6 @@ first and **a request without it counts as 0**. SGLang, for example, needs
 [toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
 [vllm]: https://docs.vllm.ai/en/stable/cli/serve.html
 [omni]: https://docs.vllm.ai/projects/vllm-omni/en/latest/
+[wan]: https://huggingface.co/intel-ai/Wan2.2-T2V-A14B-Diffusers-NVFP4-AutoRound
 [sglang]: https://docs.sglang.io/
 [llama]: https://github.com/ggml-org/llama.cpp/tree/master/tools/server
