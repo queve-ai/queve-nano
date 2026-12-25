@@ -17,14 +17,16 @@ import re
 import secrets
 import sys
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx2
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from nano import managed, people
+from nano import hold, managed, people
 from nano.crypto import decrypt, encrypt
 from nano.database import Pool, create_pool
 from nano.settings import Settings
@@ -34,6 +36,8 @@ log = logging.getLogger("nano.nodes")
 BUSY = 503
 # What the gateway needs to know to choose the machines of each project.
 ACCESS = ("projects", "trusted")
+MARGIN = timedelta(minutes=10)  # for the last answers, before the end of its hours
+HOURS_SECONDS = 20
 LOCK = 4  # one change of the deployments at a time
 SECONDS = 5  # between two checks, and the longest wait for an engine
 UPDATE_SECONDS = 300  # between two looks at the versions of the agents
@@ -182,6 +186,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     access.add_argument(
         "--trusted", action="store_true", help="also the projects that only use nodes of trust"
     )
+    hours = commands.add_parser("hours", help="choose when a node can be used")
+    hours.add_argument("node")
+    hours.add_argument("hours", help="such as 'mon-fri 20-24, sat-sun 0-24'; empty for always")
     for name, text in {
         "pause": "send it nothing new, and wait for its answers",
         "stop": "pause a managed node, and stop its engine",
@@ -328,11 +335,16 @@ async def look(settings: Settings, pool: Pool, node: Row) -> None:
         )
 
 
+def is_open(settings: Settings, hours: str, margin: timedelta = timedelta()) -> bool:
+    now = datetime.now(ZoneInfo(settings.timezone)) + margin
+    return not hours or hold.within(hold.parse(hours), now, hold.dates(settings.holidays))
+
+
 async def read(settings: Settings, pool: Pool) -> list[Row]:
     async with pool.connection() as connection:
         cursor = await connection.execute(
             "SELECT id, name, engine_address, secrets, managed, coalesce(machine, name) AS machine,"
-            " paused, engine, models, seen_at, projects, trusted,"
+            " paused, engine, models, seen_at, projects, trusted, hours,"
             " coalesce(seen_at > now() - make_interval(secs => %s), false) AS present"
             " FROM nodes ORDER BY name",
             (AWAY,),
@@ -343,6 +355,8 @@ async def read(settings: Settings, pool: Pool) -> list[Row]:
             **row,
             **json.loads(decrypt(settings.encryption_key, bytes(row["secrets"]))),
             "port": FIRST_PORT + row["id"],
+            "open": is_open(settings, row["hours"]),
+            "closing": not is_open(settings, row["hours"], MARGIN),
         }
         for row in rows
     ]
@@ -373,6 +387,8 @@ def usable(node: Row | None, model: str) -> bool:
         node is not None
         and node["present"]
         and not node["paused"]
+        and node["open"]
+        and not node["closing"]
         and any(item["id"] == model for item in node["models"])
     )
 
@@ -436,6 +452,37 @@ async def repeat_updates(settings: Settings, pool: Pool) -> None:
             await update_agents(settings, pool)
         except Exception as problem:
             log.error("The agents of the nodes could not be updated: %s", problem)
+
+
+async def keep_hours(settings: Settings, pool: Pool) -> None:
+    """Start and stop the engines of the nodes with hours. A machine can be off: it tries again."""
+    nodes = [node for node in await read(settings, pool) if node["managed"] and node["hours"]]
+    if not nodes:
+        return
+    async with managed.connect(settings) as komodo:
+        states = await komodo.stacks()
+        for node in nodes:
+            state = states.get(managed.stack_name(node["name"]))
+            if node["open"] and not node["paused"] and state in managed.STOPPED:
+                action = managed.deploy
+            elif not node["open"] and state in managed.RUNNING:
+                action = managed.stop
+            else:
+                continue
+            log.info("Node %s: %s at its hours", node["name"], action.__name__)
+            try:
+                await action(komodo, node["name"])
+            except (ValueError, httpx2.HTTPError) as problem:
+                log.error("Node %s: %s", node["name"], problem)
+
+
+async def repeat_hours(settings: Settings, pool: Pool) -> None:
+    while settings.komodo_password:
+        try:
+            await keep_hours(settings, pool)
+        except Exception as problem:
+            log.error("The hours of the nodes failed: %s", problem)
+        await asyncio.sleep(HOURS_SECONDS)
 
 
 # The commands
@@ -519,6 +566,8 @@ def summary(node: Row, approved: list[Row], machines: set[str]) -> str:
         state = state if node["machine"] in machines else "machine not connected"
     if node["paused"]:
         state = f"paused, {state}"
+    if node["closing"] or not node["open"]:
+        state = f"outside its hours, {state}"
     if node["projects"]:
         state = f"{state}, only for {' and '.join(node['projects'])}"
     if node["trusted"]:
@@ -734,6 +783,20 @@ async def set_access(args: argparse.Namespace, settings: Settings, pool: Pool) -
     print(f"{args.node} serves {', '.join(args.project) or 'every project'}.")
 
 
+async def set_hours(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
+    hold.parse(args.hours)
+    node = await find(settings, pool, args.node)
+    if node["managed"]:
+        async with managed.connect(settings) as komodo:
+            await managed.set_hours(komodo, args.node, args.hours)
+    async with pool.connection() as connection:
+        await connection.execute(
+            "UPDATE nodes SET hours = %s WHERE id = %s", (args.hours, node["id"])
+        )
+    await follow(settings, pool)
+    print(f"{args.node} can be used {args.hours or 'always'}, in the time of {settings.timezone}.")
+
+
 async def forget(pool: Pool, node: Row) -> None:
     """Do not trust the last answer of an engine that is no longer there."""
     async with pool.connection() as connection:
@@ -812,25 +875,23 @@ async def remove(args: argparse.Namespace, settings: Settings, pool: Pool) -> No
 
 async def execute(args: argparse.Namespace, settings: Settings) -> None:
     async with create_pool(settings.database_url) as pool:
+        actions = {
+            "add": add, "approve": approve, "access": set_access, "hours": set_hours,
+            "engine": start_engine, "stop": stop, "remove": remove,
+        }  # fmt: skip
+        if args.action in actions:
+            await actions[args.action](args, settings, pool)
+            return
         match args.action:
-            case "add":
-                await add(args, settings, pool)
+            case "start":
+                await start(settings, pool, args.node)
+            case "renew":
+                await renew(settings, pool, args.node)
             case "list":
                 await show_list(settings, pool)
-            case "approve":
-                await approve(args, settings, pool)
-            case "access":
-                await set_access(args, settings, pool)
-            case "engine":
-                await start_engine(args, settings, pool)
             case "pause":
                 await drain(settings, pool, await find(settings, pool, args.node), args.timeout)
                 print("Its engine can be stopped.")
-            case "stop":
-                await stop(args, settings, pool)
-            case "start" | "renew":
-                action = start if args.action == "start" else renew
-                await action(settings, pool, args.node)
             case "logs":
                 await find_managed(settings, pool, args.node)
                 async with managed.connect(settings) as komodo:
@@ -844,8 +905,6 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                 async with managed.connect(settings) as komodo:
                     await managed.update(settings, komodo, node["machine"])
                 print(f"{args.node} replaces its agent, and its engine goes on.")
-            case "remove":
-                await remove(args, settings, pool)
 
 
 def run(args: argparse.Namespace) -> None:

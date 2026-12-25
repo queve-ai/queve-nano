@@ -73,6 +73,7 @@ class Worker:
         self.wake = asyncio.Event()
         self.hours = hold.parse(settings.batch_pause_hours)
         self.zone = ZoneInfo(settings.timezone)
+        self.holidays = hold.dates(settings.holidays)
         self.busy: set[str] = set()
         # Files that are on the disk, and not yet in the database.
         self.writing: set[str] = set()
@@ -80,7 +81,7 @@ class Worker:
 
     def slots(self, model: str) -> int:
         """How many requests to this model can be running now: the only place that decides it."""
-        if model in self.busy or hold.paused(self.hours, datetime.now(self.zone)):
+        if model in self.busy or hold.within(self.hours, datetime.now(self.zone), self.holidays):
             return 0
         return self.settings.parallel
 
@@ -496,7 +497,12 @@ async def work(settings: Settings) -> None:
             log.info("Waiting for batches")
             checks = [
                 asyncio.create_task(repeat(settings, pool))
-                for repeat in (people.repeat, nodes.repeat, nodes.repeat_updates)
+                for repeat in (
+                    people.repeat,
+                    nodes.repeat,
+                    nodes.repeat_updates,
+                    nodes.repeat_hours,
+                )
             ]
             await Worker(settings, pool, gateway).run(stop)
             for task in checks:

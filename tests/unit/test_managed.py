@@ -6,11 +6,28 @@ from typing import Any
 
 import pytest
 
-from nano.managed import UPDATE, agent, command, compose_file, old, public_key, quote, stack
+from nano.managed import (
+    UPDATE,
+    agent,
+    command,
+    compose_file,
+    old,
+    public_key,
+    quote,
+    restarts,
+    stack,
+)
 from nano.settings import Settings
 
 ROOT = Path(__file__).parents[2]
 IMAGE = "tunnel:1"
+
+
+def test_with_hours_docker_does_not_start_it() -> None:
+    file = "    restart: unless-stopped\n    image: a\n    restart: unless-stopped\n"
+    closed = restarts(file, "sun 0-24")
+    assert closed == '    restart: "no"\n    image: a\n    restart: "no"\n'
+    assert restarts(closed, "") == file
 
 
 def test_the_agent_knows_the_key_of_the_platform() -> None:
@@ -117,7 +134,7 @@ def test_the_gpus_of_each_node(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, chosen: str, expected: Any
 ) -> None:
     monkeypatch.setattr("nano.managed.SHARE", str(ROOT))
-    node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k"}
+    node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k", "hours": ""}
     choice = {
         "engine": "vllm", "model": "a/b", "name": "b", "args": "", "image": "", "gpu": True,
         "gpus": chosen, "weights": "", "hf_token": "", "env": {},
@@ -137,7 +154,7 @@ def test_the_weights_of_the_machine(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, engine: str
 ) -> None:
     monkeypatch.setattr("nano.managed.SHARE", str(ROOT))
-    node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k"}
+    node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k", "hours": ""}
     choice = {
         "engine": engine, "model": "a/b", "name": "b", "args": "", "image": "", "gpu": True,
         "gpus": "", "weights": "owner-models", "hf_token": "", "env": {},
@@ -161,7 +178,7 @@ def test_a_model_can_be_a_file_of_the_machine(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, engine: str, model: str
 ) -> None:
     monkeypatch.setattr("nano.managed.SHARE", str(ROOT))
-    node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k"}
+    node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k", "hours": ""}
     choice = {
         "engine": engine, "model": model, "name": "b", "args": "", "image": "", "gpu": True,
         "gpus": "", "weights": "", "hf_token": "", "env": {},
@@ -177,7 +194,7 @@ def test_the_variables_of_an_engine(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr("nano.managed.SHARE", str(ROOT))
-    node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k"}
+    node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k", "hours": ""}
     variables = {"SOME_MODE": "1", "WITH_SIGNS": """a "b" 'c' $HOME ${X} \\ # d: e"""}
     choice = {
         "engine": "vllm", "model": "a/b", "name": "b", "args": "", "image": "", "gpu": True,

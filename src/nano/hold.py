@@ -1,7 +1,8 @@
-"""When the batches wait: at peak hours, and while the engines of their model have a queue."""
+"""The hours of the week, of the batches and of the nodes, and the engines that have a queue."""
 
 import re
-from datetime import datetime
+from collections.abc import Collection
+from datetime import date, datetime, timedelta
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -25,18 +26,29 @@ def parse(text: str) -> Hours:
         first, last = (found[1], found[2] or found[1]) if found else ("", "")
         start, end = (int(found[3]), int(found[4])) if found else (0, 0)
         if first not in DAYS or last not in DAYS or not start < end <= 24:  # noqa: PLR2004
-            message = f"BATCH_PAUSE_HOURS: {period!r} is not like 'mon-fri 9-20'"
+            message = f"Hours: {period!r} is not like 'mon-fri 9-20'"
             raise ValueError(message)
         days = range(DAYS.index(first), DAYS.index(last) + 1)
         if not days:
-            message = f"BATCH_PAUSE_HOURS: in {period!r}, the week starts on Monday"
+            message = f"Hours: in {period!r}, the week starts on Monday"
             raise ValueError(message)
         hours |= {(day, hour) for day in days for hour in range(start, end)}
     return hours
 
 
-def paused(hours: Hours, now: datetime) -> bool:
-    return (now.weekday(), now.hour) in hours
+def dates(text: str) -> set[date]:
+    """Days such as `2026-12-25`, or `2027-08-01/2027-08-31`."""
+    found: set[date] = set()
+    for part in text.replace(",", " ").split():
+        first, _, last = part.partition("/")
+        start, end = date.fromisoformat(first), date.fromisoformat(last or first)
+        found |= {start + timedelta(days) for days in range((end - start).days + 1)}
+    return found
+
+
+def within(hours: Hours, now: datetime, holidays: Collection[date] = ()) -> bool:
+    """A holiday is a Sunday."""
+    return (len(DAYS) - 1 if now.date() in holidays else now.weekday(), now.hour) in hours
 
 
 def engines(deployments: list[dict[str, Any]]) -> dict[str, set[str]]:

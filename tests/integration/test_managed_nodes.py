@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx2
@@ -126,6 +127,32 @@ def test_the_platform_chooses_the_engine(
     assert not docker("ps", "--all", "--quiet", "--filter", f"name={container}")
     docker("volume", "rm", lent)
     docker("rmi", image)
+
+
+def test_an_engine_follows_its_hours(
+    node: str, nano: Nano, admin: httpx2.Client, public: httpx2.Client
+) -> None:
+    key = admin.post("/key/generate", json={}).raise_for_status().json()["key"]
+    wait(lambda: "without engine" in nano("nodes", "list"))
+    options = ["--model", "unsloth/SmolLM2-135M-Instruct-GGUF:Q4_K_M", "--no-gpu", "--name", node]
+    nano("nodes", "engine", node, "llama-cpp", *options)
+    reach(node)
+    wait(lambda: chat(public, key, "Hello", model=node).status_code == 200, 60)
+    container = f"queve-nano-{node}-llama-cpp-1"
+
+    now = datetime.now(UTC)
+    today, other = now.strftime("%a").lower(), (now.hour + 12) % 24
+    nano("nodes", "hours", node, f"{today} {other}-{other + 1}")
+    assert "outside its hours" in nano("nodes", "list")
+    wait(lambda: not docker("ps", "--quiet", "--filter", f"name={container}"), 60)
+    assert chat(public, key, "Hello", model=node).status_code == 403
+    nano("nodes", "hours", node, "mon-sun 0-24")
+    wait(lambda: docker("ps", "--quiet", "--filter", f"name={container}"), 60)
+    # If the machine is turned on at another time, Docker does not start it.
+    found = json.loads(docker("inspect", container))[0]
+    assert found["HostConfig"]["RestartPolicy"]["Name"] == "no"
+    reach(node)
+    wait(lambda: chat(public, key, "Hello", model=node).status_code == 200, 60)
 
 
 def test_two_engines_on_a_machine(

@@ -1,0 +1,3 @@
+- [x] Hours and holidays
+- [x] The engine stops and starts by itself
+- [x] Guides, requirements and count of own code

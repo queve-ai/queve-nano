@@ -69,6 +69,7 @@ services:
       BATCH_PAUSE_HOURS: ${BATCH_PAUSE_HOURS:-}
       BATCH_RETENTION_DAYS: ${BATCH_RETENTION_DAYS:-7}
       TIMEZONE: ${TIMEZONE:-UTC}
+      HOLIDAYS: ${HOLIDAYS:-}
       TUNNEL_IMAGE: *tunnel
       # What Komodo runs on the nodes. The same version as the service `komodo`.
       AGENT_IMAGE: ghcr.io/moghtech/komodo-periphery:2.4.0@sha256:f7bc1821f469c3e689411467685d210a785e6a76cc51337113dbced26a5ddef3
