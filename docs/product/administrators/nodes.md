@@ -241,8 +241,8 @@ The usual reasons are an option that this version of the engine does not have, o
 fit in the memory of the GPU. Correct it with another `node engine`.
 
 > [!NOTE]
-> Managed nodes are tested with vLLM and SGLang on one NVIDIA GPU, and with llama.cpp on CPU. With
-> several GPUs, not yet.
+> The [tested models](tested-models.md) have the options that work on some GPUs. Machines with several GPUs
+> are tested too, with a model on two of them and with two nodes on different ones. So is a machine with arm64.
 
 ### If it hangs
 

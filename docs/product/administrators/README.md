@@ -22,6 +22,7 @@ directory of the installation, and the rest in the administration of LiteLLM and
 | Publish a model | *Models*, in LiteLLM | [Models](models.md#add-a-model) |
 | Replace a model without anybody noticing | Its alias, in LiteLLM | [Replace a model](models.md#replace-and-retire-a-model) |
 | Start an engine | `ENGINE` in `.env`, or its recipe on another machine | [Engines](engines.md) |
+| Choose a model for a GPU | Its options, from the ones that work | [Tested models](tested-models.md) |
 | Add the machine of somebody | `./queve-nano node add` | [Nodes](nodes.md) |
 | Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](nodes.md#turn-off-a-machine-or-use-it-for-something-else) |
 | Give way to the chat, or let batches go faster | `BATCH_PARALLEL`, in `.env` | [Batches](batches.md) |
