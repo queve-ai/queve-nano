@@ -243,14 +243,14 @@ def test_deadline_and_expired_content(
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         try:
-            client.files.content(batch.output_file_id)
+            client.files.retrieve(batch.input_file_id)  # the last thing that it deletes
         except openai.NotFoundError:
             break
         time.sleep(0.5)
     with pytest.raises(openai.NotFoundError):
-        client.files.content(batch.output_file_id)
-    with pytest.raises(openai.NotFoundError):
         client.files.retrieve(batch.input_file_id)
+    with pytest.raises(openai.NotFoundError):
+        client.files.content(batch.output_file_id)
 
 
 def test_restart_halfway(
