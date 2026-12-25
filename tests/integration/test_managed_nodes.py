@@ -27,11 +27,15 @@ def guard_image(node: str) -> str:
     return str(found[0]["Config"]["Image"])
 
 
+def tunnel(node: str) -> str:
+    return f"queve-nano-{node}-tunnel-1"
+
+
 def reach(name: str) -> None:
     """The entry point of the platform is in the network of the agent: here it has no address."""
     network = f"queve-nano-agent-{name}_default"
     subprocess.run(
-        ["docker", "network", "connect", network, f"queve-nano-{name}-tunnel-1"],  # noqa: S607
+        ["docker", "network", "connect", network, tunnel(name)],  # noqa: S607
         check=True,
         capture_output=True,
     )
@@ -101,6 +105,28 @@ def test_the_platform_chooses_the_engine(
         nano("nodes", "engine", node, "vllm", *other)
     assert "nvidia" in error.value.stderr
     assert not docker("ps", "--all", "--quiet", "--filter", f"name={container}")
+
+
+def test_two_engines_on_a_machine(
+    node: str, nano: Nano, admin: httpx2.Client, public: httpx2.Client
+) -> None:
+    key = admin.post("/key/generate", json={}).raise_for_status().json()["key"]
+    wait(lambda: "without engine" in nano("nodes", "list"))
+    other = f"{node}-two"
+    nano("nodes", "add", other, "--on", node)
+    try:
+        for name in (node, other):
+            options = ["--model", "unsloth/SmolLM2-135M-Instruct-GGUF:Q4_K_M", "--no-gpu"]
+            nano("nodes", "engine", name, "llama-cpp", *options, "--name", name)
+            docker("network", "connect", f"queve-nano-agent-{node}_default", tunnel(name))
+        for name in (node, other):
+            wait(lambda name=name: chat(public, key, "Hello", model=name).status_code == 200, 60)
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            nano("nodes", "remove", node)
+        assert other in error.value.stderr
+    finally:
+        nano("nodes", "remove", other)
+    assert chat(public, key, "Hello", model=node).status_code == 200
 
 
 def test_what_the_machine_says(node: str, nano: Nano) -> None:

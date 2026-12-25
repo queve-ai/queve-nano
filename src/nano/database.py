@@ -82,6 +82,10 @@ MIGRATIONS = (
         seen_at timestamptz
     );
     """,
+    """
+    -- For a managed node on a machine that is already here: the node whose command it ran.
+    ALTER TABLE nodes ADD COLUMN machine text REFERENCES nodes (name);
+    """,
 )
 LOCK = 1  # of the migrations; the worker has another
 

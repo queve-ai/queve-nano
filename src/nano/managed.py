@@ -255,7 +255,7 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
     }
     recipe = Path(SHARE, "engines", choice["engine"], "compose.yaml").read_text(encoding="utf-8")
     return {
-        "server": node["name"],
+        "server": node["machine"],
         "file_contents": compose_file(recipe, settings.tunnel_image, tunnel, gpu=choice["gpu"]),
         "environment": "".join(f"{key}={quote(value)}\n" for key, value in variables.items()),
         # The engine that it had is not in the new recipe, and it would keep the GPU.
@@ -273,13 +273,13 @@ async def save(komodo: Komodo, stack: str, config: Row) -> None:
         await komodo.call("/write/CreateStack", name=stack, config=config)
 
 
-async def prepare(komodo: Komodo, node: str, config: Row) -> None:
+async def prepare(komodo: Komodo, node: Row, config: Row) -> None:
     """Download its image, while the node still serves what it had."""
-    server = (await komodo.servers()).get(node)
+    server = (await komodo.servers()).get(node["machine"])
     if server is None or server["info"]["state"] != "Ok":
-        message = f"The machine of {node} is not connected."
+        message = f"The machine of {node['name']} is not connected."
         raise ValueError(message)
-    name = stack_name(node)
+    name = stack_name(node["name"])
     await save(komodo, name, config)
     await komodo.execute("PullStack", name)
 
@@ -313,12 +313,13 @@ async def update(settings: Settings, komodo: Komodo, node: str) -> None:
         await komodo.call("/write/DeleteStack", id=name)
 
 
-async def remove(komodo: Komodo, node: str) -> None:
-    name = stack_name(node)
-    server = (await komodo.servers()).get(node)
+async def remove(komodo: Komodo, node: Row) -> None:
+    """Its engine, and its machine if it is the one that joined."""
+    name = stack_name(node["name"])
+    server = (await komodo.servers()).get(node["machine"])
     if await komodo.exists(name):
         if server and server["info"]["state"] == "Ok":
             await komodo.execute("DestroyStack", name)
         await komodo.call("/write/DeleteStack", id=name)
-    if server:
+    if server and node["machine"] == node["name"]:
         await komodo.call("/write/DeleteServer", id=server["id"])
