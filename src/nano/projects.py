@@ -50,6 +50,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     create.add_argument("--owner", action="append", required=True, metavar="EMAIL")
     create.add_argument("--model", action="append", default=[], help="default: all of them")
     create.add_argument("--label", action="append", default=[])
+    create.add_argument(
+        "--trusted-nodes", action="store_true", help="of the lent machines, only those of trust"
+    )
 
 
 def add_example_arguments(parser: argparse.ArgumentParser) -> None:
@@ -95,7 +98,11 @@ async def create_project(args: argparse.Namespace, settings: Settings) -> None:
                 # Without a limit, but their spend starts again from zero each week.
                 "team_member_budget_duration": WEEK,
                 "models": args.model,
-                "metadata": {"owners": [owner.id for owner in owners], "labels": args.label},
+                "metadata": {
+                    "owners": [owner.id for owner in owners],
+                    "labels": args.label,
+                    "trusted_nodes": args.trusted_nodes,
+                },
                 "team_member_permissions": people.PERMISSIONS,
             },
         )
@@ -106,7 +113,13 @@ async def create_project(args: argparse.Namespace, settings: Settings) -> None:
 async def create_examples(settings: Settings) -> None:
     for project, name, owner, member in EXAMPLES:
         args = argparse.Namespace(
-            id=project, name=name, budget=20, owner=[owner], model=[], label=["example"]
+            id=project,
+            name=name,
+            budget=20,
+            owner=[owner],
+            model=[],
+            label=["example"],
+            trusted_nodes=False,
         )
         await create_project(args, settings)
         (person,) = await find_owners(settings, [member])

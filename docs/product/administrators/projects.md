@@ -40,6 +40,9 @@ Its owners must have signed in at least once:
 `--owner`, `--model` and `--label` can be repeated. Without `--model`, the project can use all
 the models. The budget is in credits, and is renewed on Mondays.
 
+With sensitive data, add `--trusted-nodes`: of the machines that other people lend, it only uses
+[the ones of trust](nodes.md#which-projects-use-a-node).
+
 ## Change or delete a project
 
 A project is a team of LiteLLM, in *Teams* of its [administration](operate.md#administration). There

@@ -182,6 +182,50 @@ def test_a_machine_brings_its_engine(
     wait(lambda: answers() == {first.name, second.name})
 
 
+def test_each_node_has_its_projects(
+    machine: Callable[[str], Machine],
+    nano: Nano,
+    admin: httpx2.Client,
+    public: httpx2.Client,
+    name: str,
+) -> None:
+    def project(suffix: str, *, careful: bool) -> str:
+        body = {"team_id": f"{name}-{suffix}", "metadata": {"trusted_nodes": careful}}
+        admin.post("/team/new", json=body).raise_for_status()
+        answer = admin.post("/key/generate", json={"team_id": body["team_id"]})
+        return str(answer.raise_for_status().json()["key"])
+
+    owner, other = project("owner", careful=False), project("other", careful=False)
+    careful = project("careful", careful=True)
+    node = machine("p")
+    node.connect()
+    wait(lambda: "own-model" in node.state())
+    nano("nodes", "approve", node.name, "--name", name)
+
+    def results() -> list[int]:
+        return [chat(public, key, "Hello", model=name).status_code for key in keys]
+
+    keys = [owner, other, careful]
+    wait(lambda: results() == [200, 200, 403])
+    batch = send_batch(public, other, name, ["Hello"] * 3)
+    wait(lambda: batch()["status"] == "completed")
+    nano("nodes", "access", node.name, "--project", f"{name}-owner")
+    assert f"only for {name}-owner" in node.state()
+    wait(lambda: results() == [200, 403, 403])
+    # A batch waits, because another machine can come.
+    batch = send_batch(public, other, name, ["Hello"] * 3)
+    wait(lambda: batch()["status"] == "in_progress")
+    time.sleep(3)
+    assert batch()["request_counts"] == {"total": 3, "completed": 0, "failed": 0}
+    nano("nodes", "access", node.name, "--trusted")
+    wait(lambda: results() == [200, 200, 200])
+    wait(lambda: batch()["status"] == "completed")
+    # The engines of the platform are for everybody.
+    assert chat(public, careful, "Hello").status_code == 200
+    with pytest.raises(subprocess.CalledProcessError):
+        nano("nodes", "access", node.name, "--project", f"{name}-wrong")
+
+
 def test_its_metrics_are_with_the_others(
     machine: Callable[[str], Machine], nano: Nano, stack: Stack, public: httpx2.Client
 ) -> None:

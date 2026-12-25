@@ -79,7 +79,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | MOD-03 | A model under evaluation is published with the `-preview` suffix and granted only to the projects that test it | Should | M2 |
 | MOD-06 | Models and aliases are managed in the LiteLLM interface. Changes are applied in place, without restarting it. A guide explains how to add, switch and retire a model; announcing it is done outside the platform | Must | M2 |
 | MOD-10 | There are three **service classes**, with the same model name: **interactive**; **flexible** (`service_tier: "flex"`), synchronous, cheaper and with a lower priority; and **batch**, asynchronous (DEF-04), the cheapest and with the lowest priority. The price of each class is a configurable part of the normal one (50 % and 25 % by default) | Must | M2 (flexible), M5 (batch) |
-| MOD-11 | Models served on nodes of a lower trust class are published under their own alias twin (configurable suffix), so that access can be granted per trust class (see NOD-09) | Should | M4 |
+| MOD-11 | A model has the same name on every node, and each request only goes to the ones that its project can use (see NOD-09) | Should | M4 |
 | MOD-12 | Prices are set per exact model and inherited by its aliases | Should | M2 |
 | MOD-13 | Embedding models are always referenced by their exact name | Should | M2 |
 
@@ -108,7 +108,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | PRJ-08 | A **keys page** (behind single sign-on) where each person sees their projects and creates (with name and expiry, shown only once) or revokes their own key in each of them | Must | M3 |
 | PRJ-09 | On the keys page, owners see the week's spend of their project and of each member, without any content | Must | M3 |
 | PRJ-10 | A warning threshold (for example, 80 % of the budget) | Should | M3 |
-| PRJ-11 | Each project has a **sensitivity**; its team can only use the model groups allowed for its sensitivity | Should | M4 |
+| PRJ-11 | A project with sensitive data only uses the nodes of trust, and the engines of the platform | Should | M4 |
 | PRJ-12 | Project labels are metadata of the LiteLLM team | Could | M3 |
 | PRJ-13 | Membership changes made on the page are written to the log, with who made them | Should | M3 |
 | PRJ-14 | Everyone has a **personal project** with a weekly budget, used by the chat and by the API keys that they create in it. It is created when they arrive | Must | M3 |
@@ -126,8 +126,8 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | NOD-06 | The engines of time-windowed nodes are started **without automatic restart**, so that they do not come back when the machine is powered on outside the window | Must | M4 |
 | NOD-07 | The password of a node can be changed, and a node can be removed | Should | M4 |
 | NOD-08 | Nodes whose owners do not accept that the platform controls Docker join with their own engine, without privileges | Must | M4 |
-| NOD-09 | Models served on lower-trust nodes are only available to projects whose sensitivity allows them (MOD-11, PRJ-11) | Should | M4 |
-| NOD-10 | A node provider can keep a node private to their own project (a model group granted only to that team) | Could | M4 |
+| NOD-09 | The nodes that are not of trust are only for the projects that accept them (MOD-11, PRJ-11) | Should | M4 |
+| NOD-10 | A node can be only for some projects, such as the one of its owner | Could | M4 |
 | NOD-11 | Node and model state is visible to administrators | Should | M4 |
 | NOD-12 | The owner of a machine goes first on it: they can take it back for their own programs and files, without cutting answers, and their own requests go first on their node | Should | M4 |
 
