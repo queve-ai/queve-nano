@@ -7,7 +7,7 @@ from .conftest import ROOT, Keycloak
 from .test_pages import enter
 from .test_release import IMAGE, Release, free_port, run
 
-PREVIOUS = "0.3.0"
+PREVIOUS = "0.4.0"
 
 
 def test_upgrade_from_the_last_release(tmp_path: Path) -> None:
