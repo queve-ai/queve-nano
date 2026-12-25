@@ -174,11 +174,26 @@ jobs:
       - run: uv run pytest tests/unit
 
   integration:
-    name: Integration tests
+    name: Integration tests (${{ matrix.part }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # The second part is everything else, so that a new file is never left out.
+        include:
+          - part: batches and nodes
+            files: tests/integration/test_batches.py tests/integration/test_nodes.py
+          - part: the rest
+            files: >-
+              tests/integration
+              --ignore tests/integration/test_batches.py
+              --ignore tests/integration/test_nodes.py
+              --ignore tests/integration/test_release.py
+              --ignore tests/integration/test_upgrade.py
+              --ignore tests/integration/test_production.py
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -187,7 +202,11 @@ jobs:
         with:
           version: 0.14.0
       - run: uv sync --locked
-      - run: uv run pytest tests/integration --ignore tests/integration/test_release.py --ignore tests/integration/test_upgrade.py --ignore tests/integration/test_production.py
+      - env:
+          FILES: ${{ matrix.files }}
+        run: |
+          read -ra files <<< "$FILES"
+          uv run pytest "${files[@]}"
 
   release:
     name: ${{ matrix.name }}
