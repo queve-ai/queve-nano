@@ -13,7 +13,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from nano import batches, metrics, pages, people
+from nano import batches, metrics, owners, pages, people
 from nano.database import create_pool, migrate
 from nano.settings import Settings
 
@@ -52,6 +52,7 @@ app = Starlette(
         Route("/healthz", health),
         Route("/internal/sign-in", sign_in),
         *metrics.ROUTES,
+        *owners.ROUTES,
         *pages.ROUTES,
         *batches.ROUTES,
     ],

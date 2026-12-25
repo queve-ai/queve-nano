@@ -129,8 +129,12 @@ def test_the_platform_chooses_the_engine(
     docker("rmi", image)
 
 
-def test_an_engine_follows_its_hours(
-    node: str, nano: Nano, admin: httpx2.Client, public: httpx2.Client
+def test_an_engine_leaves_the_machine_to_its_hours_and_its_owner(
+    node: str,
+    nano: Nano,
+    admin: httpx2.Client,
+    public: httpx2.Client,
+    owner_script: Callable[[str], Path],
 ) -> None:
     key = admin.post("/key/generate", json={}).raise_for_status().json()["key"]
     wait(lambda: "without engine" in nano("nodes", "list"))
@@ -151,6 +155,17 @@ def test_an_engine_follows_its_hours(
     # If the machine is turned on at another time, Docker does not start it.
     found = json.loads(docker("inspect", container))[0]
     assert found["HostConfig"]["RestartPolicy"]["Name"] == "no"
+    reach(node)
+    wait(lambda: chat(public, key, "Hello", model=node).status_code == 200, 60)
+
+    # While its owner uses it, the engine is not there. Then it comes back.
+    program = [owner_script(node), "docker", "ps", "--quiet", "--filter", f"name={container}"]
+    done = subprocess.run(program, check=True, capture_output=True, text=True)
+    assert done.stdout.splitlines() == [
+        "The machine is yours.",
+        "The platform uses the machine again. Thank you.",
+    ]
+    assert docker("ps", "--quiet", "--filter", f"name={container}")
     reach(node)
     wait(lambda: chat(public, key, "Hello", model=node).status_code == 200, 60)
 

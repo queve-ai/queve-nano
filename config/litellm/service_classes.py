@@ -17,6 +17,7 @@ from litellm.integrations.custom_logger import CustomLogger
 from openai import AsyncOpenAI
 
 PRIORITY = {"flex": 10, "batch": 20}
+OWNER = -10  # the project of the owner of a node, on that node
 PRICE = {"flex": float(os.environ["FLEX_PRICE"]), "batch": float(os.environ["BATCH_PRICE"])}
 # By token, by image, by character or by second.
 PRICES = "_cost_per_"
@@ -62,13 +63,16 @@ class ServiceClasses(CustomLogger):
         for field in ("priority", "service_tier"):
             extra.pop(field, None)
 
+        media = getattr(call_type, "value", call_type) in MEDIA
+        engine = str(kwargs.get("model")).startswith(ENGINES)
         tier = kwargs.get("service_tier")
+        if engine and not media and tier not in PRIORITY and is_owner(kwargs):
+            extra["priority"] = OWNER
         if tier in PRIORITY:
             for name, price in kwargs.items():
                 if PRICES in name and price is not None:
                     kwargs[name] = float(price) * PRICE[tier]
-            media = getattr(call_type, "value", call_type) in MEDIA
-            if str(kwargs.get("model")).startswith(ENGINES) and not media:
+            if engine and not media:
                 extra["priority"] = PRIORITY[tier]
             if tier == "batch":  # it is ours: no engine knows it
                 del kwargs["service_tier"]
@@ -105,6 +109,12 @@ class ServiceClasses(CustomLogger):
         if price is not None and units is not None:
             response._hidden_params["response_cost"] = float(price) * units
         return response
+
+
+def is_owner(request: dict[str, Any]) -> bool:
+    data = {**(request.get("metadata") or {}), **(request.get("litellm_metadata") or {})}
+    first = (request.get("model_info") or {}).get("first")
+    return bool(first) and first == data.get("user_api_key_team_id")
 
 
 def speech(request: dict[str, Any]) -> None:

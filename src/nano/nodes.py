@@ -35,7 +35,7 @@ log = logging.getLogger("nano.nodes")
 
 BUSY = 503
 # What the gateway needs to know to choose the machines of each project.
-ACCESS = ("projects", "trusted")
+ACCESS = ("projects", "trusted", "first")
 MARGIN = timedelta(minutes=10)  # for the last answers, before the end of its hours
 HOURS_SECONDS = 20
 LOCK = 4  # one change of the deployments at a time
@@ -186,10 +186,12 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     access.add_argument(
         "--trusted", action="store_true", help="also the projects that only use nodes of trust"
     )
+    access.add_argument("--first", default="", help="the project that goes first, of its owner")
     hours = commands.add_parser("hours", help="choose when a node can be used")
     hours.add_argument("node")
     hours.add_argument("hours", help="such as 'mon-fri 20-24, sat-sun 0-24'; empty for always")
     for name, text in {
+        "owner": "show the script with which its owner takes the machine back",
         "pause": "send it nothing new, and wait for its answers",
         "stop": "pause a managed node, and stop its engine",
         "remove": "pause it, and remove it with its models",
@@ -344,7 +346,7 @@ async def read(settings: Settings, pool: Pool) -> list[Row]:
     async with pool.connection() as connection:
         cursor = await connection.execute(
             "SELECT id, name, engine_address, secrets, managed, coalesce(machine, name) AS machine,"
-            " paused, engine, models, seen_at, projects, trusted, hours,"
+            " paused, engine, models, seen_at, projects, trusted, hours, taken, first,"
             " coalesce(seen_at > now() - make_interval(secs => %s), false) AS present"
             " FROM nodes ORDER BY name",
             (AWAY,),
@@ -382,11 +384,16 @@ async def deployments(gateway: people.Gateway, node: str = "") -> list[Row]:
     ]  # fmt: skip
 
 
+def usable_by_us(node: Row) -> bool:
+    return not node["paused"] and not node["taken"]
+
+
 def usable(node: Row | None, model: str) -> bool:
     return (
         node is not None
         and node["present"]
         and not node["paused"]
+        and not node["taken"]
         and node["open"]
         and not node["closing"]
         and any(item["id"] == model for item in node["models"])
@@ -463,7 +470,7 @@ async def keep_hours(settings: Settings, pool: Pool) -> None:
         states = await komodo.stacks()
         for node in nodes:
             state = states.get(managed.stack_name(node["name"]))
-            if node["open"] and not node["paused"] and state in managed.STOPPED:
+            if node["open"] and usable_by_us(node) and state in managed.STOPPED:
                 action = managed.deploy
             elif not node["open"] and state in managed.RUNNING:
                 action = managed.stop
@@ -547,6 +554,33 @@ async def renew(settings: Settings, pool: Pool, name: str) -> None:
     await show(settings, pool, name)
 
 
+# The password goes in the standard input of curl, so that `ps` does not show it to other users.
+SCRIPT = """Save this on its machine, as its owner. It has the password of the node:
+
+cat > queve-nano-mine <<'END'
+#!/bin/sh
+# The machine is only yours while a program runs: ./queve-nano-mine python train.py
+ask() {{
+  echo 'user = "{user}"' | curl --config - --silent --show-error --fail-with-body \\
+    --request POST {url}/nodes/$1
+}}
+trap : INT  # after Ctrl+C, it gives the machine back
+ask take || exit
+"$@"
+code=$?
+ask return
+exit $code
+END
+chmod 700 queve-nano-mine"""
+
+
+async def show_owner(settings: Settings, pool: Pool, name: str) -> None:
+    node = await find(settings, pool, name)
+    machine = await find(settings, pool, node["machine"])
+    user = f"{machine['name']}:{machine['password']}"
+    print(SCRIPT.format(user=user, url=settings.nodes_url))
+
+
 async def show(settings: Settings, pool: Pool, name: str) -> None:
     node = await find(settings, pool, name)
     if node["managed"]:
@@ -566,12 +600,16 @@ def summary(node: Row, approved: list[Row], machines: set[str]) -> str:
         state = state if node["machine"] in machines else "machine not connected"
     if node["paused"]:
         state = f"paused, {state}"
+    if node["taken"]:
+        state = f"its owner is using it, {state}"
     if node["closing"] or not node["open"]:
         state = f"outside its hours, {state}"
     if node["projects"]:
         state = f"{state}, only for {' and '.join(node['projects'])}"
     if node["trusted"]:
         state = f"{state}, of trust"
+    if node["first"]:
+        state = f"{state}, {node['first']} goes first"
     names: dict[str, list[str]] = {}
     for item in approved:
         names.setdefault(item["model_info"]["node_model"], []).append(item["model_name"])
@@ -691,6 +729,12 @@ def show_prices(prices: Row) -> None:
         print(f"A million tokens cost {read:g} credits, and {written:g} if written.")
 
 
+def not_taken(node: Row) -> None:
+    if node["taken"]:
+        message = "Its owner is using the machine. Its engine will start when they end."
+        raise ValueError(message)
+
+
 async def find_managed(settings: Settings, pool: Pool, name: str) -> Row:
     node = await find(settings, pool, name)
     if not node["managed"]:
@@ -702,6 +746,7 @@ async def find_managed(settings: Settings, pool: Pool, name: str) -> Row:
 async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
     """Change what a managed node runs, without cutting the answers of what it had."""
     node = await find_managed(settings, pool, args.node)
+    not_taken(node)
     if args.no_gpu and args.engine != "llama-cpp":
         message = "Without a GPU, choose llama-cpp."
         raise ValueError(message)
@@ -755,6 +800,7 @@ async def stop(args: argparse.Namespace, settings: Settings, pool: Pool) -> None
 
 async def start(settings: Settings, pool: Pool, name: str) -> None:
     node = await find_managed(settings, pool, name)
+    not_taken(node)
     if node["present"]:  # it would cut its answers
         message = f"The engine of {name} is already running."
         raise ValueError(message)
@@ -772,12 +818,12 @@ async def set_paused(pool: Pool, node: Row, *, paused: bool) -> None:
 async def set_access(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
     node = await find(settings, pool, args.node)
     async with people.administer(settings) as gateway:
-        for project in args.project:
+        for project in filter(None, [*args.project, args.first]):
             await gateway.get("/team/info", team_id=project)
     async with pool.connection() as connection:
         await connection.execute(
-            "UPDATE nodes SET projects = %s, trusted = %s WHERE id = %s",
-            (json.dumps(args.project), args.trusted, node["id"]),
+            "UPDATE nodes SET projects = %s, trusted = %s, first = %s WHERE id = %s",
+            (json.dumps(args.project), args.trusted, args.first, node["id"]),
         )
     await follow(settings, pool)
     print(f"{args.node} serves {', '.join(args.project) or 'every project'}.")
@@ -812,6 +858,10 @@ async def drain(settings: Settings, pool: Pool, node: Row, timeout: int) -> None
     await set_paused(pool, node, paused=True)
     await follow(settings, pool)
     print(f"{node['name']} receives nothing new. Waiting for its answers...", flush=True)
+    await wait_for_answers(settings, pool, node, timeout)
+
+
+async def wait_for_answers(settings: Settings, pool: Pool, node: Row, timeout: int) -> None:
     deadline = time.monotonic() + timeout
     # A request can be on its way, and other processes of the gateway do not know it yet.
     quiet, enough = 0, 2 if settings.gateway_workers == 1 else SPREAD
@@ -885,6 +935,8 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
         match args.action:
             case "start":
                 await start(settings, pool, args.node)
+            case "owner":
+                await show_owner(settings, pool, args.node)
             case "renew":
                 await renew(settings, pool, args.node)
             case "list":
