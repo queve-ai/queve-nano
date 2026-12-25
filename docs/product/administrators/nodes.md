@@ -186,6 +186,9 @@ The machine downloads the engine and the model, and people can use it when `node
 - `--args` are the options of the engine, as in [its recipe](engines.md#on-another-machine).
   `--image` uses another image, for the models that need a special one. `--hf-token` asks for a
   token, for the models that need permission.
+- `--gpus 0,1` uses only those GPUs of the machine, with the numbers of `nvidia-smi`. Without it, the engine
+  takes all of them. To divide a model among several, `--args` also needs the option of [its
+  engine](engines.md#on-another-machine).
 - `--no-gpu` is for a machine without a GPU, with `llama-cpp`.
 - `./queve-nano node stop lab-1` waits for its answers and stops the engine, which frees the GPU.
   `./queve-nano node start lab-1` starts it again.
@@ -202,8 +205,10 @@ Add another node on the same machine. Its owner does not have to run anything:
 ./queve-nano node engine lab-1-documents llama-cpp --model owner/model-GGUF:Q4_K_M --name documents
 ```
 
-Each one is stopped, changed and removed alone. The platform does not share out the memory of the GPU:
-you decide it with `--args`.
+Each one is stopped, changed and removed alone. If the machine has several GPUs, `--gpus` gives different ones
+to each node, and then they do not disturb each other.
+
+On the same GPU, the platform does not share out the memory: you decide it with `--args`.
 
 - In vLLM, `--gpu-memory-utilization` is the part of the **whole** GPU for that engine; in SGLang,
   `--mem-fraction-static`. Set it in all of them, and leave at least a tenth free.

@@ -27,7 +27,6 @@ ENGINES = {"vllm": "vLLM", "sglang": "SGLang", "llama-cpp": "llama.cpp"}
 ADDRESSES = {"vllm": "vllm:8000", "sglang": "sglang:8000", "llama-cpp": "llama-cpp:8080"}
 DAY = 86400
 DEPLOY_SECONDS = 1800  # the image of an engine can be 20 GB
-GPU = "    gpus: [{ driver: nvidia, count: all }]\n"
 RUNTIME = re.compile(r"^    runtime: .*\n", re.MULTILINE)
 PORTS = re.compile(r"^    ports:\n(?:      .*\n)+", re.MULTILINE)
 # What only the owner of the machine can change. It has the same user as Docker, and nothing else.
@@ -216,7 +215,15 @@ def stack_name(node: str) -> str:
     return f"queve-nano-{node}"
 
 
-def compose_file(recipe: str, tunnel_image: str, tunnel: list[str], *, gpu: bool) -> str:
+def devices(gpus: str) -> str:
+    """All the GPUs of the machine, or only these ones, such as 0,1."""
+    chosen = f"device_ids: {json.dumps(gpus.split(','))}" if gpus else "count: all"
+    return f"    gpus: [{{ driver: nvidia, {chosen} }}]\n"
+
+
+def compose_file(
+    recipe: str, tunnel_image: str, tunnel: list[str], *, gpu: bool, gpus: str = ""
+) -> str:
     """The recipe of the engine, without ports of the machine, and the tunnel next to it.
 
     It asks Docker for the GPU, and not for the runtime of NVIDIA, that the machine may not have in
@@ -238,7 +245,7 @@ def compose_file(recipe: str, tunnel_image: str, tunnel: list[str], *, gpu: bool
     if not mark:
         message = "The recipe has no services."
         raise ValueError(message)
-    rest = RUNTIME.sub(GPU if gpu else "", PORTS.sub("", rest))
+    rest = RUNTIME.sub(devices(gpus) if gpu else "", PORTS.sub("", rest))
     return f"{start}\n{service}{rest}"
 
 
@@ -251,6 +258,7 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         "MODEL_NAME": choice["name"],
         "ENGINE_ARGS": choice["args"],
         "ENGINE_IMAGE": image,
+        "ENGINE_GPUS": choice["gpus"],
         "ENGINE_API_KEY": node["engine_key"],
         "HF_TOKEN": choice["hf_token"],
         "NODE_PASSWORD": f"{node['name']}:{node['password']}",
@@ -258,7 +266,9 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
     recipe = Path(SHARE, "engines", choice["engine"], "compose.yaml").read_text(encoding="utf-8")
     return {
         "server": node["machine"],
-        "file_contents": compose_file(recipe, settings.tunnel_image, tunnel, gpu=choice["gpu"]),
+        "file_contents": compose_file(
+            recipe, settings.tunnel_image, tunnel, gpu=choice["gpu"], gpus=choice["gpus"]
+        ),
         "environment": "".join(f"{key}={quote(value)}\n" for key, value in variables.items()),
         # The engine that it had is not in the new recipe, and it would keep the GPU.
         "extra_args": ["--remove-orphans"],
