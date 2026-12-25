@@ -6,6 +6,29 @@ piece of own code, **why an existing component is not used directly**. Every fil
 fails otherwise. Remove the piece when its reason disappears, for example with a new version
 of the component.
 
+## What each feature costs, and what you lose without it
+
+The goal is as little own code as possible: everything else is configuration of the components. This
+is an overview, in lines without comments, and not an exact account: some features use the code of
+others. All of them need the first row.
+
+| Feature | Lines | Without this code | Where |
+|---|---|---|---|
+| The base: database, options and start | 300 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows | `src/nano/__init__.py`, `src/nano/__main__.py`, `src/nano/crypto.py`, `src/nano/database.py`, `src/nano/settings.py`, `src/nano/web.py`, `config/postgres/create-databases.sh`, `config/nano/create-database.sh`, `config/tls/create-certificate.sh`, `config/llama-cpp/download-model.sh` |
+| Installation, copies and upgrades | 600 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself | `queve-nano`, `src/nano/init.py` |
+| The chat, joined to the gateway | 60 | The chat does not have its list of models ready, and stops recognising people if the address changes | `config/litellm/create-chat-key.py`, `config/librechat/update-address.js` |
+| Personal quota, and blocking who leaves | 230 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys | `src/nano/people.py` |
+| Flexible and batch prices | 50 | Who can wait pays the same, and does not leave its place to the others | `config/litellm/service_classes.py` |
+| Batches | 720 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure | `src/nano/batches.py`, `src/nano/batch_file.py`, `src/nano/worker.py` |
+| Page of projects and keys | 800 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence | `src/nano/pages.py`, `src/nano/session.py`, `src/nano/keys.py`, `src/nano/languages.py`, `src/nano/static/page.js`, `src/nano/templates/base.html`, `src/nano/templates/home.html`, `src/nano/templates/problem.html`, `src/nano/templates/project.html`, `src/nano/templates/project_base.html`, `src/nano/templates/revoke.html` |
+| The design of that page | 910 | It works the same, without the look of queve | `src/nano/static/site.css` |
+| Owners who manage their project | 270 | An administrator adds and removes every member, and changes their limits | `src/nano/members.py`, `src/nano/projects.py`, `src/nano/templates/member.html`, `src/nano/templates/members.html` |
+| Nodes with the engine of their owner | 530 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended | `src/nano/nodes.py` |
+| Nodes managed from the platform | 270 | The owner of each machine starts and changes its engine | `src/nano/managed.py`, `config/sockguard/managed-node.yaml` |
+
+`scripts/check_own_code.py` fails if a number is wrong by more than 20 %. The Compose files, the
+configuration of the components, the tests and the scripts of the repository are not counted.
+
 ## In the platform
 
 | Piece | What it does | Why not an existing component |
