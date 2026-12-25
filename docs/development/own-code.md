@@ -19,21 +19,21 @@ code of others, and a test often checks several. All of them need the first row.
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| The base: database, options and start | 300 | 20 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
-| Installation, copies and upgrades | 600 | 620 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| The base: database, options and start | 320 | 20 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
+| Installation, copies and upgrades | 595 | 600 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
-| Personal quota, and blocking who leaves | 230 | 30 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
-| Flexible and batch prices | 125 | 120 | Who can wait pays the same, and does not leave its place to the others |
-| Batches | 920 | 280 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
-| Batches of images, audio and video | 90 | 300 | People can only ask for text. An image needs its own program, with its own queue and its own files |
-| Page of projects and keys | 800 | 370 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
+| Personal quota, and blocking who leaves | 230 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
+| Flexible and batch prices | 130 | 120 | Who can wait pays the same, and does not leave its place to the others |
+| Batches | 920 | 345 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
+| Batches of images, audio and video | 95 | 310 | People can only ask for text. An image needs its own program, with its own queue and its own files |
+| Page of projects and keys | 800 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
-| Owners who manage their project | 270 | 230 | An administrator adds and removes every member, and changes their limits |
-| Nodes with the engine of their owner | 590 | 385 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
-| Nodes managed from the platform | 370 | 350 | The owner of each machine starts and changes its engine |
-| Metrics of the nodes and the batches | 60 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
+| Owners who manage their project | 275 | 230 | An administrator adds and removes every member, and changes their limits |
+| Nodes with the engine of their owner | 685 | 395 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes managed from the platform | 370 | 385 | The owner of each machine starts and changes its engine |
+| Metrics of the nodes and the batches | 65 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
-| **Total** | **5210** | **2575** | |
+| **Total** | **5455** | **2975** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 
@@ -47,11 +47,11 @@ None of this is in what people install.
 
 | What | Code | Tests | Without it |
 |---|---|---|---|
-| The components that are only configured | 0 | 480 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
+| The components that are only configured | 0 | 485 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
 | The environment of the tests | 0 | 305 | There are no integration tests |
-| Rules of the repository | 270 | 270 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
-| Publishing a version | 30 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **300** | **1065** | |
+| Rules of the repository | 270 | 275 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
+| Publishing a version | 35 | 0 | Whoever installs it has to download the repository, and not one file |
+| **Total** | **305** | **1065** | |
 
 Which files are in each row is in [`own-code.json`](own-code.json). The Compose files, the configuration of
 the components and the workflows of GitHub are not counted.

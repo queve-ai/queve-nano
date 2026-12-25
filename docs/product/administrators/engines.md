@@ -12,7 +12,7 @@ a recipe for these ones:
 | [vLLM](../../../engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
 | [SGLang](../../../engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
 | [vLLM-Omni](../../../engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | With 2 models on a GPU |
-| [audio.cpp](../../../engines/audio-cpp/compose.yaml) | Music, on NVIDIA GPUs | **No** | On CPU, with 1 model |
+| [audio.cpp](../../../engines/audio-cpp/compose.yaml) | Music, on NVIDIA GPUs | **No** | On CPU, and with 3 models on a GPU |
 | [llama.cpp](../../../engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
 
 The [tested models](tested-models.md) have the options of each one for several GPUs. They were tested in
@@ -85,10 +85,12 @@ in 4 seconds. With the same few sentences again and again it leaves text out: do
   ([ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5), MIT, 6 GB) or `heartmula_q8_0`
   ([HeartMuLa](https://github.com/HeartMuLa/heartlib), Apache 2.0, 8 GB). **Look at the license of any other**: some do
   not let you offer the music as a service.
-- **Only tested without a GPU**, with ACE-Step: 20 seconds of a song in 2 minutes, with 8 processors and 8 GB of memory.
+- `ace_step_xl_turbo_q8dit` is the large ACE-Step, 10 GB, and its lyrics are easier to understand. HeartMuLa is the
+  clearest one, slower, and needs the style also in `tags`, in the `options` of the request.
+- On an NVIDIA H100, a song of a minute takes some 4 seconds with ACE-Step and 10 with HeartMuLa, that can end
+  before the length you ask for. Without a GPU, 20 seconds of a song take 2 minutes, with 8 processors and 8 GB of
+  memory.
 - It makes one song at a time, and the others wait. A batch waits up to 6 hours for each one, with the queue.
-- It does not say if it is busy. `node pause` stops sending requests to it, and says that it cannot know when it has
-  finished: wait for its batches before you stop it.
 - It has no key. On a managed node only the platform reaches it. On another machine, leave its port only in a private
   network.
 
