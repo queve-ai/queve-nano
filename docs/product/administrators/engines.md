@@ -85,8 +85,9 @@ in 4 seconds. With the same few sentences again and again it leaves text out: do
   ([ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5), MIT, 6 GB) or `heartmula_q8_0`
   ([HeartMuLa](https://github.com/HeartMuLa/heartlib), Apache 2.0, 8 GB). **Look at the license of any other**: some do
   not let you offer the music as a service.
-- `ace_step_xl_turbo_q8dit` is the large ACE-Step, 10 GB, and its lyrics are easier to understand. HeartMuLa is the
-  clearest one, slower, and needs the style also in `tags`, in the `options` of the request.
+- `ace_step_xl_turbo_q8dit` is the large ACE-Step, 10 GB. With 10 songs in Spanish, their lyrics were understood
+  as well with any of the three.
+- HeartMuLa needs the style also in `tags`, in the `options` of the request.
 - On an NVIDIA H100, a song of a minute takes some 4 seconds with ACE-Step and 10 with HeartMuLa, that can end
   before the length you ask for. Without a GPU, 20 seconds of a song take 2 minutes, with 8 processors and 8 GB of
   memory.
