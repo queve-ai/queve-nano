@@ -28,6 +28,12 @@ ADDRESSES = {"vllm": "vllm:8000", "sglang": "sglang:8000", "llama-cpp": "llama-c
 DAY = 86400
 DEPLOY_SECONDS = 1800  # the image of an engine can be 20 GB
 RUNTIME = re.compile(r"^    runtime: .*\n", re.MULTILINE)
+# A volume that the owner of the machine has made. The engine only reads it, and asks nobody else.
+WEIGHTS = {
+    "    environment:\n": '      HF_HUB_OFFLINE: "1"\n      LLAMA_ARG_OFFLINE: "1"\n',
+    "    volumes:\n": "      - weights:/root/.cache/huggingface/hub:ro\n",
+    "\nvolumes:\n": "  weights:\n    external: true\n    name: {volume}\n",
+}
 PORTS = re.compile(r"^    ports:\n(?:      .*\n)+", re.MULTILINE)
 # What only the owner of the machine can change. It has the same user as Docker, and nothing else.
 GUARD = """\
@@ -221,6 +227,12 @@ def devices(gpus: str) -> str:
     return f"    gpus: [{{ driver: nvidia, {chosen} }}]\n"
 
 
+def with_weights(recipe: str, volume: str) -> str:
+    for section, more in WEIGHTS.items():
+        recipe = recipe.replace(section, section + more.format(volume=volume), 1)
+    return recipe
+
+
 def compose_file(
     recipe: str, tunnel_image: str, tunnel: list[str], *, gpu: bool, gpus: str = ""
 ) -> str:
@@ -245,7 +257,9 @@ def compose_file(
     if not mark:
         message = "The recipe has no services."
         raise ValueError(message)
-    rest = RUNTIME.sub(devices(gpus) if gpu else "", PORTS.sub("", rest))
+    # An image that is only on the machine cannot be downloaded.
+    options = "    pull_policy: missing\n" + (devices(gpus) if gpu else "")
+    rest = RUNTIME.sub(options, PORTS.sub("", rest))
     return f"{start}\n{service}{rest}"
 
 
@@ -264,6 +278,8 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         "NODE_PASSWORD": f"{node['name']}:{node['password']}",
     }
     recipe = Path(SHARE, "engines", choice["engine"], "compose.yaml").read_text(encoding="utf-8")
+    if choice["weights"]:
+        recipe = with_weights(recipe, choice["weights"])
     return {
         "server": node["machine"],
         "file_contents": compose_file(

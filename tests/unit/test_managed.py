@@ -117,7 +117,7 @@ def test_the_gpus_of_each_node(
     node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k"}
     choice = {
         "engine": "vllm", "model": "a/b", "name": "b", "args": "", "image": "", "gpu": True,
-        "gpus": chosen, "hf_token": "",
+        "gpus": chosen, "weights": "", "hf_token": "",
     }  # fmt: skip
     config = stack(settings, node, choice, ["client"])
     (tmp_path / ".env").write_text(config["environment"])
@@ -127,6 +127,29 @@ def test_the_gpus_of_each_node(
     assert (gpu.get("device_ids") or {"count": gpu["count"]}) == expected
     # The recipe says it too, and both have to agree.
     assert engine["environment"]["NVIDIA_VISIBLE_DEVICES"] == (chosen or "all")
+
+
+@pytest.mark.parametrize("engine", ["vllm", "sglang", "llama-cpp"])
+def test_the_weights_of_the_machine(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, engine: str
+) -> None:
+    monkeypatch.setattr("nano.managed.SHARE", str(ROOT))
+    node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k"}
+    choice = {
+        "engine": engine, "model": "a/b", "name": "b", "args": "", "image": "", "gpu": True,
+        "gpus": "", "weights": "owner-models", "hf_token": "",
+    }  # fmt: skip
+    config = stack(settings, node, choice, ["client"])
+    (tmp_path / ".env").write_text(config["environment"])
+    found = read(config["file_contents"], tmp_path)
+    assert found["volumes"]["weights"] == {"external": True, "name": "owner-models"}
+    service = found["services"][engine]
+    (mount,) = [item for item in service["volumes"] if item["source"] == "weights"]
+    assert mount["target"] == "/root/.cache/huggingface/hub"
+    assert mount["read_only"]
+    # They are all there: it does not ask anybody.
+    names = ("LLAMA_ARG_OFFLINE", "HF_HUB_OFFLINE")
+    assert service["environment"][names[engine != "llama-cpp"]] == "1"
 
 
 def test_only_one_line() -> None:
