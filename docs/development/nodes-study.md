@@ -13,15 +13,15 @@ makes outgoing connections, to port 443 of the platform.
 |---|---|---|---|
 | The owner of the machine | Starts their engine, and one more container | Runs one command | Says when they need the GPU |
 | Who chooses the engine and the model | The owner | The administrator, from the platform | As in A or B, which it completes |
-| What the platform can do on the machine | Only talk to the engine | Start any container | As in A or B |
-| With | A tunnel, [Chisel][chisel] | The same tunnel, and [Komodo][komodo] | To be designed |
+| What the platform can do on the machine | Only talk to the engine | Start any container without privileges | As in A or B |
+| With | A tunnel, [Chisel][chisel] | The same tunnel, [Komodo][komodo], and [Sockguard][sockguard] | To be designed |
 | State | [Available](../product/nodes.md) | [Available](../product/nodes.md#managed-from-the-platform), on trial | Later |
 
 - **A comes first** because it works with any engine without touching it, and B needs its tunnel.
-- **B is on trial.** The agent of Komodo controls Docker, which is the same as being root on the
-  machine. That is acceptable on machines of the organization, and perhaps not on lent ones. If it
-  is too much, the first alternative is an agent of our own that only starts a closed list of
-  engines.
+- **B is on trial.** The agent of Komodo controls Docker, which by itself is the same as being root
+  on the machine. [A filter](#a-filter-before-docker) limits it to containers without privileges.
+  That is acceptable on machines of the organization, and perhaps not on lent ones. If it is too
+  much, the first alternative is an agent of our own that only starts a closed list of engines.
 - **C needs the owner to say it.** An engine reserves almost all the memory of the GPU, so the
   program of the owner would fail before anything could detect it.
 
@@ -75,7 +75,7 @@ Version 2.4.0, with its server and its agent on different machines, and llama.cp
 - With the server stopped, the engine goes on. The agent was back about 5 s after starting it.
 - A second machine that said to be one that was already connected was rejected.
 - Memory: 58 MB the server and 83 MB its database.
-- **The agent is root on the machine.** With its terminals disabled, and without privileges itself,
+- **Without a filter, the agent is root on the machine.** With its terminals disabled, and without privileges itself,
   it started a privileged container that read `/etc/shadow`. It has no list of what is allowed.
 - Whoever administers Komodo can read there the key of the engine and the password of the tunnel.
 
@@ -88,7 +88,34 @@ and on Ubuntu 24.04:
 - `docker:dind-rootless`, which would avoid both, did not start: this version of Ubuntu does not let
   programs without a profile of AppArmor create user namespaces. An administrator has to add the
   profile on each machine, and then it is no longer only one command.
+- Without `--privileged`, Docker has no other mode for this. With only `SYS_ADMIN` and `NET_ADMIN`,
+  and without seccomp or AppArmor, `docker:dind` did not start: it cannot write in the control groups.
+  And `SYS_ADMIN` is already almost root.
+- [Sysbox][sysbox] is made for this, without `--privileged`, but it is installed on each machine. One
+  provider [says][sysbox-gpu] that with a GPU it fails since Docker 29.2, and without one since 29.5.
+  Not tried.
 - With a GPU, the image also needs the tools of NVIDIA. Not tried.
+
+#### A filter before Docker
+
+**Chosen**: [Sockguard][sockguard] 3.5.13 runs on the node, between the agent and Docker, and looks
+inside each order. So the machine decides what is allowed, and not the platform. Its rules come from
+its own preset for Komodo, with less: no folder, no port, and every container without capabilities.
+
+- It rejected privileges, folders and devices of the machine, its network and its processes, and a
+  volume that was really the folder `/`.
+- It also rejected mounting a volume of the owner, joining a network of theirs, and stopping, removing
+  or reading their containers. The agent does not even see them.
+- Our recipe worked without changes, except its port. The tunnel had to leave the network of the
+  machine and join the one of the engine.
+- **What it does not avoid:** running any program in a container, with the network, the GPU and all the
+  memory and the disk that it wants. And it trusts Docker and the kernel: a failure in them is still a
+  way out.
+- **Its risk:** it is from March of 2026, with 22 stars, and almost all of it is from one person. Its
+  version is fixed by its digest, and `test_managed_nodes.py` tries to go around it, as whoever
+  controls the agent would do. With a new version, that test decides.
+- Other filters, such as the ones of Tecnativa and LinuxServer, only look at the path of the order,
+  and the one of wollomatic, besides, at the folders. A container with privileges would pass.
 
 Two other ways to limit it, **not tried**:
 
@@ -147,7 +174,7 @@ unload a model cuts its answers at once, so it has to be withdrawn from the gate
 
 ## Review it if
 
-- the access of Komodo to the machines is not acceptable;
+- the access of Komodo to the machines is not acceptable, or Sockguard is abandoned;
 - LocalAI can run any image of an engine;
 - InferHub has more people behind it, and engines with the API of OpenAI.
 
@@ -158,5 +185,8 @@ unload a model cuts its answers at once, so it has to be withdrawn from the gate
 [localai]: https://localai.io/docs/features/distributed-mode/
 [mesh]: https://github.com/Mesh-LLM/mesh-llm
 [paddler]: https://github.com/intentee/paddler
+[sockguard]: https://github.com/CodesWhat/sockguard
+[sysbox]: https://github.com/nestybox/sysbox
+[sysbox-gpu]: https://docs.lium.io/providers/nodes/sysbox
 [swap]: https://github.com/mostlygeek/llama-swap
 [tokilake]: https://github.com/Tokimorphling/tokilake-ai-gateway

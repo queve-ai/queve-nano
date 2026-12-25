@@ -74,7 +74,7 @@ OPTIONS = {
     "MODEL_INPUT_PRICE": Option("credits for a million input tokens", default="1"),
     "MODEL_OUTPUT_PRICE": Option("credits for a million output tokens", default="2"),
     "MANAGED_NODES": Option(
-        "start engines on other machines from here, with Komodo, which controls their Docker",
+        "start engines on other machines from here, with Komodo",
         ("yes", "no"),
         "no",
     ),

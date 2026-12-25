@@ -1,0 +1,59 @@
+# What the platform can do with the Docker of a managed node. It is on the node, between the agent
+# of Komodo and Docker, and denies everything else. From the preset of Sockguard for Komodo.
+upstream: { socket: /var/run/docker.sock }
+listen: { socket: /var/run/sockguard/docker.sock }
+health: { enabled: true, path: /health }
+# To follow the messages of the engines.
+insecure_allow_read_exfiltration: true
+# It only sees and touches what it has created.
+ownership: { owner: queve-nano, label_key: com.sockguard.owner }
+# Docker Compose needs them to change a container.
+response: { redact_mount_paths: false, redact_network_topology: false }
+request_body:
+  container_remove: { allow_force: true, allow_remove_volumes: true }
+  network: { allow_disconnect_force: true }
+  image_pull: { allow_all_registries: true }
+  # By default it already denies privileges, devices, folders, and the network and the processes
+  # of the machine.
+  container_create:
+    allowed_runtimes: [runc, nvidia]
+    deny_published_ports: true
+    require_no_new_privileges: true
+    require_drop_all_capabilities: true
+    restrict_namespace_sharing: true
+    deny_unconfined_seccomp: true
+    deny_unconfined_apparmor: true
+    deny_unconfined_system_paths: true
+    deny_selinux_disable: true
+rules:
+  - { match: { method: GET, path: /_ping }, action: allow }
+  - { match: { method: HEAD, path: /_ping }, action: allow }
+  - { match: { method: GET, path: /version }, action: allow }
+  - { match: { method: GET, path: /info }, action: allow }
+  - { match: { method: GET, path: /events }, action: allow }
+  - { match: { method: GET, path: /containers/json }, action: allow }
+  - { match: { method: GET, path: /containers/*/json }, action: allow }
+  - { match: { method: GET, path: /containers/*/stats }, action: allow }
+  - { match: { method: GET, path: /containers/*/logs }, action: allow }
+  - { match: { method: POST, path: /containers/create }, action: allow }
+  - { match: { method: POST, path: /containers/*/start }, action: allow }
+  - { match: { method: POST, path: /containers/*/stop }, action: allow }
+  - { match: { method: POST, path: /containers/*/restart }, action: allow }
+  - { match: { method: POST, path: /containers/*/kill }, action: allow }
+  - { match: { method: POST, path: /containers/*/rename }, action: allow }
+  - { match: { method: POST, path: /containers/*/wait }, action: allow }
+  - { match: { method: DELETE, path: /containers/* }, action: allow }
+  - { match: { method: GET, path: /images/json }, action: allow }
+  - { match: { method: GET, path: /images/**/json }, action: allow }
+  - { match: { method: GET, path: /images/**/history }, action: allow }
+  - { match: { method: POST, path: /images/create }, action: allow }
+  - { match: { method: GET, path: /networks }, action: allow }
+  - { match: { method: GET, path: /networks/* }, action: allow }
+  - { match: { method: POST, path: /networks/create }, action: allow }
+  - { match: { method: POST, path: /networks/*/connect }, action: allow }
+  - { match: { method: POST, path: /networks/*/disconnect }, action: allow }
+  - { match: { method: DELETE, path: /networks/* }, action: allow }
+  - { match: { method: GET, path: /volumes }, action: allow }
+  - { match: { method: GET, path: /volumes/* }, action: allow }
+  - { match: { method: POST, path: /volumes/create }, action: allow }
+  - { match: { method: "*", path: /** }, action: deny, reason: not allowed on a managed node }

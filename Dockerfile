@@ -12,6 +12,7 @@ RUN uv sync --frozen --no-dev --no-editable
 COPY queve-nano compose.release.yaml ./
 COPY config ./config
 COPY engines /opt/nano/share/queve-nano/engines
+COPY config/sockguard /opt/nano/share/queve-nano/sockguard
 COPY scripts/embed_configs.py ./scripts/
 ARG RELEASE=edge
 RUN mkdir -p /opt/nano/share/queve-nano \

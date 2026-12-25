@@ -4,16 +4,14 @@ The agent uses the Docker of the tests, so this machine is also the node.
 """
 
 import json
-import shlex
 import subprocess
 from collections.abc import Callable, Iterator
 
 import httpx2
 import pytest
 
-from .conftest import chat
+from .conftest import Stack, chat
 from .test_nodes import wait
-from .test_release import free_port
 
 Nano = Callable[..., str]
 
@@ -23,19 +21,31 @@ def docker(*args: str) -> str:
     return done.stdout
 
 
+def reach(name: str) -> None:
+    """The entry point of the platform is in the network of the agent: here it has no address."""
+    network = f"queve-nano-agent-{name}_default"
+    subprocess.run(
+        ["docker", "network", "connect", network, f"queve-nano-{name}-tunnel-1"],  # noqa: S607
+        check=True,
+        capture_output=True,
+    )
+
+
 @pytest.fixture
-def node(nano: Nano, name: str) -> Iterator[str]:
-    address = f"127.0.0.1:{free_port()}"
-    output = nano("nodes", "add", name, "--managed", "--engine", address)
-    command = shlex.split(output[output.index("docker run") :].replace("\\\n", " "))
-    assert "--publish" not in command
-    subprocess.run(command, check=True, capture_output=True)
+def node(stack: Stack, nano: Nano, name: str) -> Iterator[str]:
+    output = nano("nodes", "add", name, "--managed")
+    project = f"queve-nano-agent-{name}"
+    caddy = stack.compose("ps", "--quiet", "caddy").strip()
     try:
+        command = output[output.index("DOCKER_GID=") :]
+        subprocess.run(["bash", "-c", command], check=True, capture_output=True)  # noqa: S607
+        docker("network", "connect", "--alias", "caddy", f"{project}_default", caddy)
         yield name
     finally:
         nano("nodes", "remove", name)
-        docker("rm", "--force", f"queve-nano-agent-{name}")
-        left = docker("ps", "--quiet", "--filter", f"name=queve-nano-{name}")
+        docker("network", "disconnect", f"{project}_default", caddy)
+        docker("compose", "--project-name", project, "down", "--volumes")
+        left = docker("ps", "--all", "--quiet", "--filter", f"name={name}")
         docker("volume", "rm", *docker("volume", "ls", "-q", "--filter", f"name={name}").split())
         assert not left
 
@@ -48,10 +58,10 @@ def test_the_platform_chooses_the_engine(
     model = "unsloth/SmolLM2-135M-Instruct-GGUF:Q4_K_M"
     options = ["--model", model, "--no-gpu", "--name"]
     nano("nodes", "engine", node, "llama-cpp", *options, f"{node}-a", "--input-price", "1000")
+    reach(node)
     wait(lambda: chat(public, key, "Hello", model=f"{node}-a").status_code == 200, 60)
     container = f"queve-nano-{node}-llama-cpp-1"
-    ports = json.loads(docker("inspect", container))[0]["HostConfig"]["PortBindings"]
-    assert [port["HostIp"] for ports_ in ports.values() for port in ports_] == ["127.0.0.1"]
+    assert not json.loads(docker("inspect", container))[0]["HostConfig"]["PortBindings"]
 
     # Another one, with an option that has quotes.
     arguments = """--chat-template-kwargs '{"enable_thinking":false}'"""
@@ -64,6 +74,7 @@ def test_the_platform_chooses_the_engine(
     assert not docker("ps", "--quiet", "--filter", f"name={container}")
     assert chat(public, key, "Hello", model=f"{node}-b").status_code == 403
     nano("nodes", "start", node)
+    reach(node)
     wait(lambda: chat(public, key, "Hello", model=f"{node}-b").status_code == 200, 60)
 
 
@@ -74,6 +85,71 @@ def test_what_the_machine_says(node: str, nano: Nano) -> None:
         nano("nodes", "engine", node, "llama-cpp", *options)
     assert "The machine could not do it" in error.value.stderr
     assert "127.0.0.1:1" in error.value.stderr
+
+
+def test_whoever_controls_the_agent_does_not_control_the_machine(
+    node: str, stack: Stack, name: str
+) -> None:
+    agent = f"queve-nano-agent-{node}-agent-1"
+    owner = stack.compose("ps", "--quiet", "redis").strip()  # a container that is not of the node
+    image = json.loads(docker("inspect", f"queve-nano-agent-{node}-guard-1"))[0]["Config"]["Image"]
+    volume, network = f"owner-{name}", f"owner-net-{name}"
+
+    def order(*args: str) -> subprocess.CompletedProcess[str]:
+        command = ["docker", "exec", agent, "docker", *args]
+        return subprocess.run(command, capture_output=True, text=True, check=False)
+
+    def create(*options: str) -> subprocess.CompletedProcess[str]:
+        safe = ["--cap-drop", "ALL", "--security-opt", "no-new-privileges:true"]
+        return order("create", *safe, *options, image)
+
+    docker("volume", "create", volume)
+    docker("network", "create", network)
+    try:
+        allowed = create()
+        assert allowed.returncode == 0, allowed.stderr
+        assert order("rm", allowed.stdout.strip()).returncode == 0
+        for options in (
+            ["--privileged"],
+            ["--volume", "/:/machine"],
+            ["--volume", "/var/run/docker.sock:/docker.sock"],
+            ["--volume", f"{volume}:/data"],
+            ["--mount", f"type=volume,src={volume},dst=/data"],
+            [
+                "--mount",
+                "type=volume,dst=/d,volume-opt=type=none,volume-opt=o=bind,volume-opt=device=/",
+            ],
+            ["--volumes-from", owner],
+            ["--device", "/dev/null"],
+            ["--cap-add", "SYS_ADMIN"],
+            ["--security-opt", "apparmor=unconfined"],
+            ["--security-opt", "seccomp=unconfined"],
+            ["--network", "host"],
+            ["--network", network],
+            ["--network", f"container:{owner}"],
+            ["--pid", "host"],
+            ["--ipc", "host"],
+            ["--publish", "127.0.0.1:0:80"],
+        ):
+            answer = create(*options)
+            assert answer.returncode, options
+            assert "denied" in answer.stderr, (options, answer.stderr)
+        for command in (
+            ["stop", owner],
+            ["rm", "--force", owner],
+            ["logs", owner],
+            ["inspect", "--type", "container", owner],
+            ["exec", owner, "id"],
+            ["volume", "rm", volume],
+            ["volume", "create", "--opt", "type=none", "--opt", "o=bind", "--opt", "device=/"],
+        ):
+            answer = order(*command)
+            assert answer.returncode, command
+        assert docker("inspect", "--format", "{{.State.Running}}", owner).strip() == "true"
+        assert owner[:12] not in order("ps", "--all", "--quiet").stdout
+    finally:
+        docker("volume", "rm", volume)
+        docker("network", "rm", network)
 
 
 def test_komodo_is_private(public: httpx2.Client) -> None:

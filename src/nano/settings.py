@@ -27,6 +27,10 @@ class Settings:
     identity_secret: str = field(default_factory=lambda: os.environ["NANO_CLIENT_SECRET"])
     # Where people open the platform, without a slash at the end.
     base_url: str = field(default_factory=lambda: os.environ["BASE_URL"])
+    # In the tests, the managed nodes cannot reach the loopback of the machine.
+    nodes_url: str = field(
+        default_factory=lambda: os.environ.get("NODES_URL") or os.environ["BASE_URL"]
+    )
     personal_budget: float = field(
         default_factory=lambda: float(os.environ.get("PERSONAL_BUDGET") or 5)
     )
@@ -58,6 +62,7 @@ class Settings:
         default_factory=lambda: with_profile("managed-nodes", "KOMODO_ADMIN_PASSWORD")
     )
     komodo_key: str = field(default_factory=lambda: os.environ.get("KOMODO_PRIVATE_KEY", ""))
+    guard_image: str = field(default_factory=lambda: os.environ.get("GUARD_IMAGE", ""))
     agent_image: str = field(default_factory=lambda: os.environ.get("AGENT_IMAGE", ""))
     # How long a batch waits when its budget is exhausted, before trying again.
     budget_wait: int = field(default_factory=lambda: number("BATCH_BUDGET_WAIT", 300))
