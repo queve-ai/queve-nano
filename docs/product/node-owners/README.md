@@ -102,10 +102,36 @@ docker volume create --label com.sockguard.owner=queve-nano \
 
 | You want | What to do |
 |---|---|
-| Use the GPU yourself, or turn off the computer | Tell the administrator, who pauses it: nobody notices, and no answer is cut |
-| Do it now, without waiting for anybody | Stop the containers, as below, or turn it off. Some answers are cut, and in some 20 seconds the platform stops counting on you |
-| Come back | Start the containers, or turn it on. If the administrator paused it, tell them too |
+| Use the GPU yourself, or turn off the computer | `./queve-nano-mine`, as below: no answer is cut |
+| Do it now, without waiting for the answers | Stop the containers, as below, or turn it off. Some answers are cut, and in some 20 seconds the platform stops counting on you |
+| Come back | Nothing, if you used `queve-nano-mine`. If not, start the containers, or turn it on |
+| Lend it only at night, or at the weekend | Tell the administrator your hours: ten minutes before the end it receives nothing new, and then its engine stops |
 | Know what is running | `docker ps`: everything of the platform starts with `queve-nano-` |
+
+### Your programs go first
+
+Ask the administrator for the script of your computer, and run your programs with it:
+
+```bash
+./queve-nano-mine python train.py
+```
+
+1. The platform sends nothing new to your computer, and waits for its answers, 10 minutes at most.
+2. If you leave it to the platform, its engine stops and the GPU is free. If the engine is yours, run a script that
+   stops it, runs your program, and starts it again.
+3. Your program runs, with your files, and the platform does not know anything about it.
+4. When it ends, also with `Ctrl+C`, the platform uses the computer again, and loads its model.
+
+For more than one program, `./queve-nano-mine bash` opens a terminal, and the computer is yours until you leave
+it with `exit`. To turn it off, `./queve-nano-mine sh -c 'sudo poweroff; sleep 300'`. If it is turned off, or the
+script is killed, while the computer is yours, it goes on being yours: `./queve-nano-mine true` gives it back.
+
+The script has the password of your computer in the platform: do not share it. With it, anybody could only
+stop and start your part.
+
+If you also ask questions to the platform, the administrator can make your project go first on your computer.
+
+### Stop everything
 
 To stop everything that you leave to the platform:
 
@@ -118,8 +144,6 @@ And to start it again:
 ```bash
 docker ps --all --quiet --filter name=queve-nano- | xargs docker start
 ```
-
-There are no schedules yet, nor a way for your programs to go first by themselves.
 
 ## Leave
 
@@ -145,7 +169,7 @@ You can leave when you want.
 | `could not select device driver "nvidia"` | The NVIDIA Container Toolkit is missing |
 | `permission denied` when talking to Docker | Your user cannot use Docker |
 | The administrator does not see it | The command is older than a day, or something in the middle does not allow WebSocket on port 443 |
-| Your programs do not have memory in the GPU | A model of the platform is loaded: ask for a pause |
+| Your programs do not have memory in the GPU | A model of the platform is loaded: run them with `./queve-nano-mine` |
 
 For anything else, send the administrator what `docker logs` says of the container that fails.
 

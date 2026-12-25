@@ -278,6 +278,26 @@ arrive cut without an error. In some 20 seconds the platform stops using it, but
 waiting for an answer receives the error after up to 50 seconds. When it comes back, it is used again
 without doing anything, in some 10 to 40 seconds. The batches wait, and go on.
 
+## Its owner goes first
+
+```bash
+./queve-nano node owner physics-1
+```
+
+It shows a script for the owner of the machine, who [runs their programs with it](../node-owners/README.md#your-programs-go-first).
+While one runs, the machine is theirs: the platform waits for the answers in progress, stops the engine that it
+manages, and starts it again at the end. You do not have to do anything, and `node list` says it.
+
+- It is for the whole machine, with all its nodes.
+- While they use it, `node engine` and `node start` are rejected.
+- The script has the password of the node. After `node renew` on a node with the engine of its owner, give them
+  another one.
+- If the certificate of the platform is not a public one, as in the trial, the script needs `--insecure` after
+  `curl`.
+
+`./queve-nano node access physics-1 --first physics-lab` makes the requests of their project go before the ones of
+the others on that node, with vLLM and SGLang.
+
 ## Hours of a node
 
 For a machine that other people use by day, such as the ones of a classroom:
@@ -328,6 +348,7 @@ one.
 | `add <name>` | Both | Creates it, and shows the command for its machine |
 | `approve <name>` | The engine of its owner | Lets people use one of its models |
 | `access <name>` | Both | Chooses which projects can use it |
+| `owner <name>` | Both | Shows the script with which its owner takes the machine back |
 | `hours <name> <hours>` | Both | Chooses when it can be used |
 | `engine <name> <engine>` | Managed | Starts this engine and this model, or changes them |
 | `pause <name>` | Both | Sends it nothing new, and waits for its answers |

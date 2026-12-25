@@ -1,0 +1,4 @@
+- [x] The machine is taken and given back
+- [x] Script for the owner
+- [x] Priority of their project
+- [x] Guides and count of own code
