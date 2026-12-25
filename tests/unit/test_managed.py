@@ -81,7 +81,7 @@ def test_old_agents(settings: Settings, state: str, version: str, expected: bool
 
 
 @pytest.mark.parametrize("gpu", [True, False])
-@pytest.mark.parametrize("engine", ["vllm", "sglang", "llama-cpp"])
+@pytest.mark.parametrize("engine", ["vllm", "vllm-omni", "sglang", "llama-cpp"])
 def test_the_recipe_with_the_tunnel(engine: str, gpu: bool, tmp_path: Path) -> None:
     recipe = (ROOT / "engines" / engine / "compose.yaml").read_text(encoding="utf-8")
     arguments = """--limit '{"image":0}' --path $HOME\\x"""
@@ -132,7 +132,7 @@ def test_the_gpus_of_each_node(
     assert engine["environment"]["NVIDIA_VISIBLE_DEVICES"] == (chosen or "all")
 
 
-@pytest.mark.parametrize("engine", ["vllm", "sglang", "llama-cpp"])
+@pytest.mark.parametrize("engine", ["vllm", "vllm-omni", "sglang", "llama-cpp"])
 def test_the_weights_of_the_machine(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, engine: str
 ) -> None:
@@ -155,7 +155,7 @@ def test_the_weights_of_the_machine(
     assert service["environment"][names[engine != "llama-cpp"]] == "1"
 
 
-@pytest.mark.parametrize("engine", ["vllm", "sglang", "llama-cpp"])
+@pytest.mark.parametrize("engine", ["vllm", "vllm-omni", "sglang", "llama-cpp"])
 @pytest.mark.parametrize("model", ["a/b", "/root/.cache/huggingface/hub/b.gguf"])
 def test_a_model_can_be_a_file_of_the_machine(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, engine: str, model: str

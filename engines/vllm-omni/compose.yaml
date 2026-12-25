@@ -1,0 +1,43 @@
+# vLLM-Omni, for models of images and speech, on NVIDIA GPUs. The options go in a file `.env`
+# next to this one: see docs/product/administrators/engines.md.
+name: vllm-omni
+
+services:
+  vllm-omni:
+    image: ${ENGINE_IMAGE:-vllm/vllm-omni@sha256:9ebe23bf849e2cc2c0d474db6fbb964ca81ba0cee912b8c21b4bd38b5d1c0791}
+    restart: unless-stopped
+    runtime: ${ENGINE_RUNTIME:-nvidia}
+    entrypoint: [vllm, serve]
+    # It has no priorities: it does not start with the option of vLLM.
+    command: >-
+      --model ${MODEL:?the model, as in Hugging Face}
+      --served-model-name ${MODEL_NAME:?the exact name of the model in the platform}
+      --omni
+      ${ENGINE_ARGS:-}
+    environment:
+      VLLM_API_KEY: ${ENGINE_API_KEY:?a long random text}
+      HF_TOKEN: ${HF_TOKEN:-}
+      NVIDIA_VISIBLE_DEVICES: ${ENGINE_GPUS:-all}
+      # Do not send usage statistics to the developers of vLLM.
+      VLLM_NO_USAGE_STATS: "1"
+    ports:
+      - "${ENGINE_BIND:?the address of this machine in the network of the platform}:${ENGINE_PORT:-8000}:8000"
+    volumes:
+      - models:/root/.cache/huggingface
+      - compiled:/root/.cache/vllm
+    # The processes of several GPUs talk through it.
+    shm_size: ${ENGINE_SHM:-8gb}
+    # What it keeps in the memory of the machine cannot go to the disk.
+    ulimits: { memlock: -1 }
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 5s
+      # It downloads the model the first time.
+      start_period: 1h
+
+volumes:
+  compiled:
+  models:

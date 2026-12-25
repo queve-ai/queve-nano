@@ -444,7 +444,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing\"}",
+          "expr": "{__name__=~\"vllm(_omni)?:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing\",stage=\"\"}",
           "legendFormat": "{{instance}}"
         }
       ]
@@ -484,7 +484,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{__name__=~\"vllm:num_requests_waiting|sglang:num_queue_reqs|llamacpp:requests_deferred\"}",
+          "expr": "{__name__=~\"vllm(_omni)?:num_requests_waiting|sglang:num_queue_reqs|llamacpp:requests_deferred\",stage=\"\"}",
           "legendFormat": "{{instance}}"
         }
       ],

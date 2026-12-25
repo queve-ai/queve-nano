@@ -1,0 +1,4 @@
+- [x] Recipe, and engine of the managed nodes
+- [x] Prices by image and by character
+- [x] Tested on a real GPU, with a model of images and one of speech
+- [x] Guides

@@ -45,11 +45,19 @@ MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 ADDRESS = re.compile(r"[A-Za-z0-9.-]+:\d{1,5}")
 ENGINES = {"vllm": "vLLM", "sglang": "SGLang", "llamacpp": "llama.cpp"}
 PRIORITIES = {"vLLM", "SGLang"}
-PRICES = (("input", INPUT_PRICE), ("output", OUTPUT_PRICE))
-# The requests that each engine has, running and waiting.
+PRICES = {"input": INPUT_PRICE, "output": OUTPUT_PRICE}
+# How the gateway calls each price, and for how many units people read it.
+UNITS = {
+    "input": ("input_cost_per_token", MILLION),
+    "output": ("output_cost_per_token", MILLION),
+    "image": ("output_cost_per_image", 1),
+    "character": ("input_cost_per_character", MILLION),
+}
+# The requests that each engine has, running and waiting. Not the ones of each stage of
+# vLLM-Omni, that do not change when it has nothing to do.
 REQUESTS = re.compile(
-    r"^(?:vllm:num_requests_(?:running|waiting)|sglang:num_(?:running|queue)_reqs"
-    r"|llamacpp:requests_(?:processing|deferred))(?:\{[^\n]*\})? ([0-9.e+]+)$",
+    r"^(?:vllm(?:_omni)?:num_requests_(?:running|waiting)|sglang:num_(?:running|queue)_reqs"
+    r"|llamacpp:requests_(?:processing|deferred))(?:\{(?![^\n]*\bstage=)[^\n]*\})? ([0-9.e+]+)$",
     re.MULTILINE,
 )
 ORDER = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551  # of the curve P-256
@@ -102,6 +110,10 @@ def price(text: str) -> float:
 def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--input-price", type=price, help="credits for a million tokens")
     parser.add_argument("--output-price", type=price, help="credits for a million tokens")
+    parser.add_argument("--image-price", type=price, help="credits for an image")
+    parser.add_argument(
+        "--character-price", type=price, help="credits for a million characters, for speech"
+    )
     parser.add_argument("--parallel", type=int, help="requests at the same time")
 
 
@@ -508,10 +520,23 @@ def choose(node: Row, model: str | None) -> str:
     raise ValueError(message)
 
 
-def million(item: Row) -> Row:
-    """The price of a model of the gateway, in credits for a million tokens."""
+def given_prices(args: argparse.Namespace) -> Row:
+    found = {side: getattr(args, f"{side}_price") for side in UNITS}
+    return {side: value for side, value in found.items() if value is not None}
+
+
+def prices_of(item: Row) -> Row:
+    """The prices of a model of the gateway, as people read them."""
     info = item["model_info"]
-    return {side: (info.get(f"{side}_cost_per_token") or 0) * MILLION for side, _ in PRICES}
+    found = {side: (info.get(name) or 0) * units for side, (name, units) in UNITS.items()}
+    return {side: value for side, value in found.items() if value} or dict.fromkeys(PRICES, 0)
+
+
+def new_prices(given: Row, same: list[Row]) -> Row:
+    """All the machines with a model have its price."""
+    if given.keys() - PRICES.keys():
+        return given  # and nothing for the tokens
+    return (prices_of(same[0]) if same else PRICES) | given
 
 
 async def publish(
@@ -519,18 +544,15 @@ async def publish(
 ) -> Row:
     """A new deployment, paused until it is checked. It returns its price."""
     name = args.name or model
-    # All the machines with a model have its price.
     everything = (await gateway.get("/model/info"))["data"]
     same = [item for item in everything if item["model_name"] == name]
-    prices = million(same[0]) if same else dict(PRICES)
-    given = {"input": args.input_price, "output": args.output_price}
-    prices |= {side: value for side, value in given.items() if value is not None}
+    prices = new_prices(given_prices(args), same)
     parameters = {
         # Only these ones know the priorities.
         "model": f"{'hosted_vllm' if node['engine'] in PRIORITIES else 'openai'}/{model}",
         "api_base": f"http://{settings.tunnel_host}:{node['port']}/v1",
         "api_key": node["engine_key"] or "none",
-        **{f"{side}_cost_per_token": value / MILLION for side, value in prices.items()},
+        **{UNITS[side][0]: value / UNITS[side][1] for side, value in prices.items()},
     }
     if args.parallel:
         parameters["max_parallel_requests"] = args.parallel
@@ -562,9 +584,13 @@ async def approve(args: argparse.Namespace, settings: Settings, pool: Pool) -> N
 
 
 def show_prices(prices: Row) -> None:
-    print(
-        f"A million tokens cost {prices['input']:g} credits, and {prices['output']:g} if written."
-    )
+    if "image" in prices:
+        print(f"An image costs {prices['image']:g} credits.")
+    if "character" in prices:
+        print(f"A million characters cost {prices['character']:g} credits.")
+    if prices.keys() & PRICES.keys():
+        read, written = (prices.get(side, 0) for side in PRICES)
+        print(f"A million tokens cost {read:g} credits, and {written:g} if written.")
 
 
 async def find_managed(settings: Settings, pool: Pool, name: str) -> Row:
@@ -580,6 +606,9 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     node = await find_managed(settings, pool, args.node)
     if args.no_gpu and args.engine != "llama-cpp":
         message = "Without a GPU, choose llama-cpp."
+        raise ValueError(message)
+    if args.engine == "vllm-omni" and not given_prices(args):
+        message = "Say what it costs, with --image-price or --character-price."
         raise ValueError(message)
     choice = {
         "engine": args.engine, "model": args.model, "name": args.name, "args": args.args,
@@ -711,6 +740,8 @@ async def remove(args: argparse.Namespace, settings: Settings, pool: Pool) -> No
     print(f"Node removed: {name}. On its machine, run also:")
     if node["managed"]:
         print(f"  docker compose --project-name {managed.agent_name(name)} down --volumes")
+        print("Its owner can also delete the models that it downloaded:")
+        print("  docker volume ls --filter name=queve-nano-")
     else:
         print(f"  docker rm --force queve-nano-{name}")
 

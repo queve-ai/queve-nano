@@ -118,7 +118,8 @@ The usage that was charged stays in the projects. A name can be used again, and 
 > that you trust with that content.
 
 - The prices are in credits for a million tokens. Without them, they are the ones of the model with
-  the same name, or 1 and 2 if there is none.
+  the same name, or 1 and 2 if there is none. A model of images has `--image-price`, for each image, and one of
+  speech `--character-price`, for a million characters.
 - **Several nodes can have the same model**: approve it in each one with the same name, and the
   requests are shared among them. Check that it is really the same model.
 - `--model` chooses one, if the node has several. `--parallel` is the number of requests that it
@@ -170,7 +171,7 @@ the filter.
    ```
 
 3. When `./queve-nano node list` says `without engine`, the machine is connected. Choose its engine,
-   `vllm`, `sglang` or `llama-cpp`:
+   `vllm`, `vllm-omni`, `sglang` or `llama-cpp`:
 
    ```bash
    ./queve-nano node engine lab-1 vllm --model Qwen/Qwen3-8B --name qwen3-8b \
@@ -183,7 +184,9 @@ The machine downloads the engine and the model, and people can use it when `node
 - To **change the engine or the model**, run `node engine` again. The machine downloads the new image
   while the node still serves, and then it waits until the answers in progress end. Until the new
   model is loaded, the node serves nothing.
-- `--args` are the options of the engine, as in [its recipe](engines.md#on-another-machine).
+- For [images or speech](engines.md#images-and-speech), choose `vllm-omni`, with its price.
+- `--args` are the options of the engine, as in [its recipe](engines.md#on-another-machine). If it is only one
+  option, write `--args=--option`, with an equals sign.
   `--image` uses another image, for the models that need a special one. `--hf-token` asks for a
   token, for the models that need permission.
 - `--gpus 0,1` uses only those GPUs of the machine, with the numbers of `nvidia-smi`. Without it, the engine

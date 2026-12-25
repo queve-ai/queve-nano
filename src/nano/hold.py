@@ -7,10 +7,12 @@ from urllib.parse import urlsplit
 
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 PERIOD = re.compile(r"([a-z]{3})(?:-([a-z]{3}))? (\d{1,2})-(\d{1,2})")
-# The label `instance` is the name of a node, or the address of any other engine.
+# The label `instance` is the name of a node, or the address of any other engine. vLLM-Omni is
+# not here: only batches use it, so the queue is their own. It also has the numbers of vLLM for
+# each stage, that do not change when it has nothing to do.
 QUEUES = (
     'sum by (instance) ({__name__=~"vllm:num_requests_waiting|sglang:num_queue_reqs'
-    '|llamacpp:requests_deferred"})'
+    '|llamacpp:requests_deferred",stage=""})'
 )
 Hours = set[tuple[int, int]]
 
