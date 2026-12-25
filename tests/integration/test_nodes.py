@@ -153,7 +153,7 @@ def test_a_machine_brings_its_engine(
     results: list[httpx2.Response] = []
     slow = [
         threading.Thread(target=lambda: results.append(chat(public, key, "slow", model=name)))
-        for _ in range(6)
+        for _ in range(20)  # each one goes to any of the two nodes
     ]
     second.free.set()
     for thread in slow:
@@ -170,7 +170,7 @@ def test_a_machine_brings_its_engine(
     assert not paused.is_alive()
     for thread in slow:
         thread.join(30)
-    assert [response.status_code for response in results] == [200] * 6
+    assert [response.status_code for response in results] == [200] * 20
 
     nano("nodes", "resume", first.name)
     wait(lambda: answers() == {first.name, second.name})

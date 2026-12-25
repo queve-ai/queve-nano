@@ -50,6 +50,12 @@
 		reverse_proxy keycloak:8080
 	}
 
+	# The dashboards, which only let in whoever has the role.
+	@dashboards path /grafana /grafana/*
+	handle @dashboards {
+		reverse_proxy grafana:3000
+	}
+
 	# The connections of the nodes.
 	@nodes {
 		path /nodes

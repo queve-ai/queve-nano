@@ -132,6 +132,12 @@
     ],
     "tests": []
   },
+  "Dashboards": {
+    "code": [],
+    "tests": [
+      "tests/integration/test_dashboards.py"
+    ]
+  },
   "The components that are only configured": {
     "code": [],
     "tests": [
