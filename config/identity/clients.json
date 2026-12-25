@@ -42,6 +42,37 @@
         "roles",
         "kc-admin-api"
       ]
+    },
+    {
+      "clientId": "grafana",
+      "name": "Dashboards",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "$(env:GRAFANA_CLIENT_SECRET)",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "$(env:BASE_URL)/grafana/login/generic_oauth"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "$(env:BASE_URL)/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "clientScopeMappings": {

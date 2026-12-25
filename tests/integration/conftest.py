@@ -176,6 +176,14 @@ class Keycloak:
         answer = self.admin.post("users", json=body).raise_for_status()
         return str(answer.headers["Location"].rpartition("/")[2])
 
+    def role(self, name: str, role: str, *, given: bool) -> None:
+        """To somebody who has already signed in."""
+        (person,) = self.admin.get("users", params={"username": name, "exact": True}).json()
+        body = [self.admin.get(f"roles/{role}").raise_for_status().json()]
+        path = f"users/{person['id']}/role-mappings/realm"
+        method = "POST" if given else "DELETE"
+        self.admin.request(method, path, json=body).raise_for_status()
+
     def enable(self, person: str, *, enabled: bool) -> None:
         self.admin.put(f"users/{person}", json={"enabled": enabled}).raise_for_status()
 

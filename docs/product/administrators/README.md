@@ -25,6 +25,7 @@ directory of the installation, and the rest in the administration of LiteLLM and
 | Add the machine of somebody | `./queve-nano node add` | [Nodes](nodes.md) |
 | Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](nodes.md#turn-off-a-machine-or-use-it-for-something-else) |
 | Give way to the chat, or let batches go faster | `BATCH_PARALLEL`, in `.env` | [Batches](batches.md) |
+| See how loaded it is | `/grafana`, with the role `admin` or `viewer` | [Dashboards](dashboards.md) |
 | Copy the data | `./queve-nano backup` | [Operate](operate.md) |
 | Upgrade | `./queve-nano upgrade` | [Upgrade](operate.md#upgrade) |
 | Find out what fails | `docker compose ps --all` | [Troubleshooting](troubleshooting.md) |

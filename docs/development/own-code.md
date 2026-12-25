@@ -31,7 +31,8 @@ code of others, and a test often checks several. All of them need the first row.
 | Nodes with the engine of their owner | 590 | 290 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
 | Nodes managed from the platform | 370 | 350 | The owner of each machine starts and changes its engine |
 | Metrics of the nodes and the batches | 60 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
-| **Total** | **4960** | **2450** | |
+| Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
+| **Total** | **4960** | **2500** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 

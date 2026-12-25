@@ -381,6 +381,7 @@ services:
       IDP_CLIENT_ID: ${IDP_CLIENT_ID}
       IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET}
       CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      GRAFANA_CLIENT_SECRET: ${GRAFANA_CLIENT_SECRET:?create the configuration with nano init, see the README}
       DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?create the configuration with nano init, see the README}
     configs:
       - source: identity-clients
@@ -508,6 +509,59 @@ services:
         condition: service_healthy
 
   # The metrics of the gateway and of the engines.
+  # The dashboards. They are files, and it keeps nothing of its own.
+  grafana:
+    restart: unless-stopped
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    environment:
+      GF_SERVER_ROOT_URL: ${BASE_URL}/grafana
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_AUTH_SIGNOUT_REDIRECT_URL: ${BASE_URL}/auth/realms/nano/protocol/openid-connect/logout?client_id=grafana&post_logout_redirect_uri=${BASE_URL}/
+      GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
+      GF_AUTH_GENERIC_OAUTH_AUTO_LOGIN: "true"
+      GF_AUTH_GENERIC_OAUTH_NAME: queve-nano
+      GF_AUTH_GENERIC_OAUTH_CLIENT_ID: grafana
+      GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: ${GRAFANA_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      GF_AUTH_GENERIC_OAUTH_SCOPES: openid profile email
+      GF_AUTH_GENERIC_OAUTH_USE_PKCE: "true"
+      GF_AUTH_GENERIC_OAUTH_AUTH_URL: ${BASE_URL}/auth/realms/nano/protocol/openid-connect/auth
+      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: http://keycloak:8080/auth/realms/nano/protocol/openid-connect/token
+      GF_AUTH_GENERIC_OAUTH_API_URL: http://keycloak:8080/auth/realms/nano/protocol/openid-connect/userinfo
+      GF_AUTH_GENERIC_OAUTH_LOGIN_ATTRIBUTE_PATH: email
+      # Without one of these roles, nobody enters. The administrators also only read.
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH: (contains(roles[*], 'admin') || contains(roles[*], 'viewer')) && 'Viewer'
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_STRICT: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/platform.json
+      GF_METRICS_ENABLED: "false"
+      # It does not send anything outside, nor download anything.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_FEEDBACK_LINKS_ENABLED: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_LOG_LEVEL: warn
+    configs:
+      - source: grafana-datasource
+        target: /etc/grafana/provisioning/datasources/datasource.yaml
+      - source: grafana-dashboards
+        target: /etc/grafana/provisioning/dashboards/dashboards.yaml
+      - source: grafana-platform
+        target: /dashboards/platform.json
+    read_only: true
+    tmpfs: ["/var/lib/grafana:uid=472,gid=0", /tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --output, /dev/null, "http://127.0.0.1:3000/grafana/api/health"]
+      interval: 10s
+      start_period: 120s
+      start_interval: 1s
+
   prometheus:
     restart: unless-stopped
     image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
@@ -600,6 +654,12 @@ configs:
             credentials: ${ENGINE_API_KEY}
           static_configs:
             - targets: ["${MODEL_ADDRESS}"]
+  grafana-datasource:
+    file: config/grafana/datasource.yaml
+  grafana-dashboards:
+    file: config/grafana/dashboards.yaml
+  grafana-platform:
+    file: config/grafana/platform.json
   librechat:
     file: config/librechat/librechat.yaml
   identity-clients:
