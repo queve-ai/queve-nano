@@ -37,7 +37,7 @@ The files that a batch produces SHALL be private to its owner and deleted with t
 - **WHEN** the days of retention of a batch pass
 - **THEN** its images, audios and videos are no longer on the machine
 
-#### Scenario: Another person
+#### Scenario: File of another person
 
 - **WHEN** somebody asks for a file that the batch of another person has made
 - **THEN** the answer is that it does not exist
