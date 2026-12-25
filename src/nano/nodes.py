@@ -119,15 +119,17 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     for name, text in {
         "pause": "send it nothing new, and wait for its answers",
         "stop": "pause a managed node, and stop its engine",
+        "remove": "pause it, and remove it with its models",
     }.items():
         command = commands.add_parser(name, help=text)
         command.add_argument("node")
         command.add_argument("--timeout", type=int, default=600, help="seconds (default: 600)")
+        if name == "remove":
+            command.add_argument("--now", action="store_true", help="cut its answers in progress")
     for name, text in {
         "resume": "use it again after a pause",
         "start": "start again the engine of a managed node",
         "renew": "change its password, and show the new command",
-        "remove": "remove it, with its models",
     }.items():
         commands.add_parser(name, help=text).add_argument("node")
 
@@ -215,7 +217,9 @@ def describe(listing: Any) -> tuple[str, list[Row]]:
     for item in listing["data"]:
         owner = str(item.get("owned_by", ""))
         engine = ENGINES.get(owner, owner or "unknown")
-        context = item.get("max_model_len") or (item.get("meta") or {}).get("n_ctx_train")
+        meta = item.get("meta") or {}
+        # With llama.cpp, the one of each request can be shorter than the one of the model.
+        context = item.get("max_model_len") or meta.get("n_ctx") or meta.get("n_ctx_train")
         models.append({"id": str(item["id"]), "context": context})
     return engine, models
 
@@ -570,8 +574,15 @@ async def drain(settings: Settings, pool: Pool, node: Row, timeout: int) -> None
     print("It has nothing left.")
 
 
-async def remove(settings: Settings, pool: Pool, name: str) -> None:
+async def remove(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
+    name = args.node
     node = await find(settings, pool, name)
+    if node["present"] and not args.now:
+        try:
+            await drain(settings, pool, node, args.timeout)
+        except ValueError as problem:
+            message = f"{problem} To remove it anyway, add --now."
+            raise ValueError(message) from None
     if node["managed"]:
         async with managed.connect(settings) as komodo:
             await managed.remove(komodo, name)
@@ -622,7 +633,7 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
             case "renew":
                 await renew(settings, pool, args.node)
             case "remove":
-                await remove(settings, pool, args.node)
+                await remove(args, settings, pool)
 
 
 def run(args: argparse.Namespace) -> None:

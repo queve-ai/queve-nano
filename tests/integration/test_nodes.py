@@ -98,7 +98,8 @@ def machine(stack: Stack, nano: Nano, name: str) -> Iterator[Callable[[str], Mac
     for item in machines:
         item.free.set()
         item.disconnect()
-        nano("nodes", "remove", item.name)
+        with contextlib.suppress(subprocess.CalledProcessError):  # one is removed by its test
+            nano("nodes", "remove", item.name, "--now")
         item.server.shutdown()
 
 
@@ -135,8 +136,13 @@ def test_a_machine_brings_its_engine(
 
     def answers() -> set[str]:
         found = [chat(public, key, "Hello", model=name) for _ in range(8)]
-        assert {response.status_code for response in found} == {200}
-        return {response.json()["choices"][0]["message"]["content"] for response in found}
+        # An error is one more answer: there can be some until a node that is away is withdrawn.
+        return {
+            response.json()["choices"][0]["message"]["content"]
+            if response.status_code == 200
+            else response.text
+            for response in found
+        }
 
     wait(lambda: answers() == {first.name, second.name})
 
@@ -172,6 +178,30 @@ def test_a_machine_brings_its_engine(
     wait(lambda: answers() == {first.name})
     second.connect()
     wait(lambda: answers() == {first.name, second.name})
+
+
+def test_a_removal_waits_for_the_answers(
+    machine: Callable[[str], Machine], nano: Nano, public: httpx2.Client, key: str, name: str
+) -> None:
+    node = machine("a")
+    node.connect()
+    wait(lambda: "own-model" in node.state())
+    nano("nodes", "approve", node.name, "--name", name)
+    wait(lambda: chat(public, key, "Hello", model=name).status_code == 200)
+    results: list[httpx2.Response] = []
+    slow = threading.Thread(target=lambda: results.append(chat(public, key, "slow", model=name)))
+    slow.start()
+    wait(lambda: node.running)
+    removed = threading.Thread(target=lambda: nano("nodes", "remove", node.name))
+    removed.start()
+    time.sleep(3)
+    assert removed.is_alive()
+    node.free.set()
+    slow.join(30)
+    removed.join(30)
+    assert results[0].status_code == 200
+    assert node.name not in nano("nodes", "list")
+    assert chat(public, key, "Hello", model=name).status_code == 400  # it no longer exists
 
 
 def test_a_node_only_opens_its_own_port(machine: Callable[[str], Machine]) -> None:

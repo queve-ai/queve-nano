@@ -42,7 +42,9 @@ def test_requests_of_each_engine(metrics: str, expected: int | None) -> None:
 def test_engines() -> None:
     vllm = {"data": [{"id": "a", "owned_by": "vllm", "max_model_len": 4096}]}
     assert describe(vllm) == ("vLLM", [{"id": "a", "context": 4096}])
-    llama = {"data": [{"id": "b", "owned_by": "llamacpp", "meta": {"n_ctx_train": 8192}}]}
+    llama = {
+        "data": [{"id": "b", "owned_by": "llamacpp", "meta": {"n_ctx": 8192, "n_ctx_train": 40960}}]
+    }
     assert describe(llama) == ("llama.cpp", [{"id": "b", "context": 8192}])
     assert describe({"data": [{"id": "c"}]}) == ("unknown", [{"id": "c", "context": None}])
 
