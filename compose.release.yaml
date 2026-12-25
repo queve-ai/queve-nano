@@ -552,7 +552,6 @@ services:
         target: /etc/grafana/provisioning/dashboards/dashboards.yaml
       - source: grafana-platform
         target: /dashboards/platform.json
-    read_only: true
     tmpfs: ["/var/lib/grafana:uid=472,gid=0", /tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
