@@ -42,7 +42,7 @@ normal that they are not running.
 | Service | What it is | What it is used for |
 |---|---|---|
 | `chat` | [LibreChat](https://www.librechat.ai) | The web chat |
-| `ferretdb` | [FerretDB](https://www.ferretdb.com) | LibreChat only knows how to talk to MongoDB, which is not open source. FerretDB understands the same language, and stores in PostgreSQL |
+| `ferretdb` | [FerretDB](https://github.com/FerretDB/FerretDB) | LibreChat only knows how to talk to MongoDB, which is not open source. FerretDB understands the same language, and stores in PostgreSQL |
 | `documentdb` | PostgreSQL with the [DocumentDB](https://github.com/documentdb/documentdb) extension | Where FerretDB stores: the conversations. It is another PostgreSQL because it needs that extension |
 
 With [`CHAT=no`](install.md#without-the-web-chat), none of them runs.
