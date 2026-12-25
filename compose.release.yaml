@@ -513,6 +513,7 @@ services:
   grafana:
     restart: unless-stopped
     image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    labels: { nano.config: "${CONFIG_HASH}" }
     environment:
       GF_SERVER_ROOT_URL: ${BASE_URL}/grafana
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
