@@ -19,7 +19,7 @@ RUN mkdir -p /opt/nano/share/queve-nano \
   && install --mode 755 queve-nano /opt/nano/share/queve-nano/
 
 FROM python:3.13-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
-RUN useradd --system --uid 10001 nano
+RUN useradd --system --uid 10001 nano && install --directory --owner nano /tunnel
 COPY --from=build /opt/nano /opt/nano
 # The tag of this image: `nano init` configures the Compose file with the same one.
 ARG RELEASE=edge

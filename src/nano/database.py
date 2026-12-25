@@ -66,6 +66,20 @@ MIGRATIONS = (
     );
     CREATE INDEX ON invitations (email);
     """,
+    """
+    CREATE TABLE nodes (
+        -- It is also the port of the tunnel, and is never used again.
+        id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        name text NOT NULL UNIQUE,
+        engine_address text NOT NULL,
+        -- The passwords of the tunnel and of the engine, encrypted.
+        secrets bytea NOT NULL,
+        paused boolean NOT NULL DEFAULT false,
+        engine text,
+        models jsonb NOT NULL DEFAULT '[]',
+        seen_at timestamptz
+    );
+    """,
 )
 LOCK = 1  # of the migrations; the worker has another
 

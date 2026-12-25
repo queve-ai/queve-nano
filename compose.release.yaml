@@ -48,6 +48,21 @@ services:
       nano:
         condition: service_healthy
 
+  # The nodes connect to it, and the gateway reaches their engines through it.
+  tunnel:
+    restart: unless-stopped
+    image: &tunnel jpillora/chisel:1.13.1@sha256:4b6e4c590a55d9f6aa733404277d1e5fa5879e9cad324b4a30d9f33dab335c95
+    command: [server, --reverse, --keyfile, /tunnel/key.pem, --authfile, /tunnel/users.json]
+    user: "10001"
+    volumes:
+      - tunnel:/tunnel:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      batch:
+        condition: service_healthy
+
   nano:
     restart: unless-stopped
     image: queveai/queve-nano:edge
@@ -68,6 +83,7 @@ services:
       BATCH_MAX_REQUESTS: ${BATCH_MAX_REQUESTS:-50000}
       BATCH_PARALLEL: ${BATCH_PARALLEL:-4}
       BATCH_RETENTION_DAYS: ${BATCH_RETENTION_DAYS:-7}
+      TUNNEL_IMAGE: *tunnel
     read_only: true
     # Where a file waits while it is received.
     tmpfs: ["/tmp:mode=1777"]
@@ -92,11 +108,17 @@ services:
     image: queveai/queve-nano:edge
     command: [batch]
     environment: *nano
+    volumes:
+      - tunnel:/tunnel
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+    # It has written the files of the tunnel.
     healthcheck:
-      disable: true
+      test: test -s /tunnel/users.json
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
     depends_on: *nano-needs
 
   nano-database:
@@ -469,6 +491,7 @@ volumes:
   prometheus:
   redis:
   tls:
+  tunnel:
 
 configs:
   caddyfile:

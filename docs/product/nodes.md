@@ -1,0 +1,90 @@
+# Nodes
+
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../README.md) links to the documentation of the latest release.
+
+A node is another machine that lends its engine to the platform. **It does not open any port**: it
+connects to the platform, by HTTPS, and the requests arrive through that connection.
+
+## Add a node
+
+1. On its machine, start any engine with the API of OpenAI, for example with one of the
+   [recipes](engines.md#on-another-machine) and `ENGINE_BIND=127.0.0.1`. It has to listen only on
+   the machine itself.
+2. On the platform, choose a name for the node:
+
+   ```bash
+   ./queve-nano node add physics-1 --engine 127.0.0.1:8000 --engine-key
+   ```
+
+   `--engine` is the address of the engine, seen from its machine. With `--engine-key` it asks for
+   the `ENGINE_API_KEY` of the engine: leave it out if there is none.
+3. Run on the machine the command that it shows. It only needs Docker: the container
+   has no privileges.
+4. In some seconds, `./queve-nano node list` shows the engine and its models:
+
+   ```text
+   physics-1  ready  vLLM  qwen3-8b (40960 tokens): to approve
+   ```
+
+5. Approve each model, so that people can use it:
+
+   ```bash
+   ./queve-nano node approve physics-1 --name qwen3-8b --input-price 0.2 --output-price 0.6
+   ```
+
+> [!IMPORTANT]
+> The owner of the machine can see the requests that arrive at it. Approve only models of machines
+> that you trust with that content.
+
+- The prices are in credits for a million tokens. Without them, they are the ones of the model with
+  the same name, or 1 and 2 if there is none.
+- **Several nodes can have the same model**: approve it in each one with the same name, and the
+  requests are shared among them. Check that it is really the same model.
+- `--model` chooses one, if the node has several. `--parallel` is the number of requests that it
+  receives at the same time.
+- An approved model is one more [model](models.md) of LiteLLM, where you can give access to it or
+  change its price.
+
+## Turn off a machine, or use it for something else
+
+```bash
+./queve-nano node pause physics-1
+```
+
+The node receives nothing new, and the command ends when its last answer has ended. Then the engine
+can be stopped. `./queve-nano node resume physics-1` uses it again.
+
+- If the model is in other nodes, people do not notice it. If not, it disappears from the list of
+  models and who asks for it receives `Model is blocked`. The [batches](api.md#batches) wait.
+- With llama.cpp, it needs the option `--metrics`, which the recipe has. An engine without metrics
+  is paused, but the command cannot say when it ends.
+
+If the machine is turned off **without pausing it**, its answers in progress are lost, and some may
+arrive cut without an error. In up to 20 seconds the platform stops using it. When it comes back, it
+is used again without doing anything.
+
+## Other commands
+
+| Command | What it does |
+|---|---|
+| `./queve-nano node list` | The nodes, their state, and their models |
+| `./queve-nano node renew <name>` | Changes the password, and shows the new command for the machine |
+| `./queve-nano node remove <name>` | Removes the node, with its models |
+
+After `renew` or `remove`, a connection that was already open stays until the tunnel starts again:
+`docker compose restart tunnel` closes them all, and the other nodes come back in some seconds.
+
+## If it does not connect
+
+Look at `docker logs queve-nano-physics-1` on the machine:
+
+| It says | Why |
+|---|---|
+| `Authentication failed` | The password is not the last one: `node renew` |
+| `bad handshake` | A proxy in the middle does not allow WebSocket |
+| `Invalid fingerprint` | It is not talking to this platform, or its `.env` is not the same one |
+| `Connected`, and the list says `never connected` | The engine does not answer in the address of `--engine`, or its key is wrong |
+
+The metrics of its engine are not in Prometheus by themselves.

@@ -29,6 +29,9 @@ of `.env`, except the key, the address and the image for the GPU, which are auto
 
 ## On another machine
 
+If the platform cannot reach that machine, or you prefer not to open a port in it, use
+`ENGINE_BIND=127.0.0.1` in this recipe and then add it as a [node](nodes.md).
+
 It needs Docker, and for a GPU also the [NVIDIA Container Toolkit][toolkit]. Copy the
 `compose.yaml` of the recipe to an empty directory, and write the options next to it, in a file
 `.env`. For example, for vLLM:

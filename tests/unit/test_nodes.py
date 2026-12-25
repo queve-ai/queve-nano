@@ -1,0 +1,71 @@
+import argparse
+import json
+import re
+from typing import Any
+
+import pytest
+
+from nano.nodes import address, choose, describe, fingerprint, requests, usable, users
+
+
+def test_a_password_only_opens_its_port() -> None:
+    nodes = [{"name": "lab", "password": "secret", "port": 20001}]
+    ((user, (expression,)),) = json.loads(users(nodes)).items()
+    assert user == "lab:secret"
+    assert re.search(expression, "R:0.0.0.0:20001")
+    for other in ("R:0.0.0.0:200011", "R:0.0.0.0:20002", "0.0.0.0:20001", "postgres:5432", "socks"):
+        assert not re.search(expression, other)
+
+
+def test_the_platform_is_always_recognized() -> None:
+    assert fingerprint("one") == fingerprint("one") != fingerprint("two")
+    assert re.fullmatch(r"[\w+/]{43}=", fingerprint("one"), re.ASCII)
+
+
+@pytest.mark.parametrize(
+    ("metrics", "expected"),
+    [
+        (
+            'vllm:num_requests_running{model_name="a b"} 2.0\nvllm:num_requests_waiting{a="b"} 1.0',
+            3,
+        ),
+        ('vllm:num_requests_waiting_by_reason{reason="capacity"} 4.0\n', None),
+        ('sglang:num_running_reqs{a="b"} 1.0\nsglang:num_queue_reqs{a="b"} 0.0\n', 1),
+        ("llamacpp:requests_processing 0\nllamacpp:requests_deferred 0\n", 0),
+        ("# HELP vllm:num_requests_running 5\nother 7\n", None),
+    ],
+)
+def test_requests_of_each_engine(metrics: str, expected: int | None) -> None:
+    assert requests(metrics) == expected
+
+
+def test_engines() -> None:
+    vllm = {"data": [{"id": "a", "owned_by": "vllm", "max_model_len": 4096}]}
+    assert describe(vllm) == ("vLLM", [{"id": "a", "context": 4096}])
+    llama = {"data": [{"id": "b", "owned_by": "llamacpp", "meta": {"n_ctx_train": 8192}}]}
+    assert describe(llama) == ("llama.cpp", [{"id": "b", "context": 8192}])
+    assert describe({"data": [{"id": "c"}]}) == ("unknown", [{"id": "c", "context": None}])
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [({}, True), ({"paused": True}, False), ({"present": False}, False), ({"models": []}, False)],
+)
+def test_usable(change: dict[str, Any], expected: bool) -> None:
+    node = {"present": True, "paused": False, "models": [{"id": "m"}], **change}
+    assert usable(node, "m") is expected
+    assert not usable(None, "m")
+
+
+def test_choose() -> None:
+    node: dict[str, Any] = {"name": "lab", "models": [{"id": "a"}, {"id": "b"}]}
+    assert choose(node, "b") == "b"
+    for model in (None, "c"):
+        with pytest.raises(ValueError, match="a, b"):
+            choose(node, model)
+
+
+@pytest.mark.parametrize("text", ["8000", "a:b", "a:1 --privileged", "$(id):1"])
+def test_invalid_address(text: str) -> None:
+    with pytest.raises(argparse.ArgumentTypeError):
+        address(text)

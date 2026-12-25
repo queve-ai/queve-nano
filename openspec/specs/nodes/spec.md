@@ -1,0 +1,57 @@
+# nodes Specification
+
+## Purpose
+
+How other machines lend their engine to the platform, and stop doing it.
+
+## Requirements
+
+### Requirement: Join with only outgoing connections
+
+A node SHALL join with a password of its own and only connections to the public address of the
+platform. It MUST NOT need privileges, nor be able to reach the internal services.
+
+#### Scenario: Machine without open ports
+
+- **WHEN** the machine runs the command that the administrator was given
+- **THEN** its engine and its models appear in the list of nodes
+
+#### Scenario: More than its own port
+
+- **WHEN** a node asks the tunnel for the port of another one, or for an internal service
+- **THEN** the tunnel rejects it
+
+### Requirement: Approved models
+
+The models of a node SHALL NOT be usable until an administrator approves each one, with its name
+and its price.
+
+#### Scenario: Node that announces an existing model
+
+- **WHEN** a node starts to serve a model with the name of an existing one
+- **THEN** it receives no requests until an administrator approves it
+
+#### Scenario: Two nodes with the same model
+
+- **WHEN** an administrator approves a model with the name of an existing one
+- **THEN** it has the same price, and the requests are shared among them
+
+### Requirement: Models follow the nodes
+
+The gateway SHALL use an approved model only while its node can serve it. The models added by hand
+MUST NOT change.
+
+#### Scenario: Node that goes away and comes back
+
+- **WHEN** a node stops answering
+- **THEN** its models receive no requests, and receive them again when it answers
+
+### Requirement: Pause without cuts
+
+A paused node SHALL receive no new requests, and its answers in progress SHALL end. The
+administrator MUST know when the engine can be stopped.
+
+#### Scenario: Long answer in progress
+
+- **WHEN** an administrator pauses a node while it writes a long answer
+- **THEN** the command ends when the answer has ended complete

@@ -113,6 +113,7 @@ chat nor its databases run.
 | `./queve-nano restore <copy>` | [Goes back](#go-back) to one of those copies |
 | `./queve-nano upgrade [version]` | [Upgrades it](#upgrade) |
 | `./queve-nano project create` | [Creates a project](#projects) |
+| `./queve-nano node add` | [Uses the engine](nodes.md) of another machine |
 | `./queve-nano people check` | Blocks now the keys of whoever is disabled in Keycloak |
 | `./queve-nano uninstall` | [Removes it](#remove) |
 
