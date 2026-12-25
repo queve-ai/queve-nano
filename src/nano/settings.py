@@ -47,6 +47,10 @@ class Settings:
     max_requests: int = field(default_factory=lambda: number("BATCH_MAX_REQUESTS", 50_000))
     max_bytes: int = field(default_factory=lambda: number("BATCH_MAX_MEGABYTES", 100) * 1_000_000)
     retention_days: int = field(default_factory=lambda: number("BATCH_RETENTION_DAYS", 7))
+    # The tunnel of the nodes: its service, its image, and where its files are written.
+    tunnel_host: str = "tunnel"
+    tunnel_image: str = field(default_factory=lambda: os.environ.get("TUNNEL_IMAGE", ""))
+    tunnel_directory: str = "/tunnel"
     # How long a batch waits when its budget is exhausted, before trying again.
     budget_wait: int = field(default_factory=lambda: number("BATCH_BUDGET_WAIT", 300))
 

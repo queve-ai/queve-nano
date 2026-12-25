@@ -23,6 +23,7 @@ Usage: ./queve-nano <command>
   restore <copy>           Go back to one of those copies, and to its version
   upgrade [version]        Copy them, and go to the latest version, or to that one
   project create [...]     Create a project (--help for its options)
+  node add <name> [...]    Use the engine of another machine (node --help for the others)
   people check             Block now whoever is disabled in Keycloak
   uninstall [--delete-data]  Remove it. The data stays without that option
 
@@ -243,7 +244,7 @@ command=${1:-help}
 [ $# -eq 0 ] || shift
 case $command in
   help | -h | --help) usage; exit ;;
-  install | start | stop | status | logs | backup | restore | upgrade | project | people | uninstall) needs_docker ;;
+  install | start | stop | status | logs | backup | restore | upgrade | project | people | node | uninstall) needs_docker ;;
   *) usage >&2; exit 2 ;;
 esac
 case $command in
@@ -257,5 +258,6 @@ case $command in
   status) needs_installation; compose ps ;;
   logs) needs_installation; compose logs --follow --tail 100 "$@" ;;
   project) needs_installation; compose exec nano nano projects "$@" ;;
+  node) needs_installation; compose exec nano nano nodes "$@" ;;
   people) needs_installation; compose exec nano nano people "$@" ;;
 esac

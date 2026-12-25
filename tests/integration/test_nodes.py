@@ -1,0 +1,247 @@
+"""A machine that joins with the command that the administrator is given, exactly as it is."""
+
+import contextlib
+import json
+import shlex
+import subprocess
+import threading
+import time
+from collections.abc import Callable, Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+
+import httpx2
+import pytest
+
+from .conftest import Stack, chat
+
+Nano = Callable[..., str]
+
+
+class Machine:
+    """An engine that only listens on the loopback of this machine, and its tunnel."""
+
+    def __init__(self, stack: Stack, nano: Nano, name: str) -> None:
+        self.stack, self.nano, self.name = stack, nano, name
+        self.running = 0
+        self.paths: list[str] = []
+        self.free = threading.Event()  # to end the slow answers
+        machine = self
+
+        class Engine(BaseHTTPRequestHandler):
+            def answer(self, content: str) -> None:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(content)))
+                self.end_headers()
+                self.wfile.write(content.encode())
+
+            def do_GET(self) -> None:
+                if self.path == "/metrics":
+                    self.answer(f'vllm:num_requests_running{{model_name="m"}} {machine.running}\n')
+                    return
+                model = {"id": "own-model", "owned_by": "vllm", "max_model_len": 4096}
+                self.answer(json.dumps({"object": "list", "data": [model]}))
+
+            def do_POST(self) -> None:
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                machine.running += 1
+                if "slow" in body["messages"][-1]["content"]:
+                    machine.free.wait(60)
+                machine.running -= 1
+                message = {"role": "assistant", "content": machine.name}
+                choice = {"index": 0, "finish_reason": "stop", "message": message}
+                usage = {"prompt_tokens": 10, "completion_tokens": 10, "total_tokens": 20}
+                answer = {"id": "a", "object": "chat.completion", "created": 1, "usage": usage}
+                self.answer(json.dumps({**answer, "model": body["model"], "choices": [choice]}))
+
+            def log_message(self, *_: object) -> None:
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Engine)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        output = nano("nodes", "add", name, "--engine", f"127.0.0.1:{self.server.server_port}")
+        self.container = f"nano-test-{name}"
+        start = output.index("docker run")
+        self.command = shlex.split(output[start:].replace("\\\n", " "))
+        self.command[self.command.index("--name") + 1] = self.container
+
+    def connect(self) -> None:
+        subprocess.run(self.command, check=True, capture_output=True)
+
+    def disconnect(self) -> None:
+        subprocess.run(["docker", "rm", "--force", self.container], check=True, capture_output=True)  # noqa: S607
+
+    def state(self) -> str:
+        lines = self.nano("nodes", "list").splitlines()
+        return next(line for line in lines if line.startswith(f"{self.name} "))
+
+
+def wait(condition: Callable[[], Any], seconds: float = 40) -> None:
+    deadline = time.monotonic() + seconds
+    while not condition():
+        assert time.monotonic() < deadline, "it takes too long"
+        time.sleep(0.5)
+
+
+@pytest.fixture
+def machine(stack: Stack, nano: Nano, name: str) -> Iterator[Callable[[str], Machine]]:
+    machines: list[Machine] = []
+
+    def create(suffix: str) -> Machine:
+        machines.append(Machine(stack, nano, f"{name}-{suffix}"))
+        return machines[-1]
+
+    yield create
+    for item in machines:
+        item.free.set()
+        item.disconnect()
+        nano("nodes", "remove", item.name)
+        item.server.shutdown()
+
+
+@pytest.fixture
+def key(admin: httpx2.Client) -> str:
+    return str(admin.post("/key/generate", json={}).raise_for_status().json()["key"])
+
+
+def test_a_machine_brings_its_engine(
+    machine: Callable[[str], Machine], nano: Nano, public: httpx2.Client, key: str, name: str
+) -> None:
+    first = machine("a")
+    assert "never" in first.state()
+    # It has neither ports nor privileges.
+    assert "--publish" not in first.command
+    assert "--privileged" not in first.command
+    first.connect()
+    wait(lambda: "own-model" in first.state())
+    assert "vLLM" in first.state()
+
+    # Until it is approved, nobody can use it.
+    assert chat(public, key, "Hello", model="own-model").status_code == 400
+    nano("nodes", "approve", first.name, "--name", name, "--input-price", "100000")
+    wait(lambda: chat(public, key, "Hello", model=name).status_code == 200)
+    answer = chat(public, key, "Hello", model=name)
+    assert answer.json()["choices"][0]["message"]["content"] == first.name
+    assert float(answer.headers["x-litellm-response-cost"]) == pytest.approx(1.00002)
+
+    # Another node with the same model has the same price.
+    second = machine("b")
+    second.connect()
+    wait(lambda: "own-model" in second.state())
+    assert "100000" in nano("nodes", "approve", second.name, "--name", name)
+
+    def answers() -> set[str]:
+        found = [chat(public, key, "Hello", model=name) for _ in range(8)]
+        assert {response.status_code for response in found} == {200}
+        return {response.json()["choices"][0]["message"]["content"] for response in found}
+
+    wait(lambda: answers() == {first.name, second.name})
+
+    # With an answer in progress, the pause waits for it.
+    first.free.clear()
+    results: list[httpx2.Response] = []
+    slow = [
+        threading.Thread(target=lambda: results.append(chat(public, key, "slow", model=name)))
+        for _ in range(6)
+    ]
+    second.free.set()
+    for thread in slow:
+        thread.start()
+    wait(lambda: first.running)
+    paused = threading.Thread(target=lambda: nano("nodes", "pause", first.name))
+    paused.start()
+    wait(lambda: "paused" in first.state())
+    time.sleep(3)
+    assert paused.is_alive()
+    assert answers() == {second.name}
+    first.free.set()
+    paused.join(30)
+    assert not paused.is_alive()
+    for thread in slow:
+        thread.join(30)
+    assert [response.status_code for response in results] == [200] * 6
+
+    nano("nodes", "resume", first.name)
+    wait(lambda: answers() == {first.name, second.name})
+    # One that goes away without a warning.
+    second.disconnect()
+    wait(lambda: "away" in second.state())
+    wait(lambda: answers() == {first.name})
+    second.connect()
+    wait(lambda: answers() == {first.name, second.name})
+
+
+def test_a_node_only_opens_its_own_port(machine: Callable[[str], Machine]) -> None:
+    node = machine("c")
+    own = node.command[-1]
+    port = int(own.split(":")[2])
+    node.command.insert(node.command.index("client") + 1, "--max-retry-count=1")
+    node.command.remove("--detach")
+    policy = node.command.index("--restart")
+    del node.command[policy : policy + 2]
+    time.sleep(6)  # its password already works
+    remotes = (own.replace(str(port), str(port + 1)), "9999:postgres:5432", "9999:socks", own)
+    for remote in remotes:
+        node.command[-1] = remote
+        with contextlib.suppress(subprocess.TimeoutExpired):  # with its own, it stays
+            subprocess.run(node.command, capture_output=True, timeout=5, check=False)
+        logs = ["docker", "logs", node.container]
+        done = subprocess.run(logs, capture_output=True, text=True, check=True)
+        assert ("Connected" in done.stdout + done.stderr) == (remote == own), remote
+        node.disconnect()
+
+
+def test_a_batch_waits_for_its_node(
+    machine: Callable[[str], Machine], nano: Nano, public: httpx2.Client, key: str, name: str
+) -> None:
+    node = machine("d")
+    node.connect()
+    wait(lambda: "own-model" in node.state())
+    nano("nodes", "approve", node.name, "--name", name)
+    wait(lambda: chat(public, key, "Hello", model=name).status_code == 200)
+    nano("nodes", "pause", node.name)
+
+    messages = [{"role": "user", "content": "Hello"}]
+    body = {"model": name, "messages": messages}
+    lines = [
+        {"custom_id": str(n), "method": "POST", "url": "/v1/chat/completions", "body": body}
+        for n in range(3)
+    ]
+    headers = {"Authorization": f"Bearer {key}"}
+    file = public.post(
+        "/v1/files",
+        headers=headers,
+        data={"purpose": "batch"},
+        files={"file": ("a.jsonl", "\n".join(map(json.dumps, lines)))},
+    ).raise_for_status()
+    options = {"endpoint": "/v1/chat/completions", "completion_window": "24h"}
+    created = public.post(
+        "/v1/batches", headers=headers, json={**options, "input_file_id": file.json()["id"]}
+    ).raise_for_status()
+
+    def batch() -> dict[str, Any]:
+        found: dict[str, Any] = public.get(
+            f"/v1/batches/{created.json()['id']}", headers=headers
+        ).json()
+        return found
+
+    wait(lambda: batch()["status"] == "in_progress")
+    time.sleep(3)
+    assert batch()["request_counts"] == {"total": 3, "completed": 0, "failed": 0}
+    nano("nodes", "resume", node.name)
+    wait(lambda: batch()["status"] == "completed")
+    assert batch()["request_counts"] == {"total": 3, "completed": 3, "failed": 0}
+
+
+def test_mistakes(machine: Callable[[str], Machine], nano: Nano) -> None:
+    node = machine("e")
+    for command, message in {
+        ("add", node.name): "already exists",
+        ("add", "Lab 1"): "use lower case",
+        ("approve", node.name): "has no models",
+        ("pause", "other"): "There is no node",
+    }.items():
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            nano("nodes", *command)
+        assert message in error.value.stderr

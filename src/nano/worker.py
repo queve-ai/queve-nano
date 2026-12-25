@@ -16,7 +16,7 @@ from typing import Any
 
 import httpx2
 
-from nano import people
+from nano import nodes, people
 from nano.batch_file import Request, error, parse
 from nano.crypto import decrypt
 from nano.database import Pool, create_pool, migrate
@@ -30,7 +30,8 @@ BUFFER = 50  # requests of each batch in memory
 MAX_WAIT = 300  # seconds between two attempts
 # After these attempts, a request that fails while others succeed is the problem.
 PATIENCE = 8
-UNAUTHORIZED, TIMEOUT, BUDGET, BUSY = 401, 408, 422, 429
+UNAUTHORIZED, PAUSED, TIMEOUT, BUDGET, BUSY = 401, 403, 408, 422, 429
+PAUSED_WAIT = 10  # seconds, while no machine can serve the model
 Row = dict[str, Any]
 
 
@@ -265,12 +266,9 @@ class Worker:
         kind = kind.get("type") if isinstance(kind, dict) else None
 
         if status == BUDGET and kind == "budget_exceeded":
-            await self.execute(
-                "UPDATE batches SET paused_until = now() + make_interval(secs => %s) WHERE id = %s",
-                (self.settings.budget_wait, batch.id),
-            )
-            batch.waiting.clear()
-            self.active.discard(batch.id)
+            await self.hold(batch, self.settings.budget_wait)
+        elif status == PAUSED and "Model is blocked" in answer.text:
+            await self.hold(batch, PAUSED_WAIT)
         elif status == UNAUTHORIZED and await self.is_revoked(batch.key):
             await self.stop(batch)
         elif status in {UNAUTHORIZED, TIMEOUT, BUSY} or answer.is_server_error:
@@ -283,6 +281,15 @@ class Worker:
             if answer.is_success:
                 self.last_success[batch.model] = time.monotonic()
             await self.store(batch, row, answer, content)
+
+    async def hold(self, batch: Batch, seconds: int) -> None:
+        """The batch sends nothing for a while, and its requests stay pending."""
+        await self.execute(
+            "UPDATE batches SET paused_until = now() + make_interval(secs => %s) WHERE id = %s",
+            (seconds, batch.id),
+        )
+        batch.waiting.clear()
+        self.active.discard(batch.id)
 
     async def store(self, batch: Batch, row: Row, answer: httpx2.Response, content: Any) -> None:
         request_id = answer.headers.get("x-litellm-call-id", "")
@@ -351,9 +358,12 @@ async def work(settings: Settings) -> None:
         async with pool.connection() as connection:
             await connection.execute("SELECT pg_advisory_lock(%s)", (LOCK,))
             log.info("Waiting for batches")
-            people_check = asyncio.create_task(people.repeat(settings, pool))
+            checks = [
+                asyncio.create_task(module.repeat(settings, pool)) for module in (people, nodes)
+            ]
             await Worker(settings, pool, gateway).run(stop)
-            people_check.cancel()
+            for task in checks:
+                task.cancel()
 
 
 def main() -> None:

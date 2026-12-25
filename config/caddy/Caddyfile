@@ -50,6 +50,15 @@
 		reverse_proxy keycloak:8080
 	}
 
+	# The connections of the nodes.
+	@nodes {
+		path /nodes
+		header Upgrade websocket
+	}
+	handle @nodes {
+		reverse_proxy tunnel:8080
+	}
+
 	# The rest of these services is private.
 	@private path /auth /auth/* /v1 /v1/*
 	handle @private {
