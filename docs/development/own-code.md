@@ -26,8 +26,8 @@ others, and a test often checks several. All of them need the first row.
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 270 | 230 | An administrator adds and removes every member, and changes their limits |
 | Nodes with the engine of their owner | 520 | 260 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
-| Nodes managed from the platform | 270 | 170 | The owner of each machine starts and changes its engine |
-| **Total** | **4700** | **2200** | |
+| Nodes managed from the platform | 330 | 250 | The owner of each machine starts and changes its engine |
+| **Total** | **4750** | **2300** | |
 
 The personal quota is also tested with the projects.
 
