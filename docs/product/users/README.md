@@ -25,8 +25,8 @@ You sign in with the account of your organization. If you cannot, ask whoever ad
 ## What is kept about you
 
 - The conversations of the chat, until you delete them.
-- The files of the [batches](api.md#batches), until 7 days after they end, unless the administrator has
-  changed it.
+- The files of the [batches](api.md#batches), until 7 days after they end, and the files that you upload
+  for them, 14 days. The administrator can change it.
 - How much you have spent, and with which model. **Not what you ask or generate.**
 
 If the model runs on the machine of somebody else, its owner could read the requests that arrive there.

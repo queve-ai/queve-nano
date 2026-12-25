@@ -19,6 +19,7 @@ amount of own code.
   of their organization, choose a model and keep their conversations. It is optional.
 - **API compatible with OpenAI's** ([LiteLLM](https://docs.litellm.ai)), also for batches
   and for flexible requests, which cost less because they can wait.
+- **Images, speech, transcription and video**, with their own prices. What takes long goes in a batch.
 - **Personal budget.** Everyone has one for the chat and their own keys, renewed every
   week.
 - **Projects** with a shared weekly budget. Their owners invite people and can limit what
@@ -35,7 +36,9 @@ amount of own code.
   accounts that you create in [Keycloak](https://www.keycloak.org).
 - **Privacy.** Prompts and answers are not in the usage records, the logs or the metrics.
   Only two things are stored: the conversations of the chat, until their owner deletes them,
-  and the files of the batches, for 7 days.
+  and the files of the batches, for 7 days, or 14 those that people upload.
+- **Dashboards** ([Grafana](https://grafana.com/oss/grafana/)) with the use of the models and the state of the
+  engines, without names of people.
 - **One script** installs, operates and upgrades it, for a trial or for production, with
   questions or without them. Each upgrade copies the databases first, and you can go back.
 
