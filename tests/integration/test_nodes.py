@@ -23,7 +23,7 @@ class Machine:
 
     def __init__(self, stack: Stack, nano: Nano, name: str) -> None:
         self.stack, self.nano, self.name = stack, nano, name
-        self.running = 0
+        self.running = self.queue = 0
         self.paths: list[str] = []
         self.free = threading.Event()  # to end the slow answers
         machine = self
@@ -38,7 +38,9 @@ class Machine:
 
             def do_GET(self) -> None:
                 if self.path == "/metrics":
-                    self.answer(f'vllm:num_requests_running{{model_name="m"}} {machine.running}\n')
+                    counts = {"running": machine.running, "waiting": machine.queue}
+                    lines = (f"vllm:num_requests_{key} {n}\n" for key, n in counts.items())
+                    self.answer("".join(lines))
                     return
                 model = {"id": "own-model", "owned_by": "vllm", "max_model_len": 4096}
                 self.answer(json.dumps({"object": "list", "data": [model]}))
@@ -251,21 +253,18 @@ def test_a_node_only_opens_its_own_port(machine: Callable[[str], Machine]) -> No
         node.disconnect()
 
 
-def test_a_batch_waits_for_its_node(
-    machine: Callable[[str], Machine], nano: Nano, public: httpx2.Client, key: str, name: str
-) -> None:
-    node = machine("d")
-    node.connect()
-    wait(lambda: "own-model" in node.state())
-    nano("nodes", "approve", node.name, "--name", name)
-    wait(lambda: chat(public, key, "Hello", model=name).status_code == 200)
-    nano("nodes", "pause", node.name)
-
-    messages = [{"role": "user", "content": "Hello"}]
-    body = {"model": name, "messages": messages}
+def send_batch(
+    public: httpx2.Client, key: str, model: str, texts: list[str]
+) -> Callable[[], dict[str, Any]]:
+    """It returns how to see it."""
     lines = [
-        {"custom_id": str(n), "method": "POST", "url": "/v1/chat/completions", "body": body}
-        for n in range(3)
+        {
+            "custom_id": str(number),
+            "method": "POST",
+            "url": "/v1/chat/completions",
+            "body": {"model": model, "messages": [{"role": "user", "content": text}]},
+        }
+        for number, text in enumerate(texts)
     ]
     headers = {"Authorization": f"Bearer {key}"}
     file = public.post(
@@ -278,19 +277,52 @@ def test_a_batch_waits_for_its_node(
     created = public.post(
         "/v1/batches", headers=headers, json={**options, "input_file_id": file.json()["id"]}
     ).raise_for_status()
+    url = f"/v1/batches/{created.json()['id']}"
+    return lambda: dict(public.get(url, headers=headers).json())
 
-    def batch() -> dict[str, Any]:
-        found: dict[str, Any] = public.get(
-            f"/v1/batches/{created.json()['id']}", headers=headers
-        ).json()
-        return found
 
+def test_a_batch_waits_for_its_node(
+    machine: Callable[[str], Machine], nano: Nano, public: httpx2.Client, key: str, name: str
+) -> None:
+    node = machine("d")
+    node.connect()
+    wait(lambda: "own-model" in node.state())
+    nano("nodes", "approve", node.name, "--name", name)
+    wait(lambda: chat(public, key, "Hello", model=name).status_code == 200)
+    nano("nodes", "pause", node.name)
+
+    batch = send_batch(public, key, name, ["Hello"] * 3)
     wait(lambda: batch()["status"] == "in_progress")
     time.sleep(3)
     assert batch()["request_counts"] == {"total": 3, "completed": 0, "failed": 0}
     nano("nodes", "resume", node.name)
     wait(lambda: batch()["status"] == "completed")
     assert batch()["request_counts"] == {"total": 3, "completed": 3, "failed": 0}
+
+
+def test_a_batch_waits_while_the_engine_has_a_queue(
+    machine: Callable[[str], Machine], nano: Nano, public: httpx2.Client, key: str, name: str
+) -> None:
+    node = machine("q")
+    node.connect()
+    wait(lambda: "own-model" in node.state())
+    nano("nodes", "approve", node.name, "--name", name)
+    wait(lambda: chat(public, key, "Hello", model=name).status_code == 200)
+    batch = send_batch(public, key, name, ["slow"] + ["Hello"] * 9)
+    wait(lambda: node.running)
+    node.queue = 1
+    # Some are sent until the metrics say it.
+    time.sleep(15)
+    done = batch()["request_counts"]["completed"]
+    more = send_batch(public, key, name, ["Hello"] * 3)
+    time.sleep(8)
+    assert batch()["request_counts"]["completed"] == done
+    assert more()["request_counts"] == {"total": 3, "completed": 0, "failed": 0}
+    # People are not held.
+    assert chat(public, key, "Hello", model=name).status_code == 200
+    node.queue = 0
+    node.free.set()
+    wait(lambda: batch()["status"] == more()["status"] == "completed")
 
 
 def test_mistakes(machine: Callable[[str], Machine], nano: Nano) -> None:
