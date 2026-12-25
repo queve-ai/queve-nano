@@ -9,7 +9,7 @@ a recipe for these ones:
 
 | Engine | For | Priorities | Tested |
 |---|---|---|---|
-| [vLLM](../../engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU |
+| [vLLM](../../engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU. vLLM 0.34 also on a GPU, without the recipe |
 | [SGLang](../../engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, version 1.0.0 |
 | [llama.cpp](../../engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU |
 

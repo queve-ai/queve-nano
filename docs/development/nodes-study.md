@@ -15,7 +15,7 @@ makes outgoing connections, to port 443 of the platform.
 | Who chooses the engine and the model | The owner | The administrator, from the platform | As in A or B, which it completes |
 | What the platform can do on the machine | Only talk to the engine | Start any container | As in A or B |
 | With | A tunnel, [Chisel][chisel] | The same tunnel, and [Komodo][komodo] | To be designed |
-| State | First | Second, on trial | Later |
+| State | [Available](../product/nodes.md) | Next, on trial | Later |
 
 - **A comes first** because it works with any engine without touching it, and B needs its tunnel.
 - **B is on trial.** The agent of Komodo controls Docker, which is the same as being root on the
@@ -42,7 +42,7 @@ makes outgoing connections, to port 443 of the platform.
 ## What was measured
 
 Two virtual machines with 8 cores and without a GPU, llama.cpp and small models. The nodes had no
-published ports. **Nothing has been tried yet with a GPU, nor vLLM or SGLang through the tunnel.**
+published ports. What was tried with a GPU is [below](#with-a-gpu).
 
 | | GPUStack | LocalAI | An engine and Chisel, behind LiteLLM |
 |---|---|---|---|
@@ -63,6 +63,25 @@ tunnel, the client may receive them as if they were complete.
   be anchored**: without `^` and `$` it also accepts other addresses.
 - It reads the passwords again when their file changes, but does not cut what is already
   connected.
+
+### With a GPU
+
+One NVIDIA GPU of 24 GB, vLLM 0.34.0 with priorities, and Gemma 4 26B in NVFP4. The platform and
+the node were on the same machine, joined by the tunnel, so this does not measure a real network.
+The chat, tools, JSON schemas, reasoning and streaming worked.
+
+| | The engine | Through the tunnel | Through the whole platform |
+|---|---|---|---|
+| Tokens a second, with 32 requests at a time | 1415 | 1434 | 1387 |
+| An answer of one token, median | 24 ms | 30 ms | 57 ms |
+
+- **Priorities:** with the engine full, and up to 344 requests waiting, the interactive ones took
+  from 0.2 to 0.7 s. The flexible one that arrived with that queue took 33 s.
+- **Pause:** with 12 answers of 3000 tokens in progress, the 12 ended complete, and the command
+  waited for them, 59 s.
+
+Not tried with a GPU: SGLang, llama.cpp, a long batch, and turning the machine off without a
+warning.
 
 ### LocalAI
 
