@@ -30,8 +30,9 @@ amount of own code.
   [llama.cpp](https://github.com/ggml-org/llama.cpp). The trial brings a small model that
   runs without a GPU.
 - **Machines of other people** can lend their GPU, without opening any port: with their own
-  engine, or with one that you choose from the platform. On those machines, their owner could
-  read the requests that arrive.
+  engine, or with one that you choose from the platform. You choose their hours and which
+  projects use them, and their owner can go first or take the machine back at any time. On
+  those machines, their owner could read the requests that arrive.
 - **Sign-in** with the provider of your organization, through OpenID Connect, or with
   accounts that you create in [Keycloak](https://www.keycloak.org).
 - **Privacy.** Prompts and answers are not in the usage records, the logs or the metrics.
