@@ -89,10 +89,12 @@ def test_engines() -> None:
         ({"models": []}, False),
         ({"open": False}, False),
         ({"closing": True}, False),
+        ({"taken": True}, False),
     ],
 )
 def test_usable(change: dict[str, Any], expected: bool) -> None:
-    state = {"present": True, "paused": False, "open": True, "closing": False}
+    state = {"present": True, "paused": False, "taken": False}
+    state |= {"open": True, "closing": False}
     node = {**state, "models": [{"id": "m"}], **change}
     assert usable(node, "m") is expected
     assert not usable(None, "m")

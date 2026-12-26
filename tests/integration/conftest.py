@@ -152,6 +152,19 @@ def nano(stack: Stack) -> Callable[..., str]:
     return run
 
 
+@pytest.fixture
+def owner_script(stack: Stack, nano: Callable[..., str], tmp_path: Path) -> Callable[[str], Path]:
+    """What the administrator gives to an owner. The address is the one of this machine."""
+
+    def create(node: str) -> Path:
+        output = nano("nodes", "owner", node).replace("https://caddy", stack.base_url)
+        text = output[output.index("cat >") :].replace("--config -", "--config - --insecure")
+        subprocess.run(["bash", "-c", text], cwd=tmp_path, check=True)  # noqa: S607
+        return tmp_path / "queve-nano-mine"
+
+    return create
+
+
 class Keycloak:
     """What an administrator does in the console."""
 

@@ -135,6 +135,12 @@
       "tests/unit/test_managed.py"
     ]
   },
+  "The owner takes their machine back": {
+    "code": [
+      "src/nano/owners.py"
+    ],
+    "tests": []
+  },
   "Projects of each node": {
     "code": [
       "config/litellm/node_access.py"

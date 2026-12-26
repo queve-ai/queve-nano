@@ -108,6 +108,11 @@ MIGRATIONS = (
     -- When a node can be used. Empty: always.
     ALTER TABLE nodes ADD COLUMN hours text NOT NULL DEFAULT '';
     """,
+    """
+    -- If its owner is using the machine, and their project, that goes first on it.
+    ALTER TABLE nodes ADD COLUMN taken boolean NOT NULL DEFAULT false;
+    ALTER TABLE nodes ADD COLUMN first text NOT NULL DEFAULT '';
+    """,
 )
 LOCK = 1  # of the migrations; the worker has another
 

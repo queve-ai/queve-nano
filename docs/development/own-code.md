@@ -19,27 +19,28 @@ code of others, and a test often checks several. All of them need the first row.
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| The base: database, options and start | 330 | 20 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
+| The base: database, options and start | 340 | 20 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | Installation, copies and upgrades | 595 | 600 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
 | Personal quota, and blocking who leaves | 230 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
-| Flexible and batch prices | 130 | 120 | Who can wait pays the same, and does not leave its place to the others |
+| Flexible and batch prices | 135 | 120 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 935 | 355 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 95 | 310 | People can only ask for text. An image needs its own program, with its own queue and its own files |
 | Page of projects and keys | 800 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 285 | 230 | An administrator adds and removes every member, and changes their limits |
-| Nodes with the engine of their owner | 770 | 440 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
-| Nodes managed from the platform | 385 | 420 | The owner of each machine starts and changes its engine |
+| Nodes with the engine of their owner | 810 | 485 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes managed from the platform | 385 | 435 | The owner of each machine starts and changes its engine |
+| The owner takes their machine back | 75 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
 | Projects of each node | 40 | 0 | Everybody uses every machine, or each model has another name on the machines that are only for some |
 | Metrics of the nodes and the batches | 65 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
-| **Total** | **5630** | **3065** | |
+| **Total** | **5760** | **3125** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 
-Seen by size: the page of the projects, with its design and its owners, is four tenths of the code, and the
-batches and the nodes are more than a third. The gateway, the chat, the sign-in, the budgets, the engines and
+Seen by size: the batches and the nodes are four tenths of the code, and the page of the projects, with its
+design and its owners, is a third. The gateway, the chat, the sign-in, the budgets, the engines and
 the metrics have almost none, because they are only configured.
 
 ### In the repository
@@ -49,10 +50,10 @@ None of this is in what people install.
 | What | Code | Tests | Without it |
 |---|---|---|---|
 | The components that are only configured | 0 | 485 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
-| The environment of the tests | 0 | 305 | There are no integration tests |
+| The environment of the tests | 0 | 315 | There are no integration tests |
 | Rules of the repository | 270 | 275 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
 | Publishing a version | 35 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **305** | **1065** | |
+| **Total** | **305** | **1075** | |
 
 Which files are in each row is in [`own-code.json`](own-code.json). The Compose files, the configuration of
 the components and the workflows of GitHub are not counted.
@@ -195,6 +196,17 @@ The worker also has the clock of the checks of people and nodes.
   gateway, or waiting for the answers in progress. The rules are the preset of **Sockguard** for Komodo,
   stricter.
 - **Remove it when** you do not manage machines of others, or they join a cluster, as with Kubernetes.
+
+### The owner takes their machine back
+
+`src/nano/owners.py`
+
+- **What it does.** The two addresses that the script of an owner calls: one waits for the answers and stops the
+  engine, and the other one starts it again.
+- **What exists.** **Komodo** can stop an engine, but only somebody with an account in it, and without waiting for
+  the answers. Stopping the containers by hand frees the GPU, and cuts them. **Slurm** gives a machine to whoever
+  asks, but its owner would have to send their programs to it.
+- **Remove it when** owners do not need their machines, or cut answers do not matter.
 
 ### Projects of each node
 

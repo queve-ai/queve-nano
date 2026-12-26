@@ -8,6 +8,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
 
 import httpx2
@@ -24,7 +25,7 @@ class Machine:
     def __init__(self, stack: Stack, nano: Nano, name: str) -> None:
         self.stack, self.nano, self.name = stack, nano, name
         self.running = self.queue = 0
-        self.paths: list[str] = []
+        self.priorities: list[int | None] = []
         self.free = threading.Event()  # to end the slow answers
         machine = self
 
@@ -47,6 +48,7 @@ class Machine:
 
             def do_POST(self) -> None:
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                machine.priorities.append(body.get("priority"))
                 machine.running += 1
                 if "slow" in body["messages"][-1]["content"]:
                     machine.free.wait(60)
@@ -224,6 +226,54 @@ def test_each_node_has_its_projects(
     assert chat(public, careful, "Hello").status_code == 200
     with pytest.raises(subprocess.CalledProcessError):
         nano("nodes", "access", node.name, "--project", f"{name}-wrong")
+
+
+def test_its_owner_goes_first(
+    machine: Callable[[str], Machine],
+    nano: Nano,
+    admin: httpx2.Client,
+    public: httpx2.Client,
+    owner_script: Callable[[str], Path],
+) -> None:
+    node = machine("o")
+    name = f"{node.name}-model"
+    key = admin.post("/key/generate", json={}).raise_for_status().json()["key"]
+    node.connect()
+    wait(lambda: "own-model" in node.state())
+    admin.post("/team/new", json={"team_id": name}).raise_for_status()
+    owner = admin.post("/key/generate", json={"team_id": name}).raise_for_status().json()["key"]
+    nano("nodes", "approve", node.name, "--name", name)
+    nano("nodes", "access", node.name, "--first", name)
+    wait(lambda: chat(public, key, "Hello", model=name).status_code == 200)
+
+    def priority(secret: str) -> int | None:
+        assert chat(public, secret, "Hello", model=name).status_code == 200
+        return node.priorities[-1]
+
+    wait(lambda: priority(owner) == -10)
+    assert priority(key) is None
+
+    # Their program waits for the answers, and then the machine is theirs until it ends.
+    script = owner_script(node.name)
+    folder = script.parent
+    slow = threading.Thread(target=lambda: chat(public, key, "slow", model=name))
+    slow.start()
+    wait(lambda: node.running)
+    program = f"touch {folder}/started; while [ ! -e {folder}/end ]; do sleep 0.2; done; exit 3"
+    with subprocess.Popen([script, "sh", "-c", program]) as running:
+        wait(lambda: "its owner is using it" in node.state())
+        time.sleep(3)
+        assert not (folder / "started").exists()
+        node.free.set()
+        slow.join(30)
+        wait((folder / "started").exists)
+        assert chat(public, key, "Hello", model=name).status_code == 403
+        (folder / "end").touch()
+        assert running.wait(30) == 3
+    wait(lambda: chat(public, key, "Hello", model=name).status_code == 200)
+    for path in ("take", "return"):
+        assert public.post(f"/nodes/{path}").status_code == 401
+        assert public.post(f"/nodes/{path}", auth=(node.name, "wrong")).status_code == 401
 
 
 def test_its_metrics_are_with_the_others(
