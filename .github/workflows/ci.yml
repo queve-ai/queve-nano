@@ -184,10 +184,14 @@ jobs:
       matrix:
         # The last part is everything else, so that a new file is never left out.
         include:
-          - part: batches and nodes
-            files: tests/integration/test_batches.py tests/integration/test_nodes.py
-          - part: media and managed nodes
-            files: tests/integration/test_media.py tests/integration/test_managed_nodes.py
+          - part: batches
+            files: tests/integration/test_batches.py
+          - part: nodes
+            files: tests/integration/test_nodes.py
+          - part: media
+            files: tests/integration/test_media.py
+          - part: managed nodes
+            files: tests/integration/test_managed_nodes.py
           - part: the rest
             files: >-
               tests/integration
