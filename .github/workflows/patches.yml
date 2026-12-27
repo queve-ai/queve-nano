@@ -1,6 +1,7 @@
 name: Patches
 
-# Once a week, it publishes the next release if it only has fixes: see docs/development/releases.md.
+# Once a week, it publishes the fixes of the last release, that are in a branch such as 0.7.x: see
+# docs/development/releases.md.
 on:
   schedule:
     - cron: "41 5 * * 3"
@@ -24,13 +25,11 @@ jobs:
       - if: env.GH_TOKEN != ''
         run: |
           pending=$(gh pr list --author app/github-actions --label "autorelease: pending" \
-            --json number,title,headRefOid \
-            --jq '.[] | "\(.number) \(.headRefOid) \(.title | split(" ") | last)"')
+            --json number,title,headRefOid,baseRefName \
+            --jq '.[] | select(.baseRefName | endswith(".x"))
+              | "\(.number) \(.headRefOid) \(.title | split(" ") | last)"')
           read -r number head version <<< "$pending" || true
-          case $version in
-            "") echo "::notice::There is nothing to publish."; exit ;;
-            *.0) echo "::notice::$version has something new: the maintainer publishes it."; exit ;;
-          esac
+          [ -n "$version" ] || { echo "::notice::There is nothing to publish."; exit; }
           # The pull request is of GitHub Actions, so its checks wait for somebody.
           gh api "repos/$GH_REPO/actions/runs?head_sha=$head&status=action_required" \
             --jq '.workflow_runs[].id' \

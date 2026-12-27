@@ -3,6 +3,7 @@
   "description": "The lanes are explained in docs/development/dependencies.md. The last rule that matches wins.",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "docker:pinDigests", ":semanticCommits"],
   "timezone": "Etc/UTC",
+  "baseBranchPatterns": ["main", "/^\\d+\\.\\d+\\.x$/"],
   "schedule": ["* 0-5 * * 1"],
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
@@ -117,6 +118,12 @@
     {
       "matchPackageNames": ["ghcr.io/0xshug0/audio.cpp"],
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<compatibility>full-cuda12)$"
+    },
+    {
+      "description": "The branch of a release only receives patches",
+      "matchBaseBranches": ["/^\\d+\\.\\d+\\.x$/"],
+      "matchUpdateTypes": ["minor", "major", "lockFileMaintenance"],
+      "enabled": false
     }
   ]
 }

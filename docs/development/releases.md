@@ -6,14 +6,25 @@ the next version and its changelog; merging it creates the tag, the GitHub relea
 and the `:X.Y.Z` and `:latest` images, and adds to the release the script `queve-nano` and the
 link to its documentation.
 
-## Who decides
+## Two branches
 
-The last number of the version says it:
+| Branch | What it receives | What it publishes | Who decides |
+|---|---|---|---|
+| `main` | Everything | 0.8.0, with what is new | The maintainer |
+| `0.7.x` | Fixes, and patch versions of the dependencies | 0.7.1, 0.7.2... | Nobody: the workflow *Patches* publishes it on Wednesdays, if its CI is green |
 
-- **It is not 0**, such as 0.7.1: it only has fixes and new versions of the dependencies. The workflow *Patches*
-  publishes it on Wednesdays, if its CI is green. Start it by hand for an urgent one.
-- **It is 0**, such as 0.8.0: there is something new, and it waits for the maintainer. The fixes that are already in
-  `main` wait with it.
+Publishing 0.7.0 creates `0.7.x` from it. When 0.8.0 is published, its own branch takes the place of `0.7.x`, which
+receives nothing more: delete it.
+
+- **A fix is made in `main` first.** If it is also for who has the last release, take it to its branch, with another
+  pull request: `git cherry-pick -x <commit>`. Nothing new goes there.
+- **Renovate opens its pull requests in both.** The patch versions also go to `main`: if not, 0.8.0 would have older
+  ones than 0.7.x.
+- For an urgent patch, start the workflow *Patches* by hand.
+- The rules of `main` in GitHub have to include the branches `*.x`: without them, something could be merged before its
+  checks end.
+- If `main` only has fixes, its pull request proposes a version such as 0.7.1. It is not published: that number is for the
+  branch.
 
 ## Publish a version with something new
 

@@ -2,7 +2,8 @@ name: CD
 
 on:
   push:
-    branches: [main]
+    # And the ones of the patches, such as 0.7.x: see docs/development/releases.md.
+    branches: [main, "[0-9]+.[0-9]+.x"]
 
 permissions:
   contents: read
@@ -33,7 +34,7 @@ jobs:
   edge:
     name: Publish edge
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && github.ref_name == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # A newer commit supersedes this one, so that `edge` never goes back.
@@ -70,7 +71,7 @@ jobs:
       issues: write
       pull-requests: write
     concurrency:
-      group: release-please
+      group: release-please-${{ github.ref_name }}
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       version: ${{ steps.release.outputs.version }}
@@ -79,6 +80,8 @@ jobs:
       # CI waits for approval on the pull request that this opens: see CONTRIBUTING.md.
       - id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          target-branch: ${{ github.ref_name }}
 
   release:
     name: Publish release
@@ -116,3 +119,12 @@ jobs:
           VERSION: ${{ needs.release-please.outputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: scripts/complete_release.sh "$VERSION"
+      - name: Branch for its patches
+        if: endsWith(needs.release-please.outputs.version, '.0')
+        env:
+          VERSION: ${{ needs.release-please.outputs.version }}
+          SHA: ${{ needs.release-please.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh api "repos/$GITHUB_REPOSITORY/git/refs"
+          --field ref="refs/heads/${VERSION%.0}.x" --field sha="$SHA"
