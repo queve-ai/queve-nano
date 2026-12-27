@@ -65,6 +65,9 @@ class Stack:
         ).stdout
 
     def url(self, service: str, port: int) -> str:
+        """The administration of these is behind the entry."""
+        behind = {"litellm": 4000, "keycloak": 8081}
+        service, port = ("caddy", behind[service]) if service in behind else (service, port)
         return f"http://{self.compose('port', service, str(port)).strip()}"
 
     @property

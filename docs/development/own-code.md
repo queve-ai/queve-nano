@@ -19,25 +19,25 @@ code of others, and a test often checks several. All of them need the first row.
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| The base: database, options and start | 400 | 45 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
-| Installation, copies and upgrades | 700 | 780 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| The base: database, options and start | 275 | 50 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
+| Installation, copies and upgrades | 730 | 850 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
-| Personal quota, and blocking who leaves | 185 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
+| Personal quota, and blocking who leaves | 200 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
 | The credit of a key | 40 | 40 | Whoever only has a key does not know how much is left, until a request is rejected |
 | Flexible and batch prices | 155 | 140 | Who can wait pays the same, and does not leave its place to the others |
-| Batches | 930 | 355 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
-| Batches of images, audio and video | 95 | 310 | People can only ask for text. An image needs its own program, with its own queue and its own files |
-| Page of projects and keys | 800 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
+| Batches | 1015 | 355 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
+| Batches of images, audio and video | 95 | 315 | People can only ask for text. An image needs its own program, with its own queue and its own files |
+| Page of projects and keys | 860 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
-| Owners who manage their project | 290 | 230 | An administrator adds and removes every member, and changes their limits |
-| Nodes with the engine of their owner | 810 | 495 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Owners who manage their project | 285 | 230 | An administrator adds and removes every member, and changes their limits |
+| Nodes with the engine of their owner | 870 | 495 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
 | Nodes managed from the platform | 390 | 435 | The owner of each machine starts and changes its engine |
 | The owner takes their machine back | 75 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
 | Projects of each node | 40 | 0 | Everybody uses every machine, or each model has another name on the machines that are only for some |
-| Metrics of the nodes and the batches | 65 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
+| Metrics of the nodes and the batches | 50 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **5945** | **3440** | |
+| **Total** | **6050** | **3520** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 
@@ -54,8 +54,8 @@ None of this is in what people install.
 | The components that are only configured | 0 | 485 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
 | The environment of the tests | 0 | 320 | There are no integration tests |
 | Rules of the repository | 275 | 280 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
-| Publishing a version | 35 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **310** | **1085** | |
+| Publishing a version | 45 | 0 | Whoever installs it has to download the repository, and not one file |
+| **Total** | **320** | **1085** | |
 
 Which files are in each row is in [`own-code.json`](own-code.json). The Compose files, the configuration of
 the components and the workflows of GitHub are not counted.
@@ -65,7 +65,8 @@ the components and the workflows of GitHub are not counted.
 ### The base
 
 `layers/models/python/nano/__main__.py`, `layers/models/python/nano/__init__.py`, `layers/models/python/nano/database.py`, `layers/models/python/nano/settings.py`,
-`layers/models/python/nano/crypto.py`, `layers/models/python/nano/gateway.py`, `layers/models/python/nano/release.py`, `layers/models/python/nano/web.py`
+`layers/models/python/nano/crypto.py`, `layers/models/python/nano/gateway.py`, `layers/models/python/nano/release.py`, `layers/models/python/nano/web.py`,
+`layers/models/python/nano/part.py`, `layers/models/python/nano/metrics.py`
 
 - **What it does.** The schema, the options, the encryption of the keys, the client of LiteLLM and HTTP, for all the rest.
 - **What exists.** Libraries, and it only joins them: psycopg, cryptography and Starlette. A tool of
@@ -76,13 +77,13 @@ Four scripts prepare the components at the start:
 
 | Piece | What it does | Why not an existing component |
 |---|---|---|
-| `layers/models/postgres/create-databases.sh`, `layers/models/database/create-database.sh` | A user and a database for each component | The image of **PostgreSQL** creates only one, and only the first time |
+| `layers/models/database/create-database.sh` | A user and a database for each component | The image of **PostgreSQL** creates only one, and only the first time |
 | `layers/web/tls/create-certificate.sh` | The internal certificate of Keycloak | **Caddy** has certificates for the entry point, but LibreChat calls Keycloak inside the network, and only accepts HTTPS |
 | `layers/models/llama-cpp/download-model.sh` | Downloads the model of the trial and checks its SHA-256 | **llama.cpp** downloads models, but does not check that they are the expected ones |
 
 ### Installation, copies and upgrades
 
-`queve-nano`, `install/python/nano_install/init.py`
+`queve-nano`, `install/python/nano_install/init.py`, `install/python/nano_install/part.py`
 
 - **What it does.** It asks for the options and checks them, generates the secrets, and copies, restores and
   upgrades the platform with one command.
@@ -137,7 +138,7 @@ Four scripts prepare the components at the start:
 
 ### Batches
 
-`layers/models/batches/python/nano_batches/batches.py`, `layers/models/batches/python/nano_batches/batch_file.py`, `layers/models/batches/python/nano_batches/worker.py`, `layers/models/python/nano/hold.py`
+`layers/models/batches/python/nano_batches/batches.py`, `layers/models/batches/python/nano_batches/batch_file.py`, `layers/models/batches/python/nano_batches/worker.py`, `layers/models/batches/python/nano_batches/part.py`, `layers/models/batches/python/nano_batches/settings.py`, `layers/models/python/nano/hold.py`
 
 - **What it does.** The batch API: files, batches, and the worker that sends the requests.
 - **What exists.** **LiteLLM** has `/v1/batches`, but only forwards it to a provider that runs batches, and to
@@ -164,7 +165,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Page of projects and keys, and its design
 
-`layers/web/python/nano_web/session.py`, `layers/web/python/nano_web/pages.py`, `layers/web/python/nano_web/languages.py`, `layers/web/python/nano_web/keys.py`
+`layers/web/python/nano_web/session.py`, `layers/web/python/nano_web/pages.py`, `layers/web/python/nano_web/languages.py`, `layers/web/python/nano_web/keys.py`, `layers/web/python/nano_web/part.py`, `layers/web/python/nano_web/settings.py`
 
 - **What it does.** Each person sees their projects, and creates and revokes their keys, in their language.
 - **What exists.** The interface of **LiteLLM**, whose single sign-on only lets in 5 people without a commercial
@@ -188,7 +189,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Nodes with the engine of their owner
 
-`layers/models/nodes/python/nano_nodes/nodes.py`
+`layers/models/nodes/python/nano_nodes/nodes.py`, `layers/models/nodes/python/nano_nodes/part.py`, `layers/models/nodes/python/nano_nodes/settings.py`
 
 - **What it does.** The list of the nodes, their passwords, which of their models are approved, and pausing them
   without cutting any answer.
@@ -233,7 +234,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Metrics of the nodes and the batches
 
-`layers/models/python/nano/metrics.py`
+`layers/models/nodes/python/nano_nodes/metrics.py`
 
 - **What it does.** It tells Prometheus which nodes there are, gives it the metrics of their engines through
   the tunnel, and says which nodes are ready and how many requests of batches wait.

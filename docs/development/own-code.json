@@ -9,10 +9,11 @@
       "layers/models/python/nano/database.py",
       "layers/models/python/nano/settings.py",
       "layers/models/python/nano/web.py",
-      "layers/models/postgres/create-databases.sh",
       "layers/models/database/create-database.sh",
       "layers/web/tls/create-certificate.sh",
-      "layers/models/llama-cpp/download-model.sh"
+      "layers/models/llama-cpp/download-model.sh",
+      "layers/models/python/nano/part.py",
+      "layers/models/python/nano/metrics.py"
     ],
     "tests": [
       "tests/unit/test_cli.py",
@@ -23,7 +24,8 @@
   "Installation, copies and upgrades": {
     "code": [
       "queve-nano",
-      "install/python/nano_install/init.py"
+      "install/python/nano_install/init.py",
+      "install/python/nano_install/part.py"
     ],
     "tests": [
       "tests/integration/test_release.py",
@@ -70,7 +72,9 @@
       "layers/models/batches/python/nano_batches/batches.py",
       "layers/models/batches/python/nano_batches/batch_file.py",
       "layers/models/batches/python/nano_batches/worker.py",
-      "layers/models/python/nano/hold.py"
+      "layers/models/python/nano/hold.py",
+      "layers/models/batches/python/nano_batches/part.py",
+      "layers/models/batches/python/nano_batches/settings.py"
     ],
     "tests": [
       "tests/integration/test_batches.py",
@@ -100,7 +104,9 @@
       "layers/web/python/nano_web/templates/problem.html",
       "layers/web/python/nano_web/templates/project.html",
       "layers/web/python/nano_web/templates/project_base.html",
-      "layers/web/python/nano_web/templates/revoke.html"
+      "layers/web/python/nano_web/templates/revoke.html",
+      "layers/web/python/nano_web/part.py",
+      "layers/web/python/nano_web/settings.py"
     ],
     "tests": [
       "tests/integration/test_pages.py",
@@ -130,7 +136,9 @@
   },
   "Nodes with the engine of their owner": {
     "code": [
-      "layers/models/nodes/python/nano_nodes/nodes.py"
+      "layers/models/nodes/python/nano_nodes/nodes.py",
+      "layers/models/nodes/python/nano_nodes/part.py",
+      "layers/models/nodes/python/nano_nodes/settings.py"
     ],
     "tests": [
       "tests/integration/test_nodes.py",
@@ -161,7 +169,7 @@
   },
   "Metrics of the nodes and the batches": {
     "code": [
-      "layers/models/python/nano/metrics.py"
+      "layers/models/nodes/python/nano_nodes/metrics.py"
     ],
     "tests": []
   },

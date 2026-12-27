@@ -62,13 +62,6 @@ class Release(Stack):
     def compose(self, *args: str) -> str:
         return run("docker", "compose", *args, cwd=self.directory, env=self.environment)
 
-    def url(self, service: str, port: int) -> str:
-        """Their administration is behind the entry. In 0.6.0 it was not."""
-        behind = {"litellm": 4000, "keycloak": 8081}
-        if service in behind and not self.config()["services"][service].get("ports"):
-            return super().url("caddy", behind[service])
-        return super().url(service, port)
-
     def script(self, *args: str, answer: str = "") -> str:
         # From another directory: it has to find its own.
         script = self.directory / "queve-nano"
