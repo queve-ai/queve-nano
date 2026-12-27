@@ -40,6 +40,8 @@ amount of own code.
   and the files of the batches, for 7 days, or 14 those that people upload.
 - **Dashboards** ([Grafana](https://grafana.com/oss/grafana/)) with the use of the models and the state of the
   engines, without names of people.
+- **Alerts** by email, or in Slack, Teams and others, if something fails. The logs of every service can be kept
+  in one place, to search in them ([VictoriaLogs](https://docs.victoriametrics.com/victorialogs/)).
 - **One script** installs, operates and upgrades it, for a trial or for production, with
   questions or without them. Each upgrade copies the databases first, and you can go back.
 
