@@ -97,14 +97,19 @@ jobs:
           ANSWER: >-
             {"type": "object", "additionalProperties": false, "required": ["decision", "summary"],
             "properties": {"decision": {"enum": ["merge", "leave"]}, "summary": {"type": "string"}}}
-        # The limits are soft: Claude Code estimates what it spends.
-        run: >-
-          npx --yes @anthropic-ai/claude-code@2.1.358 --print
-          --model claude-sonnet-5-6 --effort medium --max-turns 30 --max-budget-usd 1
-          --tools Read,Edit,Write,Glob,Grep --permission-mode acceptEdits
-          --strict-mcp-config --no-session-persistence
-          --output-format json --json-schema "$ANSWER"
-          < .github/dependency-review.md > "$RUNNER_TEMP/answer.json"
+        # Its instructions are the ones of `main`: the branch can be older, or have others. The limits
+        # are soft, because Claude Code estimates what it spends.
+        run: |
+          # `claude setup-token` writes it in two lines in a narrow terminal, and it is copied so.
+          CLAUDE_CODE_OAUTH_TOKEN=$(tr -d '[:space:]' <<< "$CLAUDE_CODE_OAUTH_TOKEN")
+          echo "::add-mask::$CLAUDE_CODE_OAUTH_TOKEN"
+          git show origin/main:.github/dependency-review.md \
+            | npx --yes @anthropic-ai/claude-code@2.1.358 --print \
+              --model claude-sonnet-5-6 --effort medium --max-turns 30 --max-budget-usd 1 \
+              --tools Read,Edit,Write,Glob,Grep --permission-mode acceptEdits \
+              --strict-mcp-config --no-session-persistence \
+              --output-format json --json-schema "$ANSWER" > "$RUNNER_TEMP/answer.json" \
+            || { jq -r '.result // .subtype' "$RUNNER_TEMP/answer.json"; exit 1; }
       - name: What it has changed
         run: |
           jq '{structured_output, num_turns, total_cost_usd}' "$RUNNER_TEMP/answer.json" | tee answer.json
@@ -155,7 +160,7 @@ jobs:
             exit 0
           fi
           gh pr edit "$NUMBER" --add-label "agent: tried"
-          [ -s "$answer" ] || leave "the review did not end, perhaps because of its limits."
+          [ -s "$answer" ] || leave "the review did not end: see $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           # Without mentions, because it has read what other people write.
           jq -r '.structured_output.summary // "No summary."' "$answer" | tr -d '@' | head -c 2000 > summary.md
           gh pr comment "$NUMBER" --body-file summary.md
