@@ -36,8 +36,6 @@ def main() -> None:
         administer("/config/update", {"router_settings": settings})
         print("Alias created: llm-chat")
 
-    if "chat" not in os.environ["PROFILES"].split(","):
-        return
     chat_key = os.environ["CHAT_API_KEY"]
     status, _ = call("GET", "/v1/models", chat_key)
     if status == HTTPStatus.UNAUTHORIZED:
