@@ -23,7 +23,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Installation, copies and upgrades | 655 | 665 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
 | Personal quota, and blocking who leaves | 230 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
-| Flexible and batch prices | 135 | 120 | Who can wait pays the same, and does not leave its place to the others |
+| Flexible and batch prices | 155 | 140 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 935 | 355 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 95 | 310 | People can only ask for text. An image needs its own program, with its own queue and its own files |
 | Page of projects and keys | 800 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
@@ -36,7 +36,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Metrics of the nodes and the batches | 65 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **5825** | **3240** | |
+| **Total** | **5845** | **3260** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 

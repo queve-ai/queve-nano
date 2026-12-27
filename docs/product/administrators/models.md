@@ -85,8 +85,9 @@ the other requests and is cheaper. `FLEX_PRICE`, in `.env`, is the part of the n
 that it costs: `0.5` by default, for every model. For the [batches](../users/api.md#batches) it is
 `BATCH_PRICE`, `0.25` by default.
 
-An engine without priorities, such as llama.cpp, serves the flexible requests like the
-others: see [Engines](engines.md).
+An engine without priorities, such as llama.cpp, answers in order of arrival, so nobody gives way there: a
+flexible request costs the normal price. If the model is also on vLLM or SGLang, the flexible requests only go to
+those. See [Engines](engines.md).
 
 [api]: https://docs.litellm.ai/docs/proxy/model_management
 [providers]: https://docs.litellm.ai/docs/providers

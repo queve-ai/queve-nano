@@ -115,9 +115,28 @@ def test_the_batch_price_needs_a_batch(public: httpx2.Client, team: dict[str, st
 def test_an_external_provider_does_not_receive_the_priority(
     public: httpx2.Client, team: dict[str, str], models: tuple[str, str, str]
 ) -> None:
-    body = received(ask(public, team, model=models[2], service_tier="flex"))
+    answer = ask(public, team, model=models[2], service_tier="flex")
+    body = received(answer)
     assert body["service_tier"] == "flex"
     assert "priority" not in body
+    # Like llama.cpp, it answers in order of arrival: it does not give way, so it is not cheaper.
+    assert cost(answer) == pytest.approx(20 * PRICE)
+
+
+def test_flexible_requests_go_to_the_engines_with_priorities(
+    public: httpx2.Client, admin: httpx2.Client
+) -> None:
+    name = f"model-{uuid.uuid4().hex[:8]}"
+    identifiers = [add_model(admin, name), add_model(admin, name, provider="openai")]
+    key = {"key": admin.post("/key/generate", json={}).raise_for_status().json()["key"]}
+    try:
+        for _ in range(10):
+            answer = ask(public, key, model=name, service_tier="flex")
+            assert received(answer)["priority"] == 10
+            assert cost(answer) == pytest.approx(20 * PRICE / 2)
+    finally:
+        for identifier in identifiers:
+            admin.post("/model/delete", json={"id": identifier})
 
 
 def test_the_answer_does_not_reveal_the_engine(public: httpx2.Client, team: dict[str, str]) -> None:
