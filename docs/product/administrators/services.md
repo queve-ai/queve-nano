@@ -35,6 +35,7 @@ flowchart LR
 | `grafana` | [Grafana](https://grafana.com/oss/grafana/), which draws metrics | The [dashboards](dashboards.md), and the [alerts](alerts.md), with what `prometheus` has. It keeps nothing |
 | `probes` | [blackbox_exporter](https://github.com/prometheus/blackbox_exporter), which asks for pages | If the services answer, and when the certificate expires |
 | `machine` | [node_exporter](https://github.com/prometheus/node_exporter), which measures a machine | How much disk is free. It does not see the files of the machine |
+| `logs` | [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/), a store of logs | Only with `LOGS=yes`: to [search in the logs](logs.md) of every service |
 | `tunnel` | [Chisel](https://github.com/jpillora/chisel), a tunnel | The connections of the [nodes](nodes.md), so that they do not open any port |
 
 `certificate`, `identity`, `chat-key` and `chat-address` prepare something at each start, and end. It is

@@ -25,7 +25,8 @@ Every command is written in the directory of the installation.
 The script only calls Docker Compose, so `docker compose` also works in that directory. If something
 fails, see [Troubleshooting](troubleshooting.md).
 
-Docker keeps the last 100 MB of the logs of each service, and they are lost when an upgrade creates it again.
+Docker keeps the last 100 MB of the logs of each service, and they are lost when an upgrade creates it again. To
+keep them and search in them, see [Logs](logs.md).
 
 ## Administration
 
