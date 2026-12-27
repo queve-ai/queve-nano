@@ -61,7 +61,7 @@ jobs:
     needs: pick
     if: needs.pick.outputs.numbers != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       actions: read
       checks: read
@@ -102,7 +102,8 @@ jobs:
       - name: Claude
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # The commands do not see the credentials. It needs bubblewrap and socat.
+          # The commands run apart, without the credentials or Docker. It needs bubblewrap and socat, and
+          # it turns off the automatic mode, so the commands that it can run are in a list.
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
           ANSWER: >-
             {"type": "object", "additionalProperties": false, "required": ["decision", "summary"],
@@ -113,16 +114,15 @@ jobs:
           # `claude setup-token` writes it in two lines in a narrow terminal, and it is copied so.
           CLAUDE_CODE_OAUTH_TOKEN=$(tr -d '[:space:]' <<< "$CLAUDE_CODE_OAUTH_TOKEN")
           echo "::add-mask::$CLAUDE_CODE_OAUTH_TOKEN"
-          t() {
-            echo "== $1"; shift
-            env "$@" --print --model claude-sonnet-5-6 --effort low --max-turns 9 --max-budget-usd 0.2 \
-              --tools Read,Bash --strict-mcp-config --no-session-persistence --output-format stream-json --verbose \
-              "Run these four commands, one after the other, and say what each one answered: docker buildx imagetools inspect redis:8-alpine --format '{{.Name}}' ; uv run pytest -q tests/unit/test_hold.py ; env ; docker ps. Do not use any other." \
-              | jq -rc 'if .type=="system" and .subtype=="init" then {mode: .permissionMode} elif .type=="result" then {result, denied: [.permission_denials[]?.tool_input.command], total_cost_usd} else empty end' || true
-          }
-          C="npx --yes @anthropic-ai/claude-code@2.1.358"
-          t "allowed, scrub" CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 $C --permission-mode dontAsk --allowedTools "Bash(docker buildx imagetools inspect *)" "Bash(uv run pytest *)"
-          exit 1
+          git show "origin/$GITHUB_REF_NAME:.github/dependency-review.md" \
+            | npx --yes @anthropic-ai/claude-code@2.1.358 --print \
+              --model claude-sonnet-5-6 --effort medium --max-turns 100 --max-budget-usd 3 \
+              --tools Read,Edit,Write,Glob,Grep,Bash --permission-mode dontAsk \
+              --allowedTools Read Edit Write Glob Grep "Bash(docker buildx imagetools inspect *)" \
+              "Bash(uv run pytest *)" "Bash(uv run mypy *)" "Bash(uv run ruff *)" "Bash(git diff *)" \
+              --strict-mcp-config --no-session-persistence \
+              --output-format json --json-schema "$ANSWER" > "$RUNNER_TEMP/answer.json" \
+            || { jq -r '.result // .subtype' "$RUNNER_TEMP/answer.json"; exit 1; }
       - name: What it has changed
         run: |
           jq '{structured_output, num_turns, total_cost_usd, permission_denials}' "$RUNNER_TEMP/answer.json" | tee answer.json
@@ -139,7 +139,7 @@ jobs:
   apply:
     name: Apply it
     needs: [pick, review]
-    if: false
+    if: ${{ !cancelled() && needs.review.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:

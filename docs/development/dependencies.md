@@ -41,13 +41,15 @@ In the branch of the last release, such as `0.7.x`, there are only patch version
 The agent does it on Tuesdays, from its own session. What nobody has reviewed in two days goes on Thursday to the
 workflow *Review of dependencies*, which gives it to a smaller model, Claude Sonnet, once:
 
-- **It only reads and edits files**, with [these instructions](../../.github/dependency-review.md) and without anything to
-  write in GitHub, because it reads the notes of other people. Another job, without Claude, takes its changes to the pull
-  request. It rejects the ones in `.github`, `.claude`, `.agents` and `scripts`.
+- **It reads the notes of other people**, that could have instructions, so it can do little: read and edit files, look at
+  an image, and run the unit tests and the checks. The commands run apart, without the credentials or Docker. Its
+  [instructions](../../.github/dependency-review.md) say it too.
+- **It cannot write in GitHub.** Another job, without Claude, takes its changes to the pull request, and rejects the ones in
+  `.github`, `.claude`, `.agents` and `scripts`.
 - **The CI has the last word.** If Claude is not sure, or the CI rejects it, the pull request is assigned to the
   maintainer, with a summary.
-- **Its limits are soft**, because it uses the subscription of a person: at night, two pull requests at most, 30 turns
-  and an estimated dollar for each one. If there is nothing to review, it does not start. If the limits of the
+- **Its limits are soft**, because it uses the subscription of a person: at night, two pull requests at most, and
+  100 turns, 30 minutes and 3 estimated dollars for each one. If there is nothing to review, it does not start. If the limits of the
   subscription are exhausted, it tries again on Friday and on Saturday.
 
 To review one at once, start the workflow by hand with its number.
