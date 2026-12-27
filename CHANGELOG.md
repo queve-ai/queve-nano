@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0](https://github.com/queve-ai/queve-nano/compare/v0.5.0...v0.6.0) (2026-12-27)
+
+
+### Features
+
+* alerts by email or webhook ([#181](https://github.com/queve-ai/queve-nano/issues/181)) ([974494d](https://github.com/queve-ai/queve-nano/commit/974494d196fa4cecdb17342c11fcc489e09f90ef))
+* limit the size of the logs ([#178](https://github.com/queve-ai/queve-nano/issues/178)) ([e563f30](https://github.com/queve-ai/queve-nano/commit/e563f30f8af6312ca7fad6becbc1d7d52d34b157))
+* search in the logs of every service ([#183](https://github.com/queve-ai/queve-nano/issues/183)) ([0b8e8bd](https://github.com/queve-ai/queve-nano/commit/0b8e8bd1057449ccfcc163707ebfdfb81da059bb))
+
+
+### Bug fixes
+
+* the trial needs much less memory ([#185](https://github.com/queve-ai/queve-nano/issues/185)) ([7bd5d04](https://github.com/queve-ai/queve-nano/commit/7bd5d04e39fc368e65a72baed252bc1f67ed878f))
+
 ## [0.5.0](https://github.com/queve-ai/queve-nano/compare/v0.4.0...v0.5.0) (2026-12-26)
 
 
