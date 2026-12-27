@@ -53,7 +53,7 @@ answer = client.with_options(timeout=900, max_retries=5).chat.completions.create
 ```
 
 It takes longer, and it may receive a 429 when the engine has no room, so give it more time
-and more retries.
+and more retries. Some models have no flexible class: the request is answered like any other, at the normal price.
 
 ## Batches
 

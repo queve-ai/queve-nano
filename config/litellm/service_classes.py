@@ -52,6 +52,20 @@ class ServiceClasses(CustomLogger):
             raise HTTPException(400, {"error": message})
         return data
 
+    async def async_filter_deployments(
+        self,
+        model: str,  # noqa: ARG002
+        healthy_deployments: list[Any],
+        messages: Any,  # noqa: ARG002
+        request_kwargs: dict[str, Any] | None = None,
+        parent_otel_span: Any = None,  # noqa: ARG002
+    ) -> list[Any]:
+        """A flexible request goes where it can give way, if the model is there."""
+        if (request_kwargs or {}).get("service_tier") != "flex":
+            return healthy_deployments
+        found = [item for item in healthy_deployments if not in_order(item["litellm_params"])]
+        return found or healthy_deployments
+
     async def async_pre_call_deployment_hook(
         self,
         kwargs: dict[str, Any],
@@ -69,9 +83,10 @@ class ServiceClasses(CustomLogger):
         if engine and not media and tier not in PRIORITY and is_owner(kwargs):
             extra["priority"] = OWNER
         if tier in PRIORITY:
-            for name, price in kwargs.items():
-                if PRICES in name and price is not None:
-                    kwargs[name] = float(price) * PRICE[tier]
+            price = 1 if tier == "flex" and in_order(kwargs) else PRICE[tier]
+            for name, value in kwargs.items():
+                if PRICES in name and value is not None:
+                    kwargs[name] = float(value) * price
             if engine and not media:
                 extra["priority"] = PRIORITY[tier]
             if tier == "batch":  # it is ours: no engine knows it
@@ -109,6 +124,13 @@ class ServiceClasses(CustomLogger):
         if price is not None and units is not None:
             response._hidden_params["response_cost"] = float(price) * units
         return response
+
+
+def in_order(parameters: dict[str, Any]) -> bool:
+    """An engine without priorities, such as llama.cpp: nobody gives way there. A provider has no
+    address of its own here.
+    """
+    return str(parameters.get("model")).startswith("openai/") and bool(parameters.get("api_base"))
 
 
 def is_owner(request: dict[str, Any]) -> bool:

@@ -10,7 +10,8 @@ How a request says how much it can wait, and what it costs.
 
 A request SHALL be able to ask for the flexible class with the field of the API of OpenAI
 for it. It SHALL use the same model name, reach the engine with a lower priority than the
-interactive ones, and cost a configurable part of the normal price.
+interactive ones, and cost a configurable part of the normal price. It MUST NOT be cheaper on an
+engine where it does not give way to the others.
 
 #### Scenario: Flexible request
 
@@ -22,6 +23,16 @@ interactive ones, and cost a configurable part of the normal price.
 
 - **WHEN** the administrator changes the price of the class
 - **THEN** it applies to every model, without changing any of them
+
+#### Scenario: Engine without priorities
+
+- **WHEN** the model is only on an engine that answers in order of arrival
+- **THEN** the request is answered, and the normal price is recorded
+
+#### Scenario: Model on several engines
+
+- **WHEN** the model is on engines with priorities and without them
+- **THEN** the flexible requests only go to the ones with priorities
 
 ### Requirement: The priority depends only on the class
 

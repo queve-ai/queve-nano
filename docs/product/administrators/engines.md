@@ -20,7 +20,7 @@ managed nodes, that use these same recipes.
 
 With **priorities**, when the engine is full the interactive requests go first, then the
 [flexible ones](../users/api.md#service-classes) and then the [batches](../users/api.md#batches). llama.cpp
-answers in order of arrival: the flexible requests cost less but do not give way.
+answers in order of arrival, so there the flexible requests cost the same as the others.
 
 ## Images and audio
 
