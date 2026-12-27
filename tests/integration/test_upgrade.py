@@ -99,7 +99,7 @@ def test_upgrade(tmp_path: Path, previous: str) -> None:
     run("docker", "run", "--rm", "--user", user, *volume, image, "init", *options)
     try:
         deployment.script("start")
-        deployment.compose("exec", "-T", "nano", "nano", "examples")
+        deployment.compose("exec", "-T", "web", "nano", "examples")
         with_data(deployment)
         assert version(deployment) == previous
 
@@ -112,7 +112,7 @@ def test_upgrade(tmp_path: Path, previous: str) -> None:
 
         # The entry does not change now, so an answer in progress arrives complete.
         def containers() -> dict[str, str]:
-            replaced = ("caddy", "keycloak", "litellm", "nano")
+            replaced = ("batches", "caddy", "keycloak", "litellm", "nodes", "web")
             return {name: deployment.compose("ps", "--quiet", name) for name in replaced}
 
         before = containers()
@@ -124,7 +124,12 @@ def test_upgrade(tmp_path: Path, previous: str) -> None:
         assert not any(people.cuts.values()), people.cuts
         assert people.long == "data: [DONE]"
         after = containers()
-        assert {name for name in after if after[name] != before[name]} == {"litellm", "nano"}
+        assert {name for name in after if after[name] != before[name]} == {
+            "batches",
+            "litellm",
+            "nodes",
+            "web",
+        }
         assert all(len(found.split()) == 1 for found in after.values())
 
         check(deployment)
@@ -133,7 +138,7 @@ def test_upgrade(tmp_path: Path, previous: str) -> None:
 
 
 def version(deployment: Release) -> str:
-    return deployment.compose("exec", "-T", "nano", "nano", "--version").split()[-1]
+    return deployment.compose("exec", "-T", "web", "nano", "--version").split()[-1]
 
 
 def with_data(deployment: Release) -> None:
@@ -148,7 +153,7 @@ def with_data(deployment: Release) -> None:
 
 
 def check(deployment: Release) -> None:
-    images = deployment.compose("ps", "--format", "{{.Image}}", "nano")
+    images = deployment.compose("ps", "--format", "{{.Image}}", "web")
     assert images.strip() == IMAGE
     person = Chat(deployment, "alice")
     assert len(person.http.get("/api/convos").json()["conversations"]) == 1

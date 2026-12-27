@@ -7,13 +7,13 @@ import logging
 
 import httpx2
 from nano.database import Pool
-from nano.settings import Settings
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 
 from nano_nodes import managed, nodes
 from nano_nodes.nodes import Row
+from nano_nodes.settings import Settings
 
 WAIT_SECONDS = 600  # for the answers in progress
 

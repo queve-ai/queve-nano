@@ -11,11 +11,11 @@ from urllib.parse import urlencode
 import httpx2
 from cryptography.fernet import InvalidToken
 from nano.crypto import cipher
-from nano.settings import Settings
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 
 from nano_web import people
+from nano_web.settings import Settings
 
 HOME = "/portal"
 CALLBACK = f"{HOME}/callback"

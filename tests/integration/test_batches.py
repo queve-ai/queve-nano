@@ -239,7 +239,7 @@ def test_deadline_and_expired_content(
 
     execute(stack, "UPDATE batches SET ended_at = now() - interval '8 days'")
     execute(stack, "UPDATE files SET created_at = now() - interval '8 days'")
-    stack.compose("restart", "batch")  # it cleans when it starts, and every hour
+    stack.compose("restart", "batches")  # it cleans when it starts, and every hour
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         try:
@@ -259,9 +259,9 @@ def test_restart_halfway(
     client = new_client()
     batch = start(client, lines(model, [f"slow {number}" for number in range(16)]))
     wait(client, batch, lambda b: b.request_counts is not None and b.request_counts.completed > 0)
-    stack.compose("kill", "batch")
+    stack.compose("kill", "batches")
     before = client.batches.retrieve(batch.id).request_counts
-    stack.compose("up", "--detach", "--no-deps", "batch")
+    stack.compose("up", "--detach", "--no-deps", "batches")
     batch = wait(client, batch, ended)
     assert batch.status == "completed"
     assert before

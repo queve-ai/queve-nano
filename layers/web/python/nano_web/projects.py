@@ -7,7 +7,6 @@ in the metadata of the team.
 
 import argparse
 import asyncio
-import logging
 import re
 import sys
 from http import HTTPStatus
@@ -15,9 +14,9 @@ from http import HTTPStatus
 import httpx2
 from nano.database import create_pool
 from nano.gateway import administer
-from nano.settings import Settings
 
 from nano_web import members, people
+from nano_web.settings import Settings
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 WEEK = "7d"
@@ -145,8 +144,6 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
-    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
-    logging.getLogger("nano").setLevel(logging.INFO)
     try:
         asyncio.run(execute(args, Settings()))
     except (ValueError, httpx2.HTTPError) as problem:

@@ -31,11 +31,11 @@
 	# The batches, which are not in LiteLLM.
 	@batches path /v1/files /v1/files/* /v1/batches /v1/batches/*
 	handle @batches {
-		reverse_proxy nano:8000
+		reverse_proxy batches:8000
 	}
 
 	handle /healthz {
-		reverse_proxy nano:8000
+		reverse_proxy web:8000
 	}
 }
 
@@ -72,7 +72,7 @@
 
 	# Their owners take them back.
 	handle /nodes/* {
-		reverse_proxy nano:8000
+		reverse_proxy nodes:8000
 	}
 
 	# The agents of Komodo, and nothing else of it.
@@ -92,7 +92,7 @@
 
 	@pages path /portal /portal/*
 	handle @pages {
-		reverse_proxy nano:8000
+		reverse_proxy web:8000
 	}
 
 	# Without the chat, the first page is the one of the projects.
@@ -102,9 +102,9 @@
 	}
 
 	# Somebody has signed in, perhaps for the first time: before the chat receives them,
-	# `nano` creates their personal project.
+	# the web creates their personal project.
 	@signed_in path /oauth/openid/callback
-	forward_auth @signed_in nano:8000 {
+	forward_auth @signed_in web:8000 {
 		# Without the parameters, which have the code of the sign-in.
 		uri /internal/sign-in?
 	}

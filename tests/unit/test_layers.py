@@ -4,9 +4,6 @@ import ast
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
-BASE = ROOT / "layers/models/python/nano"
-# These modules of the base join the parts.
-JOIN = {"__main__", "metrics", "web"}
 
 
 def imported(path: Path) -> set[str]:
@@ -27,7 +24,6 @@ def test_no_part_needs_another_one() -> None:
     wrong = [
         f"{path.relative_to(ROOT)} imports {name}"
         for path in modules
-        if path.parent != BASE or path.stem not in JOIN
         for name in sorted(imported(path) - {"nano", path.parent.name})
     ]
     assert not wrong, wrong

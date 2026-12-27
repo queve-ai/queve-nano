@@ -60,7 +60,11 @@ services:
         condition: service_healthy
       litellm:
         condition: service_healthy
-      nano:
+      batches:
+        condition: service_healthy
+      nodes:
+        condition: service_healthy
+      web:
         condition: service_healthy
 
   # The nodes connect to it, and the gateway reaches their engines through it.
@@ -76,40 +80,28 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     depends_on:
-      batch:
+      nodes:
         condition: service_healthy
 
-  nano:
+  # The files and the batches, and what sends their requests to the gateway.
+  batches:
     restart: unless-stopped
     logging: *logging
     image: queveai/queve-nano:edge
-    environment: &nano
-      PROFILES: ${COMPOSE_PROFILES}
-      BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
+    command: [serve, batches, --host, 0.0.0.0]
+    environment:
       DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
-      NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN:?create the configuration with nano init, see the README}
       NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?create the configuration with nano init, see the README}
-      NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?create the configuration with nano init, see the README}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
-      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
       GATEWAY_WORKERS: ${GATEWAY_WORKERS:-1}
-      PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
-      PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
-      CHAT_PERSON_SECRET: ${CHAT_PERSON_SECRET:?create the configuration with nano init, see the README}
-      PEOPLE_CHECK_SECONDS: ${PEOPLE_CHECK_SECONDS:-300}
+      TIMEZONE: ${TIMEZONE:-UTC}
+      HOLIDAYS: ${HOLIDAYS:-}
+      NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN:?create the configuration with nano init, see the README}
       BATCH_MAX_MEGABYTES: ${BATCH_MAX_MEGABYTES:-100}
       BATCH_MAX_REQUESTS: ${BATCH_MAX_REQUESTS:-50000}
       BATCH_PARALLEL: ${BATCH_PARALLEL:-4}
       BATCH_PAUSE_HOURS: ${BATCH_PAUSE_HOURS:-}
       BATCH_RETENTION_DAYS: ${BATCH_RETENTION_DAYS:-7}
-      TIMEZONE: ${TIMEZONE:-UTC}
-      HOLIDAYS: ${HOLIDAYS:-}
-      TUNNEL_IMAGE: *tunnel
-      # What Komodo runs on the nodes. The same version as the service `komodo`.
-      AGENT_IMAGE: ghcr.io/moghtech/komodo-periphery:2.4.0@sha256:f7bc1821f469c3e689411467685d210a785e6a76cc51337113dbced26a5ddef3
-      GUARD_IMAGE: codeswhat/sockguard:3.5.13@sha256:717da08236aa48421fc156b3f40acae412388be55719d5f18e9c965aea99913c
-      KOMODO_ADMIN_PASSWORD: ${KOMODO_ADMIN_PASSWORD:?create the configuration with nano init, see the README}
-      KOMODO_PRIVATE_KEY: ${KOMODO_PRIVATE_KEY:?create the configuration with nano init, see the README}
     volumes:
       - media:/media
     read_only: true
@@ -117,8 +109,74 @@ services:
     tmpfs: ["/tmp:mode=1777"]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    depends_on: &nano-needs
-      # Without the chat nothing else waits for it, and Compose would take its end as an error.
+    depends_on:
+      nano-database:
+        condition: service_completed_successfully
+      litellm:
+        condition: service_healthy
+
+  # The machines that lend their engine: what it says to the tunnel, and which ones answer.
+  nodes:
+    restart: unless-stopped
+    logging: *logging
+    image: queveai/queve-nano:edge
+    command: [serve, nodes, --host, 0.0.0.0]
+    environment:
+      DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
+      NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?create the configuration with nano init, see the README}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      GATEWAY_WORKERS: ${GATEWAY_WORKERS:-1}
+      TIMEZONE: ${TIMEZONE:-UTC}
+      HOLIDAYS: ${HOLIDAYS:-}
+      PROFILES: ${COMPOSE_PROFILES}
+      BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
+      TUNNEL_IMAGE: *tunnel
+      # What Komodo runs on the nodes. The same version as the service `komodo`.
+      AGENT_IMAGE: ghcr.io/moghtech/komodo-periphery:2.4.0@sha256:f7bc1821f469c3e689411467685d210a785e6a76cc51337113dbced26a5ddef3
+      GUARD_IMAGE: codeswhat/sockguard:3.5.13@sha256:717da08236aa48421fc156b3f40acae412388be55719d5f18e9c965aea99913c
+      KOMODO_ADMIN_PASSWORD: ${KOMODO_ADMIN_PASSWORD:?create the configuration with nano init, see the README}
+      KOMODO_PRIVATE_KEY: ${KOMODO_PRIVATE_KEY:?create the configuration with nano init, see the README}
+    volumes:
+      - tunnel:/tunnel
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Also that it has written the files of the tunnel.
+    healthcheck:
+      test: test -s /tunnel/users.json && python -c "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/healthz')"
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      nano-database:
+        condition: service_completed_successfully
+      litellm:
+        condition: service_healthy
+
+  # The pages, and what follows the people of Keycloak.
+  web:
+    restart: unless-stopped
+    logging: *logging
+    image: queveai/queve-nano:edge
+    command: [serve, web, --host, 0.0.0.0]
+    environment:
+      DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
+      NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?create the configuration with nano init, see the README}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      GATEWAY_WORKERS: ${GATEWAY_WORKERS:-1}
+      PROFILES: ${COMPOSE_PROFILES}
+      BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
+      NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
+      PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
+      PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
+      CHAT_PERSON_SECRET: ${CHAT_PERSON_SECRET:?create the configuration with nano init, see the README}
+      PEOPLE_CHECK_SECONDS: ${PEOPLE_CHECK_SECONDS:-300}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Without the chat nothing else waits for its key, and Compose would take its end as an error.
+    depends_on:
       chat-key:
         condition: service_completed_successfully
       identity:
@@ -129,27 +187,6 @@ services:
         condition: service_healthy
       litellm:
         condition: service_healthy
-
-  # It sends the requests of the batches to the gateway.
-  batch:
-    restart: unless-stopped
-    logging: *logging
-    image: queveai/queve-nano:edge
-    command: [batch]
-    environment: *nano
-    volumes:
-      - media:/media
-      - tunnel:/tunnel
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    # It has written the files of the tunnel.
-    healthcheck:
-      test: test -s /tunnel/users.json
-      interval: 10s
-      start_period: 60s
-      start_interval: 1s
-    depends_on: *nano-needs
 
   nano-database:
     image: &postgres postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5

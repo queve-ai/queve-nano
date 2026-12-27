@@ -29,9 +29,9 @@ from nano import hold
 from nano.crypto import decrypt, encrypt
 from nano.database import Pool, create_pool
 from nano.gateway import Gateway, administer
-from nano.settings import Settings
 
 from nano_nodes import managed
+from nano_nodes.settings import Settings
 
 log = logging.getLogger("nano.nodes")
 
@@ -962,7 +962,6 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
-    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
     try:
         asyncio.run(execute(args, Settings()))
     except (ValueError, httpx2.HTTPError) as problem:

@@ -12,16 +12,23 @@ from typing import Any
 import httpx2
 from nano.crypto import encrypt
 from nano.database import Pool
-from nano.settings import Settings
+from nano.metrics import line
 from psycopg.types.json import Jsonb
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from starlette.responses import (
+    FileResponse,
+    JSONResponse,
+    PlainTextResponse,
+    Response,
+    StreamingResponse,
+)
 from starlette.routing import Route
 
 from nano_batches import media
 from nano_batches.batch_file import ENDPOINTS
+from nano_batches.settings import Settings
 
 Row = dict[str, Any]
 WINDOWS = {f"{hours}h": hours for hours in range(24, 169)} | {
@@ -390,6 +397,23 @@ async def show_error(_request: Request, problem: Exception) -> Response:
     return JSONResponse({"error": body}, problem.status_code)
 
 
+async def waiting(database: Pool) -> list[dict[str, Any]]:
+    async with database.connection() as connection:
+        cursor = await connection.execute(
+            "SELECT b.model, count(*) AS requests"
+            " FROM requests r JOIN batches b ON b.id = r.batch_id"
+            " WHERE r.ok IS NULL AND b.ended_at IS NULL AND b.model IS NOT NULL GROUP BY b.model"
+        )
+        return await cursor.fetchall()
+
+
+async def metrics(request: Request) -> Response:
+    text = "# TYPE nano_batch_requests_waiting gauge\n"
+    for row in await waiting(pool(request)):
+        text += line("nano_batch_requests_waiting", row["requests"], model=row["model"])
+    return PlainTextResponse(text)
+
+
 Endpoint = Callable[[Request], Awaitable[Response]]
 
 
@@ -398,6 +422,7 @@ def route(path: str, method: str, endpoint: Endpoint) -> Route:
 
 
 ROUTES = [
+    route("/internal/metrics", "GET", metrics),
     route("/v1/files", "POST", create_file),
     route("/v1/files", "GET", list_files),
     route("/v1/files/{id}", "GET", get_file),

@@ -4,7 +4,7 @@ from typing import Any, cast
 import httpx2
 import pytest
 from nano.database import Pool
-from nano.settings import Settings
+from nano_batches.settings import Settings
 from nano_batches.worker import Batch, Worker
 
 

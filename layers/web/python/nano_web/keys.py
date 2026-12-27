@@ -12,7 +12,8 @@ from datetime import datetime
 from typing import Any
 
 from nano.gateway import Gateway, administer
-from nano.settings import Settings
+
+from nano_web.settings import Settings
 
 PERIODS = (30, 180, 365)  # days
 NAME = 60  # characters at most

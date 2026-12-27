@@ -12,9 +12,9 @@ from typing import Any
 
 from nano.database import Pool
 from nano.gateway import administer
-from nano.settings import Settings
 
 from nano_web import people
+from nano_web.settings import Settings
 
 INVITATION_DAYS = 30
 MAXIMUM = 1_000_000  # credits

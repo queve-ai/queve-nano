@@ -56,7 +56,7 @@ def certificate(deployment: Release) -> None:
 def nothing_else(deployment: Release) -> None:
     """Neither examples nor services that this configuration does not need."""
     running = set(deployment.compose("ps", "--services").split())
-    assert "nano" in running
+    assert "web" in running
     assert not {"chat", "ferretdb", "documentdb", "llama-cpp", "vllm", "sglang"} & running
     assert Keycloak(deployment).admin.get("users").json() == []
     assert models(deployment) == []

@@ -109,11 +109,11 @@ def test_images(
     # When its batch expires, nothing is left.
     late = "UPDATE batches SET ended_at = now() - interval '8 days'"
     execute(stack, f"{late} WHERE id = '{batch}'")
-    stack.compose("restart", "batch")
-    stack.compose("up", "--detach", "--wait", "batch")
+    stack.compose("restart", "batches")
+    stack.compose("up", "--detach", "--wait", "batches")
     with pytest.raises(openai.NotFoundError):
         client.files.content(file.id)
-    assert file.id not in stack.compose("exec", "-T", "batch", "ls", "/media")
+    assert file.id not in stack.compose("exec", "-T", "batches", "ls", "/media")
 
 
 def test_images_in_the_results(new_client: Callable[..., openai.OpenAI], model: str) -> None:
@@ -241,7 +241,7 @@ def test_a_restart_does_not_make_the_video_again(
     while not (job := jobs(stack, batch.id)):
         assert time.monotonic() < deadline
         time.sleep(0.2)
-    stack.compose("restart", "batch")
+    stack.compose("restart", "batches")
     batch = wait(client, batch, ended)
     assert batch.request_counts
     assert batch.request_counts.completed == 1

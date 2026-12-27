@@ -3,8 +3,8 @@ import functools
 
 import httpx2
 import pytest
-from nano.settings import Settings
 from nano_web.people import read_people
+from nano_web.settings import Settings
 
 
 @pytest.fixture

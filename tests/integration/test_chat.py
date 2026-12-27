@@ -96,7 +96,7 @@ def test_the_chat_and_the_keys_share_the_personal_budget(
 
 def test_the_code_of_the_sign_in_is_not_in_the_logs(stack: Stack, bob: Chat) -> None:
     assert bob.user["email"] == BOB
-    logs = stack.compose("logs", "nano", "caddy")
+    logs = stack.compose("logs", "web", "caddy")
     assert "/internal/sign-in" in logs
     assert "session_state=" not in logs
 

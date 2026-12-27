@@ -15,7 +15,10 @@ from http import HTTPStatus
 import httpx2
 from nano.database import Pool
 from nano.gateway import PAGE, Gateway, Row, administer
-from nano.settings import Settings
+from starlette.requests import Request
+from starlette.responses import Response
+
+from nano_web.settings import Settings
 
 log = logging.getLogger("nano.people")
 
@@ -227,3 +230,15 @@ async def repeat(settings: Settings, pool: Pool) -> None:
         except Exception as problem:
             log.error("The check of the people failed: %s", problem)
         await asyncio.sleep(settings.people_seconds)
+
+
+async def sign_in(request: Request) -> Response:
+    """The entry point asks for it before the chat receives a person who has signed in.
+
+    They enter even if it fails: the periodic check creates their personal project later.
+    """
+    try:
+        await welcome_recent(request.app.state.settings, request.app.state.pool)
+    except httpx2.HTTPError as problem:
+        log.error("The welcome failed: %s", problem)
+    return Response(status_code=204)

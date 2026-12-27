@@ -210,7 +210,7 @@ def test_worker_checks_the_people(
     admin.post("/user/new", json={"user_id": ann, "auto_create_key": False}).raise_for_status()
     secret = admin.post("/key/generate", json={"user_id": ann}).json()["key"]
     keycloak.enable(ann, enabled=False)
-    stack.compose("restart", "batch")  # it checks at the start, and then periodically
+    stack.compose("restart", "web")  # it checks at the start, and then periodically
     deadline = time.monotonic() + 30
     while works(public, secret):
         assert time.monotonic() < deadline

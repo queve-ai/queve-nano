@@ -118,7 +118,7 @@ or go back to the copy: ./queve-nano restore backups/<date>"
 
 # In the order in which they need each other. The databases stop some seconds, if they change.
 replace_all() {
-  local databases=(postgres redis) services=(keycloak identity litellm chat-key nano-database nano) service
+  local databases=(postgres redis) services=(keycloak identity litellm chat-key nano-database batches nodes web) service
   if has_chat; then
     databases+=(documentdb ferretdb)
     services+=(chat-address chat)
@@ -220,7 +220,7 @@ install() {
   esac
   init "$version" "$@"
   start
-  [ "$(option DEPLOYMENT)" != trial ] || compose exec -T nano nano examples
+  [ "$(option DEPLOYMENT)" != trial ] || compose exec -T web nano examples
 }
 
 # Copy the databases, and what is needed to go back to this version. The copies have the files
@@ -323,7 +323,7 @@ case $command in
   stop) needs_installation; compose --profile '*' stop ;;
   status) needs_installation; compose ps ;;
   logs) needs_installation; compose logs --follow --tail 100 "$@" ;;
-  project) needs_installation; compose exec nano nano projects "$@" ;;
-  node) needs_installation; compose exec nano nano nodes "$@" ;;
-  people) needs_installation; compose exec nano nano people "$@" ;;
+  project) needs_installation; compose exec web nano projects "$@" ;;
+  node) needs_installation; compose exec nodes nano nodes "$@" ;;
+  people) needs_installation; compose exec web nano people "$@" ;;
 esac

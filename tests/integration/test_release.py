@@ -188,7 +188,7 @@ def test_without_chat(release: Release) -> None:
     release.change("CHAT", "no")
     release.script("start")
     running = release.compose("ps", "--services").split()
-    assert "nano" in running
+    assert "web" in running
     assert not {"chat", "ferretdb", "documentdb"} & set(running)
     person = enter(release, "alice")
     for path in ("/", "/c/new"):
@@ -240,11 +240,11 @@ def test_new_container_that_does_not_work(release: Release) -> None:
     """The previous one goes on, and the administrator knows why and what to do."""
     override = release.directory / "compose.override.yaml"
     broken = "[sh, -c, 'echo broken on purpose; exit 1']"
-    override.write_text(f"services: {{nano: {{entrypoint: {broken}}}}}\n", encoding="utf-8")
-    before = release.compose("ps", "--quiet", "nano")
+    override.write_text(f"services: {{web: {{entrypoint: {broken}}}}}\n", encoding="utf-8")
+    before = release.compose("ps", "--quiet", "web")
     with pytest.raises(AssertionError, match=r"(?s)broken on purpose.*restore backups"):
         release.script("start")
-    assert release.compose("ps", "--all", "--quiet", "nano") == before
+    assert release.compose("ps", "--all", "--quiet", "web") == before
     enter(release, "alice").http.close()
     # The script stops using it. Until then, Compose does not work without the file.
     override.unlink()
@@ -257,7 +257,7 @@ def test_logs_in_one_place(release: Release) -> None:
 
     def found(text: str) -> str:
         url = f"http://{release.compose('port', 'logs', '9428').strip()}/select/logsql/query"
-        query = {"query": f'app_name:"nano" "{text}"'}
+        query = {"query": f'app_name:"web" "{text}"'}
         return httpx2.post(url, data=query).raise_for_status().text
 
     def arrives() -> str:
@@ -274,9 +274,9 @@ def test_logs_in_one_place(release: Release) -> None:
 
     first = arrives()
     # `docker compose logs` goes on working, and an upgrade does not lose them.
-    assert first in release.compose("logs", "--no-color", "nano")
+    assert first in release.compose("logs", "--no-color", "web")
     recreate = ("--force-recreate", "--no-deps", "--wait")
-    release.compose("up", "--detach", *recreate, "logs", "nano")
+    release.compose("up", "--detach", *recreate, "logs", "web")
     arrives()
     assert found(first)
     release.change("LOGS", "no")
@@ -337,8 +337,8 @@ def test_same_images_as_in_development(tmp_path: Path, configured: Stack) -> Non
             "BASE_URL=https://ai.example.org\nSETUP=trial\nCOMPOSE_PROFILES=chat,managed-nodes\n"
         )
     images = {n: s.get("image") for n, s in resolved(tmp_path, env_file)["services"].items()}
-    assert images.pop("nano") == images.pop("batch") == IMAGE
+    assert images.pop("batches") == images.pop("nodes") == images.pop("web") == IMAGE
     development = {n: s.get("image") for n, s in configured.config()["services"].items()}
-    for built in ("nano", "batch", "fake-engine", "llama-cpp", "llama-cpp-model"):
+    for built in ("batches", "nodes", "web", "fake-engine", "llama-cpp", "llama-cpp-model"):
         development.pop(built)
     assert images == development

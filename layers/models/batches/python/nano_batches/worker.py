@@ -8,10 +8,8 @@ import asyncio
 import contextlib
 import json
 import logging
-import signal
 import time
 from collections import Counter, deque
-from collections.abc import Callable, Coroutine, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -20,15 +18,14 @@ from zoneinfo import ZoneInfo
 import httpx2
 from nano import hold
 from nano.crypto import decrypt
-from nano.database import Pool, create_pool, migrate
-from nano.settings import Settings
+from nano.database import Pool
 
 from nano_batches import media
 from nano_batches.batch_file import Request, error, parse
+from nano_batches.settings import Settings
 
 log = logging.getLogger("nano.batch")
 
-LOCK = 2  # there is only one worker
 IDLE = 1.0  # seconds between two looks at the database
 BUFFER = 50  # requests of each batch in memory
 MAX_WAIT = 300  # seconds between two attempts
@@ -40,7 +37,6 @@ LOST = 600  # seconds without news of a long work, until it starts again
 MISSING = 404
 PAUSED_WAIT = 10  # seconds, while no machine can serve the model
 Row = dict[str, Any]
-Check = Callable[[Settings, Pool], Coroutine[Any, Any, None]]
 
 
 @dataclass
@@ -115,9 +111,17 @@ class Worker:
             cursor = await connection.execute(query.encode(), values)
             return await cursor.fetchall() if cursor.description else []
 
-    async def run(self, stop: asyncio.Event) -> None:
+    async def run(self) -> None:
+        try:
+            await self.go_on()
+        finally:
+            for task in self.tasks:
+                task.cancel()
+            await asyncio.gather(*self.tasks, return_exceptions=True)
+
+    async def go_on(self) -> None:
         cleaned = 0.0
-        while not stop.is_set():
+        while True:
             self.wake.clear()
             try:
                 if time.monotonic() - cleaned > 3600 or not cleaned:  # noqa: PLR2004
@@ -134,9 +138,6 @@ class Worker:
                 await asyncio.sleep(IDLE)
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self.wake.wait(), IDLE)
-        for task in self.tasks:
-            task.cancel()
-        await asyncio.gather(*self.tasks, return_exceptions=True)
 
     async def validate(self) -> None:
         """Turn the file of each new batch into its requests."""
@@ -482,30 +483,8 @@ class Worker:
             (media.DIRECTORY / name).unlink(missing_ok=True)
 
 
-async def work(settings: Settings, checks: Sequence[Check]) -> None:
-    stop = asyncio.Event()
-    for name in (signal.SIGTERM, signal.SIGINT):
-        asyncio.get_running_loop().add_signal_handler(name, stop.set)
-    pool = create_pool(settings.database_url)
-    async with (
-        pool,
-        # The gateway has its own limit, that is long for a batch.
-        httpx2.AsyncClient(
-            base_url=settings.gateway_url, timeout=httpx2.Timeout(None, connect=60)
-        ) as gateway,
-    ):
-        await migrate(pool)
-        async with pool.connection() as connection:
-            await connection.execute("SELECT pg_advisory_lock(%s)", (LOCK,))
-            log.info("Waiting for batches")
-            tasks = [asyncio.create_task(check(settings, pool)) for check in checks]
-            await Worker(settings, pool, gateway).run(stop)
-            for task in tasks:
-                task.cancel()
-
-
-def main(checks: Sequence[Check] = ()) -> None:
-    """Also what the other parts look at periodically, while there is only one process."""
-    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
-    logging.getLogger("nano").setLevel(logging.INFO)
-    asyncio.run(work(Settings(), checks))
+async def work(settings: Settings, pool: Pool) -> None:
+    # The gateway has its own limit, that is long for a batch.
+    timeout = httpx2.Timeout(None, connect=60)
+    async with httpx2.AsyncClient(base_url=settings.gateway_url, timeout=timeout) as gateway:
+        await Worker(settings, pool, gateway).run()

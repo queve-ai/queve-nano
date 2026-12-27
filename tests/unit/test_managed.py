@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from nano.settings import Settings
 from nano_nodes.managed import (
     UPDATE,
     agent,
@@ -17,6 +16,7 @@ from nano_nodes.managed import (
     restarts,
     stack,
 )
+from nano_nodes.settings import Settings
 
 ROOT = Path(__file__).parents[2]
 IMAGE = "tunnel:1"

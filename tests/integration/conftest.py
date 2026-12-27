@@ -148,8 +148,9 @@ def name() -> str:
 @pytest.fixture
 def nano(stack: Stack) -> Callable[..., str]:
     def run(*args: str, **options: str) -> str:
+        service = "nodes" if args[0] == "nodes" else "web"
         variables = [word for key, value in options.items() for word in ("-e", f"{key}={value}")]
-        return stack.compose("exec", "-T", *variables, "nano", "nano", *args)
+        return stack.compose("exec", "-T", *variables, service, "nano", *args)
 
     return run
 
