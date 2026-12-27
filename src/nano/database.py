@@ -6,7 +6,8 @@ from psycopg import AsyncConnection
 from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
-# Each one runs once, in this order. A released one never changes: add another.
+# Each one runs once, in this order. A released one never changes: add another. In an upgrade the
+# previous version goes on for some minutes, so it has to work with them: add, and do not remove.
 MIGRATIONS = (
     """
     CREATE TABLE files (

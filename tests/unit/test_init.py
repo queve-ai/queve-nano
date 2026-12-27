@@ -294,11 +294,27 @@ def test_compose_notices_a_change_in_its_files(tmp_path, share):
     assert init(tmp_path)["CONFIG_HASH"] != price
 
 
+def test_the_entry_only_changes_with_its_own_file(tmp_path, share):
+    compose = share / "compose.yaml"
+    files = (
+        "\nconfigs:\n  caddyfile:\n    content: |\n      one\n  other:\n    content: |\n      two\n"
+    )
+    compose.write_text(compose.read_text() + files)
+    before = init(tmp_path, *TRIAL)
+    compose.write_text(compose.read_text().replace("two", "three"))
+    other = init(tmp_path)
+    assert other["CONFIG_HASH"] != before["CONFIG_HASH"]
+    assert other["CADDY_HASH"] == before["CADDY_HASH"]
+    compose.write_text(compose.read_text().replace("one", "four"))
+    assert init(tmp_path)["CADDY_HASH"] != before["CADDY_HASH"]
+
+
 def test_every_service_with_files_has_their_hash():
     text = (ROOT / "compose.release.yaml").read_text()
     services = text[text.index("\nservices:\n") : text.index("\nvolumes:\n")]
     found = dict(re.findall(r"(?m)^  ([\w-]+):\n((?:(?:    .*)?\n)+)", services))
     with_files = {name for name, body in found.items() if "- source:" in body}
     # These two only read them the first time.
-    labelled = {name for name, body in found.items() if "${CONFIG_HASH" in body}
+    a_hash = re.compile(r"\$\{(CONFIG|CADDY|CHAT)_HASH")
+    labelled = {name for name, body in found.items() if a_hash.search(body)}
     assert labelled == with_files - {"keycloak", "postgres"}

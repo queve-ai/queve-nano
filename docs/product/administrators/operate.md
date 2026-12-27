@@ -90,6 +90,18 @@ the databases to the directory `backups`, and goes to the latest version, or to 
 you write after it. It adds to `.env` what is missing, and keeps everything else. To return to
 the previous version, [restore the copy](#go-back).
 
+People can go on using the platform meanwhile. The gateway, the sign-in, the pages and the chat are replaced one by
+one: the new container starts next to the old one, which finishes its answers and leaves. If the new one does not
+work, the upgrade stops and the old one goes on.
+
+- **It needs 1 GB of memory more** while it lasts.
+- **It waits for the answers in progress**, 10 minutes at most. In the chat, it waits for a moment without any, 5
+  minutes at most: then it cuts them, and what was already written stays.
+- **What there is only one of stops for some seconds, if it changes**: the entry, the databases and the tunnel of the
+  nodes. An engine on this machine loads its model again. The release notes say it.
+
+The same happens with `./queve-nano start`, after a change in `.env`.
+
 A release can be upgraded from the previous one. From an older one, go through each of them:
 `./queve-nano upgrade 0.3.0`, and then the next one.
 

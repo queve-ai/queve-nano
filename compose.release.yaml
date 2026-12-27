@@ -14,7 +14,7 @@ services:
     restart: unless-stopped
     logging: *logging
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
-    labels: { nano.config: "${CONFIG_HASH}" }
+    labels: { nano.config: "${CADDY_HASH}" }
     ports:
       - host_ip: 127.0.0.1
         published: ${HTTP_PORT:-8080}
@@ -22,6 +22,14 @@ services:
       - host_ip: ${BIND_ADDRESS:-127.0.0.1}
         published: ${HTTPS_PORT:-443}
         target: 443
+      # The administration of LiteLLM and Keycloak. They have no port of their own, because
+      # an upgrade runs two of each for a moment.
+      - host_ip: 127.0.0.1
+        published: ${LITELLM_PORT:-4000}
+        target: 4000
+      - host_ip: 127.0.0.1
+        published: ${KEYCLOAK_PORT:-8081}
+        target: 8081
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS}
       TLS: ${TLS:-internal}
@@ -162,7 +170,7 @@ services:
     logging: *logging
     profiles: [chat]
     image: &librechat librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
-    labels: { nano.config: "${CONFIG_HASH}" }
+    labels: { nano.config: "${CHAT_HASH}" }
     environment:
       HOST: 0.0.0.0
       DOMAIN_CLIENT: ${BASE_URL:?create the configuration with nano init, see the README}
@@ -199,6 +207,10 @@ services:
       DEBUG_LOGGING: "false"
       LOG_TO_FILE: "false"
       SEARCH: "false"
+      # An answer that starts in a container can be read from the other one, in an upgrade.
+      USE_REDIS: "true"
+      REDIS_URI: redis://redis:6379
+      REDIS_KEY_PREFIX: chat
     configs:
       - source: librechat
         target: /app/librechat.yaml
@@ -436,12 +448,9 @@ services:
       # The other containers reach it by its internal name.
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
+      # If not, the new one of an upgrade receives people some seconds before it is ready.
+      KC_SERVER_ASYNC_BOOTSTRAP: "false"
       KC_HTTP_MANAGEMENT_SCHEME: http
-    ports:
-      # Administration console.
-      - host_ip: 127.0.0.1
-        published: ${KEYCLOAK_PORT:-8081}
-        target: 8080
     configs:
       - source: realm
         target: /opt/keycloak/data/import/nano-realm.json
@@ -493,16 +502,13 @@ services:
       LITELLM_MODE: PRODUCTION
       LITELLM_LOG: ERROR
       NUM_WORKERS: ${GATEWAY_WORKERS:-1}
+      # An upgrade waits for the answers in progress.
+      GRACEFUL_SHUTDOWN_TIMEOUT: "600"
       FLEX_PRICE: ${FLEX_PRICE:-0.5}
       BATCH_PRICE: ${BATCH_PRICE:-0.25}
       NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-    ports:
-      # Administration API and interface.
-      - host_ip: 127.0.0.1
-        published: ${LITELLM_PORT:-4000}
-        target: 4000
     configs:
       - source: litellm
         target: /etc/litellm/config.yaml
