@@ -244,9 +244,10 @@ def test_new_container_that_does_not_work(release: Release) -> None:
     before = release.compose("ps", "--quiet", "nano")
     with pytest.raises(AssertionError, match=r"(?s)broken on purpose.*restore backups"):
         release.script("start")
-    override.unlink()
     assert release.compose("ps", "--all", "--quiet", "nano") == before
     enter(release, "alice").http.close()
+    # The script stops using it. Until then, Compose does not work without the file.
+    override.unlink()
     release.script("start")
 
 
