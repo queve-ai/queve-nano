@@ -112,6 +112,10 @@
 	handle {
 		reverse_proxy chat:3080 {
 			flush_interval -1
+			# A chat that is leaving would go on receiving messages, and rejects them.
+			transport http {
+				keepalive off
+			}
 		}
 	}
 }
@@ -123,4 +127,15 @@
 	handle {
 		respond 404
 	}
+}
+
+# The administration, that is only published on the machine itself.
+:4000 {
+	reverse_proxy litellm:4000 {
+		flush_interval -1
+	}
+}
+
+:8081 {
+	reverse_proxy keycloak:8080
 }

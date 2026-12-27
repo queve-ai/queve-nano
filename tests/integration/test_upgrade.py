@@ -1,6 +1,10 @@
-"""The last release, with data, is upgraded to this version."""
+"""The last release, with data, is upgraded to this version, while people use it."""
 
+import threading
+import time
 from pathlib import Path
+
+import httpx2
 
 from .browser import Chat
 from .conftest import ROOT, Keycloak
@@ -8,6 +12,70 @@ from .test_pages import enter
 from .test_release import IMAGE, Release, free_port, run
 
 PREVIOUS = "0.6.0"
+# Seconds without an answer: what the entry takes to be created again, if it changes.
+CUT = 10
+
+
+class People:
+    """They ask each part twice a second, and one of them can wait for a long answer."""
+
+    def __init__(self, deployment: Release, *, long: bool) -> None:
+        self.deployment = deployment
+        admin = {"Authorization": f"Bearer {deployment.secrets['LITELLM_MASTER_KEY']}"}
+        url = f"{deployment.url('litellm', 4000)}/key/generate"
+        key = httpx2.post(url, headers=admin, json={}, timeout=60).raise_for_status().json()["key"]
+        self.key = {"Authorization": f"Bearer {key}"}
+        self.cuts: dict[str, float] = {}
+        self.long = ""
+        self.stop = threading.Event()
+        parts = ("/", "/healthz", "/auth/realms/nano", "/v1/models", "/v1/chat/completions")
+        self.threads = [threading.Thread(target=self.ask, args=(part,)) for part in parts]
+        if long:
+            self.threads.append(threading.Thread(target=self.wait_for_a_long_answer))
+
+    def body(self, **options: object) -> dict[str, object]:
+        messages = [{"role": "user", "content": "Hello"}]
+        return {"model": self.deployment.model, "messages": messages, **options}
+
+    def ask(self, path: str) -> None:
+        self.cuts[path] = 0
+        failing = 0.0  # since when
+        with self.deployment.client() as client:
+            while not self.stop.is_set():
+                asked = time.monotonic()
+                try:
+                    if path.endswith("completions"):
+                        answer = client.post(path, headers=self.key, json=self.body(max_tokens=2))
+                    else:
+                        answer = client.get(path, headers=self.key)
+                    works = answer.status_code == 200
+                except httpx2.HTTPError:
+                    works = False
+                if not works:
+                    failing = failing or asked
+                    self.cuts[path] = max(self.cuts[path], time.monotonic() - failing)
+                else:
+                    failing = 0
+                time.sleep(0.5)
+
+    def wait_for_a_long_answer(self) -> None:
+        body = self.body(max_tokens=2000, ignore_eos=True, stream=True)
+        with (
+            self.deployment.client() as client,
+            client.stream("POST", "/v1/chat/completions", headers=self.key, json=body) as answer,
+        ):
+            for line in answer.iter_lines():
+                self.long = line or self.long
+
+    def __enter__(self) -> "People":
+        for thread in self.threads:
+            thread.start()
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.stop.set()
+        for thread in self.threads:
+            thread.join()
 
 
 def test_upgrade_from_the_last_release(tmp_path: Path) -> None:
@@ -27,9 +95,29 @@ def test_upgrade_from_the_last_release(tmp_path: Path) -> None:
         with_data(deployment)
         assert version(deployment) == PREVIOUS
 
-        deployment.environment["QUEVE_NANO_VERSION"] = "test"
-        deployment.script("upgrade", "test")
+        with People(deployment, long=False) as people:
+            deployment.environment["QUEVE_NANO_VERSION"] = "test"
+            deployment.script("upgrade", "test")
         del deployment.secrets
+        print(people.cuts)
+        assert max(people.cuts.values()) < CUT, people.cuts
+
+        # The entry does not change now, so an answer in progress arrives complete.
+        def containers() -> dict[str, str]:
+            replaced = ("caddy", "keycloak", "litellm", "nano")
+            return {name: deployment.compose("ps", "--quiet", name) for name in replaced}
+
+        before = containers()
+        with deployment.env_file.open("a", encoding="utf-8") as file:
+            file.write("FLEX_PRICE=0.4\nPEOPLE_CHECK_SECONDS=200\n")
+        with People(deployment, long=True) as people:
+            time.sleep(3)
+            deployment.script("start")
+        assert not any(people.cuts.values()), people.cuts
+        assert people.long == "data: [DONE]"
+        after = containers()
+        assert {name for name in after if after[name] != before[name]} == {"litellm", "nano"}
+        assert all(len(found.split()) == 1 for found in after.values())
 
         check(deployment)
     finally:

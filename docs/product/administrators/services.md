@@ -30,7 +30,7 @@ flowchart LR
 | `nano` | The own code of queve-nano | The page of projects and keys, and the API of the batches |
 | `batch` | The same code, without a page | It sends the requests of the batches, blocks the keys of whoever leaves, and looks after the nodes |
 | `postgres` | [PostgreSQL](https://www.postgresql.org), a database | The data of LiteLLM, Keycloak and `nano`: projects, keys, spend, people and batches |
-| `redis` | [Redis](https://redis.io), a database in memory | The counters of LiteLLM: what is spent and how many requests there are at this moment |
+| `redis` | [Redis](https://redis.io), a database in memory | The counters of LiteLLM, what is spent and how many requests there are at this moment, and the answers that the chat is writing |
 | `prometheus` | [Prometheus](https://prometheus.io), a store of metrics | How loaded the gateway and the engines are, for 30 days |
 | `grafana` | [Grafana](https://grafana.com/oss/grafana/), which draws metrics | The [dashboards](dashboards.md), and the [alerts](alerts.md), with what `prometheus` has. It keeps nothing |
 | `probes` | [blackbox_exporter](https://github.com/prometheus/blackbox_exporter), which asks for pages | If the services answer, and when the certificate expires |

@@ -85,6 +85,50 @@ has_chat() {
   [ "$(option CHAT)" = yes ]
 }
 
+# These can run twice for a moment: the new container starts next to the old one, which finishes
+# its answers and leaves. If the new one does not work, the old one goes on.
+replace() {
+  local service=$1 old
+  old=$(compose ps --quiet "$service")
+  case $old in "" | *$'\n'*) return ;; esac
+  [ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$old")" \
+    != "$(compose config --hash "$service" | cut -d ' ' -f 2)" ] || return 0
+  echo "Replacing $service."
+  if ! compose up --detach --wait --wait-timeout 600 --no-deps --no-recreate \
+    --scale "$service=2" "$service"; then
+    compose ps --all --quiet "$service" | grep -vxF "$old" | xargs docker rm --force > /dev/null
+    fail "The new $service does not work, so the previous one goes on."
+  fi
+  # The chat cuts the answers that it is writing. Better when there is none, if that comes.
+  if [ "$service" = chat ]; then
+    for _ in {1..150}; do
+      [ "$(compose exec -T redis redis-cli scard chat::stream:running < /dev/null)" != 0 ] || break
+      sleep 2
+    done
+  fi
+  docker stop -t 600 "$old" > /dev/null
+  docker rm "$old" > /dev/null
+}
+
+# In the order in which they need each other. The databases stop some seconds, if they change.
+replace_all() {
+  local databases=(postgres redis) services=(keycloak identity litellm chat-key nano-database nano) service
+  if has_chat; then
+    databases+=(documentdb ferretdb)
+    services+=(chat-address chat)
+  fi
+  compose up --detach --wait --no-deps "${databases[@]}"
+  for service in "${services[@]}"; do
+    case $service in
+      # These prepare something, and end.
+      identity | nano-database | chat-*) compose run --rm --no-deps -T "$service" < /dev/null ;;
+      *) replace "$service" ;;
+    esac
+  done
+  # With the others, it would stop until all of them have started.
+  compose up --detach --wait --no-deps caddy
+}
+
 start() {
   # Compose does not stop what is no longer chosen.
   if ! has_chat; then
@@ -98,6 +142,7 @@ start() {
   # It only reads the certificate when it starts.
   [ "$(option CERTIFICATE)" != files ] || compose stop caddy > /dev/null
   echo "Starting. The first time takes several minutes."
+  [ -z "$(compose ps --quiet caddy)" ] || replace_all
   compose up --detach --wait --remove-orphans
   echo "Ready: $(option BASE_URL)"
 }

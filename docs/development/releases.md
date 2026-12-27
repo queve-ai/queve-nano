@@ -15,7 +15,8 @@ Before merging a release pull request:
    people of `example.org`, and without real keys.
 3. Read the generated notes. A change that needs an action to upgrade must be under
    *BREAKING CHANGES*. If it is missing, edit the description of its merged pull
-   request with a [`BEGIN_COMMIT_OVERRIDE`][override] block.
+   request with a [`BEGIN_COMMIT_OVERRIDE`][override] block. If the image or the configuration of Caddy, the
+   databases, the tunnel or the engines has changed, say it in the summary of the release: they stop for some seconds.
 4. After publishing, start the summary of the GitHub release with one or two
    sentences on what people can do now that they could not do before. Then write the version in
    `PREVIOUS`, in `tests/integration/test_upgrade.py`, and remove what only served the one before.

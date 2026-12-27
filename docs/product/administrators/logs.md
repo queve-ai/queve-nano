@@ -28,8 +28,8 @@ Some [searches](https://docs.victoriametrics.com/victorialogs/logsql/), with the
 | To see | Write |
 |---|---|
 | The errors of every service | `error or exception or fatal` |
-| One service | `app_name:"queve-nano-litellm-1"` |
-| Its errors | `app_name:"queve-nano-litellm-1" error` |
+| One service | `app_name:"litellm"` |
+| Its errors | `app_name:"litellm" error` |
 | What they say of a person | `"alice@example.org"` |
 | Which service writes more | `* \| stats by (app_name) count()` |
 

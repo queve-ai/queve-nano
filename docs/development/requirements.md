@@ -151,7 +151,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | OPS-01 | Backups of every database and object store (Keycloak, LiteLLM, batches), with a **tested restore** procedure | Must | M6 |
 | OPS-02 | Grafana dashboards, alerts by email or webhook, and the logs of every service in one place (optional), which only who enters the machine can read | Must | M6 |
 | OPS-03 | Guides in the repository: user, owner, administrator, operations and **deployment on any infrastructure** | Must | M1 (deployment), M6 (all) |
-| OPS-04 | A procedure to upgrade LiteLLM without losing in-flight work | Must | M6 |
+| OPS-04 | An upgrade of the platform does not interrupt it: the old version of each service finishes its answers next to the new one. Only what there is one of (the entry, the databases, the tunnel, a local engine) can stop for some seconds, when it changes | Must | M6 |
 | OPS-05 | Third-party images are pinned by digest and upgraded after reviewing their advisories | Must | M1 |
 | OPS-06 | The web chat is optional: the platform can be deployed without it, with only the API and the pages. The own code does not depend on the chat | Should | M3 (code), before the release (deployment) |
 

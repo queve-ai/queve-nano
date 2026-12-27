@@ -150,7 +150,9 @@ BYTES = {"CHAT_CREDS_IV": 16, "KOMODO_PRIVATE_KEY": 16}
 LOCAL = "{ driver: local }"
 SYSLOG = (
     '{ driver: syslog, options: { syslog-address: "udp://127.0.0.1:${LOGS_SYSLOG_PORT:-5140}",'
-    ' syslog-format: rfc5424micro, tag: "{{.Name}}" } }'
+    " syslog-format: rfc5424micro, labels: com.docker.compose.service,"
+    # The name of the service. The one of the container changes when it is replaced.
+    " tag: '{{index (.ExtraAttributes nil) \"com.docker.compose.service\"}}' } }"
 )
 
 # Calculated again each time from the options.
@@ -164,6 +166,8 @@ CALCULATED = (
     "COMPOSE_FILE",
     "COMPOSE_PROJECT_NAME",
     "CONFIG_HASH",
+    "CADDY_HASH",
+    "CHAT_HASH",
     "MODELS",
     "MODEL_ADDRESS",
     "MODEL_PROVIDER",
@@ -454,9 +458,11 @@ def write_release(directory: Path, engine_name: str, *, logs: bool) -> None:
         new.replace(directory / name)
 
 
-def config_hash(directory: Path, values: dict[str, str]) -> str:
-    """Of the files that the Compose file has inside, with the values that they use."""
+def config_hash(directory: Path, values: dict[str, str], name: str = "") -> str:
+    """Of the files that the Compose file has inside, or of one, with the values that they use."""
     files = (directory / "compose.yaml").read_text(encoding="utf-8").partition("\nconfigs:\n")[2]
+    if name:
+        files = re.split(r"\n(?=  \S)", files.partition(f"  {name}:\n")[2])[0]
     used = sorted(set(re.findall(r"\$\{(\w+)", files)))
     text = json.dumps([files, [values.get(name) for name in used]])
     return hashlib.sha256(text.encode()).hexdigest()[:16]
@@ -479,6 +485,9 @@ def run(args: argparse.Namespace) -> None:
     if not args.secrets_only:
         values = saved | options | new | calculated
         calculated["CONFIG_HASH"] = config_hash(args.directory, values)
+        # Apart, because people notice when these are created again.
+        calculated["CADDY_HASH"] = config_hash(args.directory, values, "caddyfile")
+        calculated["CHAT_HASH"] = config_hash(args.directory, values, "librechat")
     write_env(path, options | new | calculated, options)
     if args.secrets_only:
         print(f".env: {len(new)} secrets added.")

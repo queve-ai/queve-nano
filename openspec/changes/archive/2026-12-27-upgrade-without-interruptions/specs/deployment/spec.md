@@ -1,0 +1,17 @@
+## ADDED Requirements
+
+### Requirement: Upgrade without interruptions
+
+While the platform is upgraded or its options change, people SHALL be able to go on using the gateway, the chat, the
+pages and the sign-in, and the answers in progress SHALL end. What there is only one of MAY stop for some seconds, and
+only if it changes.
+
+#### Scenario: Long answer during an upgrade
+
+- **WHEN** an application is receiving an answer and the gateway is replaced
+- **THEN** it receives the whole answer, and the new requests go to the new version
+
+#### Scenario: New version that does not work
+
+- **WHEN** the new container of a service does not become healthy
+- **THEN** the upgrade stops with an error, and the previous one goes on answering
