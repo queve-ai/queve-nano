@@ -19,7 +19,7 @@ import httpx2
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import x25519
 
-from nano.init import LLAMA_CPP_GPU, SHARE
+from nano.release import LLAMA_CPP_GPU, SHARE
 from nano.settings import Settings
 
 ENGINES = {

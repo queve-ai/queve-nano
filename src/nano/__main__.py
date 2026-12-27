@@ -7,7 +7,7 @@ from importlib.metadata import version
 
 import uvicorn
 
-from nano import init, nodes, projects, worker
+from nano import init, nodes, people, projects, worker
 
 
 def hide_parameters(record: logging.LogRecord) -> bool:
@@ -45,7 +45,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         nodes.run(args)
         return
     if args.command == "batch":
-        worker.main()
+        checks = (people.repeat, nodes.repeat, nodes.repeat_updates, nodes.repeat_hours)
+        worker.main(checks)
         return
     # Who changes the members and the keys is written here.
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")

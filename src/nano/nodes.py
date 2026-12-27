@@ -26,9 +26,10 @@ import httpx2
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from nano import hold, managed, people
+from nano import hold, managed
 from nano.crypto import decrypt, encrypt
 from nano.database import Pool, create_pool
+from nano.gateway import Gateway, administer
 from nano.settings import Settings
 
 log = logging.getLogger("nano.nodes")
@@ -375,7 +376,7 @@ async def find(settings: Settings, pool: Pool, name: str) -> Row:
 # Their models in the gateway
 
 
-async def deployments(gateway: people.Gateway, node: str = "") -> list[Row]:
+async def deployments(gateway: Gateway, node: str = "") -> list[Row]:
     """The ones created here."""
     found = (await gateway.get("/model/info"))["data"]
     return [
@@ -405,7 +406,7 @@ async def follow(settings: Settings, pool: Pool) -> None:
     async with pool.connection() as connection, connection.transaction():
         await connection.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
         nodes = {node["name"]: node for node in await read(settings, pool)}
-        async with people.administer(settings) as gateway:
+        async with administer(settings) as gateway:
             for item in await deployments(gateway):
                 info = item["model_info"]
                 node = nodes.get(info["node"])
@@ -624,7 +625,7 @@ def summary(node: Row, approved: list[Row], machines: set[str]) -> str:
 
 
 async def show_list(settings: Settings, pool: Pool) -> None:
-    async with people.administer(settings) as gateway:
+    async with administer(settings) as gateway:
         approved = await deployments(gateway)
     nodes = await read(settings, pool)
     machines: set[str] = set()
@@ -672,7 +673,7 @@ def new_prices(given: Row, same: list[Row]) -> Row:
 
 
 async def publish(
-    settings: Settings, gateway: people.Gateway, node: Row, model: str, args: argparse.Namespace
+    settings: Settings, gateway: Gateway, node: Row, model: str, args: argparse.Namespace
 ) -> Row:
     """A new deployment, paused until it is checked. It returns its price."""
     name = args.name or model
@@ -703,7 +704,7 @@ async def approve(args: argparse.Namespace, settings: Settings, pool: Pool) -> N
     node = await find(settings, pool, args.node)
     model = choose(node, args.model)
     name = args.name or model
-    async with people.administer(settings) as gateway:
+    async with administer(settings) as gateway:
         for item in await deployments(gateway, node["name"]):
             if item["model_name"] == name and item["model_info"]["node_model"] == model:
                 message = f"{model} is already approved as {name}."
@@ -775,7 +776,7 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
             await managed.end_invitation(komodo, node["invitation"])
     await forget(pool, node)
     node["engine"] = managed.ENGINES[args.engine]
-    async with people.administer(settings) as gateway:
+    async with administer(settings) as gateway:
         old = await deployments(gateway, node["name"])
         prices = await publish(settings, gateway, node, args.name, args)
         for item in old:
@@ -817,7 +818,7 @@ async def set_paused(pool: Pool, node: Row, *, paused: bool) -> None:
 
 async def set_access(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
     node = await find(settings, pool, args.node)
-    async with people.administer(settings) as gateway:
+    async with administer(settings) as gateway:
         for project in filter(None, [*args.project, args.first]):
             await gateway.get("/team/info", team_id=project)
     async with pool.connection() as connection:
@@ -908,7 +909,7 @@ async def remove(args: argparse.Namespace, settings: Settings, pool: Pool) -> No
                 await managed.end_invitation(komodo, node["invitation"])
     async with pool.connection() as connection:
         await connection.execute("DELETE FROM nodes WHERE id = %s", (node["id"],))
-    async with people.administer(settings) as gateway:
+    async with administer(settings) as gateway:
         for item in await deployments(gateway, name):
             await gateway.post("/model/delete", {"id": item["model_info"]["id"]})
     if node["managed"] and node["machine"] != name:

@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-# What the image has for its release: see the Dockerfile.
-SHARE = Path(sys.prefix) / "share" / "queve-nano"
+from nano.release import LLAMA_CPP_GPU, SHARE
+
 WRITTEN = "`nano init` writes this file"
 LOCAL_URL = "https://127.0.0.1:8443"
 LOOPBACK = "127.0.0.1"
@@ -106,10 +106,6 @@ TRIAL_MODELS = {
     "yes": ("unsloth/granite-4.0-micro-GGUF:Q4_K_M", "granite-4.0-micro"),
     "no": ("unsloth/granite-4.0-350m-GGUF:Q4_K_M", "granite-4.0-350m"),
 }
-LLAMA_CPP_GPU = (
-    "ghcr.io/ggml-org/llama.cpp:server-cuda-b13642"
-    "@sha256:e9f4ea45636bff0fee09f1f922ad8fdf8a23ed89ceb473ef3621a133cde1912c"
-)
 
 # Changing LITELLM_SALT_KEY makes the credentials stored by LiteLLM unreadable.
 SECRETS = {

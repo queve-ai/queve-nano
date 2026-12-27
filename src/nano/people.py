@@ -9,26 +9,22 @@ can only read people.
 import asyncio
 import logging
 import time
-from collections.abc import AsyncIterator, Collection
-from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from http import HTTPStatus
-from typing import Any
 
 import httpx2
 
 from nano.database import Pool
+from nano.gateway import PAGE, Gateway, Row, administer
 from nano.settings import Settings
 
 log = logging.getLogger("nano.people")
 
 LOCK = 3  # one check at a time
-PAGE = 100
 RECENT = 600  # seconds since somebody arrived
 PERSONAL = "personal-"  # the start of the identifiers of the personal projects
 # What the members of a project can do with its keys, and only with their own.
 PERMISSIONS = ["/key/generate", "/key/delete", "/key/info", "/key/list"]
-Row = dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -73,55 +69,6 @@ async def read_people(settings: Settings, **search: str) -> dict[str, Person]:
             first += PAGE
             if len(users) < PAGE:
                 return found
-
-
-class Gateway:
-    """The administration of LiteLLM."""
-
-    def __init__(self, client: httpx2.AsyncClient) -> None:
-        self.client = client
-
-    async def get(self, path: str, **options: str) -> Any:
-        return (await self.client.get(path, params=options)).raise_for_status().json()
-
-    async def post(self, path: str, body: Row, allow: Collection[int] = ()) -> None:
-        answer = await self.client.post(path, json=body)
-        if answer.status_code not in allow:
-            answer.raise_for_status()
-
-    async def pages(self, path: str, name: str, **options: str) -> list[Row]:
-        found: list[Row] = []
-        page = pages = 1
-        while page <= pages:
-            answer = await self.client.get(path, params={**options, "page": str(page)})
-            content = answer.raise_for_status().json()
-            found += content[name]
-            page, pages = page + 1, content["total_pages"]
-        return found
-
-    async def users(self) -> list[Row]:
-        return await self.pages("/user/list", "users", page_size=str(PAGE))
-
-    async def keys(self, person: str) -> list[Row]:
-        options = {"user_id": person, "return_full_object": "true", "size": str(PAGE)}
-        return await self.pages("/key/list", "keys", **options)
-
-    async def info(self, person: str) -> dict[str, list[Row]]:
-        """Their projects and their keys. With many projects, `/user/info` is much slower."""
-        options = {"user_id": person, "page_size": str(PAGE)}
-        teams, keys = await asyncio.gather(
-            self.pages("/v2/team/list", "teams", **options), self.keys(person)
-        )
-        return {"teams": teams, "keys": keys}
-
-
-@asynccontextmanager
-async def administer(settings: Settings) -> AsyncIterator[Gateway]:
-    headers = {"Authorization": f"Bearer {settings.gateway_key}"}
-    async with httpx2.AsyncClient(
-        base_url=settings.gateway_url, headers=headers, timeout=30
-    ) as client:
-        yield Gateway(client)
 
 
 async def set_blocked(gateway: Gateway, person: str, metadata: Row, *, blocked: bool) -> None:
