@@ -5,7 +5,6 @@ import stat
 from pathlib import Path
 
 import pytest
-
 from nano.__main__ import main
 
 ROOT = Path(__file__).parents[2]
@@ -21,7 +20,7 @@ def share(tmp_path_factory, monkeypatch):
         (directory / "engines" / engine).mkdir(parents=True)
         (directory / "engines" / engine / "compose.yaml").write_text(engine, encoding="utf-8")
     (directory / "queve-nano").write_text("#!/bin/sh\n", encoding="utf-8")
-    monkeypatch.setattr("nano.init.SHARE", directory)
+    monkeypatch.setattr("nano_install.init.SHARE", directory)
     return directory
 
 
@@ -62,7 +61,9 @@ def asked(monkeypatch):
         "jwks_uri": f"{ISSUER}/keys",
     }
     urls = []
-    monkeypatch.setattr("nano.init.fetch", lambda url: urls.append(url) or json.dumps(endpoints))
+    monkeypatch.setattr(
+        "nano_install.init.fetch", lambda url: urls.append(url) or json.dumps(endpoints)
+    )
     return urls
 
 
@@ -252,7 +253,7 @@ def test_logs_in_one_place(tmp_path, share):
     release = (ROOT / "compose.release.yaml").read_text(encoding="utf-8")
     (share / "compose.yaml").write_text(f"# `nano init` writes this file\n{release}")
     recipe = share / "engines/llama-cpp/compose.yaml"
-    recipe.write_text((ROOT / "engines/llama-cpp/compose.yaml").read_text(encoding="utf-8"))
+    recipe.write_text((ROOT / "models/engines/llama-cpp/compose.yaml").read_text(encoding="utf-8"))
     init(tmp_path, *TRIAL)
     before = [(tmp_path / name).read_text() for name in ("compose.yaml", "engine.yaml")]
     assert all("driver: syslog" not in text and "driver: local" in text for text in before)

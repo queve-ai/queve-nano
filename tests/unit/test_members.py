@@ -1,4 +1,4 @@
-from nano import members
+from nano_web import members
 
 
 def test_split_emails():

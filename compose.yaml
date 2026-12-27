@@ -13,7 +13,7 @@ services:
       - "127.0.0.1:${HTTP_PORT:-8080}:80"
       - "127.0.0.1:${HTTPS_PORT:-8443}:443"
     volumes:
-      - ./config/caddy:/etc/caddy:ro
+      - ./models/caddy:/etc/caddy:ro
       - caddy:/data
     # Without a certificate the browsers cannot connect. The first one takes a moment, or some
     # seconds from Let's Encrypt.
@@ -122,7 +122,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       NANO_DB_PASSWORD: ${NANO_DB_PASSWORD:?run uv run nano init --secrets-only}
     volumes:
-      - ./config/nano:/config:ro
+      - ./models/database:/config:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -166,7 +166,7 @@ services:
       LOG_TO_FILE: "false"
       SEARCH: "false"
     volumes:
-      - ./config/librechat/librechat.yaml:/app/librechat.yaml:ro
+      - ./services/chat/librechat/librechat.yaml:/app/librechat.yaml:ro
       - ca:/ca:ro
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -194,7 +194,7 @@ services:
       BASE_URL: ${BASE_URL:-https://127.0.0.1:${HTTPS_PORT:-8443}}
       MONGO_URI: mongodb://chat:${CHAT_DB_PASSWORD}@ferretdb:27017/LibreChat
     volumes:
-      - ./config/librechat:/config:ro
+      - ./services/chat/librechat:/config:ro
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     depends_on:
@@ -212,7 +212,7 @@ services:
       MODEL_NAME: smollm2-135m-instruct
       PROFILES: chat
     volumes:
-      - ./config/litellm:/config:ro
+      - ./services/chat/litellm:/config:ro
     depends_on:
       litellm:
         condition: service_healthy
@@ -344,7 +344,7 @@ services:
       CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?run uv run nano init --secrets-only}
       GRAFANA_CLIENT_SECRET: ${GRAFANA_CLIENT_SECRET:?run uv run nano init --secrets-only}
     volumes:
-      - ./config/identity:/config:ro
+      - ./web/identity:/config:ro
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     depends_on:
@@ -381,7 +381,7 @@ services:
       # Administration console.
       - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
     volumes:
-      - ./config/keycloak:/opt/keycloak/data/import:ro
+      - ./web/keycloak:/opt/keycloak/data/import:ro
       - tls:/tls:ro
     healthcheck:
       # The image has no HTTP client.
@@ -408,7 +408,7 @@ services:
     image: *documentdb
     entrypoint: [sh, /config/create-certificate.sh]
     volumes:
-      - ./config/tls:/config:ro
+      - ./web/tls:/config:ro
       - ca:/ca
       - tls:/tls
 
@@ -432,7 +432,10 @@ services:
       # Administration API and interface.
       - "127.0.0.1:${LITELLM_PORT:-4000}:4000"
     volumes:
-      - ./config/litellm:/etc/litellm:ro
+      - ./models/litellm/config.yaml:/etc/litellm/config.yaml:ro
+      - ./models/litellm/models.yaml:/etc/litellm/models.yaml:ro
+      - ./models/litellm/service_classes.py:/etc/litellm/service_classes.py:ro
+      - ./models/nodes/litellm/node_access.py:/etc/litellm/node_access.py:ro
     read_only: true
     tmpfs:
       - /tmp:mode=1777
@@ -499,11 +502,11 @@ services:
       GF_SMTP_USER: ${SMTP_USER:-}
       GF_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     volumes:
-      - ./config/grafana/datasource.yaml:/etc/grafana/provisioning/datasources/datasource.yaml:ro
-      - ./config/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
-      - ./config/grafana/platform.json:/dashboards/platform.json:ro
-      - ./config/grafana/alerts.yaml:/etc/grafana/provisioning/alerting/alerts.yaml:ro
-      - ./config/grafana/contact${ALERTS_TO:+-chosen}.yaml:/etc/grafana/provisioning/alerting/contact.yaml:ro
+      - ./models/monitoring/grafana/datasource.yaml:/etc/grafana/provisioning/datasources/datasource.yaml:ro
+      - ./models/monitoring/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./models/monitoring/grafana/platform.json:/dashboards/platform.json:ro
+      - ./models/monitoring/grafana/alerts.yaml:/etc/grafana/provisioning/alerting/alerts.yaml:ro
+      - ./models/monitoring/grafana/contact${ALERTS_TO:+-chosen}.yaml:/etc/grafana/provisioning/alerting/contact.yaml:ro
     read_only: true
     tmpfs: ["/var/lib/grafana:uid=472,gid=0", /tmp]
     cap_drop: [ALL]
@@ -523,7 +526,7 @@ services:
     ports:
       - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
     volumes:
-      - ./config/prometheus:/etc/prometheus:ro
+      - ./models/monitoring/prometheus:/etc/prometheus:ro
       - prometheus:/prometheus
     read_only: true
     cap_drop: [ALL]
@@ -538,7 +541,7 @@ services:
   probes:
     image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
     volumes:
-      - ./config/prometheus/probes.yaml:/etc/blackbox_exporter/config.yml:ro
+      - ./models/monitoring/prometheus/probes.yaml:/etc/blackbox_exporter/config.yml:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -560,7 +563,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run uv run nano init --secrets-only}
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run uv run nano init --secrets-only}
     volumes:
-      - ./config/postgres:/docker-entrypoint-initdb.d:ro
+      - ./models/postgres:/docker-entrypoint-initdb.d:ro
       - postgres:/var/lib/postgresql
     healthcheck:
       # Over TCP: the server that initializes the database only uses the socket.
@@ -609,7 +612,7 @@ services:
       MODEL_SHA256: ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747
       MODEL_PATH: /models/smollm2-135m-instruct.gguf
     volumes:
-      - ./config/llama-cpp:/config:ro
+      - ./models/llama-cpp:/config:ro
       - models:/models
 
 volumes:

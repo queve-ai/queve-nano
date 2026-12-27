@@ -3,10 +3,9 @@ from typing import Any, cast
 
 import httpx2
 import pytest
-
 from nano.database import Pool
 from nano.settings import Settings
-from nano.worker import Batch, Worker
+from nano_batches.worker import Batch, Worker
 
 
 class NoDatabase(Worker):

@@ -1,18 +1,18 @@
 {
   "The base: database, options and start": {
     "code": [
-      "src/nano/__init__.py",
-      "src/nano/__main__.py",
-      "src/nano/gateway.py",
-      "src/nano/release.py",
-      "src/nano/crypto.py",
-      "src/nano/database.py",
-      "src/nano/settings.py",
-      "src/nano/web.py",
-      "config/postgres/create-databases.sh",
-      "config/nano/create-database.sh",
-      "config/tls/create-certificate.sh",
-      "config/llama-cpp/download-model.sh"
+      "models/python/nano/__init__.py",
+      "models/python/nano/__main__.py",
+      "models/python/nano/gateway.py",
+      "models/python/nano/release.py",
+      "models/python/nano/crypto.py",
+      "models/python/nano/database.py",
+      "models/python/nano/settings.py",
+      "models/python/nano/web.py",
+      "models/postgres/create-databases.sh",
+      "models/database/create-database.sh",
+      "web/tls/create-certificate.sh",
+      "models/llama-cpp/download-model.sh"
     ],
     "tests": [
       "tests/unit/test_cli.py",
@@ -23,7 +23,7 @@
   "Installation, copies and upgrades": {
     "code": [
       "queve-nano",
-      "src/nano/init.py"
+      "install/python/nano_install/init.py"
     ],
     "tests": [
       "tests/integration/test_release.py",
@@ -34,8 +34,8 @@
   },
   "The chat, joined to the gateway": {
     "code": [
-      "config/litellm/create-chat-key.py",
-      "config/librechat/update-address.js"
+      "services/chat/litellm/create-chat-key.py",
+      "services/chat/librechat/update-address.js"
     ],
     "tests": [
       "tests/integration/test_chat.py"
@@ -43,7 +43,7 @@
   },
   "Personal quota, and blocking who leaves": {
     "code": [
-      "src/nano/people.py"
+      "web/python/nano_web/people.py"
     ],
     "tests": [
       "tests/unit/test_people.py"
@@ -51,7 +51,7 @@
   },
   "Flexible and batch prices": {
     "code": [
-      "config/litellm/service_classes.py"
+      "models/litellm/service_classes.py"
     ],
     "tests": [
       "tests/integration/test_service_classes.py"
@@ -59,10 +59,10 @@
   },
   "Batches": {
     "code": [
-      "src/nano/batches.py",
-      "src/nano/batch_file.py",
-      "src/nano/worker.py",
-      "src/nano/hold.py"
+      "models/batches/python/nano_batches/batches.py",
+      "models/batches/python/nano_batches/batch_file.py",
+      "models/batches/python/nano_batches/worker.py",
+      "models/python/nano/hold.py"
     ],
     "tests": [
       "tests/integration/test_batches.py",
@@ -73,7 +73,7 @@
   },
   "Batches of images, audio and video": {
     "code": [
-      "src/nano/media.py"
+      "models/batches/python/nano_batches/media.py"
     ],
     "tests": [
       "tests/integration/test_media.py",
@@ -82,17 +82,17 @@
   },
   "Page of projects and keys": {
     "code": [
-      "src/nano/pages.py",
-      "src/nano/session.py",
-      "src/nano/keys.py",
-      "src/nano/languages.py",
-      "src/nano/static/page.js",
-      "src/nano/templates/base.html",
-      "src/nano/templates/home.html",
-      "src/nano/templates/problem.html",
-      "src/nano/templates/project.html",
-      "src/nano/templates/project_base.html",
-      "src/nano/templates/revoke.html"
+      "web/python/nano_web/pages.py",
+      "web/python/nano_web/session.py",
+      "web/python/nano_web/keys.py",
+      "web/python/nano_web/languages.py",
+      "web/python/nano_web/static/page.js",
+      "web/python/nano_web/templates/base.html",
+      "web/python/nano_web/templates/home.html",
+      "web/python/nano_web/templates/problem.html",
+      "web/python/nano_web/templates/project.html",
+      "web/python/nano_web/templates/project_base.html",
+      "web/python/nano_web/templates/revoke.html"
     ],
     "tests": [
       "tests/integration/test_pages.py",
@@ -103,16 +103,16 @@
   },
   "The design of that page": {
     "code": [
-      "src/nano/static/site.css"
+      "web/python/nano_web/static/site.css"
     ],
     "tests": []
   },
   "Owners who manage their project": {
     "code": [
-      "src/nano/members.py",
-      "src/nano/projects.py",
-      "src/nano/templates/member.html",
-      "src/nano/templates/members.html"
+      "web/python/nano_web/members.py",
+      "web/python/nano_web/projects.py",
+      "web/python/nano_web/templates/member.html",
+      "web/python/nano_web/templates/members.html"
     ],
     "tests": [
       "tests/integration/test_projects.py",
@@ -122,7 +122,7 @@
   },
   "Nodes with the engine of their owner": {
     "code": [
-      "src/nano/nodes.py"
+      "models/nodes/python/nano_nodes/nodes.py"
     ],
     "tests": [
       "tests/integration/test_nodes.py",
@@ -131,8 +131,8 @@
   },
   "Nodes managed from the platform": {
     "code": [
-      "src/nano/managed.py",
-      "config/sockguard/managed-node.yaml"
+      "models/nodes/python/nano_nodes/managed.py",
+      "models/nodes/sockguard/managed-node.yaml"
     ],
     "tests": [
       "tests/integration/test_managed_nodes.py",
@@ -141,19 +141,19 @@
   },
   "The owner takes their machine back": {
     "code": [
-      "src/nano/owners.py"
+      "models/nodes/python/nano_nodes/owners.py"
     ],
     "tests": []
   },
   "Projects of each node": {
     "code": [
-      "config/litellm/node_access.py"
+      "models/nodes/litellm/node_access.py"
     ],
     "tests": []
   },
   "Metrics of the nodes and the batches": {
     "code": [
-      "src/nano/metrics.py"
+      "models/python/nano/metrics.py"
     ],
     "tests": []
   },

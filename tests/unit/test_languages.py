@@ -5,8 +5,7 @@ from pathlib import Path
 import pytest
 from babel.messages.extract import extract_from_dir
 from babel.messages.pofile import read_po
-
-from nano import languages
+from nano_web import languages
 
 TEMPLATES = Path(languages.__file__).parent / "templates"
 

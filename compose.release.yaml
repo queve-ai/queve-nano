@@ -732,15 +732,15 @@ volumes:
 
 configs:
   caddyfile:
-    file: config/caddy/Caddyfile
+    file: models/caddy/Caddyfile
   create-certificate:
-    file: config/tls/create-certificate.sh
+    file: web/tls/create-certificate.sh
   create-chat-key:
-    file: config/litellm/create-chat-key.py
+    file: services/chat/litellm/create-chat-key.py
   create-databases:
-    file: config/postgres/create-databases.sh
+    file: models/postgres/create-databases.sh
   create-nano-database:
-    file: config/nano/create-database.sh
+    file: models/database/create-database.sh
   engines-external:
     content: |
       scrape_configs: []
@@ -754,32 +754,32 @@ configs:
           static_configs:
             - targets: ["${MODEL_ADDRESS}"]
   grafana-datasource:
-    file: config/grafana/datasource.yaml
+    file: models/monitoring/grafana/datasource.yaml
   grafana-dashboards:
-    file: config/grafana/dashboards.yaml
+    file: models/monitoring/grafana/dashboards.yaml
   grafana-platform:
-    file: config/grafana/platform.json
+    file: models/monitoring/grafana/platform.json
   grafana-alerts:
-    file: config/grafana/alerts.yaml
+    file: models/monitoring/grafana/alerts.yaml
   grafana-contact:
-    file: config/grafana/contact.yaml
+    file: models/monitoring/grafana/contact.yaml
   grafana-contact-chosen:
-    file: config/grafana/contact-chosen.yaml
+    file: models/monitoring/grafana/contact-chosen.yaml
   librechat:
-    file: config/librechat/librechat.yaml
+    file: services/chat/librechat/librechat.yaml
   identity-clients:
-    file: config/identity/clients.json
+    file: web/identity/clients.json
   identity-people-external:
     content: |
       { "realm": "nano" }
   identity-people-trial:
-    file: config/identity/people-trial.json
+    file: web/identity/people-trial.json
   identity-sign-in-keycloak:
-    file: config/identity/sign-in-keycloak.json
+    file: web/identity/sign-in-keycloak.json
   identity-sign-in-organization:
-    file: config/identity/sign-in-organization.json
+    file: web/identity/sign-in-organization.json
   litellm:
-    file: config/litellm/config.yaml
+    file: models/litellm/config.yaml
   models-external:
     content: |
       model_list: []
@@ -808,12 +808,12 @@ configs:
             # Here it only matters when it expires.
             tls_config: { insecure_skip_verify: true, server_name: "${SITE_HOST}" }
   prometheus:
-    file: config/prometheus/prometheus.yaml
+    file: models/monitoring/prometheus/prometheus.yaml
   realm:
-    file: config/keycloak/nano-realm.json
+    file: web/keycloak/nano-realm.json
   node-access:
-    file: config/litellm/node_access.py
+    file: models/nodes/litellm/node_access.py
   service-classes:
-    file: config/litellm/service_classes.py
+    file: models/litellm/service_classes.py
   update-address:
-    file: config/librechat/update-address.js
+    file: services/chat/librechat/update-address.js

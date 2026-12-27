@@ -63,8 +63,8 @@ the components and the workflows of GitHub are not counted.
 
 ### The base
 
-`src/nano/__main__.py`, `src/nano/__init__.py`, `src/nano/database.py`, `src/nano/settings.py`,
-`src/nano/crypto.py`, `src/nano/gateway.py`, `src/nano/release.py`, `src/nano/web.py`
+`models/python/nano/__main__.py`, `models/python/nano/__init__.py`, `models/python/nano/database.py`, `models/python/nano/settings.py`,
+`models/python/nano/crypto.py`, `models/python/nano/gateway.py`, `models/python/nano/release.py`, `models/python/nano/web.py`
 
 - **What it does.** The schema, the options, the encryption of the keys, the client of LiteLLM and HTTP, for all the rest.
 - **What exists.** Libraries, and it only joins them: psycopg, cryptography and Starlette. A tool of
@@ -75,13 +75,13 @@ Four scripts prepare the components at the start:
 
 | Piece | What it does | Why not an existing component |
 |---|---|---|
-| `config/postgres/create-databases.sh`, `config/nano/create-database.sh` | A user and a database for each component | The image of **PostgreSQL** creates only one, and only the first time |
-| `config/tls/create-certificate.sh` | The internal certificate of Keycloak | **Caddy** has certificates for the entry point, but LibreChat calls Keycloak inside the network, and only accepts HTTPS |
-| `config/llama-cpp/download-model.sh` | Downloads the model of the trial and checks its SHA-256 | **llama.cpp** downloads models, but does not check that they are the expected ones |
+| `models/postgres/create-databases.sh`, `models/database/create-database.sh` | A user and a database for each component | The image of **PostgreSQL** creates only one, and only the first time |
+| `web/tls/create-certificate.sh` | The internal certificate of Keycloak | **Caddy** has certificates for the entry point, but LibreChat calls Keycloak inside the network, and only accepts HTTPS |
+| `models/llama-cpp/download-model.sh` | Downloads the model of the trial and checks its SHA-256 | **llama.cpp** downloads models, but does not check that they are the expected ones |
 
 ### Installation, copies and upgrades
 
-`queve-nano`, `src/nano/init.py`
+`queve-nano`, `install/python/nano_install/init.py`
 
 - **What it does.** It asks for the options and checks them, generates the secrets, and copies, restores and
   upgrades the platform with one command.
@@ -92,7 +92,7 @@ Four scripts prepare the components at the start:
 
 ### The chat, joined to the gateway
 
-`config/litellm/create-chat-key.py`, `config/librechat/update-address.js`
+`services/chat/litellm/create-chat-key.py`, `services/chat/librechat/update-address.js`
 
 - **What it does.** The key with which the chat lists the models, and the first alias. After a change of the
   address of the platform, it lets people enter in the chat again.
@@ -103,7 +103,7 @@ Four scripts prepare the components at the start:
 
 ### Personal quota, and blocking who leaves
 
-`src/nano/people.py`
+`web/python/nano_web/people.py`
 
 - **What it does.** The personal project of each person, and blocking the keys of whoever is disabled or
   deleted in Keycloak.
@@ -114,7 +114,7 @@ Four scripts prepare the components at the start:
 
 ### Flexible and batch prices
 
-`config/litellm/service_classes.py`
+`models/litellm/service_classes.py`
 
 - **What it does.** The price and the priority of the flexible and batch classes. For images and speech it also
   writes the cost in the answer, because LiteLLM ignores there the price of the request.
@@ -126,7 +126,7 @@ Four scripts prepare the components at the start:
 
 ### Batches
 
-`src/nano/batches.py`, `src/nano/batch_file.py`, `src/nano/worker.py`, `src/nano/hold.py`
+`models/batches/python/nano_batches/batches.py`, `models/batches/python/nano_batches/batch_file.py`, `models/batches/python/nano_batches/worker.py`, `models/python/nano/hold.py`
 
 - **What it does.** The batch API: files, batches, and the worker that sends the requests.
 - **What exists.** **LiteLLM** has `/v1/batches`, but only forwards it to a provider that runs batches, and to
@@ -142,7 +142,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Batches of images, audio and video
 
-`src/nano/media.py`
+`models/batches/python/nano_batches/media.py`
 
 - **What it does.** It takes the images and the audio out of the answers of the engines, and stores them as files. For what needs a
   file, it turns the line into a form. The rest is in the code of the batches,
@@ -153,7 +153,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Page of projects and keys, and its design
 
-`src/nano/session.py`, `src/nano/pages.py`, `src/nano/languages.py`, `src/nano/keys.py`
+`web/python/nano_web/session.py`, `web/python/nano_web/pages.py`, `web/python/nano_web/languages.py`, `web/python/nano_web/keys.py`
 
 - **What it does.** Each person sees their projects, and creates and revokes their keys, in their language.
 - **What exists.** The interface of **LiteLLM**, whose single sign-on only lets in 5 people without a commercial
@@ -166,7 +166,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Owners who manage their project
 
-`src/nano/projects.py`, `src/nano/members.py`
+`web/python/nano_web/projects.py`, `web/python/nano_web/members.py`
 
 - **What it does.** The command that creates a project, with its owners, and the page where they manage the
   members, their limits and the invitations.
@@ -177,7 +177,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Nodes with the engine of their owner
 
-`src/nano/nodes.py`
+`models/nodes/python/nano_nodes/nodes.py`
 
 - **What it does.** The list of the nodes, their passwords, which of their models are approved, and pausing them
   without cutting any answer.
@@ -189,7 +189,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Nodes managed from the platform
 
-`src/nano/managed.py`, and the rules `config/sockguard/managed-node.yaml`
+`models/nodes/python/nano_nodes/managed.py`, and the rules `models/nodes/sockguard/managed-node.yaml`
 
 - **What it does.** It turns the recipe of an engine into what Komodo starts on the machine, with the tunnel,
   and replaces its agent in the upgrades. The rules say what the platform can do with the Docker of a node.
@@ -200,7 +200,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### The owner takes their machine back
 
-`src/nano/owners.py`
+`models/nodes/python/nano_nodes/owners.py`
 
 - **What it does.** The two addresses that the script of an owner calls: one waits for the answers and stops the
   engine, and the other one starts it again.
@@ -211,10 +211,10 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Projects of each node
 
-`config/litellm/node_access.py`
+`models/nodes/litellm/node_access.py`
 
 - **What it does.** For each request, it removes the machines that its project cannot use. The choice of the
-  administrator is in `src/nano/nodes.py`.
+  administrator is in `models/nodes/python/nano_nodes/nodes.py`.
 - **What exists.** **LiteLLM** gives each project its list of models, but not of machines: the model of those
   nodes would need another name, which each person has to know. Its routing by tags also listens to the tags of the
   request, that anybody can write.
@@ -222,7 +222,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Metrics of the nodes and the batches
 
-`src/nano/metrics.py`
+`models/python/nano/metrics.py`
 
 - **What it does.** It tells Prometheus which nodes there are, gives it the metrics of their engines through
   the tunnel, and says which nodes are ready and how many requests of batches wait.

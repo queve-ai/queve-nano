@@ -2,7 +2,6 @@ from datetime import date, datetime
 from typing import Any
 
 import pytest
-
 from nano.hold import busy, dates, engines, parse, within
 
 HOURS = "mon-fri 9-20, sat 10-14"
