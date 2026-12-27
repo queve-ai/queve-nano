@@ -155,8 +155,8 @@ Everything that the installation asks SHALL also be a parameter.
 
 ### Requirement: Safe upgrades
 
-An upgrade SHALL copy the databases before it changes anything, and SHALL keep the data of the
-previous release.
+An upgrade SHALL copy the databases before it changes anything, and SHALL keep the data. It SHALL
+work from any release with the same minor version, or the previous one.
 
 #### Scenario: Copy that fails
 
@@ -165,7 +165,8 @@ previous release.
 
 #### Scenario: Previous release
 
-- **WHEN** a deployment of the previous release is upgraded, a trial too
+- **WHEN** a deployment of the last release, or of the first one of the previous minor version, is upgraded, a trial
+  too
 - **THEN** its configuration, its conversations, its projects and its keys stay
 
 ### Requirement: Way back

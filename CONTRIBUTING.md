@@ -79,7 +79,7 @@ which then takes less than a minute; `docker compose --project-name nano-test do
 --volumes` removes it, together with the directory `.test-stack`.
 Three files of that directory deploy `compose.release.yaml` with the script `queve-nano`,
 where a change in `compose.yaml` usually needs another one: `test_release.py` (a trial),
-`test_production.py` and `test_upgrade.py` (from the latest release, with data). Continuous
+`test_production.py` and `test_upgrade.py` (from the latest release and from the oldest one that can be upgraded, with data). Continuous
 integration also runs `ruff`, `mypy`, `gitleaks`, `openspec validate`, the Markdown style, the links and
 the content checks on every pull request. The tests and the image build are skipped
 when only documentation changes. `ci-ok` sums up all of them.

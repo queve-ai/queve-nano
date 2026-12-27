@@ -16,7 +16,8 @@ trail:
    documentation and the archived specification.
 6. **Automated checks.** If they pass, the pull request is merged without waiting
    for a person, and a development image is published.
-7. **Release.** The developer decides when to publish a version.
+7. **Release.** The developer decides when to publish a version with something new. The ones that only have
+   fixes are published by themselves, once a week.
 
 [CONTRIBUTING.md](../../CONTRIBUTING.md) has the details of each step.
 

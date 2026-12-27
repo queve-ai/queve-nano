@@ -1,0 +1,39 @@
+name: Patches
+
+# Once a week, it publishes the next release if it only has fixes: see docs/development/releases.md.
+on:
+  schedule:
+    - cron: "41 5 * * 3"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    name: Publish the pending patch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Of the bot. What the one of GitHub Actions merges does not start other workflows.
+      GH_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Without its token it does nothing
+        if: env.GH_TOKEN == ''
+        run: echo "::warning::The secret RENOVATE_TOKEN is missing."
+      - if: env.GH_TOKEN != ''
+        run: |
+          pending=$(gh pr list --author app/github-actions --label "autorelease: pending" \
+            --json number,title,headRefOid \
+            --jq '.[] | "\(.number) \(.headRefOid) \(.title | split(" ") | last)"')
+          read -r number head version <<< "$pending" || true
+          case $version in
+            "") echo "::notice::There is nothing to publish."; exit ;;
+            *.0) echo "::notice::$version has something new: the maintainer publishes it."; exit ;;
+          esac
+          # The pull request is of GitHub Actions, so its checks wait for somebody.
+          gh api "repos/$GH_REPO/actions/runs?head_sha=$head&status=action_required" \
+            --jq '.workflow_runs[].id' \
+            | xargs -I{} gh api --method POST "repos/$GH_REPO/actions/runs/{}/approve"
+          gh pr merge "$number" --auto --squash --match-head-commit "$head"
+          echo "::notice::$version is published if its checks pass."
