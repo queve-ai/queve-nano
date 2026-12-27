@@ -13,6 +13,7 @@ directory of the installation, and the rest in the administration of LiteLLM and
 |---|---|---|
 | Try it on your computer | `./queve-nano install --deployment trial` | [First steps](first-steps.md) |
 | Install it for your organization | `./queve-nano install` | [Install](install.md) |
+| Add or remove a part, such as the chat | `CHAT`, `WEB`, `BATCHES`, `NODES` or `MONITORING`, in `.env` | [The layers](install.md#choose-the-layers) |
 | Let a person in | Nothing, with the provider of your organization. If not, create them in Keycloak | [People](projects.md#people) |
 | Give a person more budget | Change their team in LiteLLM | [The personal budget](projects.md#the-personal-budget) |
 | Block a person | Disable them in Keycloak, and `./queve-nano people check` | [People](projects.md#people) |

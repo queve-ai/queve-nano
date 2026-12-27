@@ -81,9 +81,9 @@ tests/integration` the integration tests, which start the Compose file on a rand
 port and need Docker. With `KEEP_STACK=1` they keep the environment for the next run,
 which then takes less than a minute; `docker compose --project-name nano-test down
 --volumes` removes it, together with the directory `.test-stack`.
-Three files of that directory deploy `compose.release.yaml` with the script `queve-nano`,
-where a change in `compose.yaml` usually needs another one: `test_release.py` (a trial),
-`test_production.py` and `test_upgrade.py` (from the latest release and from the oldest one that can be upgraded, with data). Continuous
+Three files of that directory install the platform with the script `queve-nano`, as people do:
+`test_release.py` (a trial), `test_production.py` (only the models, and then the other layers) and
+`test_upgrade.py` (from the latest release, with data, while people use it). Continuous
 integration also runs `ruff`, `mypy`, `gitleaks`, `openspec validate`, the Markdown style, the links and
 the content checks on every pull request. The tests and the image build are skipped
 when only documentation changes. `ci-ok` sums up all of them.

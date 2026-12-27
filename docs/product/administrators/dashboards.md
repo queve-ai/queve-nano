@@ -4,8 +4,9 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../../README.md) links to the documentation of the latest release.
 
-At `/grafana` in the address of the platform, [Grafana](https://grafana.com/docs/grafana/latest/) shows how the
-platform is and how it has been. People sign in as in the rest of it.
+With `MONITORING=yes` in `.env`, at `/grafana` in the address of the platform, [Grafana](https://grafana.com/docs/grafana/latest/) shows how the
+platform is and how it has been. People sign in as in the rest of it. Without the [web layer](install.md#choose-the-layers),
+only the administrator enters: `admin`, with the `GRAFANA_ADMIN_PASSWORD` of `.env`.
 
 ## Who sees them
 
