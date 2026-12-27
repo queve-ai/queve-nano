@@ -25,9 +25,9 @@ def test_only_whoever_has_the_role_sees_the_dashboards(stack: Stack, keycloak: K
         keycloak.role(person, role, given=True)
         with enter(stack, person) as browser:
             assert browser.http.get("/grafana/api/user").json()["login"] == f"{person}@example.org"
-            assert [item["title"] for item in browser.http.get("/grafana/api/search").json()] == [
-                "Platform"
-            ]
+            # The alerts are in a folder.
+            found = browser.http.get("/grafana/api/search?type=dash-db").json()
+            assert [item["title"] for item in found] == ["Platform"]
             # They read: the dashboards are files.
             answer = browser.http.post(
                 "/grafana/api/dashboards/db", json={"dashboard": {"title": "a"}}

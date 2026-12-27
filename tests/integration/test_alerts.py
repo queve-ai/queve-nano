@@ -38,6 +38,7 @@ def test_what_the_rules_need(stack: Stack) -> None:
 
 def test_grafana_has_the_rules_and_who_receives_them(stack: Stack, keycloak: Keycloak) -> None:
     """It does not start if the contact is wrong."""
+    enter(stack, "bob").http.close()  # a person can have a role after the first time
     keycloak.role("bob", "viewer", given=True)
     try:
         with enter(stack, "bob") as browser:
