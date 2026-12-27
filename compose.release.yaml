@@ -514,6 +514,8 @@ services:
         target: /etc/litellm/config.yaml
       - source: models-${MODELS:-external}
         target: /etc/litellm/models.yaml
+      - source: credit
+        target: /etc/litellm/credit.py
       - source: service-classes
         target: /etc/litellm/service_classes.py
       - source: node-access
@@ -741,6 +743,8 @@ configs:
     file: models/postgres/create-databases.sh
   create-nano-database:
     file: models/database/create-database.sh
+  credit:
+    file: models/litellm/credit.py
   engines-external:
     content: |
       scrape_configs: []

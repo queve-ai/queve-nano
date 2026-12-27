@@ -49,6 +49,14 @@
       "tests/unit/test_people.py"
     ]
   },
+  "The credit of a key": {
+    "code": [
+      "models/litellm/credit.py"
+    ],
+    "tests": [
+      "tests/integration/test_credit.py"
+    ]
+  },
   "Flexible and batch prices": {
     "code": [
       "models/litellm/service_classes.py"

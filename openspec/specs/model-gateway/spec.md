@@ -120,3 +120,23 @@ The administrator SHALL be able to choose how many processes the gateway has, wi
 
 - **WHEN** a key is blocked
 - **THEN** none of the processes accepts it
+
+### Requirement: Credit of a key
+
+Whoever has a key SHALL be able to know, with that key and through the API, how much it has spent, the limit that is going to
+be exhausted first, what is left of it and when it is renewed. The answer SHALL NOT have data of other keys or people.
+
+#### Scenario: Several limits
+
+- **WHEN** a member with a limit of 2 in a project with a budget of 5 asks for the credit of their key
+- **THEN** the limit is 2, and what is left is 2 less what they have spent
+
+#### Scenario: Without credit
+
+- **WHEN** the budget of the key is exhausted
+- **THEN** the answer says that nothing is left
+
+#### Scenario: Wrong key
+
+- **WHEN** the key does not exist
+- **THEN** the answer is 401

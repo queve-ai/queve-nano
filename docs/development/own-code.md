@@ -19,10 +19,11 @@ code of others, and a test often checks several. All of them need the first row.
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| The base: database, options and start | 395 | 55 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
+| The base: database, options and start | 400 | 45 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | Installation, copies and upgrades | 700 | 780 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
 | Personal quota, and blocking who leaves | 185 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
+| The credit of a key | 40 | 40 | Whoever only has a key does not know how much is left, until a request is rejected |
 | Flexible and batch prices | 155 | 140 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 930 | 355 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 95 | 310 | People can only ask for text. An image needs its own program, with its own queue and its own files |
@@ -36,7 +37,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Metrics of the nodes and the batches | 65 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **5900** | **3410** | |
+| **Total** | **5945** | **3440** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 
@@ -111,6 +112,16 @@ Four scripts prepare the components at the start:
   their keys. Neither does it know who arrives or is disabled, because its keys do not depend on the sign-in.
   **Keycloak** does not tell it to anybody.
 - **Remove it when** LiteLLM receives the changes of people from Keycloak, without a commercial licence.
+
+### The credit of a key
+
+`models/litellm/credit.py`
+
+- **What it does.** `GET /api/v1/key`, which says how much is left to a key, in the format of OpenRouter. It takes the limit
+  that is going to be exhausted first, of the key, the member or the project.
+- **What exists.** **LiteLLM** answers `/key/info`, but it does not say what is left in the project. `/team/info` says it,
+  and also shows the keys and the spend of the other members. OpenAI has nothing for a key without administration rights.
+- **Remove it when** LiteLLM says what is left to a key.
 
 ### Flexible and batch prices
 
