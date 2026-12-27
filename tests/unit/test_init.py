@@ -97,7 +97,7 @@ def test_trial(tmp_path, capsys):
     files = ("models-batches", "models-nodes", "models-monitoring", "web", "web-monitoring")
     layers = ":".join(f"layers/{name}.yaml" for name in (*files, "services-chat"))
     assert values["COMPOSE_FILE"] == f"compose.yaml:{layers}:engine.yaml"
-    assert values["DATABASES"] == "postgres documentdb"
+    assert values["DATABASES"] == "postgres,documentdb"
     assert values["MODEL_NAME"] == "granite-4.0-350m"
     assert values["ENGINE_RUNTIME"] == "runc"
     assert stat.S_IMODE((tmp_path / ".env").stat().st_mode) == 0o600
@@ -303,7 +303,7 @@ def test_managed_nodes(tmp_path):
         init(tmp_path, *options)
     values = init(tmp_path, *options, "--nodes", "yes")
     assert values["COMPOSE_PROFILES"] == "managed-nodes"
-    assert values["DATABASES"] == "postgres komodo-database"
+    assert values["DATABASES"] == "postgres,komodo-database"
 
 
 def test_only_the_models(tmp_path):

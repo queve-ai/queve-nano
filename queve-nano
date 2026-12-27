@@ -77,6 +77,11 @@ option() {
   sed -n "s/^$1=//p" "$directory/.env"
 }
 
+# The ones that are written with commas.
+list() {
+  option "$1" | tr , "\n"
+}
+
 installed() {
   option RELEASE
 }
@@ -117,8 +122,8 @@ or go back to the copy: ./queve-nano restore backups/<date>"
 replace_all() {
   local service
   # shellcheck disable=SC2046  # each word is a service
-  compose up --detach --wait --no-deps $(option DATABASES) redis
-  for service in $(option REPLACE); do
+  compose up --detach --wait --no-deps $(list DATABASES) redis
+  for service in $(list REPLACE); do
     # A layer that has just been added has nothing to replace.
     case $(compose ps --all --format '{{.State}}' "$service") in
       # These prepare something, and end.
@@ -228,7 +233,7 @@ install() {
 backup() {
   local target services
   target=backups/$(date +%Y%m%d-%H%M%S)
-  read -ra services <<< "$(option DATABASES)"
+  mapfile -t services < <(list DATABASES)
   compose up --detach --wait "${services[@]}"
   (umask 077 && cd "$directory" && write_copy "$target.part" "${services[@]}" \
     && mv "$target.part" "$target") \
@@ -267,7 +272,7 @@ restore() {
   for file in .env compose.yaml engine.yaml layers queve-nano; do
     if [ -e "$copy/$file" ]; then cp -R "$copy/$file" "$directory"; fi
   done
-  for service in $(option DATABASES); do
+  for service in $(list DATABASES); do
     [ -f "$copy/$service.tar.gz" ] || continue
     # shellcheck disable=SC2016  # the variables are the ones of the container
     gunzip --stdout "$copy/$service.tar.gz" \

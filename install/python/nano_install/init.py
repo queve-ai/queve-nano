@@ -417,13 +417,13 @@ def calculate(
             for option, profile in layer.profiles.items()
             if options[option] == "yes"
         ),
-        "DATABASES": " ".join(
+        "DATABASES": ",".join(
             name
             for layer in chosen
             for name, option in layer.databases.items()
             if not option or options[option] == "yes"
         ),
-        "REPLACE": " ".join(dict.fromkeys(name for layer in chosen for name in layer.replace)),
+        "REPLACE": ",".join(dict.fromkeys(name for layer in chosen for name in layer.replace)),
         "COMPOSE_FILE": compose_files(options, directory, chosen),
         # The recipe of the engine has another one.
         "COMPOSE_PROJECT_NAME": saved.get("COMPOSE_PROJECT_NAME") or "queve-nano",

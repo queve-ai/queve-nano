@@ -41,7 +41,8 @@ services:
         condition: service_healthy
 
   certificate:
-    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    image: &config-cli adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe0823820981c5d33d0e7682a27a817f4a178ab6933387a5c2fca366f92f2 # it has openssl
+    user: "0"
     labels: { nano.config: "${CONFIG_HASH}" }
     entrypoint: [sh, /config/create-certificate.sh]
     configs:
@@ -106,7 +107,7 @@ services:
   # realm cannot have it, because Keycloak only imports it once. It writes only when these
   # files or the options change, and does not touch anything else of the realm.
   identity:
-    image: adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe0823820981c5d33d0e7682a27a817f4a178ab6933387a5c2fca366f92f2
+    image: *config-cli
     labels: { nano.config: "${CONFIG_HASH}" }
     environment:
       KEYCLOAK_URL: http://keycloak:8080/auth
