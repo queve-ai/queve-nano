@@ -1,4 +1,5 @@
-# If the web and the monitoring are chosen: people enter in the dashboards with their account.
+# If the web and the monitoring are chosen: people enter in the dashboards with their account, and
+# there is an alert if nobody can sign in.
 services:
   grafana:
     environment:
@@ -31,6 +32,27 @@ services:
       - source: grafana-client
         target: /config/5-grafana.json
 
+  prometheus:
+    configs:
+      - source: web-probes
+        target: /etc/prometheus/parts/web.yaml
+
 configs:
+  web-probes:
+    content: |
+      scrape_configs:
+        - job_name: web
+          metrics_path: /probe
+          params: { module: [entry] }
+          static_configs:
+            - targets: [/, /auth/realms/nano]
+          relabel_configs:
+            - source_labels: [__address__]
+              target_label: instance
+            - source_labels: [__address__]
+              target_label: __param_target
+              replacement: https://caddy$$1
+            - target_label: __address__
+              replacement: probes:9115
   grafana-client:
     file: layers/web/monitoring/client.json

@@ -1,5 +1,8 @@
 """Create or complete the configuration of a deployment.
 
+Which layers there are, and what each one needs, is in the `layer.json` of its directory. Only the
+checks of some options are here.
+
 `.env` starts with the options, for people. After them, the generated secrets, which never
 change, and what is calculated from the options each time. `compose.yaml` and the script
 `queve-nano` are the ones of this release, and are always written again.
@@ -15,8 +18,10 @@ import re
 import secrets
 import sys
 import urllib.request
+from collections.abc import Mapping
 from pathlib import Path
-from typing import NamedTuple
+from types import MappingProxyType
+from typing import Any, NamedTuple
 from urllib.parse import urlsplit
 
 from nano.release import LLAMA_CPP_GPU, SHARE
@@ -38,7 +43,46 @@ class Option(NamedTuple):
     default: str = ""
 
 
-OPTIONS = {
+class Layer(NamedTuple):
+    """What the `layer.json` of a directory says."""
+
+    name: str
+    order: int
+    option: str = ""  # the one that chooses it; without it, it goes with the ones that it needs
+    help: str = ""
+    trial: str = ""
+    production: str = ""
+    needs: tuple[str, ...] = ()  # the options of other layers
+    options: Mapping[str, Mapping[str, Any]] = MappingProxyType({})
+    profiles: Mapping[str, str] = MappingProxyType({})  # an option, and what it adds in Compose
+    secrets: Mapping[str, str] = MappingProxyType({})  # with their prefix
+    databases: Mapping[str, str] = MappingProxyType({})  # to copy, and the option that has it
+    replace: tuple[str, ...] = ()  # what an upgrade replaces one by one, in this order
+
+
+def layers() -> list[Layer]:
+    files = (SHARE / "layers").glob("*.json")
+    found = [Layer(path.stem, **json.loads(path.read_text(encoding="utf-8"))) for path in files]
+    return sorted(found, key=lambda layer: layer.order)
+
+
+def options_of(found: list[Layer]) -> dict[str, Option]:
+    options = {**BASE_OPTIONS}
+    for layer in found:
+        if layer.option:
+            options[layer.option] = Option(layer.help, ("yes", "no"))
+        for name, option in layer.options.items():
+            values = tuple(option.get("values", ()))
+            options[name] = Option(option["help"], values, option.get("default", ""))
+    return options
+
+
+def is_chosen(layer: Layer, options: Mapping[str, str]) -> bool:
+    names = [layer.option, *layer.needs] if layer.option else layer.needs
+    return all(options.get(name) == "yes" for name in names)
+
+
+BASE_OPTIONS = {
     "DEPLOYMENT": Option(
         "to try the platform, with examples, or for real use; it cannot change later",
         ("trial", "production"),
@@ -52,15 +96,6 @@ OPTIONS = {
         "internal",
     ),
     "CERTIFICATE_EMAIL": Option("email for Let's Encrypt"),
-    "SIGN_IN": Option(
-        "accounts that you create in Keycloak, or the single sign-on of the organization",
-        ("keycloak", "organization"),
-        "keycloak",
-    ),
-    "IDP_ISSUER": Option("address (issuer) of the OpenID Connect provider of the organization"),
-    "IDP_CLIENT_ID": Option("client registered in that provider", default="queve-nano"),
-    "IDP_CLIENT_SECRET": Option("secret of that client"),
-    "CHAT": Option("the web chat", ("yes", "no"), "yes"),
     "ENGINE": Option(
         "engine on this machine; with none, add the ones of other machines in LiteLLM",
         ("none", "llama-cpp", "vllm", "sglang"),
@@ -74,25 +109,6 @@ OPTIONS = {
     "MODEL_NAME": Option("name of the model for people"),
     "MODEL_INPUT_PRICE": Option("credits for a million input tokens", default="1"),
     "MODEL_OUTPUT_PRICE": Option("credits for a million output tokens", default="2"),
-    "MANAGED_NODES": Option(
-        "start engines on other machines from here, with Komodo",
-        ("yes", "no"),
-        "no",
-    ),
-    "LOGS": Option(
-        "keep the logs of every service in one place, to search in them", ("yes", "no"), "no"
-    ),
-    "PERSONAL_BUDGET": Option("credits of each person for a week", default="5"),
-    "ALERTS": Option(
-        "how to send the alerts",
-        ("email", "webhook", "slack", "teams", "discord", "googlechat"),
-        "email",
-    ),
-    "ALERTS_TO": Option("who receives them, an email or the address of a webhook; empty is nobody"),
-    "SMTP_HOST": Option("server that sends the emails, such as smtp.example.org:587"),
-    "SMTP_FROM": Option("sender of the emails"),
-    "SMTP_USER": Option("user of that server, if it asks for one"),
-    "SMTP_PASSWORD": Option("password of that user"),
 }
 
 # The other users of the machine can see the parameters, so these are asked for.
@@ -107,35 +123,6 @@ TRIAL_MODELS = {
     "no": ("unsloth/granite-4.0-350m-GGUF:Q4_K_M", "granite-4.0-350m"),
 }
 
-# Changing LITELLM_SALT_KEY makes the credentials stored by LiteLLM unreadable.
-SECRETS = {
-    "CHAT_API_KEY": "sk-",
-    "CHAT_CLIENT_SECRET": "",
-    "CHAT_CREDS_IV": "",
-    "CHAT_CREDS_KEY": "",
-    "CHAT_DB_PASSWORD": "",
-    "CHAT_JWT_REFRESH_SECRET": "",
-    "CHAT_JWT_SECRET": "",
-    "CHAT_PERSON_SECRET": "",
-    "CHAT_SESSION_SECRET": "",
-    "DEV_USER_PASSWORD": "",
-    "ENGINE_API_KEY": "sk-",
-    "GRAFANA_CLIENT_SECRET": "",
-    "KEYCLOAK_ADMIN_PASSWORD": "",
-    "KEYCLOAK_DB_PASSWORD": "",
-    "KOMODO_ADMIN_PASSWORD": "",
-    "KOMODO_DB_PASSWORD": "",
-    "KOMODO_ENCRYPTION_KEY": "",
-    "KOMODO_JWT_SECRET": "",
-    "KOMODO_PRIVATE_KEY": "",
-    "LITELLM_MASTER_KEY": "sk-",
-    "LITELLM_SALT_KEY": "sk-",
-    "NANO_BATCH_TOKEN": "",
-    "NANO_CLIENT_SECRET": "",
-    "NANO_DB_PASSWORD": "",
-    "NANO_ENCRYPTION_KEY": "",
-    "POSTGRES_PASSWORD": "",
-}
 # The chat encrypts with AES-256-CBC, whose initialization vector has 16 bytes.
 # Komodo uses the 32 characters of its private key as they are.
 BYTES = {"CHAT_CREDS_IV": 16, "KOMODO_PRIVATE_KEY": 16}
@@ -153,6 +140,7 @@ SYSLOG = (
 
 # Calculated again each time from the options.
 CALCULATED = (
+    "RELEASE",
     "SITE_ADDRESS",
     "SITE_HOST",
     "HTTPS_PORT",
@@ -161,6 +149,8 @@ CALCULATED = (
     "COMPOSE_PROFILES",
     "COMPOSE_FILE",
     "COMPOSE_PROJECT_NAME",
+    "DATABASES",
+    "REPLACE",
     "CONFIG_HASH",
     "CADDY_HASH",
     "CHAT_HASH",
@@ -193,7 +183,7 @@ def flag(name: str) -> str:
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--directory", type=Path, default=Path(), help="where the .env file is")
-    for name, option in OPTIONS.items():
+    for name, option in options_of(layers()).items():
         text = option.help + (f" (default: {option.default})" if option.default else "")
         if name in PRIVATE:
             continue
@@ -217,31 +207,36 @@ def read(path: Path) -> dict[str, str]:
     return {name.strip(): value.strip() for name, value in pairs}
 
 
-def choose(args: argparse.Namespace, saved: dict[str, str]) -> dict[str, str]:
+def choose(args: argparse.Namespace, saved: dict[str, str], found: list[Layer]) -> dict[str, str]:
     """The options: the ones of the parameters, the saved ones or the default ones."""
-    parameters = {name: getattr(args, name.lower(), None) for name in OPTIONS}
+    known = options_of(found)
+    parameters = {name: getattr(args, name.lower(), None) for name in known}
     given = {name: value for name, value in parameters.items() if value is not None}
     different = [name for name in given if name in saved and saved[name] != given[name]]
     if different:
         sys.exit(f"Already configured: {', '.join(different)}. To change it, edit the .env file.")
-    chosen = {name: saved[name] for name in OPTIONS if name in saved} | given
+    chosen = {name: saved[name] for name in known if name in saved} | given
     if not chosen.get("DEPLOYMENT"):
         sys.exit("Missing: --deployment trial, or --deployment production.")
     trial = chosen["DEPLOYMENT"] == "trial"
-    defaults = {name: option.default for name, option in OPTIONS.items()}
+    defaults = {name: option.default for name, option in known.items()}
+    for layer in found:
+        if layer.option:
+            has = all((defaults | chosen).get(name) == "yes" for name in layer.needs)
+            defaults[layer.option] = (layer.trial if trial else layer.production) if has else "no"
     defaults |= {"BIND_ADDRESS": LOOPBACK if trial else "0.0.0.0"}  # noqa: S104 - its default
     if trial:
         model, name = TRIAL_MODELS[chosen.get("ENGINE_GPU", "no")]
         defaults |= {"BASE_URL": LOCAL_URL, "ENGINE": "llama-cpp", "ENGINE_GPU": "no"}
         defaults |= {"MODEL": model, "MODEL_NAME": name}
-    if "IDP_ISSUER" in given:
+    if "IDP_ISSUER" in given and "SIGN_IN" in known:
         defaults["SIGN_IN"] = "organization"
     if "CERTIFICATE_EMAIL" in given:
         defaults["CERTIFICATE"] = "letsencrypt"
     options: dict[str, str] = defaults | chosen
     needed = {
-        "IDP_CLIENT_SECRET": options["SIGN_IN"] == "organization",
-        "SMTP_PASSWORD": options["SMTP_USER"],
+        "IDP_CLIENT_SECRET": options.get("SIGN_IN") == "organization",
+        "SMTP_PASSWORD": options.get("SMTP_USER"),
     }
     for name, text in PRIVATE.items():
         if needed[name] and not options[name]:
@@ -258,17 +253,24 @@ def needs(options: dict[str, str], *names: str) -> None:
         sys.exit(f"Missing: {flags}.")
 
 
-def validate(options: dict[str, str], directory: Path) -> None:
+def validate(options: dict[str, str], directory: Path, found: list[Layer]) -> None:
     """Leave everything as it was if an option is wrong."""
-    for name, option in OPTIONS.items():
+    for name, option in options_of(found).items():
         if option.values and options[name] not in option.values:
             sys.exit(f"{name} must be one of: {', '.join(option.values)}.")
+    for layer in found:
+        missing = [name for name in layer.needs if options.get(name) != "yes"]
+        if layer.option and options[layer.option] == "yes" and missing:
+            sys.exit(f"{layer.option} needs {' and '.join(f'{name}=yes' for name in missing)}.")
+        for name in layer.profiles:
+            if options[name] == "yes" and not is_chosen(layer, options):
+                sys.exit(f"{name} needs {layer.option}=yes.")
     needs(options, "BASE_URL", "BIND_ADDRESS")
     url = urlsplit(options["BASE_URL"])
     if url.scheme != "https" or not url.hostname or url.path or url.query:
         sys.exit("BASE_URL must be like https://ai.example.org, without a path.")
     for name in ("PERSONAL_BUDGET", "MODEL_INPUT_PRICE", "MODEL_OUTPUT_PRICE"):
-        if not re.fullmatch(r"\d+(\.\d+)?", options[name]):
+        if name in options and not re.fullmatch(r"\d+(\.\d+)?", options[name]):
             sys.exit(f"{name} must be a number.")
     validate_engine(options)
     validate_trial(options)
@@ -278,8 +280,10 @@ def validate(options: dict[str, str], directory: Path) -> None:
 
 
 def validate_alerts(options: dict[str, str]) -> None:
-    if not options["ALERTS_TO"]:
+    if not options.get("ALERTS_TO"):
         return
+    if options.get("MONITORING") != "yes":
+        sys.exit("ALERTS_TO needs MONITORING=yes.")
     if options["ALERTS"] == "email":
         needs(options, "SMTP_HOST", "SMTP_FROM")
         if options["SMTP_USER"]:
@@ -301,7 +305,7 @@ def validate_trial(options: dict[str, str]) -> None:
     if options["DEPLOYMENT"] == "trial":
         if options["BIND_ADDRESS"] != LOOPBACK:
             sys.exit("BIND_ADDRESS: a trial has example people, so it only listens on 127.0.0.1.")
-        if options["SIGN_IN"] != "keycloak":
+        if options.get("SIGN_IN", "keycloak") != "keycloak":
             sys.exit("SIGN_IN: a trial has its own people, in Keycloak.")
 
 
@@ -315,7 +319,7 @@ def validate_certificate(options: dict[str, str], directory: Path) -> None:
 
 
 def validate_provider(options: dict[str, str]) -> None:
-    if options["SIGN_IN"] == "organization":
+    if options.get("SIGN_IN") == "organization":
         needs(options, "IDP_ISSUER", "IDP_CLIENT_ID", "IDP_CLIENT_SECRET")
         if not options["IDP_ISSUER"].startswith("https://"):
             sys.exit("IDP_ISSUER must start with https://.")
@@ -324,7 +328,7 @@ def validate_provider(options: dict[str, str]) -> None:
 def provider(options: dict[str, str], saved: dict[str, str]) -> dict[str, str]:
     """The addresses of the provider, which are only asked when it changes."""
     names = [name for name in CALCULATED if name.startswith("IDP_")]
-    if options["SIGN_IN"] == "keycloak":
+    if options.get("SIGN_IN", "keycloak") == "keycloak":
         return dict.fromkeys(names, "")
     issuer = options["IDP_ISSUER"]
     if saved.get("IDP_RESOLVED") == issuer:
@@ -369,9 +373,9 @@ def engine(options: dict[str, str], saved: dict[str, str]) -> dict[str, str]:
     }
 
 
-def compose_files(options: dict[str, str], directory: Path) -> str:
+def compose_files(options: dict[str, str], directory: Path, chosen_layers: list[Layer]) -> str:
     chosen = {
-        "compose.yaml": True,
+        **{file_of(layer): True for layer in chosen_layers},
         "engine.yaml": options["ENGINE"] != "none",
         # Compose only looks for it by itself without this list.
         "compose.override.yaml": (directory / "compose.override.yaml").exists(),
@@ -379,7 +383,14 @@ def compose_files(options: dict[str, str], directory: Path) -> str:
     return ":".join(name for name, present in chosen.items() if present)
 
 
-def calculate(options: dict[str, str], saved: dict[str, str], directory: Path) -> dict[str, str]:
+def file_of(layer: Layer) -> str:
+    """The first one has the name that Compose expects."""
+    return "compose.yaml" if layer.order == 0 else f"layers/{layer.name}.yaml"
+
+
+def calculate(
+    options: dict[str, str], saved: dict[str, str], directory: Path, chosen: list[Layer]
+) -> dict[str, str]:
     url = urlsplit(options["BASE_URL"])
     trial = options["DEPLOYMENT"] == "trial"
     certificates = {
@@ -388,6 +399,7 @@ def calculate(options: dict[str, str], saved: dict[str, str], directory: Path) -
         "files": "/certificates/tls.crt /certificates/tls.key",
     }
     return {
+        "RELEASE": os.environ.get("NANO_RELEASE", "edge"),
         "SITE_ADDRESS": f"https://{url.hostname}",
         "SITE_HOST": url.hostname or "",
         "HTTPS_PORT": str(url.port or 443),
@@ -395,14 +407,18 @@ def calculate(options: dict[str, str], saved: dict[str, str], directory: Path) -
         "SETUP": "trial" if trial else "external",
         "COMPOSE_PROFILES": ",".join(
             profile
-            for option, profile in (
-                ("CHAT", "chat"),
-                ("LOGS", "logs"),
-                ("MANAGED_NODES", "managed-nodes"),
-            )
+            for layer in chosen
+            for option, profile in layer.profiles.items()
             if options[option] == "yes"
         ),
-        "COMPOSE_FILE": compose_files(options, directory),
+        "DATABASES": " ".join(
+            name
+            for layer in chosen
+            for name, option in layer.databases.items()
+            if not option or options[option] == "yes"
+        ),
+        "REPLACE": " ".join(dict.fromkeys(name for layer in chosen for name in layer.replace)),
+        "COMPOSE_FILE": compose_files(options, directory, chosen),
         # The recipe of the engine has another one.
         "COMPOSE_PROJECT_NAME": saved.get("COMPOSE_PROJECT_NAME") or "queve-nano",
         **engine(options, saved),
@@ -410,84 +426,101 @@ def calculate(options: dict[str, str], saved: dict[str, str], directory: Path) -
     }
 
 
-def described(options: dict[str, str]) -> str:
+def described(options: dict[str, str], found: list[Layer]) -> str:
     text = HEADER
-    for name, option in OPTIONS.items():
+    for name, option in options_of(found).items():
         values = f"{' | '.join(option.values)}: " if option.values else ""
         text += f"\n# {values}{option.help}\n{name}={options[name]}\n"
     return text
 
 
-def write_env(path: Path, values: dict[str, str], options: dict[str, str]) -> None:
+def write_env(
+    path: Path, values: dict[str, str], options: dict[str, str], found: list[Layer]
+) -> None:
     """Keep the lines of the person, with their comments and other options."""
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     if options and "DEPLOYMENT" not in read(path):
-        old = "|".join((*OPTIONS, *CALCULATED))
+        old = "|".join((*options, *CALCULATED))
         text = re.sub(rf"(?m)^({old})=.*\n?", "", text)
-        text = f"{described(options)}\n{text or GENERATED}"
+        text = f"{described(options, found)}\n{text or GENERATED}"
     if text and not text.endswith("\n"):
         text += "\n"
     for name, value in values.items():
         line = f"{name}={value}"
-        text, found = re.subn(rf"(?m)^{name}=.*$", lambda _, line=line: line, text)  # type: ignore[misc]
-        text += "" if found else f"{line}\n"
+        text, count = re.subn(rf"(?m)^{name}=.*$", lambda _, line=line: line, text)  # type: ignore[misc]
+        text += "" if count else f"{line}\n"
     new = path.with_name(".env.new")
     new.touch(mode=0o600)
     new.write_text(text, encoding="utf-8")
     new.replace(path)
 
 
-def write_release(directory: Path, engine_name: str, *, logs: bool) -> None:
+def write_release(directory: Path, chosen: list[Layer], engine_name: str, *, logs: bool) -> None:
     """Each file is replaced at once, because the script can be the one that is running."""
     compose = directory / "compose.yaml"
     if compose.exists() and WRITTEN not in compose.read_text(encoding="utf-8"):
         sys.exit(f"{compose} is from something else. Use another directory.")
-    (directory / "certificates").mkdir(exist_ok=True)
-    files = [("compose.yaml", "compose.yaml", 0o644), ("queve-nano", "queve-nano", 0o755)]
+    for name in ("certificates", "layers"):
+        (directory / name).mkdir(exist_ok=True)
+    files = [(f"layers/{layer.name}.yaml", file_of(layer), 0o644) for layer in chosen]
+    files.append(("queve-nano", "queve-nano", 0o755))
     if engine_name != "none":
         files.append((f"engines/{engine_name}/compose.yaml", "engine.yaml", 0o644))
     for source, name, mode in files:
-        new = directory / f".{name}.new"
+        new = directory / f"{name}.new"
         text = (SHARE / source).read_text(encoding="utf-8")
         new.write_text(text.replace(LOCAL, SYSLOG) if logs else text, encoding="utf-8")
         new.chmod(mode)
         new.replace(directory / name)
 
 
-def config_hash(directory: Path, values: dict[str, str], name: str = "") -> str:
-    """Of the files that the Compose file has inside, or of one, with the values that they use."""
-    files = (directory / "compose.yaml").read_text(encoding="utf-8").partition("\nconfigs:\n")[2]
+def config_hash(paths: list[Path], values: dict[str, str], name: str = "") -> str:
+    """Of the files that the Compose files have inside, or of some, with the values they use."""
+    texts = [path.read_text(encoding="utf-8") for path in paths if path.suffix == ".yaml"]
+    inside = "\n".join(text.partition("\nconfigs:\n")[2] for text in texts)
     if name:
-        files = re.split(r"\n(?=  \S)", files.partition(f"  {name}:\n")[2])[0]
-    used = sorted(set(re.findall(r"\$\{(\w+)", files)))
-    text = json.dumps([files, [values.get(name) for name in used]])
+        parts = re.split(r"\n(?=  \S)", inside)
+        inside = "\n".join(part for part in parts if re.match(rf"  ({name}):\n", part))
+    used = sorted(set(re.findall(r"\$\{(\w+)", inside)))
+    text = json.dumps([inside, [values.get(name) for name in used]])
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def run(args: argparse.Namespace) -> None:
     path = args.directory / ".env"
     saved = read(path)
-    options: dict[str, str] = {}
-    calculated: dict[str, str] = {}
-    if not args.secrets_only:
-        options = choose(args, saved)
-        validate(options, args.directory)
-        calculated = calculate(options, saved, args.directory)
-        write_release(args.directory, options["ENGINE"], logs=options["LOGS"] == "yes")
-    generated = SECRETS
-    if args.secrets_only:  # there, the provider is simulated
-        generated = SECRETS | {"IDP_CLIENT_SECRET": ""}
-    new = {name: prefix + generate(name) for name, prefix in generated.items() if name not in saved}
-    if not args.secrets_only:
-        values = saved | options | new | calculated
-        calculated["CONFIG_HASH"] = config_hash(args.directory, values)
-        # Apart, because people notice when these are created again.
-        calculated["CADDY_HASH"] = config_hash(args.directory, values, "caddyfile")
-        calculated["CHAT_HASH"] = config_hash(args.directory, values, "librechat")
-    write_env(path, options | new | calculated, options)
-    if args.secrets_only:
+    found = layers()
+    if saved.get("DEPLOYMENT") and "DATABASES" not in saved:
+        sys.exit(
+            "This deployment is from a version without layers, and cannot be upgraded. Nothing has"
+            " changed. Install this version in another directory, and create the keys again."
+        )
+    if args.secrets_only:  # the development environment has everything, with a simulated provider
+        new = missing(found, saved) | {
+            name: generate(name) for name in ("IDP_CLIENT_SECRET",) if name not in saved
+        }
+        write_env(path, new, {}, found)
         print(f".env: {len(new)} secrets added.")
         return
+    options = choose(args, saved, found)
+    validate(options, args.directory, found)
+    chosen = [layer for layer in found if is_chosen(layer, options)]
+    calculated = calculate(options, saved, args.directory, chosen)
+    write_release(args.directory, chosen, options["ENGINE"], logs=options.get("LOGS") == "yes")
+    new = missing(chosen, saved)
+    values = saved | options | new | calculated
+    paths = [args.directory / file_of(layer) for layer in chosen]
+    calculated["CONFIG_HASH"] = config_hash(paths, values)
+    # Apart, because people notice when these are created again.
+    calculated["CADDY_HASH"] = config_hash(paths, values, r"caddyfile|[\w-]+-(routes|sites)")
+    calculated["CHAT_HASH"] = config_hash(paths, values, "librechat")
+    write_env(path, options | new | calculated, options, found)
     print("The configuration is ready, in .env.")
-    if options["DEPLOYMENT"] == "trial":
+    if options["DEPLOYMENT"] == "trial" and options.get("WEB") == "yes":
         print("Sign in as alice or bob, with the password DEV_USER_PASSWORD of .env")
+
+
+def missing(chosen: list[Layer], saved: dict[str, str]) -> dict[str, str]:
+    """The secrets of the layers that have not been generated yet."""
+    needed = {name: prefix for layer in chosen for name, prefix in layer.secrets.items()}
+    return {name: prefix + generate(name) for name, prefix in needed.items() if name not in saved}

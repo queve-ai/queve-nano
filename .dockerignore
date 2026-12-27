@@ -5,7 +5,6 @@
 !LICENSE
 # What `nano init` writes: see the Dockerfile.
 !queve-nano
-!compose.release.yaml
 !layers/**
 !install/**
 !scripts/embed_configs.py

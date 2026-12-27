@@ -1,8 +1,9 @@
 global:
   scrape_interval: 15s
 
-# The engines are apart, because a deployment starts without any.
-scrape_config_files: [engines.yaml]
+# The engines are apart, because a deployment starts without any. And so are the other parts, that
+# can be there or not.
+scrape_config_files: [engines.yaml, "parts/*.yaml"]
 
 scrape_configs:
   - job_name: litellm
@@ -15,27 +16,12 @@ scrape_configs:
         regex: litellm_(.*_)?(api_key|team|user)_.*
         action: drop
 
-  # The state of the nodes, and the batches that wait.
-  - job_name: nano
-    metrics_path: /internal/metrics
-    static_configs:
-      - targets: [batches:8000, nodes:8000]
-
-  # The engines of the nodes, through their tunnels. Their owners could send anything.
-  - job_name: nodes
-    scrape_interval: 5s  # the batches wait while there is a queue
-    http_sd_configs:
-      - url: http://nodes:8000/internal/nodes
-        refresh_interval: 15s
-    body_size_limit: 5MB
-    sample_limit: 10000
-
   # If the services answer through the entry, and until when its certificate is valid.
   - job_name: entry
     metrics_path: /probe
     params: { module: [entry] }
     static_configs:
-      - targets: [/, /healthz, /auth/realms/nano]
+      - targets: [/healthz]
     relabel_configs:
       - source_labels: [__address__]
         target_label: instance

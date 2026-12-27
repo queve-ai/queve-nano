@@ -9,14 +9,14 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY layers ./layers
 COPY install ./install
 RUN uv sync --frozen --no-dev --no-editable
-# The Compose file and the script of this version, which `nano init` writes.
-COPY queve-nano compose.release.yaml ./
+# The Compose files and the script of this version, which `nano init` writes.
+COPY queve-nano ./
 COPY layers/models/engines /opt/nano/share/queve-nano/engines
 COPY layers/models/nodes/sockguard /opt/nano/share/queve-nano/sockguard
 COPY scripts/embed_configs.py ./scripts/
 ARG RELEASE=edge
 RUN mkdir -p /opt/nano/share/queve-nano \
-  && python scripts/embed_configs.py "$RELEASE" > /opt/nano/share/queve-nano/compose.yaml \
+  && python scripts/embed_configs.py "$RELEASE" /opt/nano/share/queve-nano/layers \
   && install --mode 755 queve-nano /opt/nano/share/queve-nano/
 
 FROM python:3.15-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a

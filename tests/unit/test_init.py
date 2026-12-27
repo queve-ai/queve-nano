@@ -1,7 +1,10 @@
 import base64
 import json
 import re
+import shutil
 import stat
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -11,11 +14,19 @@ ROOT = Path(__file__).parents[2]
 ISSUER = "https://login.example.org/realms/people"
 
 
+@pytest.fixture(scope="session")
+def published(tmp_path_factory):
+    """The Compose files and the declarations of the layers, as they are in the image."""
+    directory = tmp_path_factory.mktemp("published") / "layers"
+    script = ROOT / "scripts/embed_configs.py"
+    subprocess.run([sys.executable, script, "test", directory], check=True)
+    return directory
+
+
 @pytest.fixture(autouse=True)
-def share(tmp_path_factory, monkeypatch):
-    """The files of the release, which are in the image."""
+def share(tmp_path_factory, monkeypatch, published):
     directory = tmp_path_factory.mktemp("share")
-    (directory / "compose.yaml").write_text("# `nano init` writes this file, 1\n", encoding="utf-8")
+    shutil.copytree(published, directory / "layers")
     for engine in ("llama-cpp", "vllm", "sglang"):
         (directory / "engines" / engine).mkdir(parents=True)
         (directory / "engines" / engine / "compose.yaml").write_text(engine, encoding="utf-8")
@@ -82,8 +93,11 @@ def test_trial(tmp_path, capsys):
     assert values["BIND_ADDRESS"] == "127.0.0.1"
     assert values["SIGN_IN"] == "keycloak"
     assert values["TLS"] == "internal"
-    assert values["COMPOSE_PROFILES"] == "chat"
-    assert values["COMPOSE_FILE"] == "compose.yaml:engine.yaml"
+    assert values["COMPOSE_PROFILES"] == ""
+    files = ("models-batches", "models-nodes", "models-monitoring", "web", "web-monitoring")
+    layers = ":".join(f"layers/{name}.yaml" for name in (*files, "services-chat"))
+    assert values["COMPOSE_FILE"] == f"compose.yaml:{layers}:engine.yaml"
+    assert values["DATABASES"] == "postgres documentdb"
     assert values["MODEL_NAME"] == "granite-4.0-350m"
     assert values["ENGINE_RUNTIME"] == "runc"
     assert stat.S_IMODE((tmp_path / ".env").stat().st_mode) == 0o600
@@ -99,7 +113,8 @@ def test_production_with_people_in_keycloak(tmp_path):
     assert values["HTTPS_PORT"] == "443"
     assert values["BIND_ADDRESS"] == "0.0.0.0"
     assert values["SIGN_IN"] == "keycloak"
-    assert values["COMPOSE_PROFILES"] == ""
+    assert values["COMPOSE_FILE"] == "compose.yaml:layers/models-batches.yaml:layers/web.yaml"
+    assert not {name for name in values if name.startswith("CHAT_")} - {"CHAT_HASH"}
 
 
 def test_production_with_the_provider_of_the_organization(tmp_path, asked):
@@ -119,6 +134,7 @@ def test_the_options_are_first_and_explained(tmp_path):
     text = (tmp_path / ".env").read_text(encoding="utf-8")
     options, generated = text.split("# Generated.")
     assert "# yes | no: the web chat\nCHAT=yes\n" in options
+    assert "# yes | no: metrics, dashboards and alerts\nMONITORING=yes\n" in options
     assert "CHAT_DB_PASSWORD" not in options
     assert "COMPOSE_PROFILES" in generated
 
@@ -138,7 +154,7 @@ def test_changes_of_the_options_are_applied(tmp_path, asked):
     after = init(tmp_path)
     assert after["SITE_ADDRESS"] == "https://new.example.org"
     assert after["HTTPS_PORT"] == "444"
-    assert after["COMPOSE_PROFILES"] == ""
+    assert "chat" not in after["COMPOSE_FILE"]
     assert after["IDP_JWKS_URL"] == f"{ISSUER}/keys"
     assert after["IDP_CLIENT_SECRET"] == r"with \1 and $"
     assert after["BATCH_PARALLEL"] == "2"
@@ -163,11 +179,12 @@ def test_upgrade_only_adds_what_is_missing(tmp_path, share):
     text = path.read_text(encoding="utf-8")
     path.write_text(re.sub(r"(?m)^NANO_DB_PASSWORD=.*\n", "", text), encoding="utf-8")
     new = "# `nano init` writes this file, 2\n"
-    (share / "compose.yaml").write_text(new, encoding="utf-8")
+    (share / "layers/models.yaml").write_text(new, encoding="utf-8")
     after = init(tmp_path)
     assert (tmp_path / "compose.yaml").read_text(encoding="utf-8") == new
     assert after.pop("NANO_DB_PASSWORD") != before.pop("NANO_DB_PASSWORD")
-    assert after == before
+    hashes = ("CONFIG_HASH", "CADDY_HASH")
+    assert {**after, **dict.fromkeys(hashes)} == {**before, **dict.fromkeys(hashes)}
 
 
 def test_does_not_replace_another_compose_file(tmp_path):
@@ -202,6 +219,8 @@ def test_a_parameter_does_not_replace_a_saved_value(tmp_path):
         ([*PRODUCTION, "--personal-budget", "many"], "PERSONAL_BUDGET"),
         ([*TRIAL, "--bind-address", "0.0.0.0"], "BIND_ADDRESS"),
         ([*TRIAL, "--idp-issuer", ISSUER], "SIGN_IN"),
+        ([*TRIAL, "--web", "no", "--chat", "yes"], "CHAT needs WEB=yes"),
+        ([*PRODUCTION, "--alerts-to", "a@example.org"], "MONITORING"),
         ([*TRIAL, "--alerts-to", "a@example.org"], "--smtp-host"),
         ([*TRIAL, "--alerts", "slack", "--alerts-to", "a@example.org"], "ALERTS_TO"),
         ([*BY_EMAIL, "--smtp-user", "platform"], "SMTP_PASSWORD"),
@@ -245,23 +264,25 @@ def test_engine_on_this_machine(tmp_path):
     change(tmp_path, "ENGINE", "none")
     (tmp_path / "compose.override.yaml").touch()
     values = init(tmp_path)
-    assert values["COMPOSE_FILE"] == "compose.yaml:compose.override.yaml"
+    assert values["COMPOSE_FILE"].endswith(":layers/services-chat.yaml:compose.override.yaml")
     assert values["MODELS"] == "external"
 
 
 def test_logs_in_one_place(tmp_path, share):
-    release = (ROOT / "compose.release.yaml").read_text(encoding="utf-8")
-    (share / "compose.yaml").write_text(f"# `nano init` writes this file\n{release}")
     recipe = share / "engines/llama-cpp/compose.yaml"
     recipe.write_text(
         (ROOT / "layers/models/engines/llama-cpp/compose.yaml").read_text(encoding="utf-8")
     )
     init(tmp_path, *TRIAL)
-    before = [(tmp_path / name).read_text() for name in ("compose.yaml", "engine.yaml")]
+    before = [
+        (tmp_path / name).read_text() for name in ("compose.yaml", "engine.yaml", "layers/web.yaml")
+    ]
     assert all("driver: syslog" not in text and "driver: local" in text for text in before)
     change(tmp_path, "LOGS", "yes")
-    assert init(tmp_path)["COMPOSE_PROFILES"] == "chat,logs"
-    after = [(tmp_path / name).read_text() for name in ("compose.yaml", "engine.yaml")]
+    assert init(tmp_path)["COMPOSE_PROFILES"] == "logs"
+    after = [
+        (tmp_path / name).read_text() for name in ("compose.yaml", "engine.yaml", "layers/web.yaml")
+    ]
     assert all("driver: syslog" in text and "driver: local" not in text for text in after)
 
 
@@ -277,16 +298,54 @@ def test_alerts(tmp_path, monkeypatch):
 
 
 def test_managed_nodes(tmp_path):
-    values = init(tmp_path, *PRODUCTION, "--managed-nodes", "yes", "--chat", "no")
+    options = (*PRODUCTION, "--managed-nodes", "yes", "--chat", "no")
+    with pytest.raises(SystemExit, match="MANAGED_NODES needs NODES=yes"):
+        init(tmp_path, *options)
+    values = init(tmp_path, *options, "--nodes", "yes")
     assert values["COMPOSE_PROFILES"] == "managed-nodes"
-    change(tmp_path, "CHAT", "yes")
-    assert init(tmp_path)["COMPOSE_PROFILES"] == "chat,managed-nodes"
+    assert values["DATABASES"] == "postgres komodo-database"
+
+
+def test_only_the_models(tmp_path):
+    """Nothing of the upper layers: neither services, nor secrets, nor what they need."""
+    values = init(tmp_path, *PRODUCTION, "--web", "no", "--batches", "no")
+    assert values["CHAT"] == "no"
+    assert values["COMPOSE_FILE"] == "compose.yaml"
+    assert values["REPLACE"] == "litellm"
+    assert [path.name for path in (tmp_path / "layers").iterdir()] == []
+    secrets = {name for name in values if re.search("SECRET|PASSWORD|KEY|TOKEN", name)}
+    assert not {name for name in secrets if values[name] and name.startswith(("CHAT", "KEYCLOAK"))}
+    # A layer can be added later.
+    change(tmp_path, "WEB", "yes")
+    after = init(tmp_path)
+    assert after["COMPOSE_FILE"] == "compose.yaml:layers/web.yaml"
+    assert after["KEYCLOAK_DB_PASSWORD"]
+    assert after["POSTGRES_PASSWORD"] == values["POSTGRES_PASSWORD"]
+
+
+def test_a_project_without_the_upper_layers(tmp_path, share):
+    """Somebody has removed their directories in a fork."""
+    for path in (share / "layers").glob("*"):
+        if path.stem.startswith(("web", "services")):
+            path.unlink()
+    values = init(tmp_path, *TRIAL)
+    assert "WEB" not in values
+    assert values["COMPOSE_FILE"].startswith("compose.yaml:layers/models-batches.yaml")
+
+
+def test_a_deployment_without_layers_is_not_upgraded(tmp_path):
+    before = "DEPLOYMENT=production\nBASE_URL=https://ai.example.org\nCHAT=yes\n"
+    (tmp_path / ".env").write_text(before, encoding="utf-8")
+    with pytest.raises(SystemExit, match="cannot be upgraded"):
+        init(tmp_path)
+    assert (tmp_path / ".env").read_text(encoding="utf-8") == before
+    assert [path.name for path in tmp_path.iterdir()] == [".env"]
 
 
 def test_compose_notices_a_change_in_its_files(tmp_path, share):
     """It does not compare their content, and would leave the previous one."""
-    compose = share / "compose.yaml"
-    compose.write_text(f"{compose.read_text()}\nconfigs:\n  a: ${{MODEL_INPUT_COST}}\n")
+    compose = share / "layers/models.yaml"
+    compose.write_text(f"{compose.read_text()}\n  a: ${{MODEL_INPUT_COST}}\n")
     before = init(tmp_path, *TRIAL)["CONFIG_HASH"]
     change(tmp_path, "PERSONAL_BUDGET", "7")
     assert init(tmp_path)["CONFIG_HASH"] == before  # it is not in those files
@@ -297,27 +356,30 @@ def test_compose_notices_a_change_in_its_files(tmp_path, share):
     assert init(tmp_path)["CONFIG_HASH"] != price
 
 
-def test_the_entry_only_changes_with_its_own_file(tmp_path, share):
-    compose = share / "compose.yaml"
-    files = (
-        "\nconfigs:\n  caddyfile:\n    content: |\n      one\n  other:\n    content: |\n      two\n"
-    )
-    compose.write_text(compose.read_text() + files)
+def test_the_entry_only_changes_with_its_own_files(tmp_path, share):
     before = init(tmp_path, *TRIAL)
-    compose.write_text(compose.read_text().replace("two", "three"))
-    other = init(tmp_path)
-    assert other["CONFIG_HASH"] != before["CONFIG_HASH"]
-    assert other["CADDY_HASH"] == before["CADDY_HASH"]
-    compose.write_text(compose.read_text().replace("one", "four"))
-    assert init(tmp_path)["CADDY_HASH"] != before["CADDY_HASH"]
+    for text, layer, same in (
+        ("GET /api/v1/key", "models", True),  # credit.py
+        ("max_size 25MB", "models", False),  # Caddyfile
+        ("redir * /portal", "web", False),  # the routes of the web
+    ):
+        path = share / f"layers/{layer}.yaml"
+        path.write_text(path.read_text().replace(text, f"{text} #"))
+        after = init(tmp_path)
+        assert after["CONFIG_HASH"] != before["CONFIG_HASH"], text
+        assert (after["CADDY_HASH"] == before["CADDY_HASH"]) == same, text
+        before = after
 
 
-def test_every_service_with_files_has_their_hash():
-    text = (ROOT / "compose.release.yaml").read_text()
-    services = text[text.index("\nservices:\n") : text.index("\nvolumes:\n")]
-    found = dict(re.findall(r"(?m)^  ([\w-]+):\n((?:(?:    .*)?\n)+)", services))
+def test_every_service_with_files_has_their_hash(published):
+    found: dict[str, str] = {}
+    for path in published.glob("*.yaml"):
+        text = path.read_text().partition("\nservices:\n")[2]
+        text = re.split(r"\n(?:volumes|configs):\n", text)[0]
+        for name, body in re.findall(r"(?m)^  ([\w-]+):\n((?:(?:    .*)?\n)+)", f"{text}\n"):
+            found[name] = found.get(name, "") + body
     with_files = {name for name, body in found.items() if "- source:" in body}
-    # These two only read them the first time.
     a_hash = re.compile(r"\$\{(CONFIG|CADDY|CHAT)_HASH")
     labelled = {name for name, body in found.items() if a_hash.search(body)}
-    assert labelled == with_files - {"keycloak", "postgres"}
+    # It only reads them the first time.
+    assert labelled == with_files - {"keycloak"}

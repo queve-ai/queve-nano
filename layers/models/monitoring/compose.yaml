@@ -73,6 +73,10 @@ services:
         target: /etc/prometheus/prometheus.yaml
       - source: engines-${MODELS:-external}
         target: /etc/prometheus/engines.yaml
+      - source: batches-${BATCHES:-no}
+        target: /etc/prometheus/parts/batches.yaml
+      - source: nodes-${NODES:-no}
+        target: /etc/prometheus/parts/nodes.yaml
     volumes:
       - prometheus:/prometheus
     cap_drop: [ALL]
@@ -145,6 +149,35 @@ volumes:
   prometheus:
 
 configs:
+  batches-no:
+    content: |
+      scrape_configs: []
+  batches-yes:
+    content: |
+      scrape_configs:
+        # How many requests wait.
+        - job_name: batches
+          metrics_path: /internal/metrics
+          static_configs:
+            - targets: [batches:8000]
+  nodes-no:
+    content: |
+      scrape_configs: []
+  nodes-yes:
+    content: |
+      scrape_configs:
+        - job_name: nodes-state
+          metrics_path: /internal/metrics
+          static_configs:
+            - targets: [nodes:8000]
+        # The engines of the nodes, through their tunnels. Their owners could send anything.
+        - job_name: nodes
+          scrape_interval: 5s  # the batches wait while there is a queue
+          http_sd_configs:
+            - url: http://nodes:8000/internal/nodes
+              refresh_interval: 15s
+          body_size_limit: 5MB
+          sample_limit: 10000
   engines-external:
     content: |
       scrape_configs: []
