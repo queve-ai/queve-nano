@@ -96,6 +96,11 @@
       "updateNotScheduled": false,
       "labels": ["dependencies", "lane: automatic"]
     },
+    {
+      "description": "The tags that its developers document and sign. The same image has another one, without the v",
+      "matchPackageNames": ["ghcr.io/berriai/litellm"],
+      "allowedVersions": "/^v\\d+\\.\\d+\\.\\d+$/"
+    },
     { "matchPackageNames": ["ghcr.io/moghtech/**"], "groupName": "Komodo" },
     { "matchPackageNames": ["quay.io/keycloak/keycloak", "adorsys/keycloak-config-cli"], "groupName": "Keycloak" },
     { "matchPackageNames": ["ghcr.io/ferretdb/**"], "groupName": "FerretDB" },
