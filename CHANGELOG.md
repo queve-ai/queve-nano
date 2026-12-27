@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.0](https://github.com/queve-ai/queve-nano/compare/v0.6.0...v0.7.0) (2026-12-27)
+
+
+### Features
+
+* the flexible price, only where the requests give way ([#188](https://github.com/queve-ai/queve-nano/issues/188)) ([982d36b](https://github.com/queve-ai/queve-nano/commit/982d36bfe4ed9f0409d30c2d8e208b97ce12d48e))
+* upgrade without interruptions ([#191](https://github.com/queve-ai/queve-nano/issues/191)) ([4516a71](https://github.com/queve-ai/queve-nano/commit/4516a7127efc0bb2ea21929b9a282a923fa242b5))
+
+
+### Bug fixes
+
+* **deps:** update ghcr.io/berriai/litellm docker tag to v1.115.1 (main) ([#204](https://github.com/queve-ai/queve-nano/issues/204)) ([aad3d96](https://github.com/queve-ai/queve-nano/commit/aad3d96140811bb19b65c98339ccacc979d048f8))
+* **deps:** update python to v3.15 ([#210](https://github.com/queve-ai/queve-nano/issues/210)) ([b3ea513](https://github.com/queve-ai/queve-nano/commit/b3ea513d18c07321878245f6d245deaaa1f48f4d))
+* say why an upgrade failed, and how to go back ([#214](https://github.com/queve-ai/queve-nano/issues/214)) ([fa36fca](https://github.com/queve-ai/queve-nano/commit/fa36fcabdb04a8b2b618202d2a9ae3c441e762d2))
+
 ## [0.6.0](https://github.com/queve-ai/queve-nano/compare/v0.5.0...v0.6.0) (2026-12-27)
 
 
