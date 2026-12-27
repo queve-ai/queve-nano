@@ -24,7 +24,7 @@ endpoints:
       apiKey: ${CHAT_API_KEY}
       baseURL: http://litellm:4000/v1
       # The key of the person, in their personal project. `nano` creates it with the same
-      # secret (`web/python/nano_web/people.py`), and nobody sees it.
+      # secret (`layers/web/python/nano_web/people.py`), and nobody sees it.
       headers:
         Authorization: "Bearer sk-${CHAT_PERSON_SECRET}-{{LIBRECHAT_USER_OPENIDID}}"
       models:

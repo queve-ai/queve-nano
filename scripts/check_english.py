@@ -29,7 +29,7 @@ WORDS = frozenset(
     """.split()  # noqa: SIM905
 )
 MIN_WORDS = 4
-EXCLUDED = re.compile(r"tests/(.*/)?data/|web/python/nano_web/locale/")
+EXCLUDED = re.compile(r"tests/(.*/)?data/|layers/web/python/nano_web/locale/")
 
 
 def is_spanish(line: str) -> bool:

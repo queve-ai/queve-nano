@@ -7,16 +7,19 @@ The maintainer decided the layers, that each one needs the one below, and that t
 ## Structure
 
 ```text
-models/          LiteLLM, PostgreSQL, Redis, Caddy, credit of a key, prices
-  batches/       optional: batches, also of images, audio and video
-  nodes/         optional: GPUs of other machines
-  monitoring/    optional: Prometheus, Grafana, alerts, logs
-web/             Keycloak, page of projects and keys, personal quota
-services/chat/   LibreChat and its databases
-install/         script and options, for all of them
+layers/
+  models/          LiteLLM, PostgreSQL, Redis, Caddy, credit of a key, prices
+    batches/       optional: batches, also of images, audio and video
+    nodes/         optional: GPUs of other machines
+    monitoring/    optional: Prometheus, Grafana, alerts, logs
+    engines/       recipes of the engines
+  web/             Keycloak, page of projects and keys, personal quota
+  services/chat/   LibreChat and its databases
+install/           script and options, for all of them
 ```
 
-Each directory has its Compose file, its routes in the entry, options, secrets, databases to copy, tests and guide.
+The layers are together, so that it is seen at once what is a layer and what is of the whole project, as the installer, the
+tests or the documentation. Each one has its Compose file, its routes in the entry, options, secrets, databases to copy, tests and guide.
 
 ## Decisions
 
@@ -93,5 +96,5 @@ While the versions are 0.x, a migration costs more than it gives.
 ## How to know that it is right
 
 - The minimum has 4 containers, takes about 1 GB, and runs less than 200 lines of own code.
-- Without `web/` and `services/`, the project installs and passes its tests.
+- Without `layers/web/` and `layers/services/`, the project installs and passes its tests.
 - The total of own code does not grow.

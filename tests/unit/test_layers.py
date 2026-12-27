@@ -4,7 +4,7 @@ import ast
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
-BASE = ROOT / "models/python/nano"
+BASE = ROOT / "layers/models/python/nano"
 # These modules of the base join the parts.
 JOIN = {"__main__", "metrics", "web"}
 
@@ -21,7 +21,7 @@ def imported(path: Path) -> set[str]:
 
 
 def test_no_part_needs_another_one() -> None:
-    modules = [path for top in ("models", "web", "install") for path in ROOT.glob(f"{top}/**/*.py")]
+    modules = [path for top in ("layers", "install") for path in ROOT.glob(f"{top}/**/*.py")]
     parts = {path.parent.name for path in modules if path.parent.name.startswith("nano_")}
     assert parts == {"nano_batches", "nano_install", "nano_nodes", "nano_web"}
     wrong = [

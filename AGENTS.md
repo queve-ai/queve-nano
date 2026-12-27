@@ -40,11 +40,11 @@ only source of the requirements. The process is in
 
 | Path | Content |
 |---|---|
-| `models/` | The first layer: the gateway, its databases and the entry; and `batches/`, `nodes/`, `monitoring/` and `engines/` |
-| `web/` | The second one: single sign-on, pages and personal quota |
-| `services/` | The third one: the chat |
+| `layers/models/` | The first layer: the gateway, its databases and the entry; and `batches/`, `nodes/`, `monitoring/` and `engines/` |
+| `layers/web/` | The second one: single sign-on, pages and personal quota |
+| `layers/services/` | The third one: the chat |
 | `install/` | The installer, for all of them |
-| `*/python/` | The own code of each part, in its package. None imports another, except the base, `nano` |
+| `python/`, in each one | The own code of each part, in its package. None imports another, except the base, `nano` |
 | `tests/unit/`, `tests/integration/` | Tests; the integration ones need Docker |
 | `scripts/` | Checks used by continuous integration and pre-commit |
 | `openspec/` | Specifications (`specs/`) and changes (`changes/`) |

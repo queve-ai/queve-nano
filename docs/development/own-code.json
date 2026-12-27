@@ -1,18 +1,18 @@
 {
   "The base: database, options and start": {
     "code": [
-      "models/python/nano/__init__.py",
-      "models/python/nano/__main__.py",
-      "models/python/nano/gateway.py",
-      "models/python/nano/release.py",
-      "models/python/nano/crypto.py",
-      "models/python/nano/database.py",
-      "models/python/nano/settings.py",
-      "models/python/nano/web.py",
-      "models/postgres/create-databases.sh",
-      "models/database/create-database.sh",
-      "web/tls/create-certificate.sh",
-      "models/llama-cpp/download-model.sh"
+      "layers/models/python/nano/__init__.py",
+      "layers/models/python/nano/__main__.py",
+      "layers/models/python/nano/gateway.py",
+      "layers/models/python/nano/release.py",
+      "layers/models/python/nano/crypto.py",
+      "layers/models/python/nano/database.py",
+      "layers/models/python/nano/settings.py",
+      "layers/models/python/nano/web.py",
+      "layers/models/postgres/create-databases.sh",
+      "layers/models/database/create-database.sh",
+      "layers/web/tls/create-certificate.sh",
+      "layers/models/llama-cpp/download-model.sh"
     ],
     "tests": [
       "tests/unit/test_cli.py",
@@ -34,8 +34,8 @@
   },
   "The chat, joined to the gateway": {
     "code": [
-      "services/chat/litellm/create-chat-key.py",
-      "services/chat/librechat/update-address.js"
+      "layers/services/chat/litellm/create-chat-key.py",
+      "layers/services/chat/librechat/update-address.js"
     ],
     "tests": [
       "tests/integration/test_chat.py"
@@ -43,7 +43,7 @@
   },
   "Personal quota, and blocking who leaves": {
     "code": [
-      "web/python/nano_web/people.py"
+      "layers/web/python/nano_web/people.py"
     ],
     "tests": [
       "tests/unit/test_people.py"
@@ -51,7 +51,7 @@
   },
   "The credit of a key": {
     "code": [
-      "models/litellm/credit.py"
+      "layers/models/litellm/credit.py"
     ],
     "tests": [
       "tests/integration/test_credit.py"
@@ -59,7 +59,7 @@
   },
   "Flexible and batch prices": {
     "code": [
-      "models/litellm/service_classes.py"
+      "layers/models/litellm/service_classes.py"
     ],
     "tests": [
       "tests/integration/test_service_classes.py"
@@ -67,10 +67,10 @@
   },
   "Batches": {
     "code": [
-      "models/batches/python/nano_batches/batches.py",
-      "models/batches/python/nano_batches/batch_file.py",
-      "models/batches/python/nano_batches/worker.py",
-      "models/python/nano/hold.py"
+      "layers/models/batches/python/nano_batches/batches.py",
+      "layers/models/batches/python/nano_batches/batch_file.py",
+      "layers/models/batches/python/nano_batches/worker.py",
+      "layers/models/python/nano/hold.py"
     ],
     "tests": [
       "tests/integration/test_batches.py",
@@ -81,7 +81,7 @@
   },
   "Batches of images, audio and video": {
     "code": [
-      "models/batches/python/nano_batches/media.py"
+      "layers/models/batches/python/nano_batches/media.py"
     ],
     "tests": [
       "tests/integration/test_media.py",
@@ -90,17 +90,17 @@
   },
   "Page of projects and keys": {
     "code": [
-      "web/python/nano_web/pages.py",
-      "web/python/nano_web/session.py",
-      "web/python/nano_web/keys.py",
-      "web/python/nano_web/languages.py",
-      "web/python/nano_web/static/page.js",
-      "web/python/nano_web/templates/base.html",
-      "web/python/nano_web/templates/home.html",
-      "web/python/nano_web/templates/problem.html",
-      "web/python/nano_web/templates/project.html",
-      "web/python/nano_web/templates/project_base.html",
-      "web/python/nano_web/templates/revoke.html"
+      "layers/web/python/nano_web/pages.py",
+      "layers/web/python/nano_web/session.py",
+      "layers/web/python/nano_web/keys.py",
+      "layers/web/python/nano_web/languages.py",
+      "layers/web/python/nano_web/static/page.js",
+      "layers/web/python/nano_web/templates/base.html",
+      "layers/web/python/nano_web/templates/home.html",
+      "layers/web/python/nano_web/templates/problem.html",
+      "layers/web/python/nano_web/templates/project.html",
+      "layers/web/python/nano_web/templates/project_base.html",
+      "layers/web/python/nano_web/templates/revoke.html"
     ],
     "tests": [
       "tests/integration/test_pages.py",
@@ -111,16 +111,16 @@
   },
   "The design of that page": {
     "code": [
-      "web/python/nano_web/static/site.css"
+      "layers/web/python/nano_web/static/site.css"
     ],
     "tests": []
   },
   "Owners who manage their project": {
     "code": [
-      "web/python/nano_web/members.py",
-      "web/python/nano_web/projects.py",
-      "web/python/nano_web/templates/member.html",
-      "web/python/nano_web/templates/members.html"
+      "layers/web/python/nano_web/members.py",
+      "layers/web/python/nano_web/projects.py",
+      "layers/web/python/nano_web/templates/member.html",
+      "layers/web/python/nano_web/templates/members.html"
     ],
     "tests": [
       "tests/integration/test_projects.py",
@@ -130,7 +130,7 @@
   },
   "Nodes with the engine of their owner": {
     "code": [
-      "models/nodes/python/nano_nodes/nodes.py"
+      "layers/models/nodes/python/nano_nodes/nodes.py"
     ],
     "tests": [
       "tests/integration/test_nodes.py",
@@ -139,8 +139,8 @@
   },
   "Nodes managed from the platform": {
     "code": [
-      "models/nodes/python/nano_nodes/managed.py",
-      "models/nodes/sockguard/managed-node.yaml"
+      "layers/models/nodes/python/nano_nodes/managed.py",
+      "layers/models/nodes/sockguard/managed-node.yaml"
     ],
     "tests": [
       "tests/integration/test_managed_nodes.py",
@@ -149,19 +149,19 @@
   },
   "The owner takes their machine back": {
     "code": [
-      "models/nodes/python/nano_nodes/owners.py"
+      "layers/models/nodes/python/nano_nodes/owners.py"
     ],
     "tests": []
   },
   "Projects of each node": {
     "code": [
-      "models/nodes/litellm/node_access.py"
+      "layers/models/nodes/litellm/node_access.py"
     ],
     "tests": []
   },
   "Metrics of the nodes and the batches": {
     "code": [
-      "models/python/nano/metrics.py"
+      "layers/models/python/nano/metrics.py"
     ],
     "tests": []
   },

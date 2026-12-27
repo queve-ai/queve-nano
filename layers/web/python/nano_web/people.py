@@ -94,7 +94,7 @@ async def set_blocked(gateway: Gateway, person: str, metadata: Row, *, blocked: 
 
 
 def chat_key(settings: Settings, person: str) -> str:
-    """The key that the chat uses for a person. See `services/chat/librechat/librechat.yaml`."""
+    """The key that the chat uses for a person. See its `librechat.yaml`."""
     return f"sk-{settings.chat_secret}-{person}"
 
 

@@ -6,15 +6,13 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT
 WORKDIR /src
 COPY pyproject.toml uv.lock README.md LICENSE ./
 RUN uv sync --frozen --no-dev --no-install-project
-COPY models ./models
-COPY web ./web
-COPY services ./services
+COPY layers ./layers
 COPY install ./install
 RUN uv sync --frozen --no-dev --no-editable
 # The Compose file and the script of this version, which `nano init` writes.
 COPY queve-nano compose.release.yaml ./
-COPY models/engines /opt/nano/share/queve-nano/engines
-COPY models/nodes/sockguard /opt/nano/share/queve-nano/sockguard
+COPY layers/models/engines /opt/nano/share/queve-nano/engines
+COPY layers/models/nodes/sockguard /opt/nano/share/queve-nano/sockguard
 COPY scripts/embed_configs.py ./scripts/
 ARG RELEASE=edge
 RUN mkdir -p /opt/nano/share/queve-nano \

@@ -26,10 +26,10 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = [
-    "models/python/nano",
-    "models/batches/python/nano_batches",
-    "models/nodes/python/nano_nodes",
-    "web/python/nano_web",
+    "layers/models/python/nano",
+    "layers/models/batches/python/nano_batches",
+    "layers/models/nodes/python/nano_nodes",
+    "layers/web/python/nano_web",
     "install/python/nano_install",
 ]
 
@@ -55,10 +55,10 @@ select = ["A", "ARG", "B", "C4", "E", "F", "I", "N", "PL", "PT", "PTH", "RET", "
 [tool.mypy]
 strict = true
 files = [
-    "models/python/nano",
-    "models/batches/python/nano_batches",
-    "models/nodes/python/nano_nodes",
-    "web/python/nano_web",
+    "layers/models/python/nano",
+    "layers/models/batches/python/nano_batches",
+    "layers/models/nodes/python/nano_nodes",
+    "layers/web/python/nano_web",
     "install/python/nano_install",
     "scripts",
 ]

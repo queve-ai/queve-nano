@@ -253,7 +253,9 @@ def test_logs_in_one_place(tmp_path, share):
     release = (ROOT / "compose.release.yaml").read_text(encoding="utf-8")
     (share / "compose.yaml").write_text(f"# `nano init` writes this file\n{release}")
     recipe = share / "engines/llama-cpp/compose.yaml"
-    recipe.write_text((ROOT / "models/engines/llama-cpp/compose.yaml").read_text(encoding="utf-8"))
+    recipe.write_text(
+        (ROOT / "layers/models/engines/llama-cpp/compose.yaml").read_text(encoding="utf-8")
+    )
     init(tmp_path, *TRIAL)
     before = [(tmp_path / name).read_text() for name in ("compose.yaml", "engine.yaml")]
     assert all("driver: syslog" not in text and "driver: local" in text for text in before)

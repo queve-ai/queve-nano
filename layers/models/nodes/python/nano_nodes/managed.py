@@ -1,8 +1,8 @@
 """The nodes whose engine is chosen here: Komodo starts it on their machine.
 
-What is started on each one is a recipe of `models/engines/`, the same as on any other machine, and
-the tunnel. The agent of Komodo on the node only reaches its Docker through a filter, Sockguard,
-that denies whatever these recipes do not need: see `models/nodes/sockguard`.
+What is started on each one is a recipe of `layers/models/engines/`, the same as on any other
+machine, and the tunnel. The agent of Komodo on the node only reaches its Docker through a filter,
+Sockguard, that denies whatever these recipes do not need: see `layers/models/nodes/sockguard`.
 """
 
 import asyncio

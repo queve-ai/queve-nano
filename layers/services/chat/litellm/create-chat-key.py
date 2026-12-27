@@ -1,6 +1,7 @@
 """Create the key of the chat and the alias of the trial, if missing.
 
-The key only lists the models: each person spends with their own (`web/python/nano_web/people.py`).
+The key only lists the models: each person spends with their own,
+that `nano_web/people.py` creates.
 """
 
 import http.client

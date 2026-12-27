@@ -734,17 +734,17 @@ volumes:
 
 configs:
   caddyfile:
-    file: models/caddy/Caddyfile
+    file: layers/models/caddy/Caddyfile
   create-certificate:
-    file: web/tls/create-certificate.sh
+    file: layers/web/tls/create-certificate.sh
   create-chat-key:
-    file: services/chat/litellm/create-chat-key.py
+    file: layers/services/chat/litellm/create-chat-key.py
   create-databases:
-    file: models/postgres/create-databases.sh
+    file: layers/models/postgres/create-databases.sh
   create-nano-database:
-    file: models/database/create-database.sh
+    file: layers/models/database/create-database.sh
   credit:
-    file: models/litellm/credit.py
+    file: layers/models/litellm/credit.py
   engines-external:
     content: |
       scrape_configs: []
@@ -758,32 +758,32 @@ configs:
           static_configs:
             - targets: ["${MODEL_ADDRESS}"]
   grafana-datasource:
-    file: models/monitoring/grafana/datasource.yaml
+    file: layers/models/monitoring/grafana/datasource.yaml
   grafana-dashboards:
-    file: models/monitoring/grafana/dashboards.yaml
+    file: layers/models/monitoring/grafana/dashboards.yaml
   grafana-platform:
-    file: models/monitoring/grafana/platform.json
+    file: layers/models/monitoring/grafana/platform.json
   grafana-alerts:
-    file: models/monitoring/grafana/alerts.yaml
+    file: layers/models/monitoring/grafana/alerts.yaml
   grafana-contact:
-    file: models/monitoring/grafana/contact.yaml
+    file: layers/models/monitoring/grafana/contact.yaml
   grafana-contact-chosen:
-    file: models/monitoring/grafana/contact-chosen.yaml
+    file: layers/models/monitoring/grafana/contact-chosen.yaml
   librechat:
-    file: services/chat/librechat/librechat.yaml
+    file: layers/services/chat/librechat/librechat.yaml
   identity-clients:
-    file: web/identity/clients.json
+    file: layers/web/identity/clients.json
   identity-people-external:
     content: |
       { "realm": "nano" }
   identity-people-trial:
-    file: web/identity/people-trial.json
+    file: layers/web/identity/people-trial.json
   identity-sign-in-keycloak:
-    file: web/identity/sign-in-keycloak.json
+    file: layers/web/identity/sign-in-keycloak.json
   identity-sign-in-organization:
-    file: web/identity/sign-in-organization.json
+    file: layers/web/identity/sign-in-organization.json
   litellm:
-    file: models/litellm/config.yaml
+    file: layers/models/litellm/config.yaml
   models-external:
     content: |
       model_list: []
@@ -812,12 +812,12 @@ configs:
             # Here it only matters when it expires.
             tls_config: { insecure_skip_verify: true, server_name: "${SITE_HOST}" }
   prometheus:
-    file: models/monitoring/prometheus/prometheus.yaml
+    file: layers/models/monitoring/prometheus/prometheus.yaml
   realm:
-    file: web/keycloak/nano-realm.json
+    file: layers/web/keycloak/nano-realm.json
   node-access:
-    file: models/nodes/litellm/node_access.py
+    file: layers/models/nodes/litellm/node_access.py
   service-classes:
-    file: models/litellm/service_classes.py
+    file: layers/models/litellm/service_classes.py
   update-address:
-    file: services/chat/librechat/update-address.js
+    file: layers/services/chat/librechat/update-address.js

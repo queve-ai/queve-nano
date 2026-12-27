@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 PAGE = "docs/development/own-code.md"
-PLACES = ("models", "web", "services", "install", "scripts")
+PLACES = ("layers", "install", "scripts")
 CODE = {".py", ".sh"}
 FILES = "docs/development/own-code.json"
 TOLERANCE, MARGIN = 0.2, 20
