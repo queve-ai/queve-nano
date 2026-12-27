@@ -21,12 +21,16 @@ The [development environment](docs/development/environment.md) explains how to s
 ## The process
 
 1. **Issue.** Every task starts with an issue in English, with the label of its
-   type and the IDs of the [requirements](docs/development/requirements.md) it covers.
+   type and the IDs of the [requirements](docs/development/requirements.md) it covers. It is
+   understood without any previous conversation. If the task has an OpenSpec change, the issue
+   only has the reason, in two sentences, and a link to it: the details are in the repository,
+   and the discussion in the issue.
 2. **Branch.** `main` is always releasable. Work in a short-lived branch named
    `N-<change-id>`, where `N` is the issue number.
 3. **OpenSpec change.** Describe the change in `openspec/changes/<change-id>/`
    (proposal, tasks and specification deltas) and check it with
-   `openspec validate --all`.
+   `openspec validate --all`. A change that needs several pull requests has its own, with a
+   `design.md`: a first pull request of type `docs` adds it, and the last one archives it.
 4. **Test first.** Write the test that fails, then the implementation. A bug fix
    always starts with a failing test.
 5. **Archive.** Run `openspec archive <change-id>` in the same pull request, so

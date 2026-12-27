@@ -25,6 +25,8 @@ only source of the requirements. The process is in
   own code only glues components together, in small modules of `src/nano`. Write in
   `docs/development/own-code.md` why a component is not used directly.
 - Write the failing test first, and see it fail for the right reason.
+- Write for who has not read your conversation with the maintainer. The reasons, the measures and what was
+  discarded go in the OpenSpec change, and the issue links to it.
 - Every task has an issue and a branch `N-<change-id>`. A change in behaviour has
   an OpenSpec change, archived in the same pull request.
 - Keep pull requests small. Do not mix unrelated clean-ups.
