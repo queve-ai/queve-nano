@@ -13,14 +13,14 @@ The label of each pull request says who has to do something:
 
 | Lane | What | Who merges it |
 |---|---|---|
-| `lane: automatic` | Libraries, tools, actions and base images, except another major version. Patches of Caddy, Redis, PostgreSQL, Grafana, Prometheus with its exporters, and VictoriaLogs | Nobody: it merges itself when the CI is green |
-| `lane: agent` | LiteLLM, Keycloak, LibreChat, Komodo, FerretDB, Sockguard and Chisel, that have keys, identities, data or the machines of other people. Major versions, Python, and the tools that come from the registry of GitHub | The agent |
+| `lane: automatic` | Every patch, except the ones of Sockguard and the engines. Also the minor versions of the libraries, the actions and most of the tools, and the base images | Nobody: it merges itself when the CI is green |
+| `lane: agent` | Minor and major versions of the services, major ones of everything else, Python, and Sockguard, that protects the machines of other people | The agent |
 | `lane: maintainer` | Another major version of PostgreSQL or Redis, and the engines, once a month | The maintainer decides |
 
 Any pull request that the CI rejects is for the agent, whatever its label is.
 
 - A version waits 5 days before it is proposed, in case it is withdrawn. The registries of GitHub and Quay do not say
-  when an image was published, so what comes from them is never merged by itself.
+  when an image was published, so their patches are proposed on Mondays and merged on Saturdays.
 - What has to change together is in the same pull request: Keycloak and its configuration tool, the two parts of
   Komodo, and FerretDB with its database.
 - What reaches who installs the platform is a `fix`, and is in the notes of the next release. The rest is a `chore`.
