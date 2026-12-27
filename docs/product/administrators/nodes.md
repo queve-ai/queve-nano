@@ -381,7 +381,7 @@ it is added. Each one has its name in the label `node`.
 | In Prometheus | What it is |
 |---|---|
 | `nano_node_ready` | 1 if people can use it, and 0 if it is away or paused |
-| `nano_node_paused` | 1 if an administrator has paused it |
+| `nano_node_paused` | 1 if it is not used on purpose: paused, out of its hours, or taken by its owner |
 | `up{job="nodes"}` | 1 if its engine gives its metrics |
 | `{job="nodes"}` | All that its engine measures, with the names of each engine |
 | `nano_batch_requests_waiting` | The requests of batches that wait, for each model |

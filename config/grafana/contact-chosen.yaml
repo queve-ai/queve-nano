@@ -1,0 +1,14 @@
+# Each kind only looks at its own setting. Grafana does not start with an empty one.
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: administrators
+    receivers:
+      - uid: administrators
+        type: $ALERTS
+        settings: { addresses: $ALERTS_TO, url: $ALERTS_TO }
+policies:
+  - orgId: 1
+    receiver: administrators
+    group_by: [alertname]
+    repeat_interval: 1d

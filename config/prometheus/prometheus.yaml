@@ -29,3 +29,22 @@ scrape_configs:
         refresh_interval: 15s
     body_size_limit: 5MB
     sample_limit: 10000
+
+  # If the services answer through the entry, and until when its certificate is valid.
+  - job_name: entry
+    metrics_path: /probe
+    params: { module: [entry] }
+    static_configs:
+      - targets: [/, /healthz, /auth/realms/nano]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - source_labels: [__address__]
+        target_label: __param_target
+        replacement: https://caddy$1
+      - target_label: __address__
+        replacement: probes:9115
+
+  - job_name: machine
+    static_configs:
+      - targets: [machine:9100]

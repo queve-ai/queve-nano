@@ -80,6 +80,22 @@ OPTIONS = {
         "no",
     ),
     "PERSONAL_BUDGET": Option("credits of each person for a week", default="5"),
+    "ALERTS": Option(
+        "how to send the alerts",
+        ("email", "webhook", "slack", "teams", "discord", "googlechat"),
+        "email",
+    ),
+    "ALERTS_TO": Option("who receives them, an email or the address of a webhook; empty is nobody"),
+    "SMTP_HOST": Option("server that sends the emails, such as smtp.example.org:587"),
+    "SMTP_FROM": Option("sender of the emails"),
+    "SMTP_USER": Option("user of that server, if it asks for one"),
+    "SMTP_PASSWORD": Option("password of that user"),
+}
+
+# The other users of the machine can see the parameters, so these are asked for.
+PRIVATE = {
+    "IDP_CLIENT_SECRET": "Secret of the client",
+    "SMTP_PASSWORD": "Password of the email server",
 }
 
 # Small, open-source and fast enough: with a GPU, and without it.
@@ -129,6 +145,7 @@ BYTES = {"CHAT_CREDS_IV": 16, "KOMODO_PRIVATE_KEY": 16}
 # Calculated again each time from the options.
 CALCULATED = (
     "SITE_ADDRESS",
+    "SITE_HOST",
     "HTTPS_PORT",
     "TLS",
     "SETUP",
@@ -167,7 +184,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--directory", type=Path, default=Path(), help="where the .env file is")
     for name, option in OPTIONS.items():
         text = option.help + (f" (default: {option.default})" if option.default else "")
-        if name == "IDP_CLIENT_SECRET":  # the other users of the machine can see the parameters
+        if name in PRIVATE:
             continue
         parser.add_argument(flag(name), choices=option.values or None, help=text.replace("%", "%%"))
     parser.add_argument(
@@ -211,10 +228,15 @@ def choose(args: argparse.Namespace, saved: dict[str, str]) -> dict[str, str]:
     if "CERTIFICATE_EMAIL" in given:
         defaults["CERTIFICATE"] = "letsencrypt"
     options: dict[str, str] = defaults | chosen
-    if options["SIGN_IN"] == "organization" and not options["IDP_CLIENT_SECRET"]:
-        options["IDP_CLIENT_SECRET"] = os.environ.get("IDP_CLIENT_SECRET") or (
-            getpass.getpass("Secret of the client: ") if sys.stdin.isatty() else ""
-        )
+    needed = {
+        "IDP_CLIENT_SECRET": options["SIGN_IN"] == "organization",
+        "SMTP_PASSWORD": options["SMTP_USER"],
+    }
+    for name, text in PRIVATE.items():
+        if needed[name] and not options[name]:
+            options[name] = os.environ.get(name) or (
+                getpass.getpass(f"{text}: ") if sys.stdin.isatty() else ""
+            )
     return options
 
 
@@ -241,6 +263,18 @@ def validate(options: dict[str, str], directory: Path) -> None:
     validate_trial(options)
     validate_certificate(options, directory)
     validate_provider(options)
+    validate_alerts(options)
+
+
+def validate_alerts(options: dict[str, str]) -> None:
+    if not options["ALERTS_TO"]:
+        return
+    if options["ALERTS"] == "email":
+        needs(options, "SMTP_HOST", "SMTP_FROM")
+        if options["SMTP_USER"]:
+            needs(options, "SMTP_PASSWORD")
+    if (options["ALERTS"] == "email") == ("://" in options["ALERTS_TO"]):
+        sys.exit("ALERTS_TO must be an email address, or the address of a webhook, as ALERTS says.")
 
 
 def validate_engine(options: dict[str, str]) -> None:
@@ -338,6 +372,7 @@ def calculate(options: dict[str, str], saved: dict[str, str], directory: Path) -
     }
     return {
         "SITE_ADDRESS": f"https://{url.hostname}",
+        "SITE_HOST": url.hostname or "",
         "HTTPS_PORT": str(url.port or 443),
         "TLS": certificates[options["CERTIFICATE"]],
         "SETUP": "trial" if trial else "external",

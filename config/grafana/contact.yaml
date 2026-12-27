@@ -1,0 +1,2 @@
+# Without ALERTS_TO, nobody receives the alerts: they are only in Grafana.
+apiVersion: 1

@@ -45,6 +45,10 @@ def test_generates_different_secrets_only_readable_by_the_owner(tmp_path):
 
 TRIAL = ("--deployment", "trial")
 PRODUCTION = ("--deployment", "production", "--base-url", "https://ai.example.org")
+BY_EMAIL = (
+    *TRIAL, "--alerts-to", "a@example.org",
+    "--smtp-host", "smtp.example.org:587", "--smtp-from", "ai@example.org",
+)  # fmt: skip
 OF_ORGANIZATION = (*PRODUCTION, "--idp-issuer", ISSUER, "--idp-client-id", "platform")
 
 
@@ -114,7 +118,7 @@ def test_the_options_are_first_and_explained(tmp_path):
     text = (tmp_path / ".env").read_text(encoding="utf-8")
     options, generated = text.split("# Generated.")
     assert "# yes | no: the web chat\nCHAT=yes\n" in options
-    assert "_PASSWORD" not in options
+    assert "CHAT_DB_PASSWORD" not in options
     assert "COMPOSE_PROFILES" in generated
 
 
@@ -191,6 +195,9 @@ def test_a_parameter_does_not_replace_a_saved_value(tmp_path):
         ([*PRODUCTION, "--personal-budget", "many"], "PERSONAL_BUDGET"),
         ([*TRIAL, "--bind-address", "0.0.0.0"], "BIND_ADDRESS"),
         ([*TRIAL, "--idp-issuer", ISSUER], "SIGN_IN"),
+        ([*TRIAL, "--alerts-to", "a@example.org"], "--smtp-host"),
+        ([*TRIAL, "--alerts", "slack", "--alerts-to", "a@example.org"], "ALERTS_TO"),
+        ([*BY_EMAIL, "--smtp-user", "platform"], "SMTP_PASSWORD"),
     ],
 )
 def test_names_the_option_that_is_wrong_and_changes_nothing(tmp_path, monkeypatch, options, name):
@@ -233,6 +240,17 @@ def test_engine_on_this_machine(tmp_path):
     values = init(tmp_path)
     assert values["COMPOSE_FILE"] == "compose.yaml:compose.override.yaml"
     assert values["MODELS"] == "external"
+
+
+def test_alerts(tmp_path, monkeypatch):
+    monkeypatch.setenv("SMTP_PASSWORD", "of-the-server")
+    values = init(tmp_path, *BY_EMAIL, "--smtp-user", "platform")
+    assert values["ALERTS"] == "email"
+    assert values["SMTP_PASSWORD"] == "of-the-server"
+    # Another one that does not need it.
+    change(tmp_path, "ALERTS", "webhook")
+    change(tmp_path, "ALERTS_TO", "https://hooks.example.org/1")
+    assert init(tmp_path)["ALERTS"] == "webhook"
 
 
 def test_managed_nodes(tmp_path):

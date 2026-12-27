@@ -1,0 +1,10 @@
+modules:
+  entry:
+    prober: http
+    timeout: 5s
+    http:
+      follow_redirects: false
+      valid_status_codes: [200, 302]
+      headers: { Host: "127.0.0.1" }
+      # Here it only matters when it expires.
+      tls_config: { insecure_skip_verify: true, server_name: "127.0.0.1" }
