@@ -1,0 +1,29 @@
+{
+  "order": 6,
+  "option": "CHAT",
+  "help": "the web chat",
+  "trial": "yes",
+  "production": "yes",
+  "needs": [
+    "WEB"
+  ],
+  "secrets": {
+    "CHAT_API_KEY": "sk-",
+    "CHAT_CLIENT_SECRET": "",
+    "CHAT_CREDS_IV": "",
+    "CHAT_CREDS_KEY": "",
+    "CHAT_DB_PASSWORD": "",
+    "CHAT_JWT_REFRESH_SECRET": "",
+    "CHAT_JWT_SECRET": "",
+    "CHAT_PERSON_SECRET": "",
+    "CHAT_SESSION_SECRET": ""
+  },
+  "databases": {
+    "documentdb": ""
+  },
+  "replace": [
+    "chat-key",
+    "chat-address",
+    "chat"
+  ]
+}

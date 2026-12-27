@@ -1,0 +1,36 @@
+{
+  "order": 2,
+  "option": "NODES",
+  "help": "use the engines of other machines, through a tunnel",
+  "trial": "yes",
+  "production": "no",
+  "options": {
+    "MANAGED_NODES": {
+      "help": "start engines on those machines from here, with Komodo",
+      "values": [
+        "yes",
+        "no"
+      ],
+      "default": "no"
+    }
+  },
+  "profiles": {
+    "MANAGED_NODES": "managed-nodes"
+  },
+  "secrets": {
+    "NANO_DB_PASSWORD": "",
+    "NANO_ENCRYPTION_KEY": "",
+    "KOMODO_ADMIN_PASSWORD": "",
+    "KOMODO_DB_PASSWORD": "",
+    "KOMODO_ENCRYPTION_KEY": "",
+    "KOMODO_JWT_SECRET": "",
+    "KOMODO_PRIVATE_KEY": ""
+  },
+  "replace": [
+    "nano-database",
+    "nodes"
+  ],
+  "databases": {
+    "komodo-database": "MANAGED_NODES"
+  }
+}

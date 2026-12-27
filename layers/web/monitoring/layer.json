@@ -1,0 +1,10 @@
+{
+  "order": 5,
+  "needs": [
+    "WEB",
+    "MONITORING"
+  ],
+  "secrets": {
+    "GRAFANA_CLIENT_SECRET": ""
+  }
+}

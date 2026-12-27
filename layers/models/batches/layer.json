@@ -1,0 +1,15 @@
+{
+  "order": 1,
+  "option": "BATCHES",
+  "help": "the API of the batches, also of images, audio and video",
+  "trial": "yes",
+  "production": "yes",
+  "secrets": {
+    "NANO_DB_PASSWORD": "",
+    "NANO_ENCRYPTION_KEY": ""
+  },
+  "replace": [
+    "nano-database",
+    "batches"
+  ]
+}

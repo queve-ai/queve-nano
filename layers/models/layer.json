@@ -1,0 +1,16 @@
+{
+  "order": 0,
+  "secrets": {
+    "LITELLM_MASTER_KEY": "sk-",
+    "LITELLM_SALT_KEY": "sk-",
+    "NANO_BATCH_TOKEN": "",
+    "POSTGRES_PASSWORD": "",
+    "ENGINE_API_KEY": "sk-"
+  },
+  "databases": {
+    "postgres": ""
+  },
+  "replace": [
+    "litellm"
+  ]
+}
