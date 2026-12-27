@@ -29,6 +29,7 @@ jobs:
           docker run --rm
           --env RENOVATE_TOKEN
           --env RENOVATE_REPOSITORIES="$GITHUB_REPOSITORY"
+          --env RENOVATE_GIT_AUTHOR="Micael Gallego (bot) <372871464+micaelgallego-bot@users.noreply.github.com>"
           --env RENOVATE_ONBOARDING=false
           --env RENOVATE_REQUIRE_CONFIG=required
           ghcr.io/renovatebot/renovate:45.56.1@sha256:d746cbacd087f1ddd764526b8d9d6959650abdf269f7b7f393ff3af9ab0f345b
