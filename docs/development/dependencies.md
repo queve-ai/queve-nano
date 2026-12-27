@@ -36,6 +36,24 @@ In the branch of the last release, such as `0.7.x`, there are only patch version
 4. Merge it when the CI is green. The upgrade test goes from the last release to the new versions, with people using
    the platform.
 
+### Without its session
+
+The agent does it on Tuesdays, from its own session. What nobody has reviewed in two days goes on Thursday to the
+workflow *Review of dependencies*, which gives it to a smaller model, Claude Sonnet, once:
+
+- **It only reads and edits files**, with [these instructions](../../.github/dependency-review.md) and without anything to
+  write in GitHub, because it reads the notes of other people. Another job, without Claude, takes its changes to the pull
+  request. It rejects the ones in `.github`, `.claude`, `.agents` and `scripts`.
+- **The CI has the last word.** If Claude is not sure, or the CI rejects it, the pull request is assigned to the
+  maintainer, with a summary.
+- **Its limits are soft**, because it uses the subscription of a person: at night, two pull requests at most, 30 turns
+  and an estimated dollar for each one. If there is nothing to review, it does not start. If the limits of the
+  subscription are exhausted, it tries again on Friday and on Saturday.
+
+To review one at once, start the workflow by hand with its number.
+
+It needs the secret `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`, that lasts a year.
+
 ## What needs a GPU
 
 The CI has none. Before merging the engines, try the [tested models](../product/administrators/tested-models.md) that use

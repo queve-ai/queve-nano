@@ -1,0 +1,176 @@
+name: Review of dependencies
+
+# What nobody has reviewed in two days: see docs/development/dependencies.md.
+on:
+  schedule:
+    # At night, because it uses the limits of the subscription of a person. If they are exhausted, it
+    # tries again the next night, until Saturday.
+    - cron: "23 0 * * 4-6"
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Only this pull request, although it is new or has already been reviewed
+        type: number
+
+permissions: {}
+
+concurrency:
+  group: review-of-dependencies
+
+jobs:
+  pick:
+    name: Choose the pull requests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: read
+      pull-requests: read
+      statuses: read
+    outputs:
+      numbers: ${{ steps.pick.outputs.numbers }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ONLY: ${{ inputs.number }}
+          READY: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' && secrets.RENOVATE_TOKEN != '' }}
+          # Two at most, the oldest ones, and each one only once.
+          FILTER: >-
+            [.[]
+            | select(.headRefName | startswith("renovate/"))
+            | select(.isCrossRepository | not)
+            | select((.createdAt | fromdate) < (now - 2 * 86400))
+            | [.labels[].name] as $labels
+            | select($labels | (index("lane: maintainer") or index("agent: tried")) | not)
+            | select(($labels | index("lane: agent"))
+            or any(.statusCheckRollup[]; .conclusion == "FAILURE"))]
+            | sort_by(.createdAt) | [limit(2; .[].number)]
+        run: |
+          [ "$READY" = true ] || echo "::warning::A secret is missing: CLAUDE_CODE_OAUTH_TOKEN or RENOVATE_TOKEN."
+          numbers=$(gh pr list --limit 50 --jq "$FILTER" \
+            --json number,headRefName,isCrossRepository,createdAt,labels,statusCheckRollup)
+          [ -z "$ONLY" ] || numbers="[$ONLY]"
+          [ "$READY" = true ] || numbers='[]'
+          echo "Pull requests: $numbers"
+          echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
+
+  # It reads what other people write, so it has nothing with which it could write in GitHub.
+  review:
+    name: Claude reads and changes files
+    needs: pick
+    if: needs.pick.outputs.numbers != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: read
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        number: ${{ fromJSON(needs.pick.outputs.numbers) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/pull/${{ matrix.number }}/head
+          fetch-depth: 0
+          persist-credentials: false
+      - name: What Claude reads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ matrix.number }}
+        run: |
+          mkdir review
+          gh pr view "$NUMBER" --json title,body --jq '"# \(.title)\n\n\(.body)"' | head -c 60000 > review/pull-request.md
+          gh pr diff "$NUMBER" | head -c 60000 > review/change.diff
+          touch review/failures.txt
+          gh pr checks "$NUMBER" --json state,link --jq '.[] | select(.state == "FAILURE") | .link' \
+            | grep -oE '[0-9]+$' | head -3 | while read -r job; do
+              gh run view --job "$job" --log-failed | cut -f 3- | tail -n 150
+            done | head -c 40000 > review/failures.txt || true
+      - name: Claude
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANSWER: >-
+            {"type": "object", "additionalProperties": false, "required": ["decision", "summary"],
+            "properties": {"decision": {"enum": ["merge", "leave"]}, "summary": {"type": "string"}}}
+        # The limits are soft: Claude Code estimates what it spends.
+        run: >-
+          npx --yes @anthropic-ai/claude-code@2.1.358 --print
+          --model claude-sonnet-5-6 --effort medium --max-turns 30 --max-budget-usd 1
+          --tools Read,Edit,Write,Glob,Grep --permission-mode acceptEdits
+          --strict-mcp-config --no-session-persistence
+          --output-format json --json-schema "$ANSWER"
+          < .github/dependency-review.md > "$RUNNER_TEMP/answer.json"
+      - name: What it has changed
+        run: |
+          jq '{structured_output, num_turns, total_cost_usd}' "$RUNNER_TEMP/answer.json" | tee answer.json
+          git add --all -- . ':!review' ':!answer.json'
+          git diff --cached --binary --no-renames > change.patch
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review-${{ matrix.number }}
+          path: |
+            answer.json
+            change.patch
+
+  # Without Claude. What is merged has passed the CI, as everything.
+  apply:
+    name: Apply it
+    needs: [pick, review]
+    if: ${{ !cancelled() && needs.review.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        number: ${{ fromJSON(needs.pick.outputs.numbers) }}
+    env:
+      GH_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+      NUMBER: ${{ matrix.number }}
+      MAINTAINER: micaelgallego
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.RENOVATE_TOKEN }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: review-${{ matrix.number }}
+          path: ${{ runner.temp }}/review
+      - name: Change, merge, or leave it to the maintainer
+        run: |
+          answer=$RUNNER_TEMP/review/answer.json
+          patch=$RUNNER_TEMP/review/change.patch
+          leave() {
+            gh pr edit "$NUMBER" --add-assignee "$MAINTAINER"
+            gh pr comment "$NUMBER" --body "It is for the maintainer: $1"
+            exit 0
+          }
+          if [ ! -s "$answer" ] && [ "$(date -u +%u)" -lt 6 ]; then
+            echo "::warning::The review of #$NUMBER did not end, perhaps because of the limits. Tomorrow, again."
+            exit 0
+          fi
+          gh pr edit "$NUMBER" --add-label "agent: tried"
+          [ -s "$answer" ] || leave "the review did not end, perhaps because of its limits."
+          # Without mentions, because it has read what other people write.
+          jq -r '.structured_output.summary // "No summary."' "$answer" | tr -d '@' | head -c 2000 > summary.md
+          gh pr comment "$NUMBER" --body-file summary.md
+          [ "$(jq -r '.structured_output.decision' "$answer")" = merge ] || leave "see the summary."
+          gh pr checkout "$NUMBER"
+          if [ -s "$patch" ]; then
+            if git apply --numstat "$patch" | cut -f 3 | grep -E '^(\.github|\.claude|\.agents|scripts)/'; then
+              leave "the review wanted to change files that it must not change."
+            fi
+            git apply --index "$patch" || leave "its changes could not be applied."
+            git config user.name "Micael Gallego (bot)"
+            git config user.email "372871464+micaelgallego-bot@users.noreply.github.com"
+            git commit --quiet --message "fix(deps): adapt to the new version"
+            git push
+            sleep 60  # until the new checks start
+          fi
+          gh pr checks "$NUMBER" --watch --fail-fast --required || leave "the CI rejects it."
+          gh pr merge "$NUMBER" --squash || leave "it could not be merged."
