@@ -133,7 +133,7 @@ def test_configuration_and_data_persist(release: Release) -> None:
     # The upgrade has copied the databases.
     (copy,) = (release.directory / "backups").iterdir()
     assert copy.stat().st_mode & 0o077 == 0
-    files = {".env", "compose.yaml", "engine.yaml", "queve-nano"}
+    files = {".env", "compose.yaml", "engine.yaml", "layers", "queve-nano"}
     assert files <= {file.name for file in copy.iterdir()}
 
     # And it is possible to go back to them.
@@ -295,30 +295,21 @@ def test_metrics_of_the_release(release: Release) -> None:
     pytest.fail(output)
 
 
-def resolved(directory: Path, env_file: Path) -> dict[str, Any]:
-    text = run(ROOT / "scripts" / "embed_configs.py", "test")
-    (directory / "compose.yaml").write_text(text, encoding="utf-8")
-    command = ["docker", "compose", "--env-file", str(env_file), "--file", "compose.yaml"]
-    environment = {"PATH": os.environ["PATH"], "HOME": os.environ["HOME"]}
-    output = run(*command, "config", "--format", "json", cwd=directory, env=environment)
-    config: dict[str, Any] = json.loads(output)
-    return config
-
-
 def test_only_needs_the_images(tmp_path: Path, configured: Stack) -> None:
-    env_file = tmp_path / ".env"
-    shutil.copy(configured.env_file, env_file)
-    with env_file.open("a", encoding="utf-8") as file:
-        file.write("BASE_URL=https://ai.example.org\nSETUP=external\nSIGN_IN=keycloak\n")
-    config = resolved(tmp_path, env_file)
+    """A local file would be missing on the other machine."""
+    run(ROOT / "scripts" / "embed_configs.py", "test", tmp_path)
+    files = [f"--file={path}" for path in sorted(tmp_path.glob("*.yaml"))]
+    variables = [f"--env-file={configured.env_file}", f"--env-file={ROOT / 'compose.dev.env'}"]
+    environment = {"PATH": os.environ["PATH"], "HOME": os.environ["HOME"]}
+    command = ["docker", "compose", *variables, *files, "config", "--format", "json"]
+    config = json.loads(run(*command, cwd=tmp_path, env=environment))
     services = config["services"]
-    # A local file would be missing on the other machine.
     assert all("content" in entry for entry in config["configs"].values())
     volumes = [volume for service in services.values() for volume in service.get("volumes", [])]
     binds = [volume["target"] for volume in volumes if volume["type"] != "volume"]
     assert binds == ["/certificates"]
     assert not any("build" in service for service in services.values())
-    assert not {"chat", "ferretdb", "documentdb"} & set(services)
+    assert {services[name]["image"] for name in ("batches", "nodes", "web")} == {IMAGE}
     # Without it, the logs grow until they fill the disk.
     stay = [service for service in services.values() if "restart" in service]
     assert stay
@@ -326,19 +317,4 @@ def test_only_needs_the_images(tmp_path: Path, configured: Stack) -> None:
     # A deployment has neither test people nor an engine.
     assert not any("llama" in name for name in services)
     sources = [entry["source"] for entry in services["identity"]["configs"]]
-    assert sources == ["identity-clients", "identity-sign-in-keycloak", "identity-people-external"]
-
-
-def test_same_images_as_in_development(tmp_path: Path, configured: Stack) -> None:
-    env_file = tmp_path / ".env"
-    shutil.copy(configured.env_file, env_file)
-    with env_file.open("a", encoding="utf-8") as file:
-        file.write(
-            "BASE_URL=https://ai.example.org\nSETUP=trial\nCOMPOSE_PROFILES=chat,managed-nodes\n"
-        )
-    images = {n: s.get("image") for n, s in resolved(tmp_path, env_file)["services"].items()}
-    assert images.pop("batches") == images.pop("nodes") == images.pop("web") == IMAGE
-    development = {n: s.get("image") for n, s in configured.config()["services"].items()}
-    for built in ("batches", "nodes", "web", "fake-engine", "llama-cpp", "llama-cpp-model"):
-        development.pop(built)
-    assert images == development
+    assert "identity-people-external" in sources

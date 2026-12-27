@@ -17,7 +17,7 @@
     {
       "customType": "regex",
       "description": "Images that are not in `image:`: in variables, in the code and in commands",
-      "managerFilePatterns": ["compose.yaml", "compose.release.yaml", "layers/models/python/nano/release.py", ".github/workflows/*.yml"],
+      "managerFilePatterns": ["compose.dev.yaml", "layers/**/compose.yaml", "layers/models/python/nano/release.py", ".github/workflows/*.yml"],
       "matchStrings": [
         "(?:AGENT|GUARD)_IMAGE: (?<depName>[a-z0-9./-]+):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
         "\"(?<depName>ghcr\\.io/ggml-org/llama\\.cpp):(?<currentValue>[\\w.-]+)\"\\s+\"@(?<currentDigest>sha256:[a-f0-9]{64})",
@@ -46,7 +46,7 @@
     { "description": "Its version is the one of each release", "matchPackageNames": ["queveai/queve-nano"], "enabled": false },
     {
       "description": "What reaches who installs it is a fix, so that it is in the notes of a release",
-      "matchFileNames": ["compose.release.yaml", "layers/**", "install/**", "Dockerfile"],
+      "matchFileNames": ["layers/**", "install/**", "Dockerfile"],
       "semanticCommitType": "fix"
     },
     {

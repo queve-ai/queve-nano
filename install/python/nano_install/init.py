@@ -61,8 +61,14 @@ class Layer(NamedTuple):
 
 
 def layers() -> list[Layer]:
-    files = (SHARE / "layers").glob("*.json")
-    found = [Layer(path.stem, **json.loads(path.read_text(encoding="utf-8"))) for path in files]
+    files = {path.stem: path for path in (SHARE / "layers").glob("*.json")}
+    if not files:  # without the image, in the repository
+        directory = Path(__file__).parents[3] / "layers"
+        for path in directory.glob("**/layer.json"):
+            files["-".join(path.parent.relative_to(directory).parts)] = path
+    found = [
+        Layer(name, **json.loads(path.read_text(encoding="utf-8"))) for name, path in files.items()
+    ]
     return sorted(found, key=lambda layer: layer.order)
 
 

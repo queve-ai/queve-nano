@@ -1,0 +1,83 @@
+# What is different in development: see compose.yaml. The ports are only published on 127.0.0.1,
+# because Docker bypasses the firewall of the machine.
+x-own: &own
+  build: .
+  image: !reset null
+
+services:
+  batches: *own
+  nodes: *own
+  web: *own
+
+  # A small model on CPU, that is downloaded on the first start.
+  litellm:
+    configs:
+      - source: development-models
+        target: /etc/litellm/models.yaml
+    depends_on:
+      llama-cpp:
+        condition: service_healthy
+
+  llama-cpp:
+    image: ghcr.io/ggml-org/llama.cpp:server-b13642@sha256:f023d5250214d4f28efa3edba6d095d8fe60cd8717d18f195135bf51827c4170
+    command: >-
+      --model /models/smollm2-135m-instruct.gguf
+      --alias smollm2-135m-instruct
+      --host 0.0.0.0
+      --ctx-size 4096
+      --parallel 2
+      --threads 2
+      --metrics
+    volumes:
+      - models:/models:ro
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, "http://127.0.0.1:8080/health"]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      llama-cpp-model:
+        condition: service_completed_successfully
+
+  llama-cpp-model:
+    image: ghcr.io/ggml-org/llama.cpp:server-b13642@sha256:f023d5250214d4f28efa3edba6d095d8fe60cd8717d18f195135bf51827c4170
+    entrypoint: [sh, /config/download-model.sh]
+    environment:
+      MODEL_URL: https://huggingface.co/unsloth/SmolLM2-135M-Instruct-GGUF/resolve/9e6855bc4be717fca1ef21360a1db4b29d5c559a/SmolLM2-135M-Instruct-Q4_K_M.gguf
+      MODEL_SHA256: ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747
+      MODEL_PATH: /models/smollm2-135m-instruct.gguf
+    volumes:
+      - ./layers/models/llama-cpp:/config:ro
+      - models:/models
+
+  # The alias of the trial.
+  chat-key:
+    environment:
+      SETUP: trial
+
+  # The simulated provider, with two people.
+  keycloak:
+    environment:
+      BASE_URL: ${BASE_URL}
+      DEV_USER_PASSWORD: ${DEV_USER_PASSWORD}
+      IDP_CLIENT_ID: ${IDP_CLIENT_ID}
+      IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET}
+    configs:
+      - source: organization
+        target: /opt/keycloak/data/import/organization-realm.json
+
+  prometheus:
+    configs:
+      - source: development-engines
+        target: /etc/prometheus/engines.yaml
+
+volumes:
+  models:
+
+configs:
+  development-engines:
+    file: layers/models/monitoring/prometheus/engines.yaml
+  development-models:
+    file: layers/models/litellm/models.yaml
+  organization:
+    file: layers/web/keycloak/organization-realm.json

@@ -5,6 +5,7 @@ With KEEP_STACK=1 it is not removed, and the next run uses it again.
 
 import json
 import os
+import re
 import socket
 import ssl
 import subprocess
@@ -40,8 +41,12 @@ class Stack:
         return dict(line.split("=", 1) for line in lines if line and line[0] != "#")
 
     def compose(self, *args: str) -> str:
-        files = ["--file", "compose.yaml", "--file", "tests/integration/compose.tests.yaml"]
-        project = ["--project-name", "nano-test", "--env-file", str(self.env_file), *files]
+        # An included file cannot be changed by another one, so they are given one by one.
+        included = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+        names = re.findall(r"(?m)^      - (\S+)$", included)
+        files = [f"--file={name}" for name in (*names, "tests/integration/compose.tests.yaml")]
+        variables = ["--env-file", str(self.env_file), "--env-file", "compose.dev.env"]
+        project = ["--project-directory", ".", "--project-name", "nano-test", *variables, *files]
         return subprocess.run(
             ["docker", "compose", *project, *args],  # noqa: S607
             cwd=ROOT,

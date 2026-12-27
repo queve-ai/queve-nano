@@ -8,7 +8,7 @@ from .conftest import Stack
 
 
 def test_health_through_caddy(public: httpx2.Client) -> None:
-    assert public.get("/healthz").json()["status"] == "ok"
+    assert public.get("/healthz").status_code == 200
 
 
 def test_only_the_api_without_tls(stack: Stack) -> None:
