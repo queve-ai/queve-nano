@@ -3,9 +3,8 @@ import functools
 
 import httpx2
 import pytest
-
-from nano.people import read_people
 from nano.settings import Settings
+from nano_web.people import read_people
 
 
 @pytest.fixture
@@ -29,6 +28,6 @@ def test_the_account_of_nano_is_not_a_person(settings, monkeypatch):
         return httpx2.Response(200, json=body)
 
     client = functools.partial(httpx2.AsyncClient, transport=httpx2.MockTransport(answer))
-    monkeypatch.setattr("nano.people.httpx2.AsyncClient", client)
+    monkeypatch.setattr("nano_web.people.httpx2.AsyncClient", client)
     people = asyncio.run(read_people(settings, createdAfter="0"))
     assert [person.email for person in people.values()] == ["ann@example.org"]

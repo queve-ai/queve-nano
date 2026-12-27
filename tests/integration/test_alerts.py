@@ -10,7 +10,7 @@ import pytest
 from .conftest import ROOT, Keycloak, Stack
 from .test_dashboards import enter
 
-RULES = (ROOT / "config/grafana/alerts.yaml").read_text(encoding="utf-8")
+RULES = (ROOT / "models/monitoring/grafana/alerts.yaml").read_text(encoding="utf-8")
 
 
 def ask(stack: Stack, expression: str) -> list[dict[str, Any]]:

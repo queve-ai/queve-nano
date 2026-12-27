@@ -1,7 +1,6 @@
 from importlib.metadata import version
 
 import pytest
-
 from nano.__main__ import main
 
 

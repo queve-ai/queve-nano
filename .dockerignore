@@ -3,11 +3,12 @@
 !uv.lock
 !README.md
 !LICENSE
-!src/**
 # What `nano init` writes: see the Dockerfile.
 !queve-nano
 !compose.release.yaml
-!config/**
-!engines/**
+!models/**
+!web/**
+!services/**
+!install/**
 !scripts/embed_configs.py
 **/__pycache__

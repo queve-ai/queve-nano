@@ -1,8 +1,7 @@
 import json
 
 import pytest
-
-from nano.batch_file import parse
+from nano_batches.batch_file import parse
 
 ENDPOINT = "/v1/chat/completions"
 

@@ -4,8 +4,7 @@ from typing import Any
 
 import httpx2
 import pytest
-
-from nano import media
+from nano_batches import media
 
 PNG, JPEG = b"\x89PNG\r\n\x1a\n rest", b"\xff\xd8\xff rest"
 

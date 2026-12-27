@@ -48,5 +48,5 @@ def test_spanish_fails_with_its_line(tmp_path, text):
 
 
 def test_test_data_and_translations_are_excluded(tmp_path):
-    assert check(tmp_path, "a\u00f1o\n", "src/nano/locale/es.po").returncode == 0
+    assert check(tmp_path, "a\u00f1o\n", "web/python/nano_web/locale/es.po").returncode == 0
     assert check(tmp_path, "a\u00f1o\n", "tests/data/names.txt").returncode == 0

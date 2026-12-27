@@ -22,7 +22,7 @@ only source of the requirements. The process is in
 ## How to work
 
 - Configure before coding. Look for the feature in a component's configuration;
-  own code only glues components together, in small modules of `src/nano`. Write in
+  own code only glues components together, in small modules. Write in
   `docs/development/own-code.md` why a component is not used directly.
 - Write the failing test first, and see it fail for the right reason.
 - Write for who has not read your conversation with the maintainer. The reasons, the measures and what was
@@ -40,7 +40,11 @@ only source of the requirements. The process is in
 
 | Path | Content |
 |---|---|
-| `src/nano/` | The own Python package |
+| `models/` | The first layer: the gateway, its databases and the entry; and `batches/`, `nodes/`, `monitoring/` and `engines/` |
+| `web/` | The second one: single sign-on, pages and personal quota |
+| `services/` | The third one: the chat |
+| `install/` | The installer, for all of them |
+| `*/python/` | The own code of each part, in its package. None imports another, except the base, `nano` |
 | `tests/unit/`, `tests/integration/` | Tests; the integration ones need Docker |
 | `scripts/` | Checks used by continuous integration and pre-commit |
 | `openspec/` | Specifications (`specs/`) and changes (`changes/`) |

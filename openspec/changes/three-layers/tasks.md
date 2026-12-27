@@ -2,7 +2,7 @@
 
 Each one is one or several pull requests, with their own change.
 
-- [ ] 1. Separate the code, without changing what it does
+- [x] 1. Separate the code, without changing what it does
 - [ ] 2. A directory and a Compose file for each layer
 - [ ] 3. The models alone, with the credit of a key
 - [ ] 4. Batches, nodes and monitoring, as modules

@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
-from nano.managed import (
+from nano.settings import Settings
+from nano_nodes.managed import (
     UPDATE,
     agent,
     command,
@@ -17,7 +17,6 @@ from nano.managed import (
     restarts,
     stack,
 )
-from nano.settings import Settings
 
 ROOT = Path(__file__).parents[2]
 IMAGE = "tunnel:1"
@@ -38,7 +37,7 @@ def test_the_agent_knows_the_key_of_the_platform() -> None:
 
 @pytest.fixture
 def settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
-    monkeypatch.setattr("nano.managed.SHARE", str(ROOT / "config"))
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "models/nodes"))
     for name in (
         "DATABASE_URL",
         "LITELLM_MASTER_KEY",
@@ -101,7 +100,7 @@ def test_old_agents(settings: Settings, state: str, version: str, expected: bool
 @pytest.mark.parametrize("gpu", [True, False])
 @pytest.mark.parametrize("engine", ["vllm", "vllm-omni", "sglang", "llama-cpp", "audio-cpp"])
 def test_the_recipe_with_the_tunnel(engine: str, gpu: bool, tmp_path: Path) -> None:
-    recipe = (ROOT / "engines" / engine / "compose.yaml").read_text(encoding="utf-8")
+    recipe = (ROOT / "models/engines" / engine / "compose.yaml").read_text(encoding="utf-8")
     arguments = """--limit '{"image":0}' --path $HOME\\x"""
     variables = {
         "MODEL": "a/b", "MODEL_NAME": "b", "ENGINE_API_KEY": "key", "ENGINE_BIND": "127.0.0.1",
@@ -136,7 +135,7 @@ def test_the_recipe_with_the_tunnel(engine: str, gpu: bool, tmp_path: Path) -> N
 def test_the_gpus_of_each_node(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, chosen: str, expected: Any
 ) -> None:
-    monkeypatch.setattr("nano.managed.SHARE", str(ROOT))
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "models"))
     node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k", "hours": ""}
     choice = {
         "engine": "vllm", "model": "a/b", "name": "b", "args": "", "image": "", "gpu": True,
@@ -156,7 +155,7 @@ def test_the_gpus_of_each_node(
 def test_the_weights_of_the_machine(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, engine: str
 ) -> None:
-    monkeypatch.setattr("nano.managed.SHARE", str(ROOT))
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "models"))
     node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k", "hours": ""}
     choice = {
         "engine": engine, "model": "a/b", "name": "b", "args": "", "image": "", "gpu": True,
@@ -180,7 +179,7 @@ def test_the_weights_of_the_machine(
 def test_a_model_can_be_a_file_of_the_machine(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, engine: str, model: str
 ) -> None:
-    monkeypatch.setattr("nano.managed.SHARE", str(ROOT))
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "models"))
     node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k", "hours": ""}
     choice = {
         "engine": engine, "model": model, "name": "b", "args": "", "image": "", "gpu": True,
@@ -196,7 +195,7 @@ def test_a_model_can_be_a_file_of_the_machine(
 def test_the_variables_of_an_engine(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr("nano.managed.SHARE", str(ROOT))
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "models"))
     node = {"name": "lab", "machine": "lab", "password": "p", "engine_key": "k", "hours": ""}
     variables = {"SOME_MODE": "1", "WITH_SIGNS": """a "b" 'c' $HOME ${X} \\ # d: e"""}
     choice = {

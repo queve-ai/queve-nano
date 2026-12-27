@@ -3,11 +3,10 @@ import time
 from types import SimpleNamespace
 
 import pytest
+from nano.crypto import cipher
+from nano_web import pages, session
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
-
-from nano import pages, session
-from nano.crypto import cipher
 
 BASE = "https://ai.example.org"
 SETTINGS = SimpleNamespace(

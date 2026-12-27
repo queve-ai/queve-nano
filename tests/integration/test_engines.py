@@ -11,7 +11,7 @@ import pytest
 
 from .conftest import ROOT, chat
 
-ENGINES = ROOT / "engines"
+ENGINES = ROOT / "models/engines"
 REQUIRED = {
     "MODEL": "example/model",
     "MODEL_NAME": "example",

@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 PAGE = "docs/development/own-code.md"
-PLACES = ("src/nano", "config", "scripts")
+PLACES = ("models", "web", "services", "install", "scripts")
 CODE = {".py", ".sh"}
 FILES = "docs/development/own-code.json"
 TOLERANCE, MARGIN = 0.2, 20
@@ -19,8 +19,12 @@ ROW = re.compile(r"^\| ([^|*]+) \| (\d+) \| (\d+) \|", re.MULTILINE)
 
 def problems(root: Path) -> list[str]:
     listed = set(re.findall(r"`([\w./-]+\.(?:py|sh))`", (root / PAGE).read_text(encoding="utf-8")))
-    paths = (path for place in PLACES for path in (root / place).rglob("*") if path.suffix in CODE)
-    existing = {path.relative_to(root).as_posix() for path in paths}
+    paths = (path for place in PLACES for path in (root / place).rglob("*"))
+    existing = {
+        path.relative_to(root).as_posix()
+        for path in paths
+        if path.suffix in CODE and path.stat().st_size
+    }
     return [
         *(f"{path}: its reason is missing in {PAGE}" for path in sorted(existing - listed)),
         *(f"{PAGE}: {path} does not exist" for path in sorted(listed - existing)),

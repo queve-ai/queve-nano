@@ -1,8 +1,7 @@
 from importlib.metadata import version
 
-from starlette.testclient import TestClient
-
 from nano.web import app
+from starlette.testclient import TestClient
 
 
 def test_health():

@@ -6,8 +6,7 @@ from typing import Any
 
 import httpx2
 import pytest
-
-from nano.nodes import (
+from nano_nodes.nodes import (
     add_arguments,
     address,
     choose,
