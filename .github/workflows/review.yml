@@ -7,6 +7,10 @@ on:
     # tries again the next night, until Saturday.
     - cron: "23 0 * * 4-6"
   workflow_dispatch:
+    inputs:
+      number:
+        description: Only this pull request, although it is new or has already been reviewed
+        type: number
 
 permissions: {}
 
@@ -29,6 +33,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          ONLY: ${{ inputs.number }}
           READY: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' && secrets.RENOVATE_TOKEN != '' }}
           # Two at most, the oldest ones, and each one only once.
           FILTER: >-
@@ -45,6 +50,7 @@ jobs:
           [ "$READY" = true ] || echo "::warning::A secret is missing: CLAUDE_CODE_OAUTH_TOKEN or RENOVATE_TOKEN."
           numbers=$(gh pr list --limit 50 --jq "$FILTER" \
             --json number,headRefName,isCrossRepository,createdAt,labels,statusCheckRollup)
+          [ -z "$ONLY" ] || numbers="[$ONLY]"
           [ "$READY" = true ] || numbers='[]'
           echo "Pull requests: $numbers"
           echo "numbers=$numbers" >> "$GITHUB_OUTPUT"

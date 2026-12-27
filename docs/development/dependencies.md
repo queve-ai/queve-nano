@@ -50,6 +50,8 @@ workflow *Review of dependencies*, which gives it to a smaller model, Claude Son
   and an estimated dollar for each one. If there is nothing to review, it does not start. If the limits of the
   subscription are exhausted, it tries again on Friday and on Saturday.
 
+To review one at once, start the workflow by hand with its number.
+
 It needs the secret `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`, that lasts a year.
 
 ## What needs a GPU
