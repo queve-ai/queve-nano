@@ -96,13 +96,13 @@ jobs:
           version: 0.14.0
       - name: Isolation of the commands
         run: |
-          sudo apt-get install --yes --no-install-recommends bubblewrap
+          sudo apt-get install --yes --no-install-recommends bubblewrap socat
           sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
           uv sync --locked
       - name: Claude
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # The commands do not see the credentials. It needs bubblewrap.
+          # The commands do not see the credentials. It needs bubblewrap and socat.
           CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
           ANSWER: >-
             {"type": "object", "additionalProperties": false, "required": ["decision", "summary"],
