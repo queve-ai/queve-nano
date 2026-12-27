@@ -100,6 +100,9 @@ jobs:
         # Its instructions are the ones of `main`: the branch can be older, or have others. The limits
         # are soft, because Claude Code estimates what it spends.
         run: |
+          # `claude setup-token` writes it in two lines in a narrow terminal, and it is copied so.
+          CLAUDE_CODE_OAUTH_TOKEN=$(tr -d '[:space:]' <<< "$CLAUDE_CODE_OAUTH_TOKEN")
+          echo "::add-mask::$CLAUDE_CODE_OAUTH_TOKEN"
           git show origin/main:.github/dependency-review.md \
             | npx --yes @anthropic-ai/claude-code@2.1.358 --print \
               --model claude-sonnet-5-6 --effort medium --max-turns 30 --max-budget-usd 1 \
