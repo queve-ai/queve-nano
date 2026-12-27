@@ -51,7 +51,8 @@ class Release(Stack):
         ports = ("HTTP_PORT", "KEYCLOAK_PORT", "KOMODO_PORT", "LITELLM_PORT", "PROMETHEUS_PORT")
         self.environment = {**os.environ, **dict.fromkeys(ports, "0")}
         self.environment |= {"ENGINE_PORT": "0", "LOGS_PORT": "0"}
-        self.environment |= {"LOGS_SYSLOG_PORT": str(free_port())}
+        # Not one that the system gives: another program could take it until it is used.
+        self.environment |= {"LOGS_SYSLOG_PORT": "25140"}
         self.environment |= {"COMPOSE_PROJECT_NAME": PROJECT, "QUEVE_NANO_VERSION": "test"}
 
     @property
