@@ -176,6 +176,12 @@ def test_does_not_replace_another_compose_file(tmp_path):
     assert not (tmp_path / ".env").exists()
 
 
+def test_the_engine_of_a_trial_uses_little_memory(tmp_path):
+    assert init(tmp_path, *TRIAL)["ENGINE_ARGS"] == "--kv-unified"
+    change(tmp_path, "ENGINE_ARGS", "--ctx-size 8192")
+    assert init(tmp_path)["ENGINE_ARGS"] == "--ctx-size 8192"
+
+
 def test_a_parameter_does_not_replace_a_saved_value(tmp_path):
     before = init(tmp_path, *PRODUCTION)
     with pytest.raises(SystemExit, match="BASE_URL"):
