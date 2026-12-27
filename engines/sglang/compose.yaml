@@ -6,6 +6,7 @@ services:
   sglang:
     image: ${ENGINE_IMAGE:-lmsysorg/sglang:v1.0.1@sha256:a5e89fd879e37fe08dedf8f764c3a9af54a018350b5e316b73f4dea3942f1850}
     restart: unless-stopped
+    logging: { driver: local }
     runtime: ${ENGINE_RUNTIME:-nvidia}
     entrypoint: [python3, -m, sglang.launch_server]
     # In the platform the lowest number goes first, and the interactive requests have none.

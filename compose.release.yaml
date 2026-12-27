@@ -6,9 +6,13 @@ name: queve-nano
 
 # Compose does not notice that the content of a file in `configs` has changed: `nano init` writes
 # in CONFIG_HASH what changes with it, and the services that use them have it.
+# Docker keeps 100 MB of each service. By default, it would fill the disk.
+x-logging: &logging { driver: local }
+
 services:
   caddy:
     restart: unless-stopped
+    logging: *logging
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     labels: { nano.config: "${CONFIG_HASH}" }
     ports:
@@ -54,6 +58,7 @@ services:
   # The nodes connect to it, and the gateway reaches their engines through it.
   tunnel:
     restart: unless-stopped
+    logging: *logging
     image: &tunnel jpillora/chisel:1.13.1@sha256:4b6e4c590a55d9f6aa733404277d1e5fa5879e9cad324b4a30d9f33dab335c95
     command: [server, --reverse, --keyfile, /tunnel/key.pem, --authfile, /tunnel/users.json]
     user: "10001"
@@ -68,6 +73,7 @@ services:
 
   nano:
     restart: unless-stopped
+    logging: *logging
     image: queveai/queve-nano:edge
     environment: &nano
       PROFILES: ${COMPOSE_PROFILES}
@@ -119,6 +125,7 @@ services:
   # It sends the requests of the batches to the gateway.
   batch:
     restart: unless-stopped
+    logging: *logging
     image: queveai/queve-nano:edge
     command: [batch]
     environment: *nano
@@ -152,6 +159,7 @@ services:
 
   chat:
     restart: unless-stopped
+    logging: *logging
     profiles: [chat]
     image: &librechat librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
     labels: { nano.config: "${CONFIG_HASH}" }
@@ -254,6 +262,7 @@ services:
   # licence of MongoDB is not open source.
   ferretdb:
     restart: unless-stopped
+    logging: *logging
     profiles: [chat]
     image: &ferretdb ghcr.io/ferretdb/ferretdb:2.7.0@sha256:5706414241eb84f0515512c37b46db0f1b1eac9e5ceb7e4c2523211c184b1985
     environment:
@@ -271,6 +280,7 @@ services:
 
   documentdb:
     restart: unless-stopped
+    logging: *logging
     profiles: [chat]
     image: &documentdb ghcr.io/ferretdb/postgres-documentdb:17-0.107.0-ferretdb-2.7.0@sha256:2386795ec2aa7ae559304361979f1dc5708d383ee9020ae63dadc2940dfe58f7
     # Privacy: a statement in the logs can carry a conversation.
@@ -290,6 +300,7 @@ services:
   # It starts the engines on the nodes that are managed here. Its page is for administrators.
   komodo:
     restart: unless-stopped
+    logging: *logging
     profiles: [managed-nodes]
     image: ghcr.io/moghtech/komodo-core:2.4.0@sha256:696ccc8a657c7ebb1020ef3adfd4c02e360f11bd9f58867b01adc36c6bd871aa
     ports:
@@ -321,6 +332,7 @@ services:
   # Its database is not the one of the chat, because it opens the machines of the nodes.
   komodo-ferretdb:
     restart: unless-stopped
+    logging: *logging
     profiles: [managed-nodes]
     image: *ferretdb
     environment:
@@ -338,6 +350,7 @@ services:
 
   komodo-database:
     restart: unless-stopped
+    logging: *logging
     profiles: [managed-nodes]
     image: *documentdb
     environment:
@@ -403,6 +416,7 @@ services:
 
   keycloak:
     restart: unless-stopped
+    logging: *logging
     image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
     command: [start, --import-realm]
     environment:
@@ -467,6 +481,7 @@ services:
 
   litellm:
     restart: unless-stopped
+    logging: *logging
     image: *litellm
     labels: { nano.config: "${CONFIG_HASH}" }
     command: [--config, /etc/litellm/config.yaml]
@@ -520,6 +535,7 @@ services:
   # The dashboards. They are files, and it keeps nothing of its own.
   grafana:
     restart: unless-stopped
+    logging: *logging
     image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
     labels: { nano.config: "${CONFIG_HASH}" }
     environment:
@@ -572,6 +588,7 @@ services:
 
   prometheus:
     restart: unless-stopped
+    logging: *logging
     image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     labels: { nano.config: "${CONFIG_HASH}" }
     command:
@@ -599,6 +616,7 @@ services:
 
   postgres:
     restart: unless-stopped
+    logging: *logging
     image: *postgres
     environment:
       POSTGRES_USER: litellm
@@ -619,6 +637,7 @@ services:
 
   redis:
     restart: unless-stopped
+    logging: *logging
     image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     volumes:
       - redis:/data

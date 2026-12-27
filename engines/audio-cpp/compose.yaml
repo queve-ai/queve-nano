@@ -8,6 +8,7 @@ services:
   audio-cpp:
     image: ${ENGINE_IMAGE:-ghcr.io/0xshug0/audio.cpp:0.9.9-full-cuda12@sha256:46247936bdf79043995beb96eb15fe9de46a24e47b6dc695b52e0c4c801d04e9}
     restart: unless-stopped
+    logging: { driver: local }
     runtime: ${ENGINE_RUNTIME:-nvidia}
     # The server does not download its model, and asks where it is and its family.
     entrypoint:
