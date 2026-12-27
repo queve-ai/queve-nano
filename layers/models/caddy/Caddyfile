@@ -28,95 +28,32 @@
 		}
 	}
 
-	# The batches, which are not in LiteLLM.
-	@batches path /v1/files /v1/files/* /v1/batches /v1/batches/*
-	handle @batches {
-		reverse_proxy batches:8000
+	handle /healthz {
+		rewrite * /health/liveliness
+		reverse_proxy litellm:4000
 	}
 
-	handle /healthz {
-		reverse_proxy web:8000
-	}
+	# What the modules add to the API.
+	import api/*.caddy
 }
 
-# The chat only signs people in over HTTPS.
 {$SITE_ADDRESS:https://127.0.0.1} {
 	# `internal` for a certificate of its own, or an email to get one from Let's Encrypt.
 	tls {$TLS:internal}
 
 	import api
 
-	# The sign-in pages. The administration of Keycloak and its master realm are private.
-	@sign_in {
-		path /auth/realms/* /auth/resources/*
-		not path /auth/realms/master /auth/realms/master/*
-	}
-	handle @sign_in {
-		reverse_proxy keycloak:8080
-	}
-
-	# The dashboards, which only let in whoever has the role.
-	@dashboards path /grafana /grafana/*
-	handle @dashboards {
-		reverse_proxy grafana:3000
-	}
-
-	# The connections of the nodes.
-	@nodes {
-		path /nodes
-		header Upgrade websocket
-	}
-	handle @nodes {
-		reverse_proxy tunnel:8080
-	}
-
-	# Their owners take them back.
-	handle /nodes/* {
-		reverse_proxy nodes:8000
-	}
-
-	# The agents of Komodo, and nothing else of it.
-	@agents {
-		path /ws/periphery
-		header Upgrade websocket
-	}
-	handle @agents {
-		reverse_proxy komodo:9120
-	}
-
-	# The rest of these services is private.
-	@private path /auth /auth/* /v1 /v1/*
+	# The rest of the gateway is private.
+	@private path /v1 /v1/* /api/v1 /api/v1/*
 	handle @private {
 		respond 404
 	}
 
-	@pages path /portal /portal/*
-	handle @pages {
-		reverse_proxy web:8000
-	}
-
-	# Without the chat, the first page is the one of the projects.
-	@no_chat expression `!"{$PROFILES:chat}".contains("chat")`
-	handle @no_chat {
-		redir * /portal
-	}
-
-	# Somebody has signed in, perhaps for the first time: before the chat receives them,
-	# the web creates their personal project.
-	@signed_in path /oauth/openid/callback
-	forward_auth @signed_in web:8000 {
-		# Without the parameters, which have the code of the sign-in.
-		uri /internal/sign-in?
-	}
+	# What each layer adds. If several have a first page, the one of the first file wins.
+	import site/*.caddy
 
 	handle {
-		reverse_proxy chat:3080 {
-			flush_interval -1
-			# A chat that is leaving would go on receiving messages, and rejects them.
-			transport http {
-				keepalive off
-			}
-		}
+		respond 404
 	}
 }
 
@@ -136,6 +73,4 @@
 	}
 }
 
-:8081 {
-	reverse_proxy keycloak:8080
-}
+import sites/*.caddy

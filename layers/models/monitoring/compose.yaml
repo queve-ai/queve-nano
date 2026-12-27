@@ -1,0 +1,187 @@
+# Module of the models: metrics, dashboards, alerts and logs.
+#
+# The configuration is in the .env file that `nano init` creates.
+x-logging: &logging { driver: local }
+
+services:
+  # The metrics of the gateway and of the engines.
+  # The dashboards. They are files, and it keeps nothing of its own.
+  grafana:
+    restart: unless-stopped
+    logging: *logging
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    labels: { nano.config: "${CONFIG_HASH}" }
+    environment:
+      GF_SERVER_ROOT_URL: ${BASE_URL}/grafana
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      # The administrator. With the web layer, people enter with their account.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?create the configuration with nano init, see the README}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/platform.json
+      GF_METRICS_ENABLED: "false"
+      # It does not send anything outside, nor download anything.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_FEEDBACK_LINKS_ENABLED: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_LOG_LEVEL: warn
+      # The alerts.
+      ALERTS: ${ALERTS:-email}
+      ALERTS_TO: ${ALERTS_TO:-}
+      GF_SMTP_ENABLED: ${SMTP_HOST:+true}
+      GF_SMTP_HOST: ${SMTP_HOST:-}
+      GF_SMTP_FROM_ADDRESS: ${SMTP_FROM:-}
+      GF_SMTP_USER: ${SMTP_USER:-}
+      GF_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    configs:
+      - source: grafana-datasource
+        target: /etc/grafana/provisioning/datasources/datasource.yaml
+      - source: grafana-dashboards
+        target: /etc/grafana/provisioning/dashboards/dashboards.yaml
+      - source: grafana-platform
+        target: /dashboards/platform.json
+      - source: grafana-alerts
+        target: /etc/grafana/provisioning/alerting/alerts.yaml
+      - source: grafana-contact${ALERTS_TO:+-chosen}
+        target: /etc/grafana/provisioning/alerting/contact.yaml
+    tmpfs: ["/var/lib/grafana:uid=472,gid=0", /tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --output, /dev/null, "http://127.0.0.1:3000/grafana/api/health"]
+      interval: 10s
+      start_period: 120s
+      start_interval: 1s
+
+  prometheus:
+    restart: unless-stopped
+    logging: *logging
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    labels: { nano.config: "${CONFIG_HASH}" }
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${METRICS_RETENTION:-30d}
+    ports:
+      - host_ip: 127.0.0.1
+        published: ${PROMETHEUS_PORT:-9090}
+        target: 9090
+    configs:
+      - source: prometheus
+        target: /etc/prometheus/prometheus.yaml
+      - source: engines-${MODELS:-external}
+        target: /etc/prometheus/engines.yaml
+    volumes:
+      - prometheus:/prometheus
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, promtool, check, healthy]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  # It asks the services for a page, through the entry.
+  probes:
+    restart: unless-stopped
+    logging: *logging
+    image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+    labels: { nano.config: "${CONFIG_HASH}" }
+    configs:
+      - source: probes
+        target: /etc/blackbox_exporter/config.yml
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  # How much disk is free. It does not see the files of the machine: only the disk of Docker,
+  # where its own files are.
+  machine:
+    restart: unless-stopped
+    logging: *logging
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    command: [--collector.disable-defaults, --collector.filesystem]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  # The logs of every service, to search in them. It has no users, so it is never public.
+  logs:
+    restart: unless-stopped
+    # Its own ones do not go to itself: `nano init` changes the others.
+    logging: { driver: "local" }
+    profiles: [logs]
+    image: victoriametrics/victoria-logs:v1.57.0@sha256:371f181146fcf9c3797f9f0a5dbbde2acf202def80529c455b8e889875ab6e3a
+    command:
+      - -storageDataPath=/logs
+      - -retentionPeriod=${LOGS_RETENTION:-30d}
+      - -retention.maxDiskSpaceUsageBytes=${LOGS_SIZE:-2GiB}
+      - -syslog.listenAddr.udp=:5140
+      - -syslog.streamFields.udp=["app_name"]
+      - -memory.allowedBytes=128MiB
+    ports:
+      - host_ip: 127.0.0.1
+        published: ${LOGS_PORT:-9428}
+        target: 9428
+      # Docker sends them here.
+      - host_ip: 127.0.0.1
+        published: ${LOGS_SYSLOG_PORT:-5140}
+        target: 5140
+        protocol: udp
+    volumes:
+      - logs:/logs
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  caddy:
+    configs:
+      - source: monitoring-routes
+        target: /etc/caddy/site/30-monitoring.caddy
+
+volumes:
+  logs:
+  prometheus:
+
+configs:
+  engines-external:
+    content: |
+      scrape_configs: []
+  # The engine of this machine: `engine.yaml` is its recipe.
+  engines-engine:
+    content: |
+      scrape_configs:
+        - job_name: engines
+          authorization:
+            credentials: ${ENGINE_API_KEY}
+          static_configs:
+            - targets: ["${MODEL_ADDRESS}"]
+  grafana-datasource:
+    file: layers/models/monitoring/grafana/datasource.yaml
+  grafana-dashboards:
+    file: layers/models/monitoring/grafana/dashboards.yaml
+  grafana-platform:
+    file: layers/models/monitoring/grafana/platform.json
+  grafana-alerts:
+    file: layers/models/monitoring/grafana/alerts.yaml
+  grafana-contact:
+    file: layers/models/monitoring/grafana/contact.yaml
+  grafana-contact-chosen:
+    file: layers/models/monitoring/grafana/contact-chosen.yaml
+  probes:
+    content: |
+      modules:
+        entry:
+          prober: http
+          timeout: 5s
+          http:
+            follow_redirects: false
+            valid_status_codes: [200, 302]
+            headers: { Host: "${SITE_HOST}" }
+            # Here it only matters when it expires.
+            tls_config: { insecure_skip_verify: true, server_name: "${SITE_HOST}" }
+  prometheus:
+    file: layers/models/monitoring/prometheus/prometheus.yaml
+  monitoring-routes:
+    file: layers/models/monitoring/routes.caddy

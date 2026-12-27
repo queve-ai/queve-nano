@@ -1,0 +1,4 @@
+# The administration of Keycloak, that is only published on the machine itself.
+:8081 {
+	reverse_proxy keycloak:8080
+}

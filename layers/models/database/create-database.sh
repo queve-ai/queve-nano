@@ -1,16 +1,17 @@
 #!/bin/sh
-# Runs at every start, because a deployment that already exists needs it too.
+# A user and a database for a component. It runs at every start, because a layer can be added later.
 set -eu
 
 export PGPASSWORD="$POSTGRES_PASSWORD"
 psql --set ON_ERROR_STOP=1 --quiet --host postgres --username litellm --dbname postgres \
-  --set password="$NANO_DB_PASSWORD" <<'SQL'
-SELECT 'CREATE USER nano' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'nano') \gexec
-ALTER USER nano PASSWORD :'password';
--- Privacy: a statement in the logs can carry the content of a batch.
-ALTER USER nano SET log_min_messages = 'fatal';
-ALTER USER nano SET log_min_error_statement = 'panic';
-SELECT 'CREATE DATABASE nano OWNER nano'
-  WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'nano') \gexec
-REVOKE CONNECT ON DATABASE nano FROM PUBLIC;
+  --set name="$NAME" --set password="$PASSWORD" <<'SQL'
+SELECT format('CREATE USER %I', :'name')
+  WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'name') \gexec
+ALTER USER :"name" PASSWORD :'password';
+-- Privacy: a statement in the logs can carry content.
+ALTER USER :"name" SET log_min_messages = 'fatal';
+ALTER USER :"name" SET log_min_error_statement = 'panic';
+SELECT format('CREATE DATABASE %I OWNER %I', :'name', :'name')
+  WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'name') \gexec
+REVOKE CONNECT ON DATABASE :"name" FROM PUBLIC;
 SQL

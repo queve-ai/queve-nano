@@ -1,0 +1,22 @@
+# The connections of the nodes.
+@nodes {
+	path /nodes
+	header Upgrade websocket
+}
+handle @nodes {
+	reverse_proxy tunnel:8080
+}
+
+# Their owners take them back.
+handle /nodes/* {
+	reverse_proxy nodes:8000
+}
+
+# The agents of Komodo, and nothing else of it.
+@agents {
+	path /ws/periphery
+	header Upgrade websocket
+}
+handle @agents {
+	reverse_proxy komodo:9120
+}

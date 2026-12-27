@@ -2,22 +2,6 @@
   "realm": "nano",
   "clients": [
     {
-      "clientId": "chat",
-      "name": "Chat",
-      "protocol": "openid-connect",
-      "publicClient": false,
-      "secret": "$(env:CHAT_CLIENT_SECRET)",
-      "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": false,
-      "redirectUris": [
-        "$(env:BASE_URL)/oauth/openid/callback"
-      ],
-      "attributes": {
-        "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "$(env:BASE_URL)/*"
-      }
-    },
-    {
       "clientId": "nano",
       "name": "queve-nano",
       "description": "The own pages. Its account only reads people, to know who is disabled",
@@ -41,37 +25,6 @@
         "email",
         "roles",
         "kc-admin-api"
-      ]
-    },
-    {
-      "clientId": "grafana",
-      "name": "Dashboards",
-      "protocol": "openid-connect",
-      "publicClient": false,
-      "secret": "$(env:GRAFANA_CLIENT_SECRET)",
-      "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": false,
-      "redirectUris": [
-        "$(env:BASE_URL)/grafana/login/generic_oauth"
-      ],
-      "attributes": {
-        "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "$(env:BASE_URL)/*"
-      },
-      "protocolMappers": [
-        {
-          "name": "roles",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-realm-role-mapper",
-          "config": {
-            "claim.name": "roles",
-            "jsonType.label": "String",
-            "multivalued": "true",
-            "id.token.claim": "true",
-            "access.token.claim": "false",
-            "userinfo.token.claim": "false"
-          }
-        }
       ]
     }
   ],

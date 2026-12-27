@@ -1,0 +1,5 @@
+# The dashboards, which only let in whoever has an account.
+@dashboards path /grafana /grafana/*
+handle @dashboards {
+	reverse_proxy grafana:3000
+}

@@ -1,0 +1,17 @@
+# Somebody has signed in, perhaps for the first time: before the chat receives them, the web
+# creates their personal project.
+@signed_in path /oauth/openid/callback
+forward_auth @signed_in web:8000 {
+	# Without the parameters, which have the code of the sign-in.
+	uri /internal/sign-in?
+}
+
+handle {
+	reverse_proxy chat:3080 {
+		flush_interval -1
+		# A chat that is leaving would go on receiving messages, and rejects them.
+		transport http {
+			keepalive off
+		}
+	}
+}
