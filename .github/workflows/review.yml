@@ -61,7 +61,7 @@ jobs:
     needs: pick
     if: needs.pick.outputs.numbers != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     permissions:
       actions: read
       checks: read
@@ -91,9 +91,19 @@ jobs:
             | grep -oE '[0-9]+$' | head -3 | while read -r job; do
               gh run view --job "$job" --log-failed | cut -f 3- | tail -n 150
             done | head -c 40000 > review/failures.txt || true
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+      - name: Isolation of the commands
+        run: |
+          sudo apt-get install --yes --no-install-recommends bubblewrap
+          sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
+          uv sync --locked
       - name: Claude
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The commands do not see the credentials. It needs bubblewrap.
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
           ANSWER: >-
             {"type": "object", "additionalProperties": false, "required": ["decision", "summary"],
             "properties": {"decision": {"enum": ["merge", "leave"]}, "summary": {"type": "string"}}}
@@ -103,16 +113,16 @@ jobs:
           # `claude setup-token` writes it in two lines in a narrow terminal, and it is copied so.
           CLAUDE_CODE_OAUTH_TOKEN=$(tr -d '[:space:]' <<< "$CLAUDE_CODE_OAUTH_TOKEN")
           echo "::add-mask::$CLAUDE_CODE_OAUTH_TOKEN"
-          git show origin/main:.github/dependency-review.md \
+          git show "origin/$GITHUB_REF_NAME:.github/dependency-review.md" \
             | npx --yes @anthropic-ai/claude-code@2.1.358 --print \
-              --model claude-sonnet-5-6 --effort medium --max-turns 30 --max-budget-usd 1 \
-              --tools Read,Edit,Write,Glob,Grep --permission-mode acceptEdits \
+              --model claude-sonnet-5-6 --effort medium --max-turns 150 --max-budget-usd 4 \
+              --tools Read,Edit,Write,Glob,Grep,Bash --permission-mode auto \
               --strict-mcp-config --no-session-persistence \
               --output-format json --json-schema "$ANSWER" > "$RUNNER_TEMP/answer.json" \
             || { jq -r '.result // .subtype' "$RUNNER_TEMP/answer.json"; exit 1; }
       - name: What it has changed
         run: |
-          jq '{structured_output, num_turns, total_cost_usd}' "$RUNNER_TEMP/answer.json" | tee answer.json
+          jq '{structured_output, num_turns, total_cost_usd, permission_denials}' "$RUNNER_TEMP/answer.json" | tee answer.json
           git add --all -- . ':!review' ':!answer.json'
           git diff --cached --binary --no-renames > change.patch
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
