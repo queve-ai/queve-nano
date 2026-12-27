@@ -54,7 +54,19 @@ workflow *Review of dependencies*, which gives it to a smaller model, Claude Son
 
 To review one at once, start the workflow by hand with its number.
 
-It needs the secret `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`, that lasts a year.
+It needs the secret `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`, that lasts a year: change it every few months.
+
+**Risks that are known and accepted:**
+
+- The notes of a version could convince Claude to do something else, and the classifier could miss it. It could take the
+  secret of Claude, and spend the limits of its subscription until it is revoked. It could not write in the repository.
+- Claude could also propose a harmful change. The CI and the list of forbidden directories are the only barrier, because
+  what it says that can be merged is merged without a person.
+- The limits of what it spends are estimated by Claude Code itself.
+- Nobody reads the notes of the patches that merge themselves.
+
+An intermediary with the secret, so that Claude never has it, would remove the first one: with Docker, it also needs one
+without privileges and another user.
 
 ## What needs a GPU
 
