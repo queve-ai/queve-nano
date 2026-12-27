@@ -92,7 +92,8 @@ the previous version, [restore the copy](#go-back).
 
 People can go on using the platform meanwhile. The gateway, the sign-in, the pages and the chat are replaced one by
 one: the new container starts next to the old one, which finishes its answers and leaves. If the new one does not
-work, the upgrade stops and the old one goes on.
+work, the upgrade stops, shows its last messages, and the old one goes on. The files are already of the new version, so do
+not stop the platform: repair what fails and run `./queve-nano start`, or [go back](#go-back).
 
 - **It needs 1 GB of memory more** while it lasts.
 - **It waits for the answers in progress**, 10 minutes at most. In the chat, it waits for a moment without any, 5

@@ -88,7 +88,7 @@ has_chat() {
 # These can run twice for a moment: the new container starts next to the old one, which finishes
 # its answers and leaves. If the new one does not work, the old one goes on.
 replace() {
-  local service=$1 old
+  local service=$1 old new
   old=$(compose ps --quiet "$service")
   case $old in "" | *$'\n'*) return ;; esac
   [ "$(docker inspect --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$old")" \
@@ -96,8 +96,14 @@ replace() {
   echo "Replacing $service."
   if ! compose up --detach --wait --wait-timeout 600 --no-deps --no-recreate \
     --scale "$service=2" "$service"; then
-    compose ps --all --quiet "$service" | grep -vxF "$old" | xargs docker rm --force > /dev/null
-    fail "The new $service does not work, so the previous one goes on."
+    for new in $(compose ps --all --quiet "$service"); do
+      [ "$new" != "$old" ] || continue
+      docker logs --tail 20 "$new" >&2
+      docker rm --force "$new" > /dev/null
+    done
+    fail "The new $service does not work: its last messages are above. The previous one goes on, but
+$directory has the files of the new one: repair it and run ./queve-nano start,
+or go back to the copy: ./queve-nano restore backups/<date>"
   fi
   # The chat cuts the answers that it is writing. Better when there is none, if that comes.
   if [ "$service" = chat ]; then

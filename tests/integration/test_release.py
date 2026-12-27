@@ -236,6 +236,21 @@ def test_changes_of_the_configuration(release: Release) -> None:
     assert conversations(release) == count
 
 
+def test_new_container_that_does_not_work(release: Release) -> None:
+    """The previous one goes on, and the administrator knows why and what to do."""
+    override = release.directory / "compose.override.yaml"
+    broken = "[sh, -c, 'echo broken on purpose; exit 1']"
+    override.write_text(f"services: {{nano: {{entrypoint: {broken}}}}}\n", encoding="utf-8")
+    before = release.compose("ps", "--quiet", "nano")
+    with pytest.raises(AssertionError, match=r"(?s)broken on purpose.*restore backups"):
+        release.script("start")
+    assert release.compose("ps", "--all", "--quiet", "nano") == before
+    enter(release, "alice").http.close()
+    # The script stops using it. Until then, Compose does not work without the file.
+    override.unlink()
+    release.script("start")
+
+
 def test_logs_in_one_place(release: Release) -> None:
     release.change("LOGS", "yes")
     release.script("start")
