@@ -92,8 +92,9 @@ in 4 seconds. With the same few sentences again and again it leaves text out: do
   `--args "--session-option ace_step.planner_weight_type=f32"`. HeartMuLa does not need anything.
 - On an NVIDIA H100, a song of a minute takes some 4 seconds with ACE-Step and 10 with HeartMuLa, that can end
   before the length you ask for. On a V100, 9 with ACE-Step, 12 with the large one and 30 with HeartMuLa. On
-  that V100 they used up to 17 GB of its memory with ACE-Step, and 9 with HeartMuLa. Without a GPU, 20 seconds
-  of a song take 2 minutes, with 8 processors and 8 GB of memory.
+  that V100 they used up to 17 GB of its memory with ACE-Step, and 9 with HeartMuLa. On an NVIDIA RTX PRO 4000, of
+  24 GB, 23 seconds and 8.4 GB with HeartMuLa. Without a GPU, 20 seconds of a song take 2 minutes, with 8
+  processors and 8 GB of memory.
 - It makes one song at a time, and the others wait. A batch waits up to 6 hours for each one, with the queue.
 - It has no key. On a managed node only the platform reaches it. On another machine, leave its port only in a private
   network.
