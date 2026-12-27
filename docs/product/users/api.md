@@ -37,7 +37,25 @@ model would mean calculating them all again.
 ## What there is
 
 The available paths are `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`,
-`/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`.
+`/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`. And `/api/v1/key`, which says
+[what is left](#what-is-left).
+
+## What is left
+
+```bash
+curl https://ai.example.org/api/v1/key -H "Authorization: Bearer $KEY"
+```
+
+```json
+{"data": {"label": "my-key", "usage": 1.5, "limit": 20, "limit_remaining": 12.25, "limit_reset": "2027-01-04T00:00:00Z"}}
+```
+
+A request spends from the key, from what you can use in the project, and from the project. `limit`, `limit_remaining` and
+`limit_reset` are of the one that is going to be exhausted first, and `null` if there is none. `usage` is only of the key, so
+`limit` is not the sum of both. The spend takes some seconds to appear.
+
+The format is the one of
+[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date.
 
 ## Service classes
 
@@ -181,6 +199,6 @@ print(answer.text)
 | Status | Meaning | What to do |
 |---|---|---|
 | 401 | The key is missing, wrong or expired | Check the key |
-| 422, type `budget_exceeded` | The budget of the key or of its project is exhausted | Wait until it is renewed; trying again does not help |
+| 422, type `budget_exceeded` | The budget of the key or of its project is exhausted | Wait until [it is renewed](#what-is-left); trying again does not help |
 | 403, `Model is blocked` | The machines that have this model are paused or off | Use another model, or try later |
 | 429 | Too many requests or tokens per minute | Try again after the seconds in `Retry-After` |

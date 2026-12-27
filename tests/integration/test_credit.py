@@ -1,0 +1,51 @@
+import time
+import uuid
+from typing import Any
+
+import httpx2
+import pytest
+
+from .conftest import chat
+from .test_limits import SMALL_BUDGET, SPEND_WRITE_SECONDS, create, first_rejection, keys
+
+
+def credit(client: httpx2.Client, key: str) -> dict[str, Any]:
+    answer = client.get("/api/v1/key", headers={"Authorization": f"Bearer {key}"})
+    assert answer.status_code == 200, answer.text
+    data: dict[str, Any] = answer.json()["data"]
+    return data
+
+
+def test_the_credit_that_is_left(public: httpx2.Client, admin: httpx2.Client) -> None:
+    """Of the key, the member and the project, the limit that is going to be exhausted first."""
+    person = f"user-{uuid.uuid4()}"
+    team = create(admin, "/team/new", max_budget=5)["team_id"]
+    member = {"role": "user", "user_id": person}
+    create(admin, "/team/member_add", team_id=team, member=member, max_budget_in_team=2)
+    names = [f"key-{uuid.uuid4()}" for _ in range(3)]
+    own = create(admin, "/key/generate", team_id=team, user_id=person, key_alias=names[0])["key"]
+    small = create(admin, "/key/generate", team_id=team, key_alias=names[1], max_budget=1)["key"]
+    free = create(admin, "/key/generate", key_alias=names[2])["key"]
+    assert credit(public, own) == {
+        "label": names[0], "usage": 0, "limit": 2, "limit_remaining": 2, "limit_reset": None,
+    }  # fmt: skip
+    assert credit(public, small)["limit"] == 1
+    assert credit(public, free)["limit_remaining"] is None
+
+    assert chat(public, own, "Hello").status_code == 200
+    deadline = time.monotonic() + 45
+    while not credit(public, own)["usage"]:
+        assert time.monotonic() < deadline
+        time.sleep(1)
+    found = credit(public, own)
+    assert found["limit_remaining"] == pytest.approx(2 - found["usage"])
+
+    answer = public.get("/api/v1/key", headers={"Authorization": "Bearer sk-wrong"})
+    assert answer.status_code == 401
+
+
+def test_the_credit_of_a_key_without_any(public: httpx2.Client, admin: httpx2.Client) -> None:
+    (key,) = keys(admin, "key", max_budget=SMALL_BUDGET)
+    first_rejection(public, [key])
+    time.sleep(SPEND_WRITE_SECONDS)
+    assert credit(public, key)["limit_remaining"] == 0

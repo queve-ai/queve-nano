@@ -434,6 +434,7 @@ services:
     volumes:
       - ./models/litellm/config.yaml:/etc/litellm/config.yaml:ro
       - ./models/litellm/models.yaml:/etc/litellm/models.yaml:ro
+      - ./models/litellm/credit.py:/etc/litellm/credit.py:ro
       - ./models/litellm/service_classes.py:/etc/litellm/service_classes.py:ro
       - ./models/nodes/litellm/node_access.py:/etc/litellm/node_access.py:ro
     read_only: true
