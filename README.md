@@ -43,7 +43,8 @@ amount of own code.
 - **Alerts** by email, or in Slack, Teams and others, if something fails. The logs of every service can be kept
   in one place, to search in them ([VictoriaLogs](https://docs.victoriametrics.com/victorialogs/)).
 - **One script** installs, operates and upgrades it, for a trial or for production, with
-  questions or without them. Each upgrade copies the databases first, and you can go back.
+  questions or without them. Each upgrade copies the databases first, so you can go back, and people can go on using
+  the platform meanwhile.
 
 ## Try it
 
