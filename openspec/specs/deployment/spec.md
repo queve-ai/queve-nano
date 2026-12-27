@@ -258,3 +258,4 @@ only if it changes.
 
 - **WHEN** the new container of a service does not become healthy
 - **THEN** the upgrade stops with an error, and the previous one goes on answering
+- **AND** the administrator sees the last messages of the new one, and how to go back
