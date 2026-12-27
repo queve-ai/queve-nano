@@ -1,17 +1,20 @@
-"""The last release, with data, is upgraded to this version, while people use it."""
+"""A release, with data, is upgraded to this version, while people use it."""
 
 import threading
 import time
 from pathlib import Path
 
 import httpx2
+import pytest
 
 from .browser import Chat
 from .conftest import ROOT, Keycloak
 from .test_pages import enter
 from .test_release import IMAGE, Release, free_port, run
 
-PREVIOUS = "0.6.0"
+# The first one of the previous minor version, and the last one that is published.
+OLDEST = "0.6.0"
+LATEST = "https://github.com/queve-ai/queve-nano/releases/latest"
 # Seconds without an answer: what the entry takes to be created again, if it changes.
 CUT = 10
 
@@ -78,22 +81,27 @@ class People:
             thread.join()
 
 
-def test_upgrade_from_the_last_release(tmp_path: Path) -> None:
+@pytest.mark.parametrize("previous", [OLDEST, "latest"])
+def test_upgrade(tmp_path: Path, previous: str) -> None:
+    if previous == "latest":
+        previous = httpx2.get(LATEST).headers["location"].rpartition("/v")[2]
+        if previous == OLDEST:
+            pytest.skip("It is the same one")
     run("docker", "build", "--build-arg", "RELEASE=test", "--tag", IMAGE, ".", cwd=ROOT)
     deployment = Release(tmp_path)
     deployment.environment["COMPOSE_PROJECT_NAME"] = "nano-upgrade-test"
-    deployment.environment["QUEVE_NANO_VERSION"] = PREVIOUS
+    deployment.environment["QUEVE_NANO_VERSION"] = previous
     volume = ["--volume", f"{tmp_path}:/config", "--workdir", "/config"]
     user = f"{tmp_path.stat().st_uid}:{tmp_path.stat().st_gid}"
     options = ["--deployment", "trial", "--base-url", f"https://127.0.0.1:{free_port()}"]
-    image = f"queveai/queve-nano:{PREVIOUS}"
+    image = f"queveai/queve-nano:{previous}"
     # It writes the script of that release, which is the one that upgrades.
     run("docker", "run", "--rm", "--user", user, *volume, image, "init", *options)
     try:
         deployment.script("start")
         deployment.compose("exec", "-T", "nano", "nano", "examples")
         with_data(deployment)
-        assert version(deployment) == PREVIOUS
+        assert version(deployment) == previous
 
         with People(deployment, long=False) as people:
             deployment.environment["QUEVE_NANO_VERSION"] = "test"

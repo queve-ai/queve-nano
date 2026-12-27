@@ -42,8 +42,8 @@ them on a machine with a GPU.
 ## Its token
 
 Renovate needs the secret `RENOVATE_TOKEN`: a [fine-grained token][token] of the bot, only for this repository, that can
-write *Contents*, *Issues*, *Pull requests*, *Workflows* and *Commit statuses*, and read *Dependabot alerts*. Without it, the
-workflow only shows a warning. The one of GitHub Actions is not enough: its pull requests would have no checks.
+write *Actions*, *Contents*, *Issues*, *Pull requests*, *Workflows* and *Commit statuses*, and read *Dependabot alerts*.
+The workflow that publishes the [patches](releases.md) uses it too. Without it, both only show a warning. The one of GitHub Actions is not enough: its pull requests would have no checks.
 
 ## A new dependency
 
