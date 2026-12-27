@@ -3,8 +3,9 @@ name: Review of dependencies
 # What nobody has reviewed in two days: see docs/development/dependencies.md.
 on:
   schedule:
-    # At night, because it uses the limits of the subscription of a person.
-    - cron: "23 0 * * 4"
+    # At night, because it uses the limits of the subscription of a person. If they are exhausted, it
+    # tries again the next night, until Saturday.
+    - cron: "23 0 * * 4-6"
   workflow_dispatch:
 
 permissions: {}
@@ -143,6 +144,10 @@ jobs:
             gh pr comment "$NUMBER" --body "It is for the maintainer: $1"
             exit 0
           }
+          if [ ! -s "$answer" ] && [ "$(date -u +%u)" -lt 6 ]; then
+            echo "::warning::The review of #$NUMBER did not end, perhaps because of the limits. Tomorrow, again."
+            exit 0
+          fi
           gh pr edit "$NUMBER" --add-label "agent: tried"
           [ -s "$answer" ] || leave "the review did not end, perhaps because of its limits."
           # Without mentions, because it has read what other people write.

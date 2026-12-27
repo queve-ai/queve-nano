@@ -47,7 +47,8 @@ workflow *Review of dependencies*, which gives it to a smaller model, Claude Son
 - **The CI has the last word.** If Claude is not sure, or the CI rejects it, the pull request is assigned to the
   maintainer, with a summary.
 - **Its limits are soft**, because it uses the subscription of a person: at night, two pull requests at most, 30 turns
-  and an estimated dollar for each one. If there is nothing to review, it does not start.
+  and an estimated dollar for each one. If there is nothing to review, it does not start. If the limits of the
+  subscription are exhausted, it tries again on Friday and on Saturday.
 
 It needs the secret `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`, that lasts a year.
 
