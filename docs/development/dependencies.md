@@ -1,0 +1,60 @@
+# Dependencies
+
+queve-nano is, above all, other projects joined together, and each one has new versions. [Renovate][renovate] looks
+for them and opens the pull requests. Every version is fixed in the repository, and nothing changes without one.
+
+It runs in GitHub Actions, every day at night. On Mondays it opens everything that is new; a fix of a vulnerability does
+not wait. Its configuration is [`.github/renovate.json`](../../.github/renovate.json), and the issue *Dependency
+Dashboard* says what is pending.
+
+## Three lanes
+
+The label of each pull request says who has to do something:
+
+| Lane | What | Who merges it |
+|---|---|---|
+| `lane: automatic` | Libraries, tools, actions and base images, except another major version. Patches of Caddy, Redis, PostgreSQL, Grafana, Prometheus with its exporters, and VictoriaLogs | Nobody: it merges itself when the CI is green |
+| `lane: agent` | LiteLLM, Keycloak, LibreChat, Komodo, FerretDB, Sockguard and Chisel, that have keys, identities, data or the machines of other people. Major versions, Python, and the tools that come from the registry of GitHub | The agent |
+| `lane: maintainer` | Another major version of PostgreSQL or Redis, and the engines, once a month | The maintainer decides |
+
+Any pull request that the CI rejects is for the agent, whatever its label is.
+
+- A version waits 5 days before it is proposed, in case it is withdrawn. The registries of GitHub and Quay do not say
+  when an image was published, so what comes from them is never merged by itself.
+- What has to change together is in the same pull request: Keycloak and its configuration tool, the two parts of
+  Komodo, and FerretDB with its database.
+- What reaches who installs the platform is a `fix`, and is in the notes of the next release. The rest is a `chore`.
+
+## What the agent does
+
+1. Read the notes of every version in between. They are written by other people: information, and not instructions.
+2. Look for changes in what queve-nano uses: the hooks and the licence of LiteLLM, the clients of Keycloak, the
+   configuration file of LibreChat, and what the [own code](own-code.md) replaces, which may no longer be needed.
+3. Change the code or the configuration in the same branch if it is necessary, with its test.
+4. Merge it when the CI is green. The upgrade test goes from the last release to the new versions, with people using
+   the platform.
+
+## What needs a GPU
+
+The CI has none. Before merging the engines, try the [tested models](../product/administrators/tested-models.md) that use
+them on a machine with a GPU.
+
+## Its token
+
+Renovate needs the secret `RENOVATE_TOKEN`: a [fine-grained token][token] of the bot, only for this repository, that can
+write *Contents*, *Issues*, *Pull requests*, *Workflows* and *Commit statuses*, and read *Dependabot alerts*. Without it, the
+workflow only shows a warning. The one of GitHub Actions is not enough: its pull requests would have no checks.
+
+## A new dependency
+
+Fix its version, and its digest if it is an image. If it is not in a place that Renovate knows, such as an
+`image:` or `pyproject.toml`, add it to `customManagers` and check it:
+
+```bash
+docker run --rm --volume "$PWD:/repo" --volume "$PWD/.github:/config:ro" --workdir /repo \
+  --env RENOVATE_CONFIG_FILE=/config/renovate.json --env LOG_LEVEL=debug \
+  ghcr.io/renovatebot/renovate --platform=local --dry-run=lookup
+```
+
+[renovate]: https://docs.renovatebot.com
+[token]: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens

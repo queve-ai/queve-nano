@@ -1,0 +1,122 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "The lanes are explained in docs/development/dependencies.md. The last rule that matches wins.",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "docker:pinDigests", ":semanticCommits"],
+  "timezone": "Etc/UTC",
+  "schedule": ["* 0-5 * * 1"],
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
+  "minimumReleaseAge": "5 days",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "labels": ["dependencies", "lane: agent"],
+  "vulnerabilityAlerts": { "enabled": true, "labels": ["dependencies", "security", "lane: agent"] },
+  "lockFileMaintenance": { "enabled": true, "automerge": true, "labels": ["dependencies", "lane: automatic"] },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Images that are not in `image:`: in variables, in the code and in commands",
+      "managerFilePatterns": ["compose.yaml", "compose.release.yaml", "src/nano/init.py", ".github/workflows/*.yml"],
+      "matchStrings": [
+        "(?:AGENT|GUARD)_IMAGE: (?<depName>[a-z0-9./-]+):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
+        "\"(?<depName>ghcr\\.io/ggml-org/llama\\.cpp):(?<currentValue>[\\w.-]+)\"\\s+\"@(?<currentDigest>sha256:[a-f0-9]{64})",
+        "\\n +(?<depName>[a-z0-9.-]+(?:/[a-z0-9.-]+)+):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Renovate does not recognise this name by itself",
+      "managerFilePatterns": ["engines/*/compose.yaml"],
+      "matchStrings": [
+        "ENGINE_IMAGE:-(?<depName>ghcr\\.io/0xshug0/audio\\.cpp):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Programs that npx runs",
+      "managerFilePatterns": [".github/workflows/*.yml"],
+      "matchStrings": ["npx --yes (?<depName>@?[a-z0-9/-]+)@(?<currentValue>[\\d.]+)"],
+      "datasourceTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    { "description": "Its version is the one of each release", "matchPackageNames": ["queveai/queve-nano"], "enabled": false },
+    {
+      "description": "What reaches who installs it is a fix, so that it is in the notes of a release",
+      "matchFileNames": ["compose.release.yaml", "engines/**", "src/**", "Dockerfile"],
+      "semanticCommitType": "fix"
+    },
+    {
+      "matchDepTypes": ["project.dependencies"],
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "Lane 1: libraries, tools, actions and base images",
+      "matchManagers": ["pep621", "github-actions", "dockerfile", "custom.regex"],
+      "matchFileNames": ["pyproject.toml", "Dockerfile", ".github/workflows/**"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "libraries and tools",
+      "automerge": true,
+      "labels": ["dependencies", "lane: automatic"]
+    },
+    {
+      "description": "Lane 1: services that the tests cover, and that keep nothing of their own that changes",
+      "matchPackageNames": ["caddy", "redis", "postgres", "grafana/grafana", "prom/**", "victoriametrics/victoria-logs"],
+      "matchUpdateTypes": ["patch", "digest"],
+      "groupName": "services",
+      "automerge": true,
+      "labels": ["dependencies", "lane: automatic"]
+    },
+    {
+      "description": "Another version of Python is not a small change",
+      "matchPackageNames": ["python"],
+      "matchUpdateTypes": ["minor", "major"],
+      "groupName": "Python",
+      "automerge": false,
+      "labels": ["dependencies", "lane: agent"]
+    },
+    {
+      "description": "Lane 2: these registries do not say when an image was published, so nobody can wait",
+      "matchPackageNames": ["ghcr.io/**", "quay.io/**"],
+      "minimumReleaseAge": null,
+      "groupName": null,
+      "automerge": false,
+      "labels": ["dependencies", "lane: agent"]
+    },
+    { "matchPackageNames": ["ghcr.io/moghtech/**"], "groupName": "Komodo" },
+    { "matchPackageNames": ["quay.io/keycloak/keycloak", "adorsys/keycloak-config-cli"], "groupName": "Keycloak" },
+    { "matchPackageNames": ["ghcr.io/ferretdb/**"], "groupName": "FerretDB" },
+    {
+      "matchPackageNames": ["ghcr.io/ferretdb/postgres-documentdb"],
+      "versioning": "regex:^17-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-ferretdb-[\\d.]+$"
+    },
+    {
+      "matchPackageNames": ["adorsys/keycloak-config-cli"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-[\\d.]+$"
+    },
+    {
+      "description": "Lane 3: another major version of a database",
+      "matchPackageNames": ["postgres", "redis"],
+      "matchUpdateTypes": ["major"],
+      "labels": ["dependencies", "lane: maintainer"]
+    },
+    {
+      "description": "Lane 3: the engines, that need a GPU. Once a month",
+      "matchPackageNames": ["vllm/**", "lmsysorg/sglang", "ghcr.io/ggml-org/llama.cpp", "ghcr.io/0xshug0/audio.cpp"],
+      "groupName": "engines",
+      "schedule": ["* 0-5 1 * *"],
+      "automerge": false,
+      "labels": ["dependencies", "lane: maintainer"]
+    },
+    {
+      "matchPackageNames": ["ghcr.io/ggml-org/llama.cpp"],
+      "versioning": "regex:^(?<compatibility>server(?:-cuda)?)-b(?<major>\\d+)$"
+    },
+    {
+      "matchPackageNames": ["ghcr.io/0xshug0/audio.cpp"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<compatibility>full-cuda12)$"
+    }
+  ]
+}
