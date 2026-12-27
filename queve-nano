@@ -94,6 +94,7 @@ start() {
     compose --profile managed-nodes rm --stop --force komodo komodo-ferretdb komodo-database \
       > /dev/null
   fi
+  [ "$(option LOGS)" = yes ] || compose --profile logs rm --stop --force logs > /dev/null
   # It only reads the certificate when it starts.
   [ "$(option CERTIFICATE)" != files ] || compose stop caddy > /dev/null
   echo "Starting. The first time takes several minutes."

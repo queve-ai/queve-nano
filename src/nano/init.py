@@ -79,6 +79,9 @@ OPTIONS = {
         ("yes", "no"),
         "no",
     ),
+    "LOGS": Option(
+        "keep the logs of every service in one place, to search in them", ("yes", "no"), "no"
+    ),
     "PERSONAL_BUDGET": Option("credits of each person for a week", default="5"),
     "ALERTS": Option(
         "how to send the alerts",
@@ -141,6 +144,14 @@ SECRETS = {
 # Komodo uses the 32 characters of its private key as they are.
 BYTES = {"CHAT_CREDS_IV": 16, "KOMODO_PRIVATE_KEY": 16}
 
+
+# Where the logs go. Compose cannot choose it with a variable, because each driver rejects the
+# options of the others. With UDP, a service starts although the one of the logs has not.
+LOCAL = "{ driver: local }"
+SYSLOG = (
+    '{ driver: syslog, options: { syslog-address: "udp://127.0.0.1:${LOGS_SYSLOG_PORT:-5140}",'
+    ' syslog-format: rfc5424micro, tag: "{{.Name}}" } }'
+)
 
 # Calculated again each time from the options.
 CALCULATED = (
@@ -384,7 +395,11 @@ def calculate(options: dict[str, str], saved: dict[str, str], directory: Path) -
         "SETUP": "trial" if trial else "external",
         "COMPOSE_PROFILES": ",".join(
             profile
-            for option, profile in (("CHAT", "chat"), ("MANAGED_NODES", "managed-nodes"))
+            for option, profile in (
+                ("CHAT", "chat"),
+                ("LOGS", "logs"),
+                ("MANAGED_NODES", "managed-nodes"),
+            )
             if options[option] == "yes"
         ),
         "COMPOSE_FILE": compose_files(options, directory),
@@ -422,7 +437,7 @@ def write_env(path: Path, values: dict[str, str], options: dict[str, str]) -> No
     new.replace(path)
 
 
-def write_release(directory: Path, engine_name: str) -> None:
+def write_release(directory: Path, engine_name: str, *, logs: bool) -> None:
     """Each file is replaced at once, because the script can be the one that is running."""
     compose = directory / "compose.yaml"
     if compose.exists() and WRITTEN not in compose.read_text(encoding="utf-8"):
@@ -433,7 +448,8 @@ def write_release(directory: Path, engine_name: str) -> None:
         files.append((f"engines/{engine_name}/compose.yaml", "engine.yaml", 0o644))
     for source, name, mode in files:
         new = directory / f".{name}.new"
-        new.write_bytes((SHARE / source).read_bytes())
+        text = (SHARE / source).read_text(encoding="utf-8")
+        new.write_text(text.replace(LOCAL, SYSLOG) if logs else text, encoding="utf-8")
         new.chmod(mode)
         new.replace(directory / name)
 
@@ -455,7 +471,7 @@ def run(args: argparse.Namespace) -> None:
         options = choose(args, saved)
         validate(options, args.directory)
         calculated = calculate(options, saved, args.directory)
-        write_release(args.directory, options["ENGINE"])
+        write_release(args.directory, options["ENGINE"], logs=options["LOGS"] == "yes")
     generated = SECRETS
     if args.secrets_only:  # there, the provider is simulated
         generated = SECRETS | {"IDP_CLIENT_SECRET": ""}

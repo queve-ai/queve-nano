@@ -226,3 +226,18 @@ The engine of a trial SHALL NOT reserve memory for the longest conversation in e
 
 - **WHEN** a trial is installed on a machine with the free memory that the guide asks for
 - **THEN** it starts, and answers several people at the same time
+
+### Requirement: Logs in one place
+
+The administrator SHALL be able to choose that the logs of every service of the platform are kept in one place, for
+a configurable time, and to search in them. They MUST only be reachable from the machine itself.
+
+#### Scenario: Search after an upgrade
+
+- **WHEN** an upgrade creates a service again
+- **THEN** what it wrote before is still found
+
+#### Scenario: Store of logs that is stopped
+
+- **WHEN** the store of logs does not run
+- **THEN** the other services start and work

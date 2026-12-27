@@ -25,7 +25,7 @@ The guiding principle is **"configure before coding"**: every feature is first s
 | Chisel | Nodes: the outgoing tunnel through which the gateway reaches their engines |
 | Komodo | Nodes: starting on them the engines that the administrator chooses (on trial) |
 | Inference engines | vLLM, SGLang and llama.cpp (built-in recipes); any OpenAI-compatible engine can be added |
-| Prometheus, Grafana, GlitchTip | Metrics, dashboards and error tracking |
+| Prometheus, Grafana, VictoriaLogs | Metrics, dashboards, alerts and logs |
 | `nano` | The own glue code (Python), plus server-rendered web pages |
 
 Component versions are pinned in the repository and updated deliberately (NFR-09).
@@ -53,7 +53,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | IDN-03 | Global roles `admin` and `viewer` are assigned in Keycloak | Must | M1 |
 | IDN-04 | The email domains allowed to join are configurable | Should | M3 |
 | IDN-05 | Disabling a person in Keycloak blocks all their API keys at the next check | Must | M3 |
-| IDN-06 | Grafana and GlitchTip use the same single sign-on, restricted to `admin` (and `viewer` for dashboards) | Should | M6 |
+| IDN-06 | Grafana uses the same single sign-on, restricted to `admin` (and `viewer` for dashboards) | Should | M6 |
 
 ### 4.2 Gateway and chat (GW)
 
@@ -149,7 +149,7 @@ Priorities: **Must**, **Should**, **Could**. Milestones are listed in section 6.
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
 | OPS-01 | Backups of every database and object store (Keycloak, LiteLLM, batches), with a **tested restore** procedure | Must | M6 |
-| OPS-02 | Grafana dashboards, alerts and error tracking (GlitchTip) | Must | M6 |
+| OPS-02 | Grafana dashboards, alerts by email or webhook, and the logs of every service in one place (optional), which only who enters the machine can read | Must | M6 |
 | OPS-03 | Guides in the repository: user, owner, administrator, operations and **deployment on any infrastructure** | Must | M1 (deployment), M6 (all) |
 | OPS-04 | A procedure to upgrade LiteLLM without losing in-flight work | Must | M6 |
 | OPS-05 | Third-party images are pinned by digest and upgraded after reviewing their advisories | Must | M1 |
