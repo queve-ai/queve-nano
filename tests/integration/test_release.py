@@ -260,6 +260,10 @@ def test_only_needs_the_images(tmp_path: Path, configured: Stack) -> None:
     assert binds == ["/certificates"]
     assert not any("build" in service for service in services.values())
     assert not {"chat", "ferretdb", "documentdb"} & set(services)
+    # Without it, the logs grow until they fill the disk.
+    stay = [service for service in services.values() if "restart" in service]
+    assert stay
+    assert all(service["logging"] == {"driver": "local"} for service in stay)
     # A deployment has neither test people nor an engine.
     assert not any("llama" in name for name in services)
     sources = [entry["source"] for entry in services["identity"]["configs"]]

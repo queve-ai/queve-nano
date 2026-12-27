@@ -75,6 +75,7 @@ def test_only_the_filter_reaches_docker(settings: Settings, tmp_path: Path) -> N
     assert agent["environment"]["PERIPHERY_ONBOARDING_KEY"] == "invited"
     # They come back after a restart of the machine.
     assert guard["restart"] == agent["restart"] == "unless-stopped"
+    assert guard["logging"] == agent["logging"] == {"driver": "local"}
     # The platform can replace the agent, and not the filter.
     assert "labels" in agent
     assert "labels" not in guard
@@ -115,6 +116,8 @@ def test_the_recipe_with_the_tunnel(engine: str, gpu: bool, tmp_path: Path) -> N
     assert set(services) == {"tunnel", engine}
     assert services["tunnel"]["command"] == ["client", "a b"]
     assert services["tunnel"]["environment"]["AUTH"] == "lab:secret"
+    # Without it, the logs grow until they fill the disk.
+    assert all(service["logging"] == {"driver": "local"} for service in services.values())
     # The filter of the node does not allow either of them.
     assert all("ports" not in service for service in services.values())
     assert all("network_mode" not in service for service in services.values())

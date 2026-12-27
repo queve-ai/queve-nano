@@ -273,7 +273,7 @@ def command(settings: Settings, node: Row) -> str:
         (
             f"docker run --detach --restart unless-stopped --name queve-nano-{node['name']}",
             "--network host --user 65534:65534 --read-only --cap-drop ALL",
-            "--security-opt no-new-privileges",
+            "--security-opt no-new-privileges --log-driver local",
             f"--env AUTH={node['name']}:{node['password']}",
             settings.tunnel_image,
             " ".join(client_options(settings, node, node["engine_address"])),

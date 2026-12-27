@@ -55,6 +55,7 @@ GUARD = """\
   guard:
     image: {image}
     restart: unless-stopped
+    logging: {{ driver: local }}
     user: "0:0"
     network_mode: none
     cap_drop: [ALL]
@@ -77,6 +78,7 @@ services:
   agent:
     image: {image}
     restart: unless-stopped
+    logging: {{ driver: local }}
     labels: &own {{ com.sockguard.owner: queve-nano }}
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -264,6 +266,7 @@ def compose_file(
   tunnel:
     image: {tunnel_image}
     restart: unless-stopped
+    logging: {{ driver: local }}
     command: {json.dumps(tunnel)}
     environment:
       AUTH: ${{NODE_PASSWORD}}

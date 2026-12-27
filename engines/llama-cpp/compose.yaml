@@ -9,6 +9,7 @@ services:
   llama-cpp:
     image: ${ENGINE_IMAGE:-ghcr.io/ggml-org/llama.cpp:server-b13642@sha256:f023d5250214d4f28efa3edba6d095d8fe60cd8717d18f195135bf51827c4170}
     restart: unless-stopped
+    logging: { driver: local }
     runtime: ${ENGINE_RUNTIME:-runc}
     command: >-
       --hf-repo ${MODEL:?the model, as in Hugging Face, with its quantization}

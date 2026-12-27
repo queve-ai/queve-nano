@@ -6,6 +6,7 @@ services:
   vllm-omni:
     image: ${ENGINE_IMAGE:-vllm/vllm-omni@sha256:9ebe23bf849e2cc2c0d474db6fbb964ca81ba0cee912b8c21b4bd38b5d1c0791}
     restart: unless-stopped
+    logging: { driver: local }
     runtime: ${ENGINE_RUNTIME:-nvidia}
     entrypoint: [vllm, serve]
     # It has no priorities: it does not start with the option of vLLM.
