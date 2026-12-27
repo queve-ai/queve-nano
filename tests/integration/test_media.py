@@ -110,7 +110,7 @@ def test_images(
     late = "UPDATE batches SET ended_at = now() - interval '8 days'"
     execute(stack, f"{late} WHERE id = '{batch}'")
     stack.compose("restart", "batches")
-    stack.compose("up", "--detach", "--wait", "batches")
+    stack.compose("up", "--detach", "--wait", "--no-deps", "batches")
     with pytest.raises(openai.NotFoundError):
         client.files.content(file.id)
     assert file.id not in stack.compose("exec", "-T", "batches", "ls", "/media")
@@ -242,6 +242,7 @@ def test_a_restart_does_not_make_the_video_again(
         assert time.monotonic() < deadline
         time.sleep(0.2)
     stack.compose("restart", "batches")
+    stack.compose("up", "--detach", "--wait", "--no-deps", "batches")
     batch = wait(client, batch, ended)
     assert batch.request_counts
     assert batch.request_counts.completed == 1
