@@ -16,6 +16,7 @@ seconds, and cut the answers in progress.
   when it stops, so the script waits for a moment without any, 5 minutes at most. Caddy opens a connection for each
   request to it, some 1 ms more: with an old one, a message would reach the chat that is leaving.
 - Keycloak does not accept connections until it is ready.
+- The logs in one place have the name of the service, and not the one of the container, which changes in each upgrade.
 - The upgrade test uses the platform during the upgrade.
 
 Issue: #190. Requirement: OPS-04.

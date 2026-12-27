@@ -241,7 +241,7 @@ def test_logs_in_one_place(release: Release) -> None:
 
     def found(text: str) -> str:
         url = f"http://{release.compose('port', 'logs', '9428').strip()}/select/logsql/query"
-        query = {"query": f'app_name:"{PROJECT}-nano-1" "{text}"'}
+        query = {"query": f'app_name:"nano" "{text}"'}
         return httpx2.post(url, data=query).raise_for_status().text
 
     def arrives() -> str:

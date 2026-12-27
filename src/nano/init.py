@@ -150,7 +150,9 @@ BYTES = {"CHAT_CREDS_IV": 16, "KOMODO_PRIVATE_KEY": 16}
 LOCAL = "{ driver: local }"
 SYSLOG = (
     '{ driver: syslog, options: { syslog-address: "udp://127.0.0.1:${LOGS_SYSLOG_PORT:-5140}",'
-    ' syslog-format: rfc5424micro, tag: "{{.Name}}" } }'
+    " syslog-format: rfc5424micro, labels: com.docker.compose.service,"
+    # The name of the service. The one of the container changes when it is replaced.
+    " tag: '{{index (.ExtraAttributes nil) \"com.docker.compose.service\"}}' } }"
 )
 
 # Calculated again each time from the options.
