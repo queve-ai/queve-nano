@@ -17,6 +17,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from nano import keys, languages, members, people, session
+from nano.gateway import administer
 
 log = logging.getLogger("nano.pages")
 
@@ -161,7 +162,7 @@ async def show(
     person = session.current(request)
     if not person:
         return session.start(request)
-    async with people.administer(request.app.state.settings) as gateway:
+    async with administer(request.app.state.settings) as gateway:
         info = await gateway.info(person["id"])
     projects = read_projects(info, person["id"])
     chosen = next((item for item in projects if item.id == project), None)
@@ -221,7 +222,7 @@ async def ask_revoke(request: Request) -> Response:
 async def revoke_key(request: Request) -> Response:
     person = signed_in(request)
     project, token = request.path_params["project"], request.path_params["key"]
-    async with people.administer(request.app.state.settings) as gateway:
+    async with administer(request.app.state.settings) as gateway:
         info = await gateway.info(person["id"])
     # LiteLLM would let them delete the key of their chat.
     if token not in {key.token for key in keys.read(info, project)}:
@@ -242,7 +243,7 @@ async def own_project(request: Request) -> tuple[session.Data, dict[str, Any]]:
     person = session.current(request)
     if not person:
         raise HTTPException(403)
-    async with people.administer(request.app.state.settings) as gateway:
+    async with administer(request.app.state.settings) as gateway:
         options = {"team_id": request.path_params["project"]}
         answer = await gateway.client.get("/team/info", params=options)
     if answer.status_code in {400, 404}:
@@ -342,7 +343,7 @@ async def callback(request: Request) -> Response:
     if not people.allowed(person, settings.email_domains):
         log.warning("Person %s: their email is not of an allowed domain", person.id)
         return render(request, "problem.html", 403)
-    async with people.administer(settings) as gateway:
+    async with administer(settings) as gateway:
         await people.welcome(gateway, settings, person)
         await people.accept(gateway, request.app.state.pool, person)
     return response

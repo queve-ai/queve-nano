@@ -16,6 +16,7 @@ import httpx2
 
 from nano import members, people
 from nano.database import create_pool
+from nano.gateway import administer
 from nano.settings import Settings
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
@@ -80,7 +81,7 @@ async def find_owners(settings: Settings, emails: list[str]) -> list[people.Pers
 
 async def create_project(args: argparse.Namespace, settings: Settings) -> None:
     owners = await find_owners(settings, args.owner)
-    async with people.administer(settings) as gateway:
+    async with administer(settings) as gateway:
         for owner in owners:
             await people.welcome(gateway, settings, owner)
         if (
@@ -123,7 +124,7 @@ async def create_examples(settings: Settings) -> None:
         )
         await create_project(args, settings)
         (person,) = await find_owners(settings, [member])
-        async with people.administer(settings) as gateway:
+        async with administer(settings) as gateway:
             await people.welcome(gateway, settings, person)
             await people.join(gateway, project, person.id)
         await members.limit(settings, project, person.id, 5, "example")

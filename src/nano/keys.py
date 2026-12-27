@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from nano import people
+from nano.gateway import Gateway, administer
 from nano.settings import Settings
 
 PERIODS = (30, 180, 365)  # days
@@ -30,9 +30,9 @@ class Key:
 
 
 @asynccontextmanager
-async def act_as(settings: Settings, person: str) -> AsyncIterator[people.Gateway]:
+async def act_as(settings: Settings, person: str) -> AsyncIterator[Gateway]:
     """The gateway, with the permissions of a person. The key cannot use models."""
-    async with people.administer(settings) as gateway:
+    async with administer(settings) as gateway:
         body = {"user_id": person, "duration": "1m", "max_budget": 0}
         answer = await gateway.client.post(
             "/key/generate", json={**body, "metadata": {"temporary": True}}

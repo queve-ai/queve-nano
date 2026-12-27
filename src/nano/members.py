@@ -12,6 +12,7 @@ from typing import Any
 
 from nano import people
 from nano.database import Pool
+from nano.gateway import administer
 from nano.settings import Settings
 
 INVITATION_DAYS = 30
@@ -83,7 +84,7 @@ async def invitations(pool: Pool, project: str) -> list[Invitation]:
 
 async def add(settings: Settings, pool: Pool, project: str, emails: list[str], owner: str) -> None:
     """Whoever has signed in before joins now, and the rest when they do it."""
-    async with people.administer(settings) as gateway:
+    async with administer(settings) as gateway:
         for email in emails:
             async with pool.connection() as connection:
                 await connection.execute(
@@ -110,7 +111,7 @@ async def cancel(pool: Pool, project: str, email: str, owner: str) -> None:
 async def limit(
     settings: Settings, project: str, person: str, credit: float | None, owner: str
 ) -> None:
-    async with people.administer(settings) as gateway:
+    async with administer(settings) as gateway:
         body = {"team_id": project, "user_id": person, "max_budget_in_team": credit}
         await gateway.post("/team/member_update", body)
     log.info("Person %s: limit of %s in %s: %s", owner, person, project, credit)
@@ -118,6 +119,6 @@ async def limit(
 
 async def remove(settings: Settings, project: str, person: str, owner: str) -> None:
     """LiteLLM also deletes their keys of the project."""
-    async with people.administer(settings) as gateway:
+    async with administer(settings) as gateway:
         await gateway.post("/team/member_delete", {"team_id": project, "user_id": person})
     log.info("Person %s: removed %s from the project %s", owner, person, project)

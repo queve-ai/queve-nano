@@ -11,6 +11,7 @@ import logging
 import signal
 import time
 from collections import Counter, deque
+from collections.abc import Callable, Coroutine, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -18,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 import httpx2
 
-from nano import hold, media, nodes, people
+from nano import hold, media
 from nano.batch_file import Request, error, parse
 from nano.crypto import decrypt
 from nano.database import Pool, create_pool, migrate
@@ -38,6 +39,7 @@ LOST = 600  # seconds without news of a long work, until it starts again
 MISSING = 404
 PAUSED_WAIT = 10  # seconds, while no machine can serve the model
 Row = dict[str, Any]
+Check = Callable[[Settings, Pool], Coroutine[Any, Any, None]]
 
 
 @dataclass
@@ -479,7 +481,7 @@ class Worker:
             (media.DIRECTORY / name).unlink(missing_ok=True)
 
 
-async def work(settings: Settings) -> None:
+async def work(settings: Settings, checks: Sequence[Check]) -> None:
     stop = asyncio.Event()
     for name in (signal.SIGTERM, signal.SIGINT):
         asyncio.get_running_loop().add_signal_handler(name, stop.set)
@@ -495,21 +497,14 @@ async def work(settings: Settings) -> None:
         async with pool.connection() as connection:
             await connection.execute("SELECT pg_advisory_lock(%s)", (LOCK,))
             log.info("Waiting for batches")
-            checks = [
-                asyncio.create_task(repeat(settings, pool))
-                for repeat in (
-                    people.repeat,
-                    nodes.repeat,
-                    nodes.repeat_updates,
-                    nodes.repeat_hours,
-                )
-            ]
+            tasks = [asyncio.create_task(check(settings, pool)) for check in checks]
             await Worker(settings, pool, gateway).run(stop)
-            for task in checks:
+            for task in tasks:
                 task.cancel()
 
 
-def main() -> None:
+def main(checks: Sequence[Check] = ()) -> None:
+    """Also what the other parts look at periodically, while there is only one process."""
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
     logging.getLogger("nano").setLevel(logging.INFO)
-    asyncio.run(work(Settings()))
+    asyncio.run(work(Settings(), checks))
