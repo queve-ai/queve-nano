@@ -31,5 +31,10 @@ def test_exempt_types(title):
     assert check(title, "src/nano/app.py") == 0
 
 
+def test_new_versions_are_exempt():
+    assert check("fix(deps): update litellm to v1.2.3", "compose.release.yaml") == 0
+    assert check("fix(keys): deps", "compose.release.yaml") == 1
+
+
 def test_documentation_only_is_exempt():
     assert check("feat: x", "docs/guide.md") == 0
