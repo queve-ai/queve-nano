@@ -242,6 +242,20 @@ def test_engine_on_this_machine(tmp_path):
     assert values["MODELS"] == "external"
 
 
+def test_logs_in_one_place(tmp_path, share):
+    release = (ROOT / "compose.release.yaml").read_text(encoding="utf-8")
+    (share / "compose.yaml").write_text(f"# `nano init` writes this file\n{release}")
+    recipe = share / "engines/llama-cpp/compose.yaml"
+    recipe.write_text((ROOT / "engines/llama-cpp/compose.yaml").read_text(encoding="utf-8"))
+    init(tmp_path, *TRIAL)
+    before = [(tmp_path / name).read_text() for name in ("compose.yaml", "engine.yaml")]
+    assert all("driver: syslog" not in text and "driver: local" in text for text in before)
+    change(tmp_path, "LOGS", "yes")
+    assert init(tmp_path)["COMPOSE_PROFILES"] == "chat,logs"
+    after = [(tmp_path / name).read_text() for name in ("compose.yaml", "engine.yaml")]
+    assert all("driver: syslog" in text and "driver: local" not in text for text in after)
+
+
 def test_alerts(tmp_path, monkeypatch):
     monkeypatch.setenv("SMTP_PASSWORD", "of-the-server")
     values = init(tmp_path, *BY_EMAIL, "--smtp-user", "platform")

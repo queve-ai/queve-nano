@@ -649,6 +649,35 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
 
+  # The logs of every service, to search in them. It has no users, so it is never public.
+  logs:
+    restart: unless-stopped
+    # Its own ones do not go to itself: `nano init` changes the others.
+    logging: { driver: "local" }
+    profiles: [logs]
+    image: victoriametrics/victoria-logs:v1.57.0@sha256:371f181146fcf9c3797f9f0a5dbbde2acf202def80529c455b8e889875ab6e3a
+    command:
+      - -storageDataPath=/logs
+      - -retentionPeriod=${LOGS_RETENTION:-30d}
+      - -retention.maxDiskSpaceUsageBytes=${LOGS_SIZE:-2GiB}
+      - -syslog.listenAddr.udp=:5140
+      - -syslog.streamFields.udp=["app_name"]
+      - -memory.allowedBytes=128MiB
+    ports:
+      - host_ip: 127.0.0.1
+        published: ${LOGS_PORT:-9428}
+        target: 9428
+      # Docker sends them here.
+      - host_ip: 127.0.0.1
+        published: ${LOGS_SYSLOG_PORT:-5140}
+        target: 5140
+        protocol: udp
+    volumes:
+      - logs:/logs
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
   postgres:
     restart: unless-stopped
     logging: *logging
@@ -687,6 +716,7 @@ volumes:
   caddy:
   documentdb:
   komodo:
+  logs:
   media:
   postgres:
   prometheus:

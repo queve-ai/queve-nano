@@ -10,10 +10,12 @@ import shutil
 import socket
 import subprocess
 import time
+import uuid
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import pytest
 
 from .browser import Chat
@@ -48,7 +50,8 @@ class Release(Stack):
         # What could be in use on this machine.
         ports = ("HTTP_PORT", "KEYCLOAK_PORT", "KOMODO_PORT", "LITELLM_PORT", "PROMETHEUS_PORT")
         self.environment = {**os.environ, **dict.fromkeys(ports, "0")}
-        self.environment |= {"ENGINE_PORT": "0"}
+        self.environment |= {"ENGINE_PORT": "0", "LOGS_PORT": "0"}
+        self.environment |= {"LOGS_SYSLOG_PORT": str(free_port())}
         self.environment |= {"COMPOSE_PROJECT_NAME": PROJECT, "QUEVE_NANO_VERSION": "test"}
 
     @property
@@ -223,6 +226,39 @@ def test_changes_of_the_configuration(release: Release) -> None:
     del release.secrets
     release.certificate = None
     assert conversations(release) == count
+
+
+def test_logs_in_one_place(release: Release) -> None:
+    release.change("LOGS", "yes")
+    release.script("start")
+
+    def found(text: str) -> str:
+        url = f"http://{release.compose('port', 'logs', '9428').strip()}/select/logsql/query"
+        query = {"query": f'app_name:"{PROJECT}-nano-1" "{text}"'}
+        return httpx2.post(url, data=query).raise_for_status().text
+
+    def arrives() -> str:
+        """The log has the path of each request."""
+        text = uuid.uuid4().hex
+        with release.client() as person:
+            deadline = time.monotonic() + 60
+            while time.monotonic() < deadline:
+                person.get(f"/portal/{text}")
+                time.sleep(1)
+                if found(text):
+                    return text
+        pytest.fail("The logs do not arrive")
+
+    first = arrives()
+    # `docker compose logs` goes on working, and an upgrade does not lose them.
+    assert first in release.compose("logs", "--no-color", "nano")
+    recreate = ("--force-recreate", "--no-deps", "--wait")
+    release.compose("up", "--detach", *recreate, "logs", "nano")
+    arrives()
+    assert found(first)
+    release.change("LOGS", "no")
+    release.script("start")
+    assert "logs" not in release.compose("ps", "--services").split()
 
 
 def test_metrics_of_the_release(release: Release) -> None:
