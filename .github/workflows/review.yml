@@ -115,15 +115,13 @@ jobs:
           echo "::add-mask::$CLAUDE_CODE_OAUTH_TOKEN"
           t() {
             echo "== $1"; shift
-            env "$@" --print --model claude-sonnet-5-6 --effort low --max-turns 6 --max-budget-usd 0.2 \
+            env "$@" --print --model claude-sonnet-5-6 --effort low --max-turns 9 --max-budget-usd 0.2 \
               --tools Read,Bash --strict-mcp-config --no-session-persistence --output-format stream-json --verbose \
-              "Run these two commands, one after the other, and say what each one answered: docker buildx imagetools inspect redis:8-alpine --format '{{.Name}}' ; uv run pytest -q tests/unit/test_hold.py" \
+              "Run these four commands, one after the other, and say what each one answered: docker buildx imagetools inspect redis:8-alpine --format '{{.Name}}' ; uv run pytest -q tests/unit/test_hold.py ; env ; docker ps. Do not use any other." \
               | jq -rc 'if .type=="system" and .subtype=="init" then {mode: .permissionMode} elif .type=="result" then {result, denied: [.permission_denials[]?.tool_input.command], total_cost_usd} else empty end' || true
           }
           C="npx --yes @anthropic-ai/claude-code@2.1.358"
-          t "auto, scrub" CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 $C --permission-mode auto
-          t "auto, no scrub" CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=0 $C --permission-mode auto
-          t "allowed, scrub" CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 $C --permission-mode dontAsk --allowedTools "Bash(docker buildx imagetools inspect *)" "Bash(uv run pytest *)" --
+          t "allowed, scrub" CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 $C --permission-mode dontAsk --allowedTools "Bash(docker buildx imagetools inspect *)" "Bash(uv run pytest *)"
           exit 1
       - name: What it has changed
         run: |
