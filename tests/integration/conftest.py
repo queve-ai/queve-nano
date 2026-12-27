@@ -102,7 +102,9 @@ def configured(tmp_path_factory: pytest.TempPathFactory) -> Stack:
     if not env_file.exists():
         # Fixed beforehand, because the addresses of the sign-in include it.
         with socket.create_server(("127.0.0.1", 0)) as server:
-            env_file.write_text(f"HTTPS_PORT={server.getsockname()[1]}\n", encoding="utf-8")
+            port = server.getsockname()[1]
+        alerts = "ALERTS=webhook\nALERTS_TO=http://fake-engine:8000/alerts\n"
+        env_file.write_text(f"HTTPS_PORT={port}\n{alerts}", encoding="utf-8")
     subprocess.run(
         [sys.executable, "-m", "nano", "init", "--secrets-only"], cwd=env_file.parent, check=True
     )

@@ -490,10 +490,20 @@ services:
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
       GF_SECURITY_DISABLE_GRAVATAR: "true"
       GF_LOG_LEVEL: warn
+      # The alerts.
+      ALERTS: ${ALERTS:-email}
+      ALERTS_TO: ${ALERTS_TO:-}
+      GF_SMTP_ENABLED: ${SMTP_HOST:+true}
+      GF_SMTP_HOST: ${SMTP_HOST:-}
+      GF_SMTP_FROM_ADDRESS: ${SMTP_FROM:-}
+      GF_SMTP_USER: ${SMTP_USER:-}
+      GF_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     volumes:
       - ./config/grafana/datasource.yaml:/etc/grafana/provisioning/datasources/datasource.yaml:ro
       - ./config/grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
       - ./config/grafana/platform.json:/dashboards/platform.json:ro
+      - ./config/grafana/alerts.yaml:/etc/grafana/provisioning/alerting/alerts.yaml:ro
+      - ./config/grafana/contact${ALERTS_TO:+-chosen}.yaml:/etc/grafana/provisioning/alerting/contact.yaml:ro
     read_only: true
     tmpfs: ["/var/lib/grafana:uid=472,gid=0", /tmp]
     cap_drop: [ALL]
@@ -523,6 +533,24 @@ services:
       interval: 10s
       start_period: 60s
       start_interval: 1s
+
+  # It asks the services for a page, through the entry.
+  probes:
+    image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+    volumes:
+      - ./config/prometheus/probes.yaml:/etc/blackbox_exporter/config.yml:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  # How much disk is free. It does not see the files of the machine: only the disk of Docker,
+  # where its own files are.
+  machine:
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    command: [--collector.disable-defaults, --collector.filesystem]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
 
   postgres:
     image: *postgres

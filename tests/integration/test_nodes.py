@@ -7,6 +7,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -293,6 +294,12 @@ def test_its_metrics_are_with_the_others(
         wait(lambda: value("up{NODE}") == "1", 60)
         assert value("vllm:num_requests_running{NODE}") == "0"
         wait(lambda: value("nano_node_ready{NODE}") == "1")
+        # Out of its hours, nobody has to receive an alert.
+        another = (datetime.now(UTC) - timedelta(days=2)).strftime("%a").lower()
+        nano("nodes", "hours", node.name, f"{another} 0-24")
+        wait(lambda: value("nano_node_paused{NODE}") == "1")
+        nano("nodes", "hours", node.name, "")
+        wait(lambda: value("nano_node_paused{NODE}") == "0")
         nano("nodes", "pause", node.name)
         wait(lambda: value("nano_node_ready{NODE}") == "0")
         assert value("nano_node_paused{NODE}") == "1"

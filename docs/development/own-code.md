@@ -20,7 +20,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
 | The base: database, options and start | 340 | 20 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
-| Installation, copies and upgrades | 595 | 605 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| Installation, copies and upgrades | 635 | 620 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
 | Personal quota, and blocking who leaves | 230 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
 | Flexible and batch prices | 135 | 120 | Who can wait pays the same, and does not leave its place to the others |
@@ -29,13 +29,14 @@ code of others, and a test often checks several. All of them need the first row.
 | Page of projects and keys | 800 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 285 | 230 | An administrator adds and removes every member, and changes their limits |
-| Nodes with the engine of their owner | 810 | 485 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes with the engine of their owner | 810 | 495 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
 | Nodes managed from the platform | 390 | 435 | The owner of each machine starts and changes its engine |
 | The owner takes their machine back | 75 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
 | Projects of each node | 40 | 0 | Everybody uses every machine, or each model has another name on the machines that are only for some |
 | Metrics of the nodes and the batches | 65 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
-| **Total** | **5765** | **3130** | |
+| Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
+| **Total** | **5805** | **3195** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 
@@ -50,10 +51,10 @@ None of this is in what people install.
 | What | Code | Tests | Without it |
 |---|---|---|---|
 | The components that are only configured | 0 | 485 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
-| The environment of the tests | 0 | 315 | There are no integration tests |
+| The environment of the tests | 0 | 320 | There are no integration tests |
 | Rules of the repository | 270 | 275 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
 | Publishing a version | 35 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **305** | **1075** | |
+| **Total** | **305** | **1080** | |
 
 Which files are in each row is in [`own-code.json`](own-code.json). The Compose files, the configuration of
 the components and the workflows of GitHub are not counted.

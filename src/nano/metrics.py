@@ -65,7 +65,8 @@ async def platform(request: Request) -> PlainTextResponse:
     for node in await nodes.read(state.settings, state.pool):
         labels = {"node": node["name"], "engine": node["engine"] or ""}
         text += line("nano_node_ready", node["present"] and not node["paused"], **labels)
-        text += line("nano_node_paused", node["paused"], **labels)
+        on_purpose = not nodes.usable_by_us(node) or node["closing"] or not node["open"]
+        text += line("nano_node_paused", on_purpose, **labels)
     text += "# TYPE nano_batch_requests_waiting gauge\n"
     for row in await waiting(state.pool):
         text += line("nano_batch_requests_waiting", row["requests"], model=row["model"])

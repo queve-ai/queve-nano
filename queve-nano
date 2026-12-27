@@ -109,6 +109,7 @@ ask() {
 
 # Ask what is needed, and leave the options in "answers".
 interview() {
+  local answer
   answers=()
   echo "A trial has examples and only listens on this machine."
   case $(ask "Install a trial? (y/n)" y) in
@@ -142,6 +143,15 @@ interview() {
     [Yy]*) ;;
     *) answers+=(--chat no) ;;
   esac
+  [ "${answers[1]}" = production ] || return 0
+  echo "Alerts, if something fails: email, webhook, slack, teams, discord, googlechat, or none."
+  answer=$(ask "Send them by" none)
+  [ "$answer" != none ] || return 0
+  answers+=(--alerts "$answer" --alerts-to "$(ask "Email or address of the webhook that receives them")")
+  [ "$answer" = email ] || return 0
+  answers+=(--smtp-host "$(ask "Server that sends the emails, such as smtp.example.org:587")")
+  answers+=(--smtp-from "$(ask "Sender of the emails")")
+  answers+=(--smtp-user "$(ask "User of that server, if it asks for one")")
 }
 
 install() {
