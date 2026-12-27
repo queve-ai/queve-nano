@@ -180,7 +180,16 @@ jobs:
             git config user.email "372871464+micaelgallego-bot@users.noreply.github.com"
             git commit --quiet --message "fix(deps): adapt to the new version"
             git push
-            sleep 60  # until the new checks start
           fi
-          gh pr checks "$NUMBER" --watch --fail-fast --required || leave "the CI rejects it."
-          gh pr merge "$NUMBER" --squash || leave "it could not be merged."
+          # GitHub merges it when the CI is green. If it is already, there is nothing to wait for.
+          gh pr merge "$NUMBER" --auto --squash || gh pr merge "$NUMBER" --squash \
+            || leave "it could not be merged."
+          for _ in {1..100}; do
+            sleep 30
+            [ "$(gh pr view "$NUMBER" --json state --jq .state)" != MERGED ] || exit 0
+            # It does not exist until the others end.
+            result=$(gh pr checks "$NUMBER" --json name,state --jq '.[] | select(.name == "ci-ok") | .state')
+            [ "$result" != FAILURE ] || break
+          done
+          gh pr merge "$NUMBER" --disable-auto
+          leave "the CI rejects it, or has not ended."
