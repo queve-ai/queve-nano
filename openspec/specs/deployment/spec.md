@@ -217,3 +217,12 @@ The logs of the services that stay running MUST have a limit of size, on the pla
 
 - **WHEN** a service has written more than the limit
 - **THEN** the oldest part of its logs is deleted, and the service goes on
+
+### Requirement: Memory of a trial
+
+The engine of a trial SHALL NOT reserve memory for the longest conversation in each of its places.
+
+#### Scenario: Machine with little memory
+
+- **WHEN** a trial is installed on a machine with the free memory that the guide asks for
+- **THEN** it starts, and answers several people at the same time

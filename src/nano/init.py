@@ -349,6 +349,12 @@ def engine(options: dict[str, str], saved: dict[str, str]) -> dict[str, str]:
         "ENGINE_BIND": LOOPBACK,
         "ENGINE_IMAGE": image,
         "ENGINE_RUNTIME": "nvidia" if gpu else "runc",
+        # Its conversations share the memory. If not, it reserves the longest one for each.
+        **(
+            {"ENGINE_ARGS": saved.get("ENGINE_ARGS") or "--kv-unified"}
+            if llama_cpp and options["DEPLOYMENT"] == "trial"
+            else {}
+        ),
     }
 
 
