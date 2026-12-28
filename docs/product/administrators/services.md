@@ -3,19 +3,27 @@
 queve-nano is a set of open-source services that [Docker Compose](https://docs.docker.com/compose/) starts together. This is what each one is
 for, with its name in `./queve-nano status` and in `./queve-nano logs <name>`.
 
+This is the way of a request, from the top to the bottom:
+
 ```mermaid
-flowchart LR
-    people([Users and programs]) --> caddy
-    caddy --> chat[LibreChat] --> litellm
-    caddy --> litellm[LiteLLM]
-    caddy --> web[web: projects and keys] --> litellm
-    caddy --> batches[batches] --> litellm
-    caddy --> keycloak[Keycloak]
-    litellm --> engine[Engine on this machine]
-    litellm --> provider[Another machine or a provider]
-    litellm --> tunnel[Chisel]
-    node([Nodes]) -- connect to --> caddy --> tunnel
+%%{init: {"flowchart": {"rankSpacing": 40, "nodeSpacing": 25, "padding": 10}}}%%
+flowchart TB
+    people(["Users and programs"]) --> caddy["<b>caddy</b><br>the entry"]
+    caddy --> keycloak["<b>keycloak</b><br>sign-in"]
+    caddy --> web["<b>web</b><br>projects"]
+    caddy --> chat["<b>chat</b><br>LibreChat"]
+    caddy --> batches["<b>batches</b><br>can wait"]
+    caddy --> litellm
+    web --> litellm["<b>litellm</b><br>keys and budgets"]
+    chat --> litellm
+    batches --> litellm
+    litellm --> engine["An engine on<br>this machine"]
+    litellm --> provider["Another machine,<br>or a provider"]
+    litellm --> tunnel["<b>tunnel</b><br>Chisel"]
+    tunnel --> node(["Nodes"])
 ```
+
+The nodes do not open any port: they connect to `tunnel`, through `caddy`, and the requests go by that connection.
 
 Each [edition](editions.md) has the ones of the previous one, and some more. All of them run, except the ones that you have
 [turned off](configuration.md#turn-off-what-you-do-not-use).
