@@ -45,9 +45,22 @@ The authors of each engine document them all:
 
 - These pages are of the last version of each engine. Yours can be older, and not have a new option: then it does not
   start, and `node logs`, or `docker compose logs`, says which one it rejects.
-- **Do not repeat the options that the platform already gives to the engine.** In vLLM they are `--model`, `--served-model-name`, `--host`, `--port`, `--api-key` and
-  `--scheduling-policy`, and the others have similar ones. If you write another value, the platform may not find the engine, or the chat may wait for the batches.
 - The tested [language models](language-models.md), and the ones of [images, audio and video](images-and-audio.md), are complete examples.
+
+### Options that you should not write
+
+The commands of the tested models are already right: this is only if you add options of your own. The platform gives these ones to the engine, or needs their default
+value. With another one it may not find the engine, or the chat may wait for the batches:
+
+| Engine | Do not write |
+|---|---|
+| `vllm` | `--model`, `--served-model-name`, `--host`, `--port`, `--api-key`, `--scheduling-policy` |
+| `sglang` | `--model-path`, `--served-model-name`, `--host`, `--port`, `--api-key`, `--enable-metrics`, `--enable-priority-scheduling`, `--schedule-low-priority-values-first`, `--default-priority-value` |
+| `vllm-omni` | `--model`, `--served-model-name`, `--host`, `--port`, `--api-key`, `--omni` |
+| `audio-cpp` | `--model`, `--model-id`, `--family`, `--task`, `--host`, `--port`, `--no-ui`, `--busy-timeout-ms` |
+| `llama-cpp` | `--hf-repo`, `--alias`, `--host`, `--port`, `--api-key`, `--metrics`, `--no-slots` |
+
+The model and its name are the `--model` and the `--name` of `node engine`.
 
 ### Options for the size of the GPU
 
