@@ -172,6 +172,38 @@ same account.
 With any edition, ask for `https://ai.example.org/healthz` to check that the platform answers, and keep [a copy of `.env`](configuration.md) in a safe place: it has the passwords, and
 without it the data cannot be read.
 
+## Install again with the same options
+
+The answers of an installation are in its file `.env`. If there is one in the directory `queve-nano` before installing, the
+script uses it and does not ask anything:
+
+<!-- x-release-please-start-version -->
+
+```bash
+mkdir -p queve-nano && cp my-options.env queve-nano/.env
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.8.0 sh
+```
+
+<!-- x-release-please-end -->
+
+What to put in it depends on what you want:
+
+- **To install several platforms that are alike**, only the options, without the passwords. The script generates different ones for each
+  platform, and completes the file. For example:
+
+    ```bash
+    DEPLOYMENT=production
+    EDITION=models-api
+    BASE_URL=https://ai.example.org
+    CERTIFICATE=letsencrypt
+    CERTIFICATE_EMAIL=admin@example.org
+    ```
+
+- **To install the same platform again**, for example after deleting its data, the whole file, with its passwords. Do not use it for another
+  platform: both would have the same ones.
+
+[Configuration](configuration.md) says what the options are.
+
 ## Other ways to install it
 
 **To read the script before running it**, download it and run it by yourself:

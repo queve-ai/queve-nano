@@ -60,8 +60,16 @@ def test_it_only_works_on_linux(tmp_path: Path) -> None:
 
 def test_it_does_not_touch_an_installation(tmp_path: Path) -> None:
     (tmp_path / "queve-nano").mkdir()
-    (tmp_path / "queve-nano" / ".env").touch()
+    (tmp_path / "queve-nano" / "compose.yaml").touch()
     done = install(tmp_path, "sh", "-c", f"cat {ROOT}/install.sh | sh")
     assert done.returncode != 0
     assert "already installed" in done.stderr
     assert not (tmp_path / "log").exists()
+
+
+def test_it_uses_the_configuration_that_is_there(tmp_path: Path) -> None:
+    (tmp_path / "queve-nano").mkdir()
+    (tmp_path / "queve-nano" / ".env").write_text("EDITION=models-api\n", encoding="utf-8")
+    done = install(tmp_path, "sh", "-c", f"cat {ROOT}/install.sh | sh")
+    assert done.returncode == 0, done.stderr
+    assert (tmp_path / "queve-nano" / ".env").read_text(encoding="utf-8") == "EDITION=models-api\n"

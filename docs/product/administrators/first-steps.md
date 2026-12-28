@@ -164,3 +164,5 @@ When you have finished, this removes it with everything that it has:
 ```bash
 ./queve-nano uninstall --delete-data
 ```
+
+The file `.env` stays. To start again from nothing with the same options, run `./queve-nano install`.

@@ -12,7 +12,7 @@ main() {
     echo "queve-nano: it only works on Linux." >&2
     exit 1
   fi
-  if [ -e queve-nano/.env ]; then
+  if [ -e queve-nano/compose.yaml ]; then
     echo "queve-nano: it is already installed in $PWD/queve-nano. To upgrade: ./queve-nano upgrade" >&2
     exit 1
   fi

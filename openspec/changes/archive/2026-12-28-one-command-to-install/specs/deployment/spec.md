@@ -31,3 +31,17 @@ platform of that version, with only Docker and without any file of the repositor
 
 - **WHEN** a person runs that command where the platform is already installed
 - **THEN** nothing changes, and the message says how to upgrade
+
+### Requirement: Installation without questions
+
+Everything that the installation asks SHALL also be a parameter.
+
+#### Scenario: Without a terminal
+
+- **WHEN** a program installs a production deployment with parameters, and without a terminal
+- **THEN** it ends without asking anything, or fails naming the option that is missing
+
+#### Scenario: Options that are already written
+
+- **WHEN** a person installs in a directory that has a `.env` and no platform
+- **THEN** its options are used without asking anything, and what is missing is generated, or the message names it

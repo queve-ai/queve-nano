@@ -20,7 +20,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
 | The base: database, options and start | 275 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
-| Installation, copies and upgrades | 785 | 990 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| Installation, copies and upgrades | 790 | 1020 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
 | Personal quota, and blocking who leaves | 200 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
 | The credit of a key | 55 | 50 | Whoever only has a key does not know how much is left, until a request is rejected |
@@ -37,7 +37,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Metrics of the nodes and the batches | 50 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **6120** | **3690** | |
+| **Total** | **6125** | **3720** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 

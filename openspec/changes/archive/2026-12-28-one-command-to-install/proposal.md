@@ -15,6 +15,8 @@ documentation explains, and said how to sign in before the long messages of the 
 - The documentation is a site, and its pages do not start with a notice of being in development.
 - The command also installs a given version, with `QUEVE_NANO_VERSION`, because the documentation of each release has to install
   that one.
+- With a `.env` in the directory, it installs with those options, without asking. Before, that file was taken as a platform already
+  installed, and repeating an installation needed to answer everything again.
 
 Discarded:
 

@@ -173,6 +173,11 @@ Everything that the installation asks SHALL also be a parameter.
 - **WHEN** a program installs a production deployment with parameters, and without a terminal
 - **THEN** it ends without asking anything, or fails naming the option that is missing
 
+#### Scenario: Options that are already written
+
+- **WHEN** a person installs in a directory that has a `.env` and no platform
+- **THEN** its options are used without asking anything, and what is missing is generated, or the message names it
+
 ### Requirement: Safe upgrades
 
 An upgrade SHALL copy the databases before it changes anything, and SHALL keep the data. It SHALL

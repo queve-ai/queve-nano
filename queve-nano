@@ -238,13 +238,16 @@ TEXT
 
 install() {
   case " $* " in *" --help "*) init "$version" --help; return ;; esac
-  [ ! -f "$directory/.env" ] || fail "It is already installed. Use start or upgrade."
-  if [ $# -eq 0 ] && [ -t 0 ]; then
+  [ ! -f "$directory/compose.yaml" ] || fail "It is already installed. Use start or upgrade."
+  # The .env of another installation, or only with some options: it has the answers.
+  if [ -f "$directory/.env" ]; then
+    sed -i '/^DEMO_KEY=/d' "$directory/.env"
+  elif [ $# -eq 0 ] && [ -t 0 ]; then
     interview
     set -- ${answers[@]+"${answers[@]}"}
   fi
   # A trial takes a better model if it can.
-  case " $* " in
+  [ -f "$directory/.env" ] || case " $* " in
     *" --engine-gpu"* | *" --deployment production "* | *" --deployment=production "*) ;;
     *) ! has_gpu || set -- "$@" --engine-gpu yes ;;
   esac
@@ -337,7 +340,9 @@ uninstall() {
     docker volume ls --quiet --filter \
       "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-$(option COMPOSE_PROJECT_NAME)}" \
       | xargs --no-run-if-empty docker volume rm > /dev/null
+    rm "$directory/compose.yaml"
     echo "Deleted. The configuration is still in $directory/.env"
+    echo "To install it again with the same options: ./queve-nano install"
   elif [ $# -eq 0 ]; then
     compose --profile '*' down --remove-orphans
     echo "Removed. The data stays in Docker, and it needs $directory/.env"

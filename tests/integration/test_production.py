@@ -171,3 +171,9 @@ def smaller_edition(deployment: Release) -> None:
     assert "documentdb" in run(*volumes)
     deployment.script("uninstall", "--delete-data", answer="delete\n")
     assert not run(*volumes)
+
+    # Again, from nothing, with the options that are in .env.
+    deployment.script("install")
+    running = set(deployment.compose("ps", "--services").split())
+    assert "litellm" in running
+    assert not {"chat", "keycloak", "web"} & running
