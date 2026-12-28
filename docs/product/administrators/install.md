@@ -15,30 +15,13 @@ There are two deployments:
 | Models | A small one, on this machine | The ones that you add, on this machine or on others |
 | Listens | Only on this machine | Where you choose |
 
-## Choose the layers
+## Before installing
 
-The platform has three layers, and each one needs the one below. Install only what you are going to use:
+**Choose what you need**: only the models, also the web, or also the chat, and the modules. [The layers](layers.md) compares them,
+and says which one is for you. You can change it later.
 
-| Layer | What people have | What you do | Memory, about, without models |
-|---|---|---|---|
-| **Models** | The API, with a key that you give them | You create the projects and the keys, in LiteLLM | 1 GB |
-| **Web** | Also a page, where they create their keys and manage their projects, with the account of the organization | You only create the projects | 2 GB |
-| **Chat** | Also the web chat | | 2.5 GB |
-
-And the models have three optional modules:
-
-| Module | What it adds | By default, in production |
-|---|---|---|
-| `BATCHES` | The API of the [batches](batches.md), also of images, audio and video | Yes |
-| `NODES` | The engines of [other machines](nodes.md), through a tunnel | No |
-| `MONITORING` | Metrics, [dashboards](dashboards.md), [alerts](alerts.md) and, if you want, [logs](logs.md) | No |
-
-A trial has everything. They are options of `.env`: `WEB`, `CHAT`, `BATCHES`, `NODES` and `MONITORING`. To add or remove one
-later, change it to `yes` or `no` and run `./queve-nano start`. **Removing a layer does not delete its data**: if you choose
-it again, everything comes back.
-
-You need Linux, Docker with Compose 2.24 or newer, the memory of the table and, for a whole trial, about 4 GB in total and
-15 GB of disk. Nothing else is installed on the machine.
+You need Linux, Docker with Compose 2.24 or newer, from 1 to 2.5 GB of memory without the models, as you
+choose, and 15 GB of disk. A whole trial needs about 4 GB of memory. Nothing else is installed on the machine.
 
 ## The script
 

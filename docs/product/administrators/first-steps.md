@@ -4,23 +4,77 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../../README.md) links to the documentation of the latest release.
 
-These steps are for a whole [trial](install.md#install-a-trial), which has all the [layers](install.md#choose-the-layers).
-Without the web (`--web no`), start with step 3, and use the name of the model, `granite-4.0-350m`, because `llm-chat` comes with
-the chat.
+A trial on your computer, from nothing, with a part for each [layer](layers.md). It only listens on your machine, and has
+example people and projects.
 
-1. **Chat.** Open <https://127.0.0.1:8443> and accept the warning about the certificate.
-   Sign in as `alice` or `bob`, with the `DEV_USER_PASSWORD` that is in `.env`. The model is
-   small, so its answers are simple.
-2. **Projects.** Open <https://127.0.0.1:8443/portal>. `alice` owns *Physics lab*, where `bob`
-   is a member with a limit, and the other way round in *Library assistant*. Create a key, or
-   [manage the members](../users/manage-a-project.md).
-3. **Administration.** Open <http://127.0.0.1:4000/ui> and sign in as `admin`, with the
-   `LITELLM_MASTER_KEY` that is in `.env`. Add your models in *Models*, and see
-   the spend in *Usage*.
-4. **API.** Use one of the keys:
+## 1. Install it
+
+1. [Download the script](install.md#the-script) in an empty directory.
+2. Install the trial. It has **all the layers and modules**, needs about 4 GB of free memory, and the first time takes several
+   minutes:
+
+   ```bash
+   ./queve-nano install --deployment trial
+   ```
+
+   To try only a part, add `--chat no` (models and web), or `--web no` (only the models). Then skip the steps of the layers that
+   you do not have.
+3. See the passwords that it has generated, which you need below:
+
+   ```bash
+   grep -E '^(DEV_USER_PASSWORD|LITELLM_MASTER_KEY|MODEL_NAME)=' .env
+   ```
+
+## 2. The models
+
+**With any installation.** This is what an administrator does.
+
+1. Open <http://127.0.0.1:4000/ui>, the administration of LiteLLM. Sign in as `admin`, with the `LITELLM_MASTER_KEY`.
+2. In *Models* there is a small one, with the name of `MODEL_NAME`. Its answers are simple. You can add yours.
+3. In *Virtual Keys*, create a key with a budget, and copy it.
+4. Use it, with the `MODEL_NAME`:
 
    ```bash
    curl http://127.0.0.1:8080/v1/chat/completions \
      -H "Authorization: Bearer sk-..." -H "Content-Type: application/json" \
-     -d '{"model": "llm-chat", "messages": [{"role": "user", "content": "Hello"}]}'
+     -d '{"model": "granite-4.0-350m", "messages": [{"role": "user", "content": "Hello"}]}'
    ```
+
+5. Ask how much is left to it:
+
+   ```bash
+   curl http://127.0.0.1:8080/api/v1/key -H "Authorization: Bearer sk-..."
+   ```
+
+With only the models, you have finished: there is no page for people, and <https://127.0.0.1:8443> answers 404.
+
+## 3. The web
+
+**If you have installed the web.** This is what each person does, without asking you.
+
+1. Open <https://127.0.0.1:8443/portal>, and accept the warning about the certificate, that is of the trial itself.
+2. Sign in as `alice`, with the `DEV_USER_PASSWORD`.
+3. She has a personal project and two shared ones. She owns *Physics lab*, where `bob` is a member with a limit. In *Library
+   assistant* it is the other way round.
+4. [Create a key](../users/projects.md#create-a-key) in one of them, and use it as in the previous step. As owner of *Physics
+   lab*, [change the limit](../users/manage-a-project.md) of `bob`.
+
+## 4. The chat
+
+**If you have installed the chat.**
+
+1. Open <https://127.0.0.1:8443>, and sign in as `alice` or `bob`, with the same password.
+2. Choose `llm-chat`, and write. It is another name of the same model, that you can point to a better one without anybody
+   noticing: see [Models](models.md#replace-and-retire-a-model).
+3. Go back to `/portal`: what the chat has spent is in the personal project.
+
+## 5. The monitoring
+
+**If you have installed the monitoring**, open <https://127.0.0.1:8443/grafana>. With the web, the person needs
+[a role](dashboards.md#who-sees-them). Without it, sign in as `admin`, with the `GRAFANA_ADMIN_PASSWORD` of `.env`.
+
+## And then
+
+- Change the parts that you have, in `.env`: [Add or remove a layer](layers.md#add-or-remove-a-layer).
+- Remove the trial with everything that it has: `./queve-nano uninstall --delete-data`.
+- [Install it for real use](install.md#install-for-production), in another directory: a trial cannot become one.
