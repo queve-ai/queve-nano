@@ -27,6 +27,8 @@ Both roles only read, and there are **neither people, nor keys, nor projects, no
 
 ## What they show
 
+![The dashboard of the platform, with the requests, the tokens and the time of each answer](../images/dashboards.png)
+
 | Part | What to look at |
 |---|---|
 | **Now** | If the gateway works, how many nodes can be used, and how many requests of batches wait |

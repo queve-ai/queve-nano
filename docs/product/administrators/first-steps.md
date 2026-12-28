@@ -50,6 +50,8 @@ To see it as an administrator, open <http://127.0.0.1:4000/ui>, and sign in as `
 `echo $LITELLM_MASTER_KEY` shows. *Demo project* is in *Teams*, and there you can
 [create other projects and keys](projects-in-litellm.md), or [add your models](models.md#add-a-model).
 
+![The example project in LiteLLM, with what it has spent and its budget](../images/litellm-demo.png)
+
 With *Models API*, you have finished: there is no page for users, and <https://127.0.0.1:8443> answers 404.
 
 ## 3. The page of the projects
@@ -83,7 +85,11 @@ With *Models API*, you have finished: there is no page for users, and <https://1
 ## 5. The monitoring
 
 **With any edition.** Open <https://127.0.0.1:8443/grafana>. From *Web admin*, the person needs
-[a role](dashboards.md#who-sees-them). With *Models API*, sign in as `admin`, with the `GRAFANA_ADMIN_PASSWORD` of `.env`.
+[a role](dashboards.md#who-sees-them). With *Models API*, sign in as `admin`, with the password that `echo $GRAFANA_ADMIN_PASSWORD` shows.
+
+![The dashboard of the platform, with the requests, the tokens and the time of each answer](../images/dashboards.png)
+
+[Dashboards](dashboards.md) explains each part.
 
 ## And then
 
