@@ -76,8 +76,8 @@ The owner of the machine runs one command, once. The administrator does everythi
       --args "--max-model-len 32768"
     ```
 
-    The machine downloads the engine and the model, which can take a while. Nobody has to approve it. For its price, add the same options
-    as in [`node approve`](#with-the-engine-of-its-owner).
+    The machine downloads the engine and the model, which can take a while. Nobody has to approve it. To choose what users pay for
+    it, add [its price](#the-price-of-a-model).
 
 6. **Check: the administrator, on the platform.** When `./queve-nano node list` says `ready`, users can use the model:
 
@@ -219,16 +219,30 @@ The owner chooses the model and looks after its engine. The administrator only d
 > The owner of the machine can see the requests that arrive at it. Approve only models of machines
 > that you trust with that content.
 
-- The prices are in credits for a million tokens. Without them, they are the ones of the model with
-  the same name, or 1 and 2 if there is none. A model of images has `--image-price`, for each image, one of
-  speech `--character-price`, for a million characters, one of transcription `--audio-price`, for an hour of audio,
-  one of video `--video-price`, for a minute of video, and one of music `--music-price`, for a minute of music.
 - **Several nodes can have the same model**: approve it in each one with the same name, and the
   requests are shared among them. Check that it is really the same model.
 - `--model` chooses one, if the node has several. `--parallel` is the number of requests that it
   receives at the same time.
 - An approved model is one more [model](models.md) of [LiteLLM](https://www.litellm.ai), where you can give access to it or
   change its price.
+
+## The price of a model
+
+It is what each request takes from the budget of a user or of a project, in credits. The administrator chooses it when the model is
+published, with the same options in `node engine` and in `node approve`:
+
+- `--input-price`: a million tokens that the model reads, which are the ones of the question.
+- `--output-price`: a million tokens that the model writes, which are the ones of the answer.
+
+If you do not write them, the platform chooses the price:
+
+| Is there already a model with that name in the platform? | Its price |
+|---|---|
+| Yes, for example in another node | The same as that one, so that users pay the same wherever it runs |
+| No | 1 credit for a million tokens that it reads, and 2 for a million that it writes |
+
+The models of images, audio and video have [other options](images-and-audio.md), because they are not paid by token. To change the price
+later, do it in [LiteLLM](models.md).
 
 ## If it does not connect
 
