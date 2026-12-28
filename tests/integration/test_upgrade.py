@@ -13,7 +13,7 @@ from .test_release import IMAGE, Release, free_port, run
 
 # The first one of the previous minor version, and the last one that is published.
 # The ones before cannot be upgraded. Afterwards, the first one of the previous minor version.
-FIRST_WITH_LAYERS = (0, 8, 0)
+FIRST_WITH_EDITIONS = (0, 8, 0)
 LATEST = "https://github.com/queve-ai/queve-nano/releases/latest"
 # Seconds without an answer: what the entry takes to be created again, if it changes.
 CUT = 10
@@ -86,9 +86,9 @@ class People:
 
 
 def latest() -> str:
-    """The latest release, or this same version while there is none with layers."""
+    """The latest release, or this same version while there is none with editions."""
     found = httpx2.get(LATEST).headers["location"].rpartition("/v")[2]
-    return found if tuple(map(int, found.split("."))) >= FIRST_WITH_LAYERS else "test"
+    return found if tuple(map(int, found.split("."))) >= FIRST_WITH_EDITIONS else "test"
 
 
 def test_upgrade(tmp_path: Path) -> None:
@@ -141,6 +141,14 @@ def test_upgrade(tmp_path: Path) -> None:
         assert all(len(found.split()) == 1 for found in after.values())
 
         check(deployment)
+
+        # And back, with the copy that the upgrade made: the files of that release are other ones.
+        (copy,) = (tmp_path / "backups").iterdir()
+        deployment.script("restore", str(copy), answer="restore\n")
+        assert version(deployment) == previous
+        person = Chat(deployment, "alice")
+        assert len(person.http.get("/api/convos").json()["conversations"]) == 1
+        person.http.close()
     finally:
         deployment.compose("--profile", "*", "down", "--volumes", "--remove-orphans")
 

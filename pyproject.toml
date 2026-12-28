@@ -26,10 +26,10 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = [
-    "layers/models/python/nano",
-    "layers/models/batches/python/nano_batches",
-    "layers/models/nodes/python/nano_nodes",
-    "layers/web/python/nano_web",
+    "editions/models-api/python/nano",
+    "editions/models-api/batches/python/nano_batches",
+    "editions/models-api/nodes/python/nano_nodes",
+    "editions/web-admin/python/nano_web",
     "install/python/nano_install",
 ]
 
@@ -58,15 +58,15 @@ select = ["A", "ARG", "B", "C4", "E", "F", "I", "N", "PL", "PT", "PTH", "RET", "
 [tool.mypy]
 strict = true
 files = [
-    "layers/models/python/nano",
-    "layers/models/batches/python/nano_batches",
-    "layers/models/nodes/python/nano_nodes",
-    "layers/web/python/nano_web",
+    "editions/models-api/python/nano",
+    "editions/models-api/batches/python/nano_batches",
+    "editions/models-api/nodes/python/nano_nodes",
+    "editions/web-admin/python/nano_web",
     "install/python/nano_install",
     "scripts",
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "layers"]
+testpaths = ["tests", "editions"]
 addopts = ["--strict-markers", "--import-mode=importlib"]
 xfail_strict = true

@@ -41,4 +41,4 @@ The usage of each project is not here: it is in [LiteLLM](operate.md#administrat
 ## Your own dashboards
 
 The one of the platform is a file, and each version can change it. Grafana does not store others: import that
-[file](https://github.com/queve-ai/queve-nano/blob/main/layers/models/monitoring/grafana/platform.json) in a Grafana of yours, with [Prometheus](https://prometheus.io) as its source.
+[file](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/monitoring/grafana/platform.json) in a Grafana of yours, with [Prometheus](https://prometheus.io) as its source.

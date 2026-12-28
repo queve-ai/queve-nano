@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the Compose file of each layer in a release: with its version, and without other files.
+"""Write the Compose file of each module in a release: with its version, and without other files.
 
 scripts/embed_configs.py 0.8.0 directory
 """
@@ -32,8 +32,8 @@ def published(path: Path, version: str) -> str:
 
 def main(version: str, target: Path) -> None:
     target.mkdir(parents=True, exist_ok=True)
-    for declared in ROOT.glob("layers/**/layer.json"):
-        name = "-".join(declared.parent.relative_to(ROOT / "layers").parts)
+    for declared in ROOT.glob("editions/**/module.json"):
+        name = "-".join(declared.parent.relative_to(ROOT / "editions").parts)
         text = published(declared.with_name("compose.yaml"), version)
         (target / f"{name}.yaml").write_text(text, encoding="utf-8")
         shutil.copyfile(declared, target / f"{name}.json")

@@ -162,7 +162,7 @@ rejects:
 
 It is one more barrier, and not a guarantee: a failure in Sockguard, in Docker or in the kernel of
 the machine could open it. The list is in
-[`managed-node.yaml`](https://github.com/queve-ai/queve-nano/blob/main/layers/models/nodes/sockguard/managed-node.yaml).
+[`managed-node.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/nodes/sockguard/managed-node.yaml).
 
 What the command of the owner leaves on the machine does not name any model or
 engine:

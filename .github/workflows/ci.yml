@@ -175,7 +175,7 @@ jobs:
         with:
           version: 0.14.0
       - run: uv sync --locked
-      - run: uv run pytest tests/unit layers
+      - run: uv run pytest tests/unit editions
 
   integration:
     name: Integration tests (${{ matrix.part }})

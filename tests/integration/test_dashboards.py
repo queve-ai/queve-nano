@@ -6,7 +6,7 @@ import pytest
 from .browser import Browser
 from .conftest import ROOT, Keycloak, Stack
 
-DASHBOARD = ROOT / "layers/models/monitoring/grafana/platform.json"
+DASHBOARD = ROOT / "editions/models-api/monitoring/grafana/platform.json"
 
 
 def enter(stack: Stack, person: str) -> Browser:

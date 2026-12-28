@@ -38,14 +38,14 @@ only source of the requirements. The process is in
 
 ## Layout
 
-What developers call a **layer** is an **edition** for whoever installs it: *Models API*, *Web admin* and *AI services*. In
-`docs/product` and in the messages, write *edition* and *module*.
+The code has the same words as the documentation: an **edition** is what is installed, *Models API*, *Web admin* or *AI services*, and has
+everything of the previous one; a **module** is a part of an edition, such as the batches or the chat.
 
 | Path | Content |
 |---|---|
-| `layers/models/` | The first layer: the gateway, its databases and the entry; and `batches/`, `nodes/`, `monitoring/` and `engines/` |
-| `layers/web/` | The second one: single sign-on, pages and personal quota |
-| `layers/services/` | The third one: the chat |
+| `editions/models-api/` | The smallest edition: the gateway, its databases and the entry; and `batches/`, `nodes/`, `monitoring/` and `engines/` |
+| `editions/web-admin/` | What Web admin adds: single sign-on, pages and personal quota |
+| `editions/ai-services/` | What AI services adds: the chat |
 | `install/` | The installer, for all of them |
 | `python/`, in each one | The own code of each part, in its package. None imports another, except the base, `nano` |
 | `tests/unit/`, `tests/integration/` | Tests; the integration ones need Docker |

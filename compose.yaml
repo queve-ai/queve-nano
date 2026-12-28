@@ -1,4 +1,4 @@
-# Development environment: all the layers, and what is different in compose.dev.yaml. The first time,
+# Development environment: all the editions, and what is different in compose.dev.yaml. The first time,
 # generate the secrets:
 #
 #   uv run nano init --secrets-only
@@ -9,12 +9,12 @@ include:
   - project_directory: .
     env_file: compose.dev.env
     path:
-      - layers/models/compose.yaml
-      - layers/models/database/compose.yaml
-      - layers/models/batches/compose.yaml
-      - layers/models/nodes/compose.yaml
-      - layers/models/monitoring/compose.yaml
-      - layers/web/compose.yaml
-      - layers/web/monitoring/compose.yaml
-      - layers/services/chat/compose.yaml
+      - editions/models-api/compose.yaml
+      - editions/models-api/database/compose.yaml
+      - editions/models-api/batches/compose.yaml
+      - editions/models-api/nodes/compose.yaml
+      - editions/models-api/monitoring/compose.yaml
+      - editions/web-admin/compose.yaml
+      - editions/web-admin/monitoring/compose.yaml
+      - editions/ai-services/chat/compose.yaml
       - compose.dev.yaml

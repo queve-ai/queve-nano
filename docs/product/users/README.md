@@ -38,7 +38,7 @@ They are the same in all the platforms:
 queve-nano gives you AI models that run on the machines that your organization has chosen. It has three editions, and your organization has installed one of them. They are like
 layers: **each edition has its own layer and all the ones below it**, so you can do more or fewer things depending on which one you have.
 
-<div class="layers" markdown="1">
+<div class="editions" markdown="1">
 
 💬 **[AI services edition](#with-the-ai-services-edition)**
 You talk with the models in a web chat, without programming

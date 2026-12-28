@@ -49,7 +49,7 @@ turn off something that you do not use, see [Configuration](configuration.md).
 
 ## Take only a part of the code
 
-Inside, each edition is a **layer** on top of the previous one: a directory of [`layers`](https://github.com/queve-ai/queve-nano/tree/main/layers), with its Compose
-files, its routes, its options, its code and its tests, and none mentions the ones above. In a fork you can delete the
+Each edition is a directory of [`editions`](https://github.com/queve-ai/queve-nano/tree/main/editions), with its Compose
+files, its routes, its options, its code and its tests, and none mentions the larger ones. In a fork you can delete the
 directories that you do not need. The
 [design](https://github.com/queve-ai/queve-nano/blob/main/openspec/changes/archive/2026-12-28-three-layers/design.md) says why it is so.

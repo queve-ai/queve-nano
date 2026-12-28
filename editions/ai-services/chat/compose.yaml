@@ -1,0 +1,179 @@
+# A service of the edition AI services: the chat. It needs the web.
+#
+# The configuration is in the .env file that `nano init` creates.
+x-logging: &logging { driver: local }
+
+services:
+  chat:
+    restart: unless-stopped
+    logging: *logging
+    image: librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
+    labels: { nano.config: "${CHAT_HASH}" }
+    environment:
+      HOST: 0.0.0.0
+      DOMAIN_CLIENT: ${BASE_URL:?create the configuration with nano init, see the README}
+      DOMAIN_SERVER: ${BASE_URL:?create the configuration with nano init, see the README}
+      MONGO_URI: mongodb://chat:${CHAT_DB_PASSWORD}@ferretdb:27017/LibreChat
+      CREDS_IV: ${CHAT_CREDS_IV:?create the configuration with nano init, see the README}
+      CREDS_KEY: ${CHAT_CREDS_KEY:?create the configuration with nano init, see the README}
+      JWT_REFRESH_SECRET: ${CHAT_JWT_REFRESH_SECRET:?create the configuration with nano init, see the README}
+      JWT_SECRET: ${CHAT_JWT_SECRET:?create the configuration with nano init, see the README}
+      # The single sign-on is the only way in.
+      ALLOW_EMAIL_LOGIN: "false"
+      ALLOW_REGISTRATION: "false"
+      ALLOW_SOCIAL_LOGIN: "true"
+      ALLOW_SOCIAL_REGISTRATION: "true"
+      # Attempts per address in five minutes. Many people can share an address, and it
+      # is the external provider that checks the passwords.
+      LOGIN_MAX: "1000"
+      OPENID_AUTO_REDIRECT: "true"
+      OPENID_CALLBACK_URL: /oauth/openid/callback
+      OPENID_CLIENT_ID: chat
+      OPENID_CLIENT_SECRET: ${CHAT_CLIENT_SECRET}
+      # The whole address, because the issuer has the public one.
+      OPENID_ISSUER: https://keycloak:8443/auth/realms/nano/.well-known/openid-configuration
+      OPENID_SCOPE: openid profile email
+      OPENID_SESSION_SECRET: ${CHAT_SESSION_SECRET:?create the configuration with nano init, see the README}
+      OPENID_USE_END_SESSION_ENDPOINT: "true"
+      OPENID_USE_PKCE: "true"
+      NODE_EXTRA_CA_CERTS: /ca/keycloak.crt
+      CHAT_API_KEY: ${CHAT_API_KEY}
+      CHAT_PERSON_SECRET: ${CHAT_PERSON_SECRET}
+      ENDPOINTS: custom
+      # Privacy: conversations are not public, and no content in the logs.
+      ALLOW_SHARED_LINKS: "false"
+      DEBUG_LOGGING: "false"
+      LOG_TO_FILE: "false"
+      SEARCH: "false"
+      # An answer that starts in a container can be read from the other one, in an upgrade.
+      USE_REDIS: "true"
+      REDIS_URI: redis://redis:6379
+      REDIS_KEY_PREFIX: chat
+    configs:
+      - source: librechat
+        target: /app/librechat.yaml
+    volumes:
+      - ca:/ca:ro
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3080/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      start_interval: 2s
+    depends_on:
+      chat-address:
+        condition: service_completed_successfully
+      chat-key:
+        condition: service_completed_successfully
+      ferretdb:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+
+  # Whoever has already used the chat can enter after a change of the address.
+  chat-address:
+    image: librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
+    labels: { nano.config: "${CONFIG_HASH}" }
+    entrypoint: [node, /config/update-address.js]
+    environment:
+      BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
+      MONGO_URI: mongodb://chat:${CHAT_DB_PASSWORD}@ferretdb:27017/LibreChat
+    configs:
+      - source: update-address
+        target: /config/update-address.js
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      ferretdb:
+        condition: service_healthy
+
+  # The key of the chat in the gateway, and the budget of each person.
+  chat-key:
+    image: ghcr.io/berriai/litellm:1.115.1@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110
+    labels: { nano.config: "${CONFIG_HASH}" }
+    entrypoint: [python3, /config/create-chat-key.py]
+    environment:
+      CHAT_API_KEY: ${CHAT_API_KEY:?create the configuration with nano init, see the README}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      SETUP: ${SETUP:-external}
+      MODEL_NAME: ${MODEL_NAME}
+    configs:
+      - source: create-chat-key
+        target: /config/create-chat-key.py
+    depends_on:
+      litellm:
+        condition: service_healthy
+
+  # The database of the chat: the protocol of MongoDB over PostgreSQL, because the
+  # licence of MongoDB is not open source.
+  ferretdb:
+    restart: unless-stopped
+    logging: *logging
+    image: ghcr.io/ferretdb/ferretdb:2.7.0@sha256:5706414241eb84f0515512c37b46db0f1b1eac9e5ceb7e4c2523211c184b1985
+    environment:
+      FERRETDB_POSTGRESQL_URL: postgres://chat:${CHAT_DB_PASSWORD}@documentdb:5432/postgres
+      FERRETDB_TELEMETRY: disable
+    healthcheck:
+      test: [CMD, /ferretdb, ping]
+      interval: 10s
+      retries: 6
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      documentdb:
+        condition: service_healthy
+
+  documentdb:
+    restart: unless-stopped
+    logging: *logging
+    image: ghcr.io/ferretdb/postgres-documentdb:17-0.107.0-ferretdb-2.7.0@sha256:2386795ec2aa7ae559304361979f1dc5708d383ee9020ae63dadc2940dfe58f7
+    # Privacy: a statement in the logs can carry a conversation.
+    command: [postgres, -c, log_min_messages=fatal, -c, log_min_error_statement=panic]
+    environment:
+      POSTGRES_USER: chat
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${CHAT_DB_PASSWORD:?create the configuration with nano init, see the README}
+    volumes:
+      - documentdb:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, chat, -d, postgres]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  # It creates the key with which the chat spends for each person.
+  web:
+    environment:
+      CHAT_PERSON_SECRET: ${CHAT_PERSON_SECRET:?create the configuration with nano init, see the README}
+
+  identity:
+    environment:
+      CHAT_CLIENT_SECRET: ${CHAT_CLIENT_SECRET:?create the configuration with nano init, see the README}
+    configs:
+      - source: chat-client
+        target: /config/4-chat.json
+
+  caddy:
+    configs:
+      - source: chat-routes
+        target: /etc/caddy/site/10-chat.caddy
+    depends_on:
+      chat:
+        condition: service_healthy
+
+volumes:
+  documentdb:
+
+configs:
+  create-chat-key:
+    file: editions/ai-services/chat/litellm/create-chat-key.py
+  librechat:
+    file: editions/ai-services/chat/librechat/librechat.yaml
+  update-address:
+    file: editions/ai-services/chat/librechat/update-address.js
+  chat-client:
+    file: editions/ai-services/chat/client.json
+  chat-routes:
+    file: editions/ai-services/chat/routes.caddy
