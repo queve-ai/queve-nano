@@ -1,8 +1,11 @@
 """What a key can still spend, as OpenRouter says it: `GET /api/v1/key`.
 
-It asks LiteLLM with the key of who calls, so nobody sees more than what LiteLLM lets them.
+It asks LiteLLM as the administrator, because the keys that are created in its page can only use the
+models. Only about the key of who calls, so nobody sees another one.
 """
 
+import hashlib
+import os
 from typing import Any
 
 import httpx
@@ -12,6 +15,7 @@ from litellm.integrations.custom_logger import CustomLogger
 from litellm.proxy.proxy_server import app
 
 GATEWAY = "http://127.0.0.1:4000"  # this same process
+NOT_FOUND = 404
 
 
 def limits(key: dict[str, Any], project: dict[str, Any]) -> list[tuple[float, float, str | None]]:
@@ -32,13 +36,19 @@ def limits(key: dict[str, Any], project: dict[str, Any]) -> list[tuple[float, fl
 
 @app.get("/api/v1/key")
 async def credit(request: Request) -> JSONResponse:
-    headers = {"Authorization": request.headers.get("authorization", "")}
+    own = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    headers = {"Authorization": f"Bearer {os.environ['LITELLM_MASTER_KEY']}"}
     try:
         async with httpx.AsyncClient(base_url=GATEWAY, headers=headers, timeout=30) as gateway:
-            answer = await gateway.get("/key/info")
-            if answer.is_client_error:
-                return JSONResponse(answer.json(), answer.status_code)
-            key, project = answer.raise_for_status().json()["info"], {}
+            # As LiteLLM stores it, so that the key itself is not in any log.
+            stored = hashlib.sha256(own.encode()).hexdigest()
+            answer = await gateway.get("/key/info", params={"key": stored})
+            valid = answer.status_code != NOT_FOUND
+            if valid:
+                key, project = answer.raise_for_status().json()["info"], {}
+            if not valid or key["blocked"]:
+                error = {"message": "This key is not valid.", "type": "invalid_request_error"}
+                return JSONResponse({"error": error}, 401)
             if key["team_id"]:
                 answer = await gateway.get("/team/info", params={"team_id": key["team_id"]})
                 project = answer.raise_for_status().json()

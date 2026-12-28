@@ -26,7 +26,7 @@ example people and projects.
 
    ```bash
    cd queve-nano
-   grep -E '^(DEV_USER_PASSWORD|LITELLM_MASTER_KEY|MODEL_NAME)=' .env
+   grep -E '^(DEV_USER_PASSWORD|LITELLM_MASTER_KEY)=' .env
    ```
 
 ## 2. The API
@@ -34,14 +34,14 @@ example people and projects.
 **With any edition.** This is what an administrator does.
 
 1. Open <http://127.0.0.1:4000/ui>, the administration of LiteLLM. Sign in as `admin`, with the `LITELLM_MASTER_KEY`.
-2. In *Models* there is a small one, with the name of `MODEL_NAME`. Its answers are simple. You can add yours.
+2. In *Model Management* there is a small one, `demo-model`. Its answers are simple. You can [add yours](models.md#add-a-model).
 3. In *Virtual Keys*, create a key with a budget, and copy it.
-4. Use it, with the `MODEL_NAME`:
+4. Use it:
 
    ```bash
    curl http://127.0.0.1:8080/v1/chat/completions \
      -H "Authorization: Bearer sk-..." -H "Content-Type: application/json" \
-     -d '{"model": "granite-4.0-350m", "messages": [{"role": "user", "content": "Hello"}]}'
+     -d '{"model": "demo-model", "messages": [{"role": "user", "content": "Hello"}]}'
    ```
 
 5. Ask how much is left to it:

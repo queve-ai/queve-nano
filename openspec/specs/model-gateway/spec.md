@@ -136,9 +136,14 @@ be exhausted first, what is left of it and when it is renewed. The answer SHALL 
 - **WHEN** the budget of the key is exhausted
 - **THEN** the answer says that nothing is left
 
+#### Scenario: Key that can only use the models
+
+- **WHEN** a key that was created in the page of LiteLLM, which only lets it use the models, asks for its credit
+- **THEN** it receives it as any other
+
 #### Scenario: Wrong key
 
-- **WHEN** the key does not exist
+- **WHEN** the key does not exist, or is blocked
 - **THEN** the answer is 401
 
 #### Scenario: Busy gateway

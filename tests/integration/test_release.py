@@ -42,7 +42,7 @@ class Release(Stack):
     """The directory of a deployment, which starts with only the script."""
 
     realm = "nano"
-    model = "granite-4.0-350m"
+    model = "demo-model"
 
     def __init__(self, directory: Path) -> None:
         super().__init__(directory / ".env")

@@ -101,6 +101,7 @@ def test_upgrade(tmp_path: Path) -> None:
     run("docker", "run", "--rm", "--user", user, *volume, image, "init", *options)
     try:
         deployment.script("start")
+        deployment.model = deployment.secrets["MODEL_NAME"]  # an upgrade does not change it
         deployment.compose("exec", "-T", "web", "nano", "examples")
         with_data(deployment)
         assert version(deployment) == previous

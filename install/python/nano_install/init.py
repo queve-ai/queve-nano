@@ -141,8 +141,8 @@ PRIVATE = {
 
 # Small, open-source and fast enough: with a GPU, and without it.
 TRIAL_MODELS = {
-    "yes": ("unsloth/granite-4.0-micro-GGUF:Q4_K_M", "granite-4.0-micro"),
-    "no": ("unsloth/granite-4.0-350m-GGUF:Q4_K_M", "granite-4.0-350m"),
+    "yes": "unsloth/granite-4.0-micro-GGUF:Q4_K_M",
+    "no": "unsloth/granite-4.0-350m-GGUF:Q4_K_M",
 }
 
 # The chat encrypts with AES-256-CBC, whose initialization vector has 16 bytes.
@@ -244,9 +244,9 @@ def choose(args: argparse.Namespace, saved: dict[str, str], found: list[Layer]) 
     defaults = {name: option.default for name, option in known.items()}
     defaults |= {"BIND_ADDRESS": LOOPBACK if trial else "0.0.0.0"}  # noqa: S104 - its default
     if trial:
-        model, name = TRIAL_MODELS[chosen.get("ENGINE_GPU", "no")]
+        model = TRIAL_MODELS[chosen.get("ENGINE_GPU", "no")]
         defaults |= {"BASE_URL": LOCAL_URL, "ENGINE": "llama-cpp", "ENGINE_GPU": "no"}
-        defaults |= {"MODEL": model, "MODEL_NAME": name}
+        defaults |= {"MODEL": model, "MODEL_NAME": "demo-model"}
     if "IDP_ISSUER" in given and "SIGN_IN" in known:
         defaults["SIGN_IN"] = "organization"
     if "CERTIFICATE_EMAIL" in given:

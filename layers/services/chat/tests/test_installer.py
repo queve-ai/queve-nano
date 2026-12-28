@@ -108,7 +108,8 @@ def test_trial(tmp_path, capsys):
     layers = ":".join(f"layers/{name}.yaml" for name in (*files, "services-chat"))
     assert values["COMPOSE_FILE"] == f"compose.yaml:{layers}:engine.yaml"
     assert values["DATABASES"] == "postgres,komodo-database,documentdb"
-    assert values["MODEL_NAME"] == "granite-4.0-350m"
+    assert values["MODEL"] == "unsloth/granite-4.0-350m-GGUF:Q4_K_M"
+    assert values["MODEL_NAME"] == "demo-model"
     assert values["ENGINE_RUNTIME"] == "runc"
     assert stat.S_IMODE((tmp_path / ".env").stat().st_mode) == 0o600
     assert (tmp_path / "compose.yaml").exists()
@@ -264,7 +265,8 @@ def test_a_wrong_change_changes_nothing(tmp_path):
 
 def test_trial_with_a_gpu(tmp_path):
     values = init(tmp_path, *TRIAL, "--engine-gpu", "yes")
-    assert values["MODEL_NAME"] == "granite-4.0-micro"
+    assert values["MODEL"] == "unsloth/granite-4.0-micro-GGUF:Q4_K_M"
+    assert values["MODEL_NAME"] == "demo-model"
     assert values["ENGINE_RUNTIME"] == "nvidia"
     assert ":server-cuda-" in values["ENGINE_IMAGE"]
 
