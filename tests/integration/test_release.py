@@ -110,6 +110,16 @@ def test_trial_has_examples(release: Release) -> None:
             assert browser.http.get(members).status_code == 200
 
 
+def test_trial_has_a_key(release: Release) -> None:
+    key = {"Authorization": f"Bearer {release.secrets['DEMO_KEY']}"}
+    body = {"model": release.model, "messages": [{"role": "user", "content": "Hello"}]}
+    with release.client() as client:
+        answer = client.post("/v1/chat/completions", headers=key, json={**body, "max_tokens": 5})
+        assert answer.status_code == 200, answer.text
+        credit = client.get("/api/v1/key", headers=key).json()["data"]
+    assert (credit["label"], credit["limit"]) == ("demo", 20)
+
+
 def test_configuration_and_data_persist(release: Release) -> None:
     person = Chat(release, "alice")
     assert person.send("Hello")["type"] == "text"

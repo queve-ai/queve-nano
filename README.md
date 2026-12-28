@@ -34,7 +34,7 @@ It leaves everything in the directory `queve-nano`, and the first thing that it 
 |---|---|---|
 | **For** | Seeing how it works, on your own computer | Real use, by the users of your organization |
 | **Models** | A small one, included. **It does not need a GPU** | The ones that you choose, on your GPUs or from a provider |
-| **Users and projects** | Examples, already created | Yours |
+| **Users, projects and keys** | Examples, already created | Yours |
 | **Who can enter** | Only you, from the same machine | Whoever reaches the address that you give it, such as `https://ai.example.org` |
 | **Memory** | About 5 GB, with everything | The one of the edition, and the one of your models |
 

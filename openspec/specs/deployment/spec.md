@@ -108,7 +108,7 @@ that same version.
 ### Requirement: Trial with examples
 
 A trial SHALL have, from the first start and without any other step, example people, example
-projects, and a model that answers. It MUST only listen on the machine itself.
+projects, a model that answers, and a key of a project to use it. It MUST only listen on the machine itself.
 
 #### Scenario: First minutes
 
@@ -120,6 +120,11 @@ projects, and a model that answers. It MUST only listen on the machine itself.
 
 - **WHEN** a trial is installed on a machine whose GPU can be used from Docker
 - **THEN** the model runs on it
+
+#### Scenario: First request
+
+- **WHEN** a person installs a trial of any edition and runs the command that the installation shows at the end
+- **THEN** the model answers, without having created anything
 
 ### Requirement: Production without examples
 

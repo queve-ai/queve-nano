@@ -208,6 +208,34 @@ interview() {
   answers+=(--smtp-user "$(ask "User of that server, if it asks for one")")
 }
 
+# A project with a key, to use the API of a trial at once.
+demo() {
+  local key
+  key=$(compose exec -T litellm python3 - <<'PYTHON'
+import json, os, urllib.request
+
+def post(path, **body):
+    headers = {"Authorization": "Bearer " + os.environ["LITELLM_MASTER_KEY"], "Content-Type": "application/json"}
+    request = urllib.request.Request("http://127.0.0.1:4000" + path, json.dumps(body).encode(), headers)
+    return json.load(urllib.request.urlopen(request, timeout=60))
+
+team = post("/team/new", team_alias="Demo project", max_budget=20, budget_duration="7d")
+print(post("/key/generate", team_id=team["team_id"], key_alias="demo")["key"])
+PYTHON
+  )
+  echo "DEMO_KEY=$key" >> "$directory/.env"
+  cat <<TEXT
+
+Try the API, with the key of an example project:
+
+  cd $directory && . ./.env
+  curl http://$(compose port caddy 80)/v1/chat/completions \\
+    -H "Authorization: Bearer \$DEMO_KEY" -H "Content-Type: application/json" \\
+    -d '{"model": "$(option MODEL_NAME)", "messages": [{"role": "user", "content": "Hello"}]}'
+
+TEXT
+}
+
 install() {
   case " $* " in *" --help "*) init "$version" --help; return ;; esac
   [ ! -f "$directory/.env" ] || fail "It is already installed. Use start or upgrade."
@@ -223,10 +251,11 @@ install() {
   init "$version" "$@"
   start
   [ "$(option DEPLOYMENT)" = trial ] || return 0
+  [ "$(option EDITION)" = models-api ] || compose exec -T web nano examples
+  demo
   if [ "$(option EDITION)" = models-api ]; then
     echo "Administer it in http://$(compose port caddy 4000)/ui as admin, with the LITELLM_MASTER_KEY of $directory/.env"
   else
-    compose exec -T web nano examples
     echo "Sign in as alice or bob, with the DEV_USER_PASSWORD of $directory/.env"
   fi
 }

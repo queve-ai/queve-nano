@@ -27,7 +27,7 @@
 | Certificate | Its own, which browsers do not know | Yours, or one from Let's Encrypt |
 | Listens | Only on this machine | Where you choose |
 | Users, from *Web admin* | `alice` and `bob` | From your organization, or created by you |
-| Projects, from *Web admin* | Two examples | None |
+| Projects | Examples, one of them with a key to try the API | None |
 
 ## The script
 

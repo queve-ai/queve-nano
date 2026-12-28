@@ -38,3 +38,24 @@ trial and in production, and an administrator SHALL be able to turn off each opt
 
 - **WHEN** the chat is chosen, and the edition does not have it
 - **THEN** it does not run, and it is there as soon as the edition has it
+
+### Requirement: Trial with examples
+
+A trial SHALL have, from the first start and without any other step, example people, example
+projects, a model that answers, and a key of a project to use it. It MUST only listen on the machine itself.
+
+#### Scenario: First minutes
+
+- **WHEN** a person installs a trial and signs in with an example account
+- **THEN** they see a project that they own and another one of which they are a member, and
+  they can chat
+
+#### Scenario: Machine with a GPU
+
+- **WHEN** a trial is installed on a machine whose GPU can be used from Docker
+- **THEN** the model runs on it
+
+#### Scenario: First request
+
+- **WHEN** a person installs a trial of any edition and runs the command that the installation shows at the end
+- **THEN** the model answers, without having created anything

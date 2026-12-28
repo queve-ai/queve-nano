@@ -22,45 +22,44 @@ example people and projects.
 
    To try a smaller one, add `--edition web-admin` or `--edition models-api`. Then skip the steps that say another edition. You can
    go to a larger one later, but the example projects are only created here, when installing.
-2. See the passwords that it has generated, which you need below:
+2. Enter in that directory, and read its passwords and its key, which you need below:
 
    ```bash
-   cd queve-nano
-   grep -E '^(DEV_USER_PASSWORD|LITELLM_MASTER_KEY)=' .env
+   cd queve-nano && . ./.env
    ```
 
 ## 2. The API
 
-**With any edition.** This is what an administrator does.
+**With any edition.** The trial has an example project with a key, `DEMO_KEY`, and a small model, `demo-model`, whose answers are
+simple:
 
-1. Open <http://127.0.0.1:4000/ui>, the administration of LiteLLM. Sign in as `admin`, with the `LITELLM_MASTER_KEY`.
-2. In *Model Management* there is a small one, `demo-model`. Its answers are simple. You can [add yours](models.md#add-a-model).
-3. In *Virtual Keys*, create a key with a budget, and copy it.
-4. Use it:
+```bash
+curl http://127.0.0.1:8080/v1/chat/completions \
+  -H "Authorization: Bearer $DEMO_KEY" -H "Content-Type: application/json" \
+  -d '{"model": "demo-model", "messages": [{"role": "user", "content": "Hello"}]}'
+```
 
-   ```bash
-   curl http://127.0.0.1:8080/v1/chat/completions \
-     -H "Authorization: Bearer sk-..." -H "Content-Type: application/json" \
-     -d '{"model": "demo-model", "messages": [{"role": "user", "content": "Hello"}]}'
-   ```
+Ask how much is left to the key:
 
-5. Ask how much is left to it:
+```bash
+curl http://127.0.0.1:8080/api/v1/key -H "Authorization: Bearer $DEMO_KEY"
+```
 
-   ```bash
-   curl http://127.0.0.1:8080/api/v1/key -H "Authorization: Bearer sk-..."
-   ```
+To see it as an administrator, open <http://127.0.0.1:4000/ui>, and sign in as `admin`, with the password that
+`echo $LITELLM_MASTER_KEY` shows. *Demo project* is in *Teams*, and there you can
+[create other projects and keys](projects-in-litellm.md), or [add your models](models.md#add-a-model).
 
-With *Models API*, you have finished: there is no page for people, and <https://127.0.0.1:8443> answers 404.
+With *Models API*, you have finished: there is no page for users, and <https://127.0.0.1:8443> answers 404.
 
 ## 3. The page of the projects
 
 **From *Web admin*.** This is what each person does, without asking you.
 
 1. Open <https://127.0.0.1:8443/portal>, and accept the warning about the certificate, that is of the trial itself.
-2. Sign in as `alice`, with the `DEV_USER_PASSWORD`.
+2. Sign in as `alice`, with the password that `echo $DEV_USER_PASSWORD` shows.
 3. She has a personal project and two shared ones. She owns *Physics lab*, where `bob` is a member with a limit. In *Library
    assistant* it is the other way round.
-4. [Create a key](../users/projects.md#create-a-key) in one of them, and use it as in the previous step. As owner of *Physics
+4. [Create a key](../users/projects.md#create-a-key) in one of them, and use it as the one of the example. As owner of *Physics
    lab*, [change the limit](../users/manage-a-project.md) of `bob`.
 
 ## 4. The chat
