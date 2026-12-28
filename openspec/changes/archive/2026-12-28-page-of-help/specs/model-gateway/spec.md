@@ -15,7 +15,7 @@ project, what is left and its models. The key MUST only be sent to the platform.
 - **WHEN** a user writes their key in the page
 - **THEN** they see its project, the credits that are left and the models that it can use
 
-#### Scenario: Wrong key
+#### Scenario: Check a wrong key
 
 - **WHEN** the key is wrong or is blocked
 - **THEN** the page says that it does not work
