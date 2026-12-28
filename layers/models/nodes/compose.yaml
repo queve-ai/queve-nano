@@ -4,15 +4,15 @@
 x-logging: &logging { driver: local }
 
 services:
-  # The user and the database of nano. It runs at every start, so a layer can be added later.
-  nano-database:
+  # Its user and its database. It runs at every start, so a layer can be added later.
+  nodes-database:
     image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     labels: { nano.config: "${CONFIG_HASH}" }
     entrypoint: [sh, /config/create-database.sh]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      NAME: nano
-      PASSWORD: ${NANO_DB_PASSWORD:?create the configuration with nano init, see the README}
+      NAME: nodes
+      PASSWORD: ${NODES_DB_PASSWORD:?create the configuration with nano init, see the README}
     configs:
       - source: create-database
         target: /config/create-database.sh
@@ -29,7 +29,7 @@ services:
     image: queveai/queve-nano:edge
     command: [serve, nodes, --host, 0.0.0.0]
     environment:
-      DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
+      DATABASE_URL: postgresql://nodes:${NODES_DB_PASSWORD}@postgres:5432/nodes
       NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?create the configuration with nano init, see the README}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       GATEWAY_WORKERS: ${GATEWAY_WORKERS:-1}
@@ -55,7 +55,7 @@ services:
       start_period: 60s
       start_interval: 1s
     depends_on:
-      nano-database:
+      nodes-database:
         condition: service_completed_successfully
       litellm:
         condition: service_healthy

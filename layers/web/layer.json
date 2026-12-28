@@ -29,7 +29,7 @@
     }
   },
   "secrets": {
-    "NANO_DB_PASSWORD": "",
+    "WEB_DB_PASSWORD": "",
     "NANO_ENCRYPTION_KEY": "",
     "DEV_USER_PASSWORD": "",
     "KEYCLOAK_ADMIN_PASSWORD": "",
@@ -37,7 +37,7 @@
     "NANO_CLIENT_SECRET": ""
   },
   "replace": [
-    "nano-database",
+    "web-database",
     "keycloak-database",
     "keycloak",
     "identity",

@@ -211,7 +211,7 @@ def test_invitation(
         answer = alice.http.post(f"/portal/projects/{name}/members", data=form, headers=origin)
         assert answer.status_code == 303
     sql = f"UPDATE invitations SET expires_at = now() WHERE email = '{late}'"  # noqa: S608
-    stack.compose("exec", "-T", "postgres", "psql", "-U", "nano", "-d", "nano", "-c", sql)
+    stack.compose("exec", "-T", "postgres", "psql", "-U", "web", "-d", "web", "-c", sql)
     people = {keycloak.person(email.partition("@")[0]): email for email in (late, early)}
     nano("people", "check")
     joined = members(admin, name)

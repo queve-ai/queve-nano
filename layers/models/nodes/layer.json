@@ -18,7 +18,7 @@
     "MANAGED_NODES": "managed-nodes"
   },
   "secrets": {
-    "NANO_DB_PASSWORD": "",
+    "NODES_DB_PASSWORD": "",
     "NANO_ENCRYPTION_KEY": "",
     "KOMODO_ADMIN_PASSWORD": "",
     "KOMODO_DB_PASSWORD": "",
@@ -27,7 +27,7 @@
     "KOMODO_PRIVATE_KEY": ""
   },
   "replace": [
-    "nano-database",
+    "nodes-database",
     "nodes"
   ],
   "databases": {

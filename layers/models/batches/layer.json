@@ -5,11 +5,11 @@
   "trial": "yes",
   "production": "yes",
   "secrets": {
-    "NANO_DB_PASSWORD": "",
+    "BATCHES_DB_PASSWORD": "",
     "NANO_ENCRYPTION_KEY": ""
   },
   "replace": [
-    "nano-database",
+    "batches-database",
     "batches"
   ]
 }

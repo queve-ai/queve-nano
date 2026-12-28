@@ -179,12 +179,12 @@ def test_upgrade_only_adds_what_is_missing(tmp_path, share):
     before = init(tmp_path, *PRODUCTION)
     path = tmp_path / ".env"
     text = path.read_text(encoding="utf-8")
-    path.write_text(re.sub(r"(?m)^NANO_DB_PASSWORD=.*\n", "", text), encoding="utf-8")
+    path.write_text(re.sub(r"(?m)^WEB_DB_PASSWORD=.*\n", "", text), encoding="utf-8")
     new = "# `nano init` writes this file, 2\n"
     (share / "layers/models.yaml").write_text(new, encoding="utf-8")
     after = init(tmp_path)
     assert (tmp_path / "compose.yaml").read_text(encoding="utf-8") == new
-    assert after.pop("NANO_DB_PASSWORD") != before.pop("NANO_DB_PASSWORD")
+    assert after.pop("WEB_DB_PASSWORD") != before.pop("WEB_DB_PASSWORD")
     hashes = ("CONFIG_HASH", "CADDY_HASH")
     assert {**after, **dict.fromkeys(hashes)} == {**before, **dict.fromkeys(hashes)}
 

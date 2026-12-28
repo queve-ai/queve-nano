@@ -72,7 +72,7 @@ They always run.
 | `ferretdb` | [FerretDB](https://github.com/FerretDB/FerretDB) | LibreChat only knows how to talk to MongoDB, which is not open source. FerretDB understands the same language, and stores in PostgreSQL |
 | `documentdb` | PostgreSQL with the [DocumentDB](https://github.com/documentdb/documentdb) extension | Where FerretDB stores: the conversations. It is another PostgreSQL because it needs that extension |
 
-`nano-database`, `keycloak-database`, `certificate`, `identity`, `chat-key` and `chat-address` prepare something at each
+`certificate`, `identity`, `chat-key`, `chat-address` and the ones that end in `-database` prepare something at each
 start, and end. It is normal that they are not running.
 
 ## Only with an engine on this machine

@@ -140,7 +140,8 @@ def test_upgrade(tmp_path: Path) -> None:
 
 
 def version(deployment: Release) -> str:
-    return deployment.compose("exec", "-T", "web", "nano", "--version").split()[-1]
+    """The one of the image. The code says its own, which is not `test`."""
+    return deployment.compose("ps", "--format", "{{.Image}}", "web").strip().rpartition(":")[2]
 
 
 def with_data(deployment: Release) -> None:
