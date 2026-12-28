@@ -53,7 +53,8 @@ curl https://ai.example.org/api/v1/key -H "Authorization: Bearer $KEY"
 
 A request spends from the key, from what you can use in the project, and from the project. `limit`, `limit_remaining` and
 `limit_reset` are of the one that is going to be exhausted first, and `null` if there is none. `usage` is only of the key, so
-`limit` is not the sum of both. The spend takes some seconds to appear.
+`limit` is not the sum of both. The spend takes some seconds to appear, so there is no
+use in asking more often. An error 503 means that the platform is busy: try later.
 
 The format is the one of
 [OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date.

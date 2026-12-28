@@ -20,7 +20,7 @@ There are two deployments:
 **Choose the edition**, *Models API*, *Web admin* or *AI services*, and its modules. [The editions](editions.md) compares them, and
 says which one is for you. You can change it later.
 
-You need Linux, Docker with Compose 2.24 or newer, from 1 to 2.5 GB of memory without the models, as you
+You need Linux, Docker with Compose 2.24 or newer, from 1 to 3 GB of memory without the models, as you
 choose, and 15 GB of disk. A whole trial needs about 4 GB of memory. Nothing else is installed on the machine.
 
 ## The script
