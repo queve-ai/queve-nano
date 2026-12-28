@@ -62,6 +62,10 @@ With *Models API*, you have finished: there is no page for users, and <https://1
 4. [Create a key](../users/projects.md#create-a-key) in one of them, and use it as the one of the example. As owner of *Physics
    lab*, [change the limit](../users/manage-a-project.md) of `bob`.
 
+![The page of the projects of alice: the personal one, one where she is a member, and one that she owns](../images/projects.png)
+
+[Projects and keys](../users/projects.md) is the guide for the users, and [Users, projects and spend](projects.md), for you.
+
 ## 4. The chat
 
 **With *AI services*.**
@@ -70,6 +74,10 @@ With *Models API*, you have finished: there is no page for users, and <https://1
 2. Choose `llm-chat`, and write. It is another name of the same model, that you can point to a better one without anybody
    noticing: see [Models](models.md#replace-and-retire-a-model).
 3. Go back to `/portal`: what the chat has spent is in the personal project.
+
+![The web chat, with a question and its answer](../images/chat.png)
+
+[The web chat](../users/chat.md) is the guide for the users.
 
 ## 5. The monitoring
 
