@@ -256,7 +256,7 @@ install() {
   if [ "$(option EDITION)" = models-api ]; then
     echo "Administer it in http://$(compose port caddy 4000)/ui as admin, with the LITELLM_MASTER_KEY of $directory/.env"
   else
-    echo "Sign in as alice or bob, with the DEV_USER_PASSWORD of $directory/.env"
+    echo "Sign in as alice or bob, who are users, or as admin, with the DEV_USER_PASSWORD of $directory/.env"
   fi
 }
 

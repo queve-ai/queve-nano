@@ -2,6 +2,22 @@
   "realm": "nano",
   "users": [
     {
+      "username": "admin",
+      "email": "admin@example.org",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Example",
+      "enabled": true,
+      "realmRoles": ["admin"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "$(env:DEV_USER_PASSWORD)",
+          "userLabel": "initial"
+        }
+      ]
+    },
+    {
       "username": "alice",
       "email": "alice@example.org",
       "emailVerified": true,

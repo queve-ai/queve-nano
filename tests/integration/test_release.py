@@ -20,6 +20,7 @@ import pytest
 
 from .browser import Chat
 from .conftest import ROOT, Stack
+from .test_dashboards import enter as enter_dashboards
 from .test_pages import enter
 
 IMAGE = "queveai/queve-nano:test"
@@ -108,6 +109,12 @@ def test_trial_has_examples(release: Release) -> None:
             )
             members = f"{release.base_url}/portal/projects/{own}/members"
             assert browser.http.get(members).status_code == 200
+
+
+def test_the_dashboards_of_a_trial_are_for_its_administrator(release: Release) -> None:
+    for person, status in {"admin": 200, "alice": 401}.items():
+        with enter_dashboards(release, person) as browser:
+            assert browser.http.get("/grafana/api/user").status_code == status
 
 
 def test_trial_has_a_key(release: Release) -> None:

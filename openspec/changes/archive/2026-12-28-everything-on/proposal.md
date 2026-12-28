@@ -13,6 +13,7 @@ option that had to be turned on. Two ways of choosing the same thing were too ma
 - The installation does not ask if the monitoring is wanted.
 - A trial has a project with a key, `DEMO_KEY` in `.env`, and the installation ends with the command to use it. Before, a key had to be
   created in LiteLLM to try the API.
+- A trial has an example administrator, who enters in the dashboards. Before, nobody could without giving a role in Keycloak first.
 - The model of a trial is always `demo-model`, and not the name of the real one, which had to be looked for in `.env`.
 - The documentation supposes that everything is on, and only the page *Configuration* says what can be turned off, and what is saved.
 

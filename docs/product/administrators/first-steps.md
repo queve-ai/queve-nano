@@ -117,9 +117,12 @@ There is more in the guide of the users, [The web chat](../users/chat.md).
 
 ## 5. The monitoring
 
-This is for the **administrator**. Open <https://127.0.0.1:8443/grafana>. In the Models API Edition, sign in as `admin`, with the password that
-`echo $GRAFANA_ADMIN_PASSWORD` shows. In the other two editions, users enter with their account, and need
-[a role](dashboards.md#who-sees-them).
+The dashboards are for the **administrator**. Open <https://127.0.0.1:8443/grafana>, and sign in as `admin`:
+
+- In the Web Admin Edition and the AI Services Edition, with the same password as `alice` and `bob`.
+- In the Models API Edition, with the password that `echo $GRAFANA_ADMIN_PASSWORD` shows.
+
+Users such as `alice` cannot enter, unless an administrator [gives them a role](dashboards.md#who-sees-them) to do it.
 
 ![The dashboard of the platform, with the requests, the tokens and the time of each answer](../images/dashboards.png)
 

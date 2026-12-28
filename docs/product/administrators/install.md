@@ -22,7 +22,7 @@
 | Models | A small one, on this machine. It does not need a GPU | The ones that you add, on this machine or on others |
 | Certificate | Its own, which browsers do not know | Yours, or one from Let's Encrypt |
 | Listens | Only on this machine | Where you choose |
-| Users, from *Web admin* | `alice` and `bob` | From your organization, or created by you |
+| Users, from *Web admin* | `alice` and `bob`, and `admin` for the dashboards | From your organization, or created by you |
 | Projects | Examples, one of them with a key to try the API | None |
 
 ## The script

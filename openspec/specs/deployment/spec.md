@@ -116,6 +116,11 @@ projects, a model that answers, and a key of a project to use it. It MUST only l
 - **WHEN** a person installs a trial of any edition and runs the command that the installation shows at the end
 - **THEN** the model answers, without having created anything
 
+#### Scenario: Dashboards of a trial
+
+- **WHEN** a person opens the dashboards of a trial with accounts
+- **THEN** the example administrator enters, and the example users do not
+
 ### Requirement: Production without examples
 
 A production deployment SHALL NOT have example people, projects or models.
