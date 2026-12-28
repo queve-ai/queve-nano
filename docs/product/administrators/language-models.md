@@ -63,9 +63,9 @@ the chat, the reasoning apart from the answer, and the tools, and the JSON schem
 
 - **The speeds are of one test**, to choose and to notice that something is wrong. They change with the length of
   the texts and of the answers.
-- **For one user, a normal text can be much slower than the table.** The test asked the model to count from 1 to 60 in words, which is very easy to guess. The models with
-  `--speculative-config` or `--spec-type` in their command write ahead what they guess, so they gain the most: Qwen4 on two V100S wrote 265 tokens a second in the test, and 156 with normal questions.
-  Do not compare them by this column with the ones that do not have it. The column of 16 requests is of short stories, which are normal texts.
+- **The models that write ahead what they guess** have `--speculative-config` or `--spec-type` in their command. Their speed depends a lot on the text: it is higher with what is easy to guess, such as a list or some
+  code, and lower with questions about documents. The table has the speed for one user with short conversations or writing tasks, measured in their engine with these options.
+- **Only one is too optimistic**: Qwen3.8 27B on the V100S, whose engine also writes ahead, was measured counting from 1 to 60. With normal texts, an earlier version of its engine wrote 113 tokens a second, and not 137.
 - **Images: ❌** is also for the models that can see but have the images off in these options, to leave
   memory for the conversations.
 - **Text read** is the length of the test, not the limit of the model.
@@ -82,14 +82,14 @@ only with their engine: 24 users at the same time, with images.
 
 | Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
-| Gemma 4 12B | ✅ | 174 | 795 | 49,000 | Less than 1 s |
+| Gemma 4 12B | ✅ | 119 | 795 | 49,000 | Less than 1 s |
 | Gemma 4 26B | ❌ | 122 | 849 | 49,000 | Less than 1 s |
 | gpt-oss 20B | ❌ | 113 | 760 | 55,000 | Less than 1 s |
 | MiniCPM5 15B | ❌ | 184 | 1,200 | 38,000 | Less than 1 s |
 | Nemotron 3.5 Lightning 30B | ❌ | 169 | 590 | **None** | 7 s |
 | Qwen3.5 9B | ✅ | 46 | 586 | 49,000 | Less than 1 s |
 | Qwen3.6 35B | ❌ | 150 | 633 | 26,000 | 6 s |
-| Qwen4 35B | ❌ | 139 | 183 | 29,000 | 114 s |
+| Qwen4 35B | ❌ | 138 | 183 | 29,000 | 114 s |
 
 Choose the model, and copy its command:
 
@@ -209,13 +209,13 @@ It is of the Hopper generation.
 | gpt-oss 20B | ❌ | 269 | 2,100 | 55,000 | Less than 1 s |
 | Inkling 2 Mini | ❌ | 156 | 753 | 55,000 | Less than 1 s |
 | MiniCPM5 15B | ❌ | 274 | 1,800 | 82,000 | Less than 1 s |
-| Mistral 5 Nano | ✅ | 217 | 1,200 | 55,000 | Less than 1 s |
+| Mistral 5 Nano | ✅ | 208 | 1,200 | 55,000 | Less than 1 s |
 | Muse Glimmer 1.5 30B | ✅ | 78 | 1,100 | 55,000 | Less than 1 s |
 | Nemotron 3.5 Super VL 120B | ❌ | 130 | 743 | 26,000 | Less than 1 s |
 | Qwen3.5 9B | ✅ | 201 | 2,000 | 106,000 | Less than 1 s |
-| Qwen3.6 35B | ✅ | 424 | 2,300 | 106,000 | Less than 1 s |
+| Qwen3.6 35B | ✅ | 439 | 2,300 | 106,000 | Less than 1 s |
 | Qwen3.8 27B | ❌ | 83 | 971 | 106,000 | Less than 1 s |
-| Qwen4 35B | ✅ | 489 | 1,900 | 106,000 | Less than 1 s |
+| Qwen4 35B | ✅ | 332 | 1,900 | 106,000 | Less than 1 s |
 
 Choose the model, and copy its command:
 
@@ -408,7 +408,7 @@ go much better than the dense or the very large ones. The commands leave a part 
 | Qwen3.5 9B | ✅ | 35 | 32 |
 | Qwen3.6 35B | ✅ | 118 | 32 |
 | Qwen3.8 27B | ❌ | 21 | 1 |
-| Qwen4 35B | ✅ | 62 | 16 |
+| Qwen4 35B | ✅ | 45 | 16 |
 
 Qwen4 35B was tested through queve-nano, and there a user waits 25 s if the engine is full of flexible requests. The others were tested only with
 their engine, with these same options.
@@ -599,7 +599,7 @@ image, [`queveai/vllm-volta`](#the-image-for-volta). Their command already has i
 | Qwen3.5 9B | ✅ | 49 | 436 | 49,000 | Less than 1 s |
 | Qwen3.6 35B | ❌ | 103 | 586 | 82,000 | 2 s |
 | Qwen3.8 27B, on 2 GPUs | ❌ | 137 | 222 | 82,000 | 2 s |
-| Qwen4 35B, on 2 GPUs | ✅ | 265 | 328 | 106,000 | 18 s |
+| Qwen4 35B, on 2 GPUs | ✅ | 156 | 328 | 106,000 | 18 s |
 
 Choose the model, and copy its command:
 
