@@ -13,10 +13,45 @@ which edition is installed and what it includes, how to start, and who can help 
 If you already have a key, write it there to see if it works, how much is left and which models you can use. If the page does not open, ask your administrator for the
 address.
 
+## Three ideas
+
+They are the same in all the platforms:
+
+<div class="grid cards three" markdown="1">
+
+- 📁 **Project**
+
+    Everything that you spend comes from a project. It can be only yours, or shared with more people. You choose the project, or the administrator does.
+
+- 🪙 **Credits**
+
+    They are the unit of the budgets. Each model has its price, and what a request costs depends on how long the question and the answer are.
+
+- 🔑 **Key**
+
+    It is the password of a program. It belongs to one project, that pays for what the program does. The chat does not need one.
+
+</div>
+
 ## What you can do
 
-queve-nano gives you AI models that run on the machines that your organization has chosen. There are three editions, *Models API*, *Web admin* and *AI services*, and your organization has installed one of them. You can
-do more or fewer things depending on which one it is. Each edition has everything that the previous one has, and `/help` tells you which one is yours.
+queve-nano gives you AI models that run on the machines that your organization has chosen. It has three editions, and your organization has installed one of them. They are like
+layers: **each edition has its own layer and all the ones below it**, so you can do more or fewer things depending on which one you have.
+
+<div class="layers" markdown="1">
+
+💬 **[AI services edition](#with-the-ai-services-edition)**
+You talk with the models in a web chat, without programming
+
+📊 **[Web admin edition](#with-the-web-admin-edition)**
+You manage your projects and your keys in a web page
+
+🔌 **[Models API edition](#with-the-models-api-edition)**
+You use the models from your programs, with a key
+
+</div>
+
+If you do not know which one you have, [open `/help`](#start-here).
 
 ### With the Models API edition
 
@@ -44,16 +79,6 @@ In that page, you can also:
 
 You can also use the models **without programming**, in a [web chat](chat.md): you sign in with the same account, choose a model and write. It does not need a key, and what you ask is
 paid by your personal project.
-
-## Three ideas
-
-- **Project.** Everything that you spend comes from a project. If the platform has the page of the
-  projects, you have a personal one, only for you, and you can be in others that are shared. If not, the
-  administrator chooses the project of your key.
-- **Credits.** They are the unit of the budgets. Each model has its price, and what a request costs
-  depends on how long the question and the answer are.
-- **Key.** It is the password of a program. It belongs to one project, that pays for what the program
-  does. The chat does not need one.
 
 ## What is kept about you
 
