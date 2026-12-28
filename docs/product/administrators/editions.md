@@ -1,10 +1,5 @@
 # The editions
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
-> latest release.
-
 queve-nano has **three editions, and each one has everything that the previous one has**. You install the one that you need, and
 nothing of the larger ones runs: neither their services, nor their databases, nor their passwords. Everything that your
 edition has is on from the beginning.

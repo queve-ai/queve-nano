@@ -12,8 +12,7 @@ documentation explains, and said how to sign in before the long messages of the 
   runs its `install` with the same options. The questions are answered in the terminal, although the input is the script.
 - A trial also asks for the edition.
 - The installation ends with how to enter: the person and the password, or the administration if there are no people.
-- The pages of the documentation only have the notice of development if they have changed after the last release, and the
-  pull request of a release removes them. Before, the documentation of a published version also had it.
+- The documentation is a site, and its pages do not start with a notice of being in development.
 - The command also installs a given version, with `QUEVE_NANO_VERSION`, because the documentation of each release has to install
   that one.
 

@@ -1,10 +1,5 @@
 # Troubleshooting
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
-> latest release.
-
 For you, and for a coding agent that helps you. Everything is written in the directory of the installation,
 where `docker compose` finds its files. What each service is for is in [The services](services.md).
 

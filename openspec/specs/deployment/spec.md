@@ -95,16 +95,6 @@ that same version.
 - **WHEN** a person follows the documentation of a release that is not the latest
 - **THEN** that version is installed
 
-#### Scenario: Page that has changed after the release
-
-- **WHEN** a person reads in `main` a page of the documentation that is not the one of the latest release
-- **THEN** the page says so, with a link to the released documentation
-
-#### Scenario: Documentation of a release
-
-- **WHEN** a person reads the documentation of a release
-- **THEN** no page says that it may describe changes that are not released
-
 ### Requirement: Trial with examples
 
 A trial SHALL have, from the first start and without any other step, example people, example

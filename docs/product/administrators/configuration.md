@@ -1,10 +1,5 @@
 # Configuration
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
-> latest release.
-
 The options are at the beginning of `.env`, in the directory of the installation, each one explained. Change what you need and
 run `./queve-nano start`: it checks them, and does not change anything if one is wrong. For example, `BASE_URL` changes the
 address of the platform.

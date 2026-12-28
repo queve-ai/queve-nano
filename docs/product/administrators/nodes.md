@@ -1,10 +1,5 @@
 # Nodes
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
-> latest release.
-
 A node is another machine that lends its engine to the platform. **It does not open any port**: it
 connects to the platform, by HTTPS, and the requests arrive through that connection.
 

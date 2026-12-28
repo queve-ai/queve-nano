@@ -1,10 +1,5 @@
 # For administrators
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
-> latest release.
-
 You install the platform and look after it. Almost everything is done with the script `./queve-nano`, in the
 directory of the installation, and the rest in the administration of LiteLLM and, with the web, of Keycloak.
 

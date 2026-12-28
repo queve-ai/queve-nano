@@ -26,9 +26,6 @@ receives nothing more: delete it.
 - If `main` only has fixes, its pull request proposes a version such as 0.7.1. It is not published: that number is for the
   branch.
 
-The notices of the documentation, that say that a page may describe what is not released yet, are only in the pages that have
-changed after the last release. Each time that release-please updates its pull request, the workflow *CD* removes them there.
-
 ## Publish a version with something new
 
 Before merging its pull request:

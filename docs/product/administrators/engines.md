@@ -1,10 +1,5 @@
 # Engines
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
-> latest release.
-
 An engine runs a model. queve-nano works with any engine that has the API of OpenAI, and has
 a recipe for these ones:
 

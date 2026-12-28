@@ -96,9 +96,8 @@ pages are in `zensical.toml`, where a new page has to be added. From a page, lin
 
 - `docs/product` is for the people who use or deploy queve-nano, in one part for each reader:
   `users`, `administrators` and `node-owners`. In `main` it describes
-  what is in `main`, so a change updates it in the same pull request. A page that has changed
-  after the latest release starts with a notice: `python3 scripts/check_docs.py --fix` writes it. The pull request of
-  a release removes them all, so the tag of each version has its documentation without notices.
+  what is in `main`, so a change updates it in the same pull request. Each release tag keeps the
+  documentation of that version.
 - `docs/development` is for the people who develop it.
 - The README is stable: the main features and a link to the documentation of the latest
   release, which release-please updates. `scripts/check_docs.py` checks it.

@@ -1,10 +1,5 @@
 # For owners of a node
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
-> latest release.
-
 A **node** is a computer that lends its GPU to the platform, to run models for other people. If you have
 been asked to lend yours, this page says what you give, what you do, and how to leave.
 
