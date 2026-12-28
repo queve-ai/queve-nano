@@ -68,7 +68,10 @@ def read(info: dict[str, Any], project: str) -> list[Key]:
     return sorted(found, key=lambda key: key.name.lower())
 
 
-async def create(settings: Settings, person: str, project: str, name: str, days: int) -> str:
+async def create(
+    settings: Settings, person: str, project: str, name: str, days: int, **metadata: str
+) -> dict[str, Any]:
+    """Return what LiteLLM answers, with the key and when it expires."""
     async with act_as(settings, person) as gateway:
         body = {
             "user_id": person,
@@ -76,13 +79,14 @@ async def create(settings: Settings, person: str, project: str, name: str, days:
             "team_id": project,
             # It has to be unique in the whole platform, so it cannot be the name.
             "key_alias": f"key-{secrets.token_hex(8)}",
-            "metadata": {"name": name},
+            "metadata": {"name": name, **metadata},
             "duration": f"{days}d",
             # Without a limit, but its spend starts again from zero each week.
             "budget_duration": WEEK,
         }
         answer = await gateway.client.post("/key/generate", json=body)
-        return str(answer.raise_for_status().json()["key"])
+        created: dict[str, Any] = answer.raise_for_status().json()
+        return created
 
 
 async def revoke(settings: Settings, person: str, token: str) -> None:

@@ -95,7 +95,7 @@ technical knowledge: neither keys, nor programs. For now there is one:
 |---|---|
 | **Administrators: start** | [The editions][editions] · [Install][install] · [Configuration][configuration] · [First steps][first-steps] |
 | **Administrators: models and GPUs** | [How it works][how-models-work] · [Nodes][nodes] · [Look after the nodes][look-after-nodes] · [Language models][language-models] · [Images, audio and video][images-and-audio] · [Manage the models][models] · [Batches][batches] · [Engines][engines] |
-| **Administrators: users and projects** | [In LiteLLM][projects-in-litellm] · [In queve-nano][projects] |
+| **Administrators: users and projects** | [In LiteLLM][projects-in-litellm] · [In queve-nano][projects] · [Applications][applications] |
 | **Administrators: operation** | [Copies and upgrades][operate] · [The services][services] · [Dashboards][dashboards] · [Alerts][alerts] · [Logs][logs] · [Troubleshooting][troubleshooting] |
 | **Users** | [What you can do][users] · [The API][api] · [Projects and keys][keys] · [Manage a project][manage-a-project] · [The web chat][chat] · [Lend your GPU][lend-your-gpu] |
 
@@ -113,6 +113,7 @@ technical knowledge: neither keys, nor programs. For now there is one:
 [nodes]: https://queve-ai.github.io/queve-nano/product/administrators/nodes/
 [batches]: https://queve-ai.github.io/queve-nano/product/administrators/batches/
 [projects-in-litellm]: https://queve-ai.github.io/queve-nano/product/administrators/projects-in-litellm/
+[applications]: https://queve-ai.github.io/queve-nano/product/administrators/applications/
 [projects]: https://queve-ai.github.io/queve-nano/product/administrators/projects/
 [operate]: https://queve-ai.github.io/queve-nano/product/administrators/operate/
 [dashboards]: https://queve-ai.github.io/queve-nano/product/administrators/dashboards/

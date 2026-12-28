@@ -150,6 +150,15 @@
       "editions/web-admin/tests/test_projects.py"
     ]
   },
+  "Applications that spend for people": {
+    "code": [
+      "editions/web-admin/python/nano_web/applications.py",
+      "editions/web-admin/python/nano_web/register.py"
+    ],
+    "tests": [
+      "tests/integration/test_applications.py"
+    ]
+  },
   "Nodes with the engine of their owner": {
     "code": [
       "editions/models-api/nodes/python/nano_nodes/nodes.py",

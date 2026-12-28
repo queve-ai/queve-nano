@@ -104,7 +104,7 @@ document.querySelector("form").addEventListener("submit", async (event) => {
     const models = (await (await fetch("/v1/models", { headers })).json()).data.map((model) => model.id);
     const number = (value) => value.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 });
     const lines = ["✅ " + words.valid];
-    if (data.project) lines.push(words.project + ": " + data.project);
+    if (data.project) lines.push(words.project + ": " + data.project.name);
     lines.push(words.left + ": " + (data.limit === null ? words.unlimited : number(data.limit_remaining) + " " + words.of + " " + number(data.limit)));
     if (data.limit_reset) lines.push(words.renewed + ": " + new Date(data.limit_reset).toLocaleDateString(document.documentElement.lang));
     lines.push(words.models + ": " + models.join(", "));

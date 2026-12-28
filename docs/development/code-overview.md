@@ -55,7 +55,7 @@ has no reason here, or if a number is old.
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
 | The base: database, options and start | 270 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
-| The credit of a key | 55 | 50 | Whoever only has a key does not know how much is left, until a request is rejected |
+| The credit of a key | 70 | 50 | Whoever only has a key does not know how much is left, until a request is rejected |
 | The page of help | 115 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
 | Flexible and batch prices | 160 | 165 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 1075 | 435 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
@@ -67,7 +67,7 @@ has no reason here, or if a number is old.
 | Metrics of the nodes and the batches | 50 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **3195** | **2085** | |
+| **Total** | **3210** | **2085** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
@@ -207,10 +207,11 @@ Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-
 |---|---|---|---|
 | The sign-in, joined to the platform | 5 | 0 | The chat cannot reach the sign-in, because it only accepts HTTPS. The rest of the sign-in is the configuration of Keycloak |
 | Personal quota, and blocking who leaves | 215 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
-| Page of projects and keys | 860 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
+| Page of projects and keys | 880 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 315 | 250 | An administrator adds and removes every member, and changes their limits |
-| **Total** | **2305** | **650** | |
+| Applications that spend for people | 420 | 205 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
+| **Total** | **2745** | **855** | |
 
 The design is the largest file of the project. The personal quota is also tested with the projects.
 
@@ -256,6 +257,15 @@ Where: [`editions/web-admin/python/nano_web`](https://github.com/queve-ai/queve-
   people to itself. In **Keycloak**, an owner would have to see everybody, and could not add whoever has never
   signed in.
 - **Remove it when** LiteLLM opens the administrators of teams.
+
+### Applications that spend for people
+
+Where: [`editions/web-admin/python/nano_web`](https://github.com/queve-ai/queve-nano/tree/main/editions/web-admin/python/nano_web).
+
+- **What it does.** The command that registers an application, and the addresses where it asks for the projects of who has signed in, and for a key of that person.
+- **What exists.** **Keycloak** checks the application and the token of the person, and there is no code for that. **LiteLLM** creates the key and applies the budgets, but its sign-in
+  with tokens needs a commercial licence, and one key for the whole application does not apply the limits of each person.
+- **Remove it when** LiteLLM accepts the tokens of Keycloak without a commercial licence, with the teams of each person.
 
 ### The console of the projects
 
@@ -320,8 +330,8 @@ Where: [`editions/ai-services/chat/litellm`](https://github.com/queve-ai/queve-n
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| Installation, copies and upgrades | 800 | 1050 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
-| **Total** | **800** | **1050** | |
+| Installation, copies and upgrades | 810 | 1050 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| **Total** | **810** | **1050** | |
 
 ### Installation, copies and upgrades
 

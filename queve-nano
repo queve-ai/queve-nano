@@ -24,6 +24,7 @@ Usage: ./queve-nano <command>
   upgrade [version]        Copy them, and go to the latest version, or to that one
   project create [...]     Create a project (--help for its options)
   node add <name> [...]    Use the engine of another machine (node --help for the others)
+  application add <name> [...]  An application that spends in the name of people (--help)
   people check             Block now whoever is disabled in Keycloak
   uninstall [--delete-data]  Remove it. The data stays without that option
 
@@ -351,11 +352,19 @@ uninstall() {
   fi
 }
 
+# Only this command has the password of the administrator of Keycloak, and not the service.
+application() {
+  needs_installation
+  KEYCLOAK_ADMIN_PASSWORD=$(option KEYCLOAK_ADMIN_PASSWORD)
+  export KEYCLOAK_ADMIN_PASSWORD
+  compose exec --env KEYCLOAK_ADMIN_PASSWORD web nano applications "$@"
+}
+
 command=${1:-help}
 [ $# -eq 0 ] || shift
 case $command in
   help | -h | --help) usage; exit ;;
-  install | start | stop | status | logs | backup | restore | upgrade | project | people | node | uninstall) needs_docker ;;
+  install | start | stop | status | logs | backup | restore | upgrade | project | people | application | node | uninstall) needs_docker ;;
   *) usage >&2; exit 2 ;;
 esac
 case $command in
@@ -371,4 +380,5 @@ case $command in
   project) needs_installation; compose exec web nano projects "$@" ;;
   node) needs_installation; compose exec nodes nano nodes "$@" ;;
   people) needs_installation; compose exec web nano people "$@" ;;
+  application) application "$@" ;;
 esac

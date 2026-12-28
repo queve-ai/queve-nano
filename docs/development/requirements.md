@@ -3,7 +3,7 @@
 These are the requirements with which queve-nano was designed at the beginning, and the few that were added later. Each one says if it is done, and the issues
 where it was done, with their pull requests.
 
-**85 are done ✅, and 2 are partly done 🟡.** What is left:
+**86 are done ✅, and 2 are partly done 🟡.** What is left:
 
 | ID | What is left | Issue |
 |---|---|---|
@@ -128,6 +128,7 @@ Priorities: **Must**, **Should**, **Could**. Status: ✅ done, 🟡 partly.
 | PRJ-13 | Membership changes made on the page are written to the log, with who made them | Should | ✅ | [#67](https://github.com/queve-ai/queve-nano/issues/67) · [#77](https://github.com/queve-ai/queve-nano/issues/77) |
 | PRJ-14 | Everyone has a **personal project** with a weekly budget, used by the chat and by the API keys that they create in it. It is created when they arrive | Must | ✅ | [#71](https://github.com/queve-ai/queve-nano/issues/71) |
 | PRJ-15 | An owners' guide explains how to manage people and keys on the page | Must | ✅ | [#51](https://github.com/queve-ai/queve-nano/issues/51) |
+| PRJ-16 | A registered application can spend in the name of who has signed in to it, only in the projects that the administrator allows, and with the budgets and limits of that person | Should | ✅ | [#238](https://github.com/queve-ai/queve-nano/issues/238) |
 
 ### 4.6 Nodes (NOD)
 
