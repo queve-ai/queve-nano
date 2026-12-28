@@ -227,7 +227,9 @@
       "tests/integration/test_metrics.py",
       "tests/integration/test_single_sign_on.py",
       "tests/integration/test_engines.py",
-      "tests/engines/test_engine.py"
+      "tests/engines/test_engine.py",
+      "tests/integration/test_certificates.py",
+      "tests/integration/test_other_provider.py"
     ]
   },
   "The environment of the tests": {
