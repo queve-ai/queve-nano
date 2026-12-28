@@ -1,11 +1,11 @@
-# People, projects and spend
+# Users, projects and spend
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../../README.md) links to the documentation of the latest release.
 
 **This page is from the [edition](editions.md) *Web admin*.** With *Models API*, you create the
-[teams and the keys](install.md#projects-and-keys) in LiteLLM.
+[projects and the keys in LiteLLM](projects-in-litellm.md).
 
 People sign in with Keycloak. Everything that they spend is in LiteLLM, in projects. There are two kinds:
 

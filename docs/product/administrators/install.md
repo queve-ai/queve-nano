@@ -131,21 +131,10 @@ options. Without it, nobody does.
 
 #### Projects and keys
 
-In the Models API Edition, **administrators manage the projects and the keys in the web page of LiteLLM**. There is no page of
+In the Models API Edition, administrators manage the projects, their budgets and the keys in the web page of LiteLLM. There is no page of
 queve-nano for the projects, and users have neither accounts nor pages: they only receive a key.
 
-That page is <http://127.0.0.1:4000/ui>. It only listens on the machine itself: [Administration](operate.md#administration)
-says how to open it from another one, and its password. There:
-
-1. [Add a model](models.md#add-a-model), if you have not chosen an engine.
-2. In *Teams*, create a team for each project, with its budget.
-3. In *Virtual Keys*, create a key for each user or program, in the team of its project, and send it to them.
-
-With the key, users have [the API](../users/api.md), and can ask [what is left](../users/api.md#what-is-left).
-
-If you are several administrators, create in *Internal Users* one for each, with the role *Proxy Admin* and a password.
-
-To check that the platform answers, ask for `https://ai.example.org/healthz`.
+[Projects and keys in LiteLLM](projects-in-litellm.md) explains how to do it.
 
 ### Web Admin Edition
 
@@ -171,8 +160,10 @@ Each user has a personal budget of 5 credits a week. To change it, add `--person
 
 #### Projects
 
-This edition has a page for the projects, `/portal`, where users create their own keys: you do not have to do it in LiteLLM. Sign in with your own account in the address of the platform, to
-check it, and [create the first project](projects.md#create-a-project).
+Users see their projects and create their own keys in a page of queve-nano, `/portal`. Administrators create the projects, and
+the owners of each one manage its members.
+
+[Users, projects and spend](projects.md) explains how to do it.
 
 ### AI Services Edition
 
@@ -189,5 +180,5 @@ same account.
 
 ## After it
 
-With any edition, keep [a copy of `.env`](configuration.md) in a safe place: it has the passwords, and
+With any edition, ask for `https://ai.example.org/healthz` to check that the platform answers, and keep [a copy of `.env`](configuration.md) in a safe place: it has the passwords, and
 without it the data cannot be read.
