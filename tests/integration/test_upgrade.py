@@ -119,7 +119,8 @@ def test_upgrade(tmp_path: Path) -> None:
 
         before = containers()
         with deployment.env_file.open("a", encoding="utf-8") as file:
-            file.write("FLEX_PRICE=0.4\nPEOPLE_CHECK_SECONDS=200\n")
+            # One of the gateway, one of the web, and one of the batches and the nodes.
+            file.write("FLEX_PRICE=0.4\nPEOPLE_CHECK_SECONDS=200\nTIMEZONE=Europe/Madrid\n")
         with People(deployment, long=True) as people:
             time.sleep(3)
             deployment.script("start")
