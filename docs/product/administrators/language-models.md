@@ -584,8 +584,8 @@ Choose the model, and copy its command:
 
 ### V100S, 32 GB
 
-It is of the Volta generation, of 2019. The official images of [vLLM](https://vllm.ai) and [SGLang](https://www.sglang.io) do not support them, so some models need another
-engine: their command says it.
+It is of the Volta generation, of 2019. The official images of [vLLM](https://vllm.ai) and [SGLang](https://www.sglang.io) do not support it, so some models use another
+image, [`queveai/vllm-volta`](#the-image-for-volta). Their command already has it.
 
 | Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
@@ -612,18 +612,18 @@ Choose the model, and copy its command:
 
 === "Gemma 4 26B"
 
-    **First, the owner of the machine has to [build the image of 1Cat-vLLM](#build-the-image-of-1cat-vllm)**, once. Then:
-
     ```bash
     ./queve-nano node engine lab-1 vllm \
       --model RedHatAI/gemma-4-26B-A4B-it-NVFP4 --name gemma-4-26b \
-      --image 1cat-vllm:1.6.1 \
-      --args "--dtype half --trust-remote-code --max-model-len 131072 \
+      --image queveai/vllm-volta:1.6.1 \
+      --args "--dtype half --trust-remote-code --max-model-len 32768 \
         --gpu-memory-utilization 0.85 --max-num-seqs 64 --reasoning-parser gemma4 \
         --enable-auto-tool-choice --tool-call-parser gemma4"
     ```
 
     Weights: [RedHatAI/gemma-4-26B-A4B-it-NVFP4](https://huggingface.co/RedHatAI/gemma-4-26B-A4B-it-NVFP4), tested with its version `3915921b`.
+
+    It is [only for short texts](#known-problems): the command has a limit of 32,768 tokens for each conversation.
 
 === "Gemma 4 26B, GGUF"
 
@@ -648,12 +648,10 @@ Choose the model, and copy its command:
 
 === "Qwen3.5 9B"
 
-    **First, the owner of the machine has to [build the image of 1Cat-vLLM](#build-the-image-of-1cat-vllm)**, once. Then:
-
     ```bash
     ./queve-nano node engine lab-1 vllm \
       --model Qwen/Qwen3.5-9B --name qwen3.5-9b \
-      --image 1cat-vllm:1.6.1 \
+      --image queveai/vllm-volta:1.6.1 \
       --env VLLM_1CAT_DISABLE_SM70_MTP_DEFAULTS=1 \
       --args "--dtype half --trust-remote-code --max-model-len 65536 \
         --gpu-memory-utilization 0.90 --max-num-seqs 64 --reasoning-parser qwen3 \
@@ -664,12 +662,10 @@ Choose the model, and copy its command:
 
 === "Qwen3.6 35B"
 
-    **First, the owner of the machine has to [build the image of 1Cat-vLLM](#build-the-image-of-1cat-vllm)**, once. Then:
-
     ```bash
     ./queve-nano node engine lab-1 vllm \
       --model nvidia/Qwen3.6-35B-A3B-NVFP4 --name qwen3.6-35b \
-      --image 1cat-vllm:1.6.1 \
+      --image queveai/vllm-volta:1.6.1 \
       --args "--dtype half --trust-remote-code --language-model-only --max-model-len 131072 \
         --gpu-memory-utilization 0.95 --max-num-seqs 64 --max-num-batched-tokens 4096 \
         --reasoning-parser qwen3 --enable-auto-tool-choice \
@@ -680,12 +676,10 @@ Choose the model, and copy its command:
 
 === "Qwen3.8 27B"
 
-    **First, the owner of the machine has to [build the image of 1Cat-vLLM](#build-the-image-of-1cat-vllm)**, once. Then:
-
     ```bash
     ./queve-nano node engine lab-1 vllm \
       --model nvidia/Qwen3.8-27B-NVFP4 --name qwen3.8-27b \
-      --image 1cat-vllm:1.6.1 \
+      --image queveai/vllm-volta:1.6.1 \
       --gpus 0,1 \
       --args "--dtype half --trust-remote-code -tp 2 --language-model-only \
         --max-model-len 131072 --gpu-memory-utilization 0.85 --max-num-seqs 64 \
@@ -698,12 +692,10 @@ Choose the model, and copy its command:
 
 === "Qwen4 35B"
 
-    **First, the owner of the machine has to [build the image of 1Cat-vLLM](#build-the-image-of-1cat-vllm)**, once. Then:
-
     ```bash
     ./queve-nano node engine lab-1 vllm \
       --model RadixArk/Qwen4-35B-A3B-NVFP4 --name qwen4-35b \
-      --image 1cat-vllm:1.6.1 \
+      --image queveai/vllm-volta:1.6.1 \
       --gpus 0,1 \
       --args "--dtype half --trust-remote-code -tp 2 --max-model-len 262144 \
         --gpu-memory-utilization 0.90 --max-num-seqs 16 --max-num-batched-tokens 4096 \
@@ -718,21 +710,15 @@ Choose the model, and copy its command:
 
     Weights: [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4), tested with its version `b5e5f103`.
 
-## Build the image of 1Cat-vLLM
+## The image for Volta
 
-[1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM) is an engine made from vLLM for the GPUs of the Volta generation. Its authors do not publish its image, so
-**the owner builds it on the machine of the node**, once. It needs some 30 GB of free disk:
+`queveai/vllm-volta` has [1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM), an engine made from vLLM for the GPUs of the Volta generation. Its authors do not publish an image, so we do, in
+[Docker Hub](https://hub.docker.com/r/queveai/vllm-volta): 5.5 GB to download, and 17 GB on the disk. How it is built, with the version of each part, is in
+[its repository](https://github.com/queve-ai/vllm-volta).
 
-```bash
-curl -fL https://github.com/1CatAI/1Cat-vLLM/releases/download/v1.6.1/1cat-vllm-1.6.1-docker.tar.gz | tar xz
-docker build -t 1cat-vllm:1.6.1 \
-  --build-arg APT_MIRROR=http://archive.ubuntu.com/ubuntu \
-  --build-arg PIP_INDEX_URL=https://pypi.org/simple \
-  1cat-vllm-1.6.1-docker
-```
-
-Use this version. It has the license Apache 2.0. From the 2.0 on, it is another engine, 1CatRT, that is not tested here, and its license is not
-open source: it excludes some companies.
+- **The first start takes some minutes**, because the engine compiles a part for the GPU: from 3 to 5 with Qwen3.6, and from 6 to 10 with Qwen4.
+- **It is only for Volta**, such as the V100 and the V100S. For newer GPUs, use the official images.
+- **It has the version 1.6.1**, with the license Apache 2.0. From the 2.0 on it is another engine, 1CatRT, whose license is not open source: it excludes some companies.
 
 ## Known problems
 
