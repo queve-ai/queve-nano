@@ -42,6 +42,11 @@ def test_without_a_terminal_it_does_not_ask(tmp_path: Path) -> None:
     assert f"{tmp_path}/queve-nano: install --deployment trial: \n" in done.stdout
 
 
+def test_another_version(tmp_path: Path) -> None:
+    install(tmp_path, "sh", "-c", f"cat {ROOT}/install.sh | QUEVE_NANO_VERSION=0.8.0 sh")
+    assert "releases/download/v0.8.0/queve-nano" in (tmp_path / "log").read_text(encoding="utf-8")
+
+
 def test_it_only_works_on_linux(tmp_path: Path) -> None:
     uname = tmp_path / "bin" / "uname"
     uname.parent.mkdir()

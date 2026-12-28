@@ -1,9 +1,5 @@
 # The editions
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
-
 queve-nano has **three editions, and each one has everything that the previous one has**. You install the one that you need, and
 nothing of the larger ones runs: neither their services, nor their databases, nor their passwords. Each edition also has
 **optional modules**, that you turn on and off.

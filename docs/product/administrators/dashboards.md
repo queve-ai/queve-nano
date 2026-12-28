@@ -1,9 +1,5 @@
 # Dashboards
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
-
 With `MONITORING=yes` in `.env`, at `/grafana` in the address of the platform, [Grafana](https://grafana.com/docs/grafana/latest/) shows how the
 platform is and how it has been. People sign in as in the rest of it. With the [edition](editions.md) *Models API*,
 only the administrator enters: `admin`, with the `GRAFANA_ADMIN_PASSWORD` of `.env`.

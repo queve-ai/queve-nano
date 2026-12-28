@@ -1,9 +1,5 @@
 # Projects and keys
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
-
 **Only some platforms have this page.** Without it, the administrator gives you the key, and you see
 [what is left](api.md#what-is-left) with the API.
 

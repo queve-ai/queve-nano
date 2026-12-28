@@ -1,9 +1,5 @@
 # Logs
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
-
 By default, Docker keeps the last 100 MB of the logs of each service, and an upgrade loses them.
 `./queve-nano logs <service>` shows them.
 

@@ -12,9 +12,13 @@ example people and projects.
 1. Install the trial, in the directory `queve-nano`. It is the edition *AI services*, **with all the modules**. It needs about 4 GB of
    free memory, and the first time takes several minutes:
 
+   <!-- x-release-please-start-version -->
+
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | sh -s -- --deployment trial
+   curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.8.0 sh -s -- --deployment trial
    ```
+
+   <!-- x-release-please-end -->
 
    To try a smaller one, add `--edition web-admin` or `--edition models-api`. Then skip the steps that say another edition. You can
    go to a larger one later, but the example projects are only created here, when installing.

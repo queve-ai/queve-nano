@@ -1,9 +1,5 @@
 # Models
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
-
 Models are managed in LiteLLM, which only listens on the machine itself: in its
 [interface](operate.md#administration) or with its [administration API][api], as in
 these examples. Changes take effect at once, without a restart.

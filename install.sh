@@ -3,7 +3,8 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | sh
 #
-# It downloads the script of that version, and runs its "install" with the same options.
+# It downloads the script of that version, or of the one in QUEVE_NANO_VERSION, and runs its "install"
+# with the same options.
 set -eu
 
 main() {
@@ -17,7 +18,11 @@ main() {
   fi
   mkdir -p queve-nano
   cd queve-nano
-  curl -fsSLO https://github.com/queve-ai/queve-nano/releases/latest/download/queve-nano
+  case ${QUEVE_NANO_VERSION:-} in
+    [0-9]*) release=download/v$QUEVE_NANO_VERSION ;;
+    *) release=latest/download ;;
+  esac
+  curl -fsSLO "https://github.com/queve-ai/queve-nano/releases/$release/queve-nano"
   chmod +x queve-nano
   # The input is this script, so the questions are answered in the terminal, if there is one.
   terminal=/dev/null

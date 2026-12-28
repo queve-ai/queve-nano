@@ -1,9 +1,5 @@
 # Documentation of queve-nano
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../README.md) links to the documentation of the latest release.
-
 **Not every platform has the same.** Whoever installs it chooses one of three editions, and each one has what the previous one
 has:
 
