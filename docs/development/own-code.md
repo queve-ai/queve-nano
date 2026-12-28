@@ -31,13 +31,13 @@ code of others, and a test often checks several. All of them need the first row.
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 285 | 230 | An administrator adds and removes every member, and changes their limits |
 | Nodes with the engine of their owner | 870 | 495 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
-| Nodes managed from the platform | 390 | 435 | The owner of each machine starts and changes its engine |
+| Nodes managed from the platform | 390 | 455 | The owner of each machine starts and changes its engine |
 | The owner takes their machine back | 75 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
 | Projects of each node | 40 | 0 | Everybody uses every machine, or each model has another name on the machines that are only for some |
 | Metrics of the nodes and the batches | 50 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **6130** | **3745** | |
+| **Total** | **6130** | **3765** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 

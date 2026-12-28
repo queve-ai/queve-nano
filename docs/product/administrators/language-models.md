@@ -22,24 +22,21 @@ model and options go [in `.env`](engines.md#on-the-machine-of-the-platform).
 
 ## Start one
 
-This command starts gpt-oss 20B, with the engine [vLLM](https://vllm.ai). Users ask for it as `gpt-oss-20b`, and it costs them 0.1 credits for a million tokens that
-it reads, and 0.4 for a million that it writes:
+1. Look for your GPU in the [tested models](#tested-models). If it is not there, look for one with the same memory, or less.
+2. Choose the model, with the speeds of the table, and copy its command. It is complete: it has the engine, its version, the model and its options.
+3. Change `lab-1` for the name of your node, and run the command in the directory of the platform.
+4. Wait until `./queve-nano node list` says `ready`. The first start of an engine can take ten minutes more than the next ones: it compiles for
+    that GPU.
 
-```bash
-./queve-nano node engine lab-1 vllm --model openai/gpt-oss-20b --name gpt-oss-20b \
-  --input-price 0.1 --output-price 0.4 \
-  --image vllm/vllm-openai:v0.34.0 \
-  --args "--max-model-len 131072 --reasoning-parser openai_gptoss --enable-auto-tool-choice --tool-call-parser openai"
-```
+You can also change `--name`, which is the name for users, and add the price in credits for a million tokens, such as `--input-price 0.1
+--output-price 0.4`. Without it, the model has [the one by default](nodes.md#the-price-of-a-model).
 
-For another one, take its model, its engine and its `--args` from the [tables below](#tested-models).
-
-- [The options of each engine](engines.md#the-options-of-each-engine) says where its authors explain all the ones of `--args`.
-- The first start of an engine can take ten minutes more than the next ones: it compiles for that GPU.
+The rest is inside `--args`, and depends on the model: besides the memory, it says how the model writes its reasoning and calls the tools.
+[The options of each engine](engines.md#the-options-of-each-engine) are explained by its authors.
 
 ## Tested models
 
-They were tested in managed nodes, in December 2026. With each one: a chat, its reasoning, tools, an answer with a JSON schema, an image, a long
+They were tested in managed nodes, in December 2026, except [some of the GB10](#more-models-for-the-gb10). With each one: a chat, its reasoning, tools, an answer with a JSON schema, an image, a long
 text, 16 requests at once, and a user who asks while 40 [flexible requests](../users/api.md#service-classes) wait. All of them passed
 the chat, the reasoning apart from the answer, and the tools, and the JSON schema except where it is said below.
 
@@ -52,14 +49,13 @@ the chat, the reasoning apart from the answer, and the tools, and the JSON schem
 - **Text read** is the length of the test, not the limit of the model.
 - **A user waits** is what an interactive request takes when the engine is full of flexible ones. With
   [llama.cpp](https://github.com/ggml-org/llama.cpp) it is minutes, because [it does not have priorities](engines.md).
-- **Copy the `--args` complete.** Besides the memory, they say how that model writes its reasoning and calls the tools. Without them it can start,
-  but answer wrongly.
-- A file inside `--args`, such as a draft model or an `mmproj`, is written here with the name of its repository. The
-  engine needs its path in the machine, below `/root/.cache/huggingface/hub`.
+
+- **The tests of llama.cpp were with its version b13099**, compiled for each GPU. The commands use the one of the platform, which is newer and downloads
+  by itself the files to see images and to go faster.
 
 ### One GPU of 24 GB, Blackwell
 
-An RTX PRO 4000.
+An RTX PRO 4000. The Gemma 4 26B of this table does not have a command, because its weights are ours and are not published.
 
 | Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
@@ -72,16 +68,96 @@ An RTX PRO 4000.
 | Qwen3.6 35B | No | 150 | 633 | 26,000 | 6 s |
 | Qwen4 35B | No | 139 | 183 | 29,000 | 114 s |
 
-| Model | Weights | Engine | `--args` |
-|---|---|---|---|
-| Gemma 4 12B | [RedHatAI/gemma-4-12B-it-NVFP4](https://huggingface.co/RedHatAI/gemma-4-12B-it-NVFP4) `604bb740` | [vLLM](https://vllm.ai) 0.34.0 | `--max-model-len 65536 --gpu-memory-utilization 0.80 --reasoning-parser gemma4 --enable-auto-tool-choice --tool-call-parser gemma4 --speculative-config '{"method":"mtp","model":"google/gemma-4-12B-it-assistant","num_speculative_tokens":4}'` |
-| Gemma 4 26B | Ours, in NVFP4, not published | vLLM 0.34.0 | `--max-model-len 131072 --gpu-memory-utilization 0.93 --reasoning-parser gemma4 --enable-auto-tool-choice --tool-call-parser gemma4 --limit-mm-per-prompt '{"image":0,"video":0,"audio":0}'` |
-| gpt-oss 20B | [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) `6cee5e81` | vLLM 0.34.0 | `--max-model-len 131072 --reasoning-parser openai_gptoss --enable-auto-tool-choice --tool-call-parser openai` |
-| MiniCPM5 15B | [openbmb/MiniCPM5-15B-A2.5B-GPTQ](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GPTQ) `5b973234` | vLLM 0.35.0 | `--max-model-len 65536 --gpu-memory-utilization 0.65 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser minicpm5` |
-| Nemotron 3.5 Lightning 30B | [nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4) `bee75962` | vLLM 0.34.0 | `--max-model-len 65536 --gpu-memory-utilization 0.96 --max-num-seqs 16 --moe-backend marlin --kv-cache-dtype fp8 --mamba-backend flashinfer --mamba-cache-mode align --reasoning-parser nemotron_v3 --enable-auto-tool-choice --tool-call-parser qwen3_coder` |
-| Qwen3.5 9B | [RedHatAI/Qwen3.5-9B-FP8-dynamic](https://huggingface.co/RedHatAI/Qwen3.5-9B-FP8-dynamic) `b7b02b9b` | vLLM 0.34.0 | `--max-model-len 65536 --gpu-memory-utilization 0.80 --max-num-seqs 64 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder` |
-| Qwen3.6 35B | [nvidia/Qwen3.6-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen3.6-35B-A3B-NVFP4) `1355db6a` | vLLM 0.34.0 | `--max-model-len 32768 --gpu-memory-utilization 0.97 --max-num-seqs 16 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --limit-mm-per-prompt '{"image":0,"video":0,"audio":0}'` |
-| Qwen4 35B | [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) `252c8a4e`, `UD-IQ4_XS` | llama.cpp b13099 | `-c 163840 -np 4 -no-kvu -ctk q8_0 -ctv q8_0 --spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-model unsloth/Qwen4-35B-A3B-GGUF/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf` |
+Choose the model, and copy its command:
+
+=== "Gemma 4 12B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model RedHatAI/gemma-4-12B-it-NVFP4 --name gemma-4-12b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 65536 --gpu-memory-utilization 0.80 --reasoning-parser gemma4 \
+        --enable-auto-tool-choice --tool-call-parser gemma4 \
+        --speculative-config '{\"method\":\"mtp\",\"model\":\"google/gemma-4-12B-it-assistant\",\"num_speculative_tokens\":4}'"
+    ```
+
+    Weights: [RedHatAI/gemma-4-12B-it-NVFP4](https://huggingface.co/RedHatAI/gemma-4-12B-it-NVFP4), tested with its version `604bb740`.
+
+=== "gpt-oss 20B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model openai/gpt-oss-20b --name gpt-oss-20b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 131072 --reasoning-parser openai_gptoss \
+        --enable-auto-tool-choice --tool-call-parser openai"
+    ```
+
+    Weights: [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b), tested with its version `6cee5e81`.
+
+=== "MiniCPM5 15B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model openbmb/MiniCPM5-15B-A2.5B-GPTQ --name minicpm5-15b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 65536 --gpu-memory-utilization 0.65 --reasoning-parser qwen3 \
+        --enable-auto-tool-choice --tool-call-parser minicpm5"
+    ```
+
+    Weights: [openbmb/MiniCPM5-15B-A2.5B-GPTQ](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GPTQ), tested with its version `5b973234`.
+
+=== "Nemotron 3.5 Lightning 30B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4 --name nemotron-3.5-lightning-30b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 65536 --gpu-memory-utilization 0.96 --max-num-seqs 16 \
+        --moe-backend marlin --kv-cache-dtype fp8 --mamba-backend flashinfer \
+        --mamba-cache-mode align --reasoning-parser nemotron_v3 \
+        --enable-auto-tool-choice --tool-call-parser qwen3_coder"
+    ```
+
+    Weights: [nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4), tested with its version `bee75962`.
+
+=== "Qwen3.5 9B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model RedHatAI/Qwen3.5-9B-FP8-dynamic --name qwen3.5-9b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 65536 --gpu-memory-utilization 0.80 --max-num-seqs 64 \
+        --reasoning-parser qwen3 --enable-auto-tool-choice \
+        --tool-call-parser qwen3_coder"
+    ```
+
+    Weights: [RedHatAI/Qwen3.5-9B-FP8-dynamic](https://huggingface.co/RedHatAI/Qwen3.5-9B-FP8-dynamic), tested with its version `b7b02b9b`.
+
+=== "Qwen3.6 35B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model nvidia/Qwen3.6-35B-A3B-NVFP4 --name qwen3.6-35b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 32768 --gpu-memory-utilization 0.97 --max-num-seqs 16 \
+        --reasoning-parser qwen3 --enable-auto-tool-choice \
+        --tool-call-parser qwen3_coder \
+        --limit-mm-per-prompt '{\"image\":0,\"video\":0,\"audio\":0}'"
+    ```
+
+    Weights: [nvidia/Qwen3.6-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen3.6-35B-A3B-NVFP4), tested with its version `1355db6a`.
+
+=== "Qwen4 35B"
+
+    ```bash
+    ./queve-nano node engine lab-1 llama-cpp \
+      --model unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS --name qwen4-35b \
+      --args "-c 163840 -np 4 -no-kvu -ctk q8_0 -ctv q8_0 --spec-type draft-mtp \
+        --spec-draft-n-max 2 --no-mmproj"
+    ```
+
+    Weights: [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), tested with its version `252c8a4e`.
 
 ### One GPU of 94 GB, Hopper
 
@@ -103,21 +179,174 @@ An H100 NVL.
 | Qwen3.8 27B | No | 83 | 971 | 106,000 | Less than 1 s |
 | Qwen4 35B | Yes | 489 | 1,900 | 106,000 | Less than 1 s |
 
-| Model | Weights | Engine | `--args` |
-|---|---|---|---|
-| Gemma 4 12B | [google/gemma-4-12B-it](https://huggingface.co/google/gemma-4-12B-it) `43c9d014` | vLLM 0.35.0 | `--max-model-len 131072 --reasoning-parser gemma4 --enable-auto-tool-choice --tool-call-parser gemma4` |
-| Gemma 4 26B | [RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic](https://huggingface.co/RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic) `24225d6f` | vLLM 0.35.0 | `--max-model-len 131072 --reasoning-parser gemma4 --enable-auto-tool-choice --tool-call-parser gemma4` |
-| gpt-oss 120B | [openai/gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b) `b5c939de` | vLLM 0.35.0 | `--max-model-len 131072 --reasoning-parser openai_gptoss --enable-auto-tool-choice --tool-call-parser openai` |
-| gpt-oss 20B | [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) `6cee5e81` | vLLM 0.35.0 | `--max-model-len 131072 --reasoning-parser openai_gptoss --enable-auto-tool-choice --tool-call-parser openai` |
-| Inkling 2 Mini | [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) `5703cc20` | [SGLang](https://www.sglang.io), tag `inkling-2-mini` | `--context-length 131072 --mem-fraction-static 0.85 --reasoning-parser inkling --tool-call-parser inkling2` |
-| MiniCPM5 15B | [openbmb/MiniCPM5-15B-A2.5B](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B) `7fb38b9e` | vLLM 0.35.0 | `--max-model-len 131072 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser minicpm5` |
-| Mistral 5 Nano | [mistralai/NemoChonk-Nano-95B-A7B-Preview](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview) `001e8a39` | vLLM, nightly `fc695559` | `--max-model-len 131072 --tokenizer-mode mistral --config-format mistral --load-format mistral --reasoning-parser mistral --enable-auto-tool-choice --tool-call-parser mistral --speculative-config '{"method":"mtp","num_speculative_tokens":3}'` |
-| Muse Glimmer 1.5 30B | [meta-models/Muse-Glimmer-1.5-30B](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B) `4bc2b405` | vLLM, tag `muse-glimmer-15` | `--max-model-len 131072 --reasoning-parser muse_glimmer --enable-auto-tool-choice --tool-call-parser muse_glimmer --quantization fp8_per_channel --max-num-seqs 64` |
-| Nemotron 3.5 Super VL 120B | [nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4) `ae136832` | vLLM 0.35.0 | `--max-model-len 32768 --gpu-memory-utilization 0.95 --trust-remote-code --max-num-seqs 512 --max-num-batched-tokens 8192 --mamba-ssm-cache-dtype float16 --block-size 64 --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser nemotron_v3 --limit-mm-per-prompt '{"image":0,"video":0,"audio":0}'` |
-| Qwen3.5 9B | [RedHatAI/Qwen3.5-9B-FP8-dynamic](https://huggingface.co/RedHatAI/Qwen3.5-9B-FP8-dynamic) `b7b02b9b` | vLLM 0.35.0 | `--max-model-len 131072 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder` |
-| Qwen3.6 35B | [Qwen/Qwen3.6-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen3.6-35B-A3B-FP8) `c653bba4` | vLLM 0.35.0 | `--max-model-len 131072 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --speculative-config '{"method":"qwen3_5_mtp","num_speculative_tokens":3}'` |
-| Qwen3.8 27B | [Qwen/Qwen3.8-27B-FP8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8) `c3a462cc` | vLLM 0.35.0 | `--max-model-len 131072 --max-num-seqs 512 --kv-cache-dtype fp8_e4m3 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --limit-mm-per-prompt '{"image":0,"video":0,"audio":0}'` |
-| Qwen4 35B | [Qwen/Qwen4-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) `96ea0a85` | vLLM, tag `qwen4` | `--max-model-len 131072 --trust-remote-code --tokenizer Qwen/Qwen4-35B-A3B-FP8 --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 --kv-cache-dtype fp8 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'` |
+Choose the model, and copy its command:
+
+=== "Gemma 4 12B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model google/gemma-4-12B-it --name gemma-4-12b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --reasoning-parser gemma4 --enable-auto-tool-choice \
+        --tool-call-parser gemma4"
+    ```
+
+    Weights: [google/gemma-4-12B-it](https://huggingface.co/google/gemma-4-12B-it), tested with its version `43c9d014`.
+
+=== "Gemma 4 26B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic --name gemma-4-26b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --reasoning-parser gemma4 --enable-auto-tool-choice \
+        --tool-call-parser gemma4"
+    ```
+
+    Weights: [RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic](https://huggingface.co/RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic), tested with its version `24225d6f`.
+
+=== "gpt-oss 120B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model openai/gpt-oss-120b --name gpt-oss-120b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --reasoning-parser openai_gptoss \
+        --enable-auto-tool-choice --tool-call-parser openai"
+    ```
+
+    Weights: [openai/gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b), tested with its version `b5c939de`.
+
+=== "gpt-oss 20B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model openai/gpt-oss-20b --name gpt-oss-20b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --reasoning-parser openai_gptoss \
+        --enable-auto-tool-choice --tool-call-parser openai"
+    ```
+
+    Weights: [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b), tested with its version `6cee5e81`.
+
+=== "Inkling 2 Mini"
+
+    ```bash
+    ./queve-nano node engine lab-1 sglang \
+      --model thinkingmachines/Inkling-2-Mini --name inkling-2-mini \
+      --image lmsysorg/sglang:inkling-2-mini \
+      --args "--context-length 131072 --mem-fraction-static 0.85 --reasoning-parser inkling \
+        --tool-call-parser inkling2"
+    ```
+
+    Weights: [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), tested with its version `5703cc20`.
+
+=== "MiniCPM5 15B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model openbmb/MiniCPM5-15B-A2.5B --name minicpm5-15b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --reasoning-parser qwen3 --enable-auto-tool-choice \
+        --tool-call-parser minicpm5"
+    ```
+
+    Weights: [openbmb/MiniCPM5-15B-A2.5B](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B), tested with its version `7fb38b9e`.
+
+=== "Mistral 5 Nano"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model mistralai/NemoChonk-Nano-95B-A7B-Preview --name mistral-5-nano \
+      --image vllm/vllm-openai:nightly-fc6955592016cc3ab267446c9613936ef35e7823 \
+      --args "--max-model-len 131072 --tokenizer-mode mistral --config-format mistral \
+        --load-format mistral --reasoning-parser mistral --enable-auto-tool-choice \
+        --tool-call-parser mistral \
+        --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}'"
+    ```
+
+    Weights: [mistralai/NemoChonk-Nano-95B-A7B-Preview](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview), tested with its version `001e8a39`.
+
+=== "Muse Glimmer 1.5 30B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model meta-models/Muse-Glimmer-1.5-30B --name muse-glimmer-1.5-30b \
+      --image vllm/vllm-openai:muse-glimmer-15 \
+      --args "--max-model-len 131072 --reasoning-parser muse_glimmer \
+        --enable-auto-tool-choice --tool-call-parser muse_glimmer \
+        --quantization fp8_per_channel --max-num-seqs 64"
+    ```
+
+    Weights: [meta-models/Muse-Glimmer-1.5-30B](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B), tested with its version `4bc2b405`.
+
+=== "Nemotron 3.5 Super VL 120B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4 --name nemotron-3.5-super-vl-120b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 32768 --gpu-memory-utilization 0.95 --trust-remote-code \
+        --max-num-seqs 512 --max-num-batched-tokens 8192 \
+        --mamba-ssm-cache-dtype float16 --block-size 64 --enable-auto-tool-choice \
+        --tool-call-parser qwen3_coder --reasoning-parser nemotron_v3 \
+        --limit-mm-per-prompt '{\"image\":0,\"video\":0,\"audio\":0}'"
+    ```
+
+    Weights: [nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4), tested with its version `ae136832`.
+
+=== "Qwen3.5 9B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model RedHatAI/Qwen3.5-9B-FP8-dynamic --name qwen3.5-9b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --reasoning-parser qwen3 --enable-auto-tool-choice \
+        --tool-call-parser qwen3_coder"
+    ```
+
+    Weights: [RedHatAI/Qwen3.5-9B-FP8-dynamic](https://huggingface.co/RedHatAI/Qwen3.5-9B-FP8-dynamic), tested with its version `b7b02b9b`.
+
+=== "Qwen3.6 35B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model Qwen/Qwen3.6-35B-A3B-FP8 --name qwen3.6-35b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --reasoning-parser qwen3 --enable-auto-tool-choice \
+        --tool-call-parser qwen3_coder \
+        --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}'"
+    ```
+
+    Weights: [Qwen/Qwen3.6-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen3.6-35B-A3B-FP8), tested with its version `c653bba4`.
+
+=== "Qwen3.8 27B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model Qwen/Qwen3.8-27B-FP8 --name qwen3.8-27b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --max-num-seqs 512 --kv-cache-dtype fp8_e4m3 \
+        --reasoning-parser qwen3 --enable-auto-tool-choice \
+        --tool-call-parser qwen3_coder \
+        --limit-mm-per-prompt '{\"image\":0,\"video\":0,\"audio\":0}'"
+    ```
+
+    Weights: [Qwen/Qwen3.8-27B-FP8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8), tested with its version `c3a462cc`.
+
+=== "Qwen4 35B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model Qwen/Qwen4-35B-A3B-FP8 --name qwen4-35b \
+      --image vllm/vllm-openai:qwen4 \
+      --args "--max-model-len 131072 --trust-remote-code --tokenizer Qwen/Qwen4-35B-A3B-FP8 \
+        --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 \
+        --kv-cache-dtype fp8 \
+        --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}'"
+    ```
+
+    Weights: [Qwen/Qwen4-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8), tested with its version `96ea0a85`.
 
 ### One GB10, with 128 GB shared with the processor
 
@@ -127,13 +356,220 @@ It is arm64. The size of the cache of vLLM is fixed, to leave memory for the mac
 |---|---|---|---|---|---|
 | Qwen4 35B | Yes | 62 | 298 | 106,000 | 25 s |
 
-| Model | Weights | Engine | `--args` |
+Choose the model, and copy its command:
+
+=== "Qwen4 35B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model RadixArk/Qwen4-35B-A3B-NVFP4 --name qwen4-35b \
+      --image vllm/vllm-openai:qwen4 \
+      --args "--max-model-len 131072 --trust-remote-code --tokenizer Qwen/Qwen4-35B-A3B-FP8 \
+        --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 \
+        --enable-prefix-caching --kv-cache-dtype fp8 --max-num-batched-tokens 4096 \
+        --kv-cache-memory-bytes 12884901888 \
+        --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}'"
+    ```
+
+    Weights: [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4), tested with its version `b5e5f103`.
+
+#### More models for the GB10
+
+These ones were tested **only with their engine, and not through queve-nano**, so they do not have the same columns. The commands have the
+same options. *Users at once* is how many requests at the same time still receive 20 tokens a second each one:
+
+| Model | Images | Tokens a second, for one user | Users at once |
 |---|---|---|---|
-| Qwen4 35B | [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4) `b5e5f103` | vLLM, tag `qwen4` | `--max-model-len 131072 --trust-remote-code --tokenizer Qwen/Qwen4-35B-A3B-FP8 --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 --enable-prefix-caching --kv-cache-dtype fp8 --max-num-batched-tokens 4096 --kv-cache-memory-bytes 12884901888 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'` |
+| Gemma 4 12B | Yes | 23 | 16 |
+| Gemma 4 26B | No | 42 | 4 |
+| gpt-oss 120B | No | 34 | 4 |
+| gpt-oss 20B | No | 46 | 16 |
+| Inkling 2 Mini | No | 37 | 4 |
+| MiniCPM5 15B | No | 38 | 4 |
+| Nemotron 3.5 Lightning 30B | No | 114 | 32 |
+| Nemotron 3.5 Super VL 120B | Yes | 21 | Up to 3 |
+| Qwen3.5 9B | Yes | 35 | 32 |
+| Qwen3.6 35B | Yes | 118 | 32 |
+| Qwen3.8 27B | No | 21 | Up to 3 |
+
+It has a lot of memory, but it is slow to read: that is why the models that use few of their weights for each word, such as Qwen3.6 35B, go
+much better than the dense or the very large ones.
+
+Choose the model, and copy its command:
+
+=== "Gemma 4 12B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model RedHatAI/gemma-4-12B-it-NVFP4 --name gemma-4-12b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --gpu-memory-utilization 0.85 --reasoning-parser gemma4 \
+        --enable-auto-tool-choice --tool-call-parser gemma4 --enable-prefix-caching"
+    ```
+
+    Weights: [RedHatAI/gemma-4-12B-it-NVFP4](https://huggingface.co/RedHatAI/gemma-4-12B-it-NVFP4), tested with its version `604bb740`.
+
+=== "Gemma 4 26B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model google/gemma-4-26B-A4B-it --name gemma-4-26b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 131072 --gpu-memory-utilization 0.85 --reasoning-parser gemma4 \
+        --enable-auto-tool-choice --tool-call-parser gemma4 \
+        --limit-mm-per-prompt '{\"image\":0,\"video\":0,\"audio\":0}' \
+        --speculative-config '{\"method\":\"gemma4_mtp\",\"model\":\"google/gemma-4-26B-A4B-it-assistant\",\"num_speculative_tokens\":4}'"
+    ```
+
+    Weights: [google/gemma-4-26B-A4B-it](https://huggingface.co/google/gemma-4-26B-A4B-it), tested with its version `4d7ae498`.
+
+=== "gpt-oss 120B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model openai/gpt-oss-120b --name gpt-oss-120b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 131072 --gpu-memory-utilization 0.85 \
+        --reasoning-parser openai_gptoss --enable-auto-tool-choice \
+        --tool-call-parser openai"
+    ```
+
+    Weights: [openai/gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b), tested with its version `b5c939de`.
+
+=== "gpt-oss 20B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model openai/gpt-oss-20b --name gpt-oss-20b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 131072 --gpu-memory-utilization 0.85 \
+        --reasoning-parser openai_gptoss --enable-auto-tool-choice \
+        --tool-call-parser openai"
+    ```
+
+    Weights: [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b), tested with its version `6cee5e81`.
+
+=== "Inkling 2 Mini"
+
+    ```bash
+    ./queve-nano node engine lab-1 sglang \
+      --model thinkingmachines/Inkling-2-Mini --name inkling-2-mini \
+      --image lmsysorg/sglang:inkling-2-mini \
+      --env MAX_JOBS=4 \
+      --args "--context-length 131072 --mem-fraction-static 0.80 --reasoning-parser inkling \
+        --tool-call-parser inkling2"
+    ```
+
+    Weights: [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini), tested with its version `5703cc20`.
+
+=== "MiniCPM5 15B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model openbmb/MiniCPM5-15B-A2.5B --name minicpm5-15b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --gpu-memory-utilization 0.85 --reasoning-parser qwen3 \
+        --enable-auto-tool-choice --tool-call-parser minicpm5 --enable-prefix-caching"
+    ```
+
+    Weights: [openbmb/MiniCPM5-15B-A2.5B](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B), tested with its version `7fb38b9e`.
+
+=== "Nemotron 3.5 Lightning 30B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4 \
+      --name nemotron-3.5-lightning-30b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 131072 --gpu-memory-utilization 0.85 --moe-backend marlin \
+        --kv-cache-dtype fp8 --enable-prefix-caching --mamba-backend flashinfer \
+        --mamba-cache-mode align --reasoning-parser nemotron_v3 \
+        --enable-auto-tool-choice --tool-call-parser qwen3_coder \
+        --speculative-config '{\"method\":\"dspark\",\"model\":\"nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4-DSpark\",\"num_speculative_tokens\":3}'"
+    ```
+
+    Weights: [nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4), tested with its version `bee75962`.
+
+=== "Nemotron 3.5 Super VL 120B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4 \
+      --name nemotron-3.5-super-vl-120b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --gpu-memory-utilization 0.85 --trust-remote-code \
+        --max-num-batched-tokens 8192 --mamba-backend flashinfer \
+        --mamba-ssm-cache-dtype float16 --enable-mamba-cache-stochastic-rounding \
+        --mamba-cache-philox-rounds 5 --enable-mamba-shared-prefix-checkpoint \
+        --enable-prefix-caching --block-size 64 --prefix-match-unit 64 \
+        --reasoning-parser nemotron_v3 --enable-auto-tool-choice \
+        --tool-call-parser qwen3_coder"
+    ```
+
+    Weights: [nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4), tested with its version `ae136832`.
+
+=== "Qwen3.5 9B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model AxionML/Qwen3.5-9B-NVFP4 --name qwen3.5-9b \
+      --image vllm/vllm-openai:v0.35.0 \
+      --args "--max-model-len 131072 --gpu-memory-utilization 0.85 --reasoning-parser qwen3 \
+        --enable-auto-tool-choice --tool-call-parser qwen3_coder \
+        --enable-prefix-caching \
+        --speculative-config '{\"method\":\"qwen3_next_mtp\",\"num_speculative_tokens\":2}'"
+    ```
+
+    Weights: [AxionML/Qwen3.5-9B-NVFP4](https://huggingface.co/AxionML/Qwen3.5-9B-NVFP4), tested with its version `97aef923`.
+
+=== "Qwen3.6 35B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model nvidia/Qwen3.6-35B-A3B-NVFP4 --name qwen3.6-35b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 131072 --gpu-memory-utilization 0.85 --reasoning-parser qwen3 \
+        --enable-auto-tool-choice --tool-call-parser qwen3_coder \
+        --speculative-config '{\"method\":\"qwen3_5_mtp\",\"num_speculative_tokens\":3}'"
+    ```
+
+    Weights: [nvidia/Qwen3.6-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen3.6-35B-A3B-NVFP4), tested with its version `1355db6a`.
+
+=== "Qwen3.8 27B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model nvidia/Qwen3.8-27B-NVFP4 --name qwen3.8-27b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 131072 --gpu-memory-utilization 0.85 --kv-cache-dtype fp8_e4m3 \
+        --reasoning-parser qwen3 --enable-auto-tool-choice \
+        --tool-call-parser qwen3_coder \
+        --limit-mm-per-prompt '{\"image\":0,\"video\":0,\"audio\":0}' \
+        --speculative-config '{\"method\":\"dspark\",\"model\":\"RedHatAI/Qwen3.8-27B-speculator.dspark\",\"num_speculative_tokens\":7}'"
+    ```
+
+    Weights: [nvidia/Qwen3.8-27B-NVFP4](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4), tested with its version `482ca0f3`.
 
 ### GPUs of 32 GB, Volta
 
-V100S, from 2019. The official images of vLLM and SGLang do not support them: these results are with [1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM) 1.6.1, that is made from vLLM, and with llama.cpp b13099, both compiled for Volta.
+V100S, from 2019. The official images of [vLLM](https://vllm.ai) and [SGLang](https://www.sglang.io) do not support them. There are two other engines:
+
+- **llama.cpp**, as in any other GPU. There is nothing to prepare.
+- **[1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM) 1.6.1**, which is made from vLLM. The owner of the machine has to build its image first.
+
+These commands build it. **The owner runs them on the machine of the node**, once. It needs some 30 GB of free disk:
+
+```bash
+curl -fL https://github.com/1CatAI/1Cat-vLLM/releases/download/v1.6.1/1cat-vllm-1.6.1-docker.tar.gz | tar xz
+docker build -t 1cat-vllm:1.6.1 \
+  --build-arg APT_MIRROR=http://archive.ubuntu.com/ubuntu \
+  --build-arg PIP_INDEX_URL=https://pypi.org/simple \
+  1cat-vllm-1.6.1-docker
+```
+
+> [!NOTE]
+> Its version 1.6.1 has the license Apache 2.0. From the 2.0 on, it is another engine, 1CatRT, that is not tested here, and its license is not
+> open source: it excludes some companies.
 
 | Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
@@ -146,16 +582,111 @@ V100S, from 2019. The official images of vLLM and SGLang do not support them: th
 | Qwen3.8 27B, on 2 GPUs | No | 137 | 222 | 82,000 | 2 s |
 | Qwen4 35B, on 2 GPUs | Yes | 265 | 328 | 106,000 | 18 s |
 
-| Model | Weights | Engine | `--args` |
-|---|---|---|---|
-| Gemma 4 12B | [unsloth/gemma-4-12b-it-GGUF](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF) `fc034cff`, `gemma-4-12b-it-Q8_0.gguf` | llama.cpp b13099 | `-c 262144 -np 4 --mmproj unsloth/gemma-4-12b-it-GGUF/mmproj-F16.gguf` |
-| Gemma 4 26B | [RedHatAI/gemma-4-26B-A4B-it-NVFP4](https://huggingface.co/RedHatAI/gemma-4-26B-A4B-it-NVFP4) `3915921b` | 1Cat-vLLM | `--dtype half --trust-remote-code --max-model-len 131072 --gpu-memory-utilization 0.85 --max-num-seqs 64 --reasoning-parser gemma4 --enable-auto-tool-choice --tool-call-parser gemma4` |
-| Gemma 4 26B, GGUF | [unsloth/gemma-4-26B-A4B-it-GGUF](https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF) `c099eb48`, `gemma-4-26B-A4B-it-UD-Q4_K_M.gguf` | llama.cpp b13099 | `-c 262144 -np 4 --mmproj unsloth/gemma-4-26B-A4B-it-GGUF/mmproj-F16.gguf` |
-| Nemotron 3.5 Super VL 120B | [ggml-org/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-GGUF](https://huggingface.co/ggml-org/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-GGUF) `03fd362d`, `NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-Q4_0.gguf` | llama.cpp b13099 | `-c 262144 -np 2 --mmproj ggml-org/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-GGUF/mmproj-NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-Q8_0.gguf` |
-| Qwen3.5 9B | [Qwen/Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B) `c2022362` | 1Cat-vLLM | `--dtype half --trust-remote-code --max-model-len 65536 --gpu-memory-utilization 0.90 --max-num-seqs 64 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder` and `--env VLLM_1CAT_DISABLE_SM70_MTP_DEFAULTS=1` |
-| Qwen3.6 35B | [nvidia/Qwen3.6-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen3.6-35B-A3B-NVFP4) `1355db6a` | 1Cat-vLLM | `--dtype half --trust-remote-code --language-model-only --max-model-len 131072 --gpu-memory-utilization 0.95 --max-num-seqs 64 --max-num-batched-tokens 4096 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder` |
-| Qwen3.8 27B | [nvidia/Qwen3.8-27B-NVFP4](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4) `482ca0f3` | 1Cat-vLLM | `--dtype half --trust-remote-code -tp 2 --language-model-only --max-model-len 131072 --gpu-memory-utilization 0.85 --max-num-seqs 64 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --compilation-config '{"mode":0,"cudagraph_mode":"FULL_DECODE_ONLY"}'` |
-| Qwen4 35B | [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4) `b5e5f103` | 1Cat-vLLM | `--dtype half --trust-remote-code -tp 2 --max-model-len 262144 --gpu-memory-utilization 0.90 --max-num-seqs 16 --max-num-batched-tokens 4096 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --speculative-config '{"method":"mtp","num_speculative_tokens":4}'` |
+Choose the model, and copy its command:
+
+=== "Gemma 4 12B"
+
+    ```bash
+    ./queve-nano node engine lab-1 llama-cpp \
+      --model unsloth/gemma-4-12b-it-GGUF:Q8_0 --name gemma-4-12b \
+      --args "-c 262144 -np 4"
+    ```
+
+    Weights: [unsloth/gemma-4-12b-it-GGUF](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF), tested with its version `fc034cff`.
+
+=== "Gemma 4 26B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model RedHatAI/gemma-4-26B-A4B-it-NVFP4 --name gemma-4-26b \
+      --image 1cat-vllm:1.6.1 \
+      --args "--dtype half --trust-remote-code --max-model-len 131072 \
+        --gpu-memory-utilization 0.85 --max-num-seqs 64 --reasoning-parser gemma4 \
+        --enable-auto-tool-choice --tool-call-parser gemma4"
+    ```
+
+    Weights: [RedHatAI/gemma-4-26B-A4B-it-NVFP4](https://huggingface.co/RedHatAI/gemma-4-26B-A4B-it-NVFP4), tested with its version `3915921b`.
+
+=== "Gemma 4 26B, GGUF"
+
+    ```bash
+    ./queve-nano node engine lab-1 llama-cpp \
+      --model unsloth/gemma-4-26B-A4B-it-GGUF:UD-Q4_K_M --name gemma-4-26b \
+      --args "-c 262144 -np 4"
+    ```
+
+    Weights: [unsloth/gemma-4-26B-A4B-it-GGUF](https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF), tested with its version `c099eb48`.
+
+=== "Nemotron 3.5 Super VL 120B"
+
+    ```bash
+    ./queve-nano node engine lab-1 llama-cpp \
+      --model ggml-org/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-GGUF:Q4_0 --name nemotron-3.5-super-vl-120b \
+      --gpus 0,1,2,3 \
+      --args "-c 262144 -np 2"
+    ```
+
+    Weights: [ggml-org/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-GGUF](https://huggingface.co/ggml-org/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-GGUF), tested with its version `03fd362d`.
+
+=== "Qwen3.5 9B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model Qwen/Qwen3.5-9B --name qwen3.5-9b \
+      --image 1cat-vllm:1.6.1 \
+      --env VLLM_1CAT_DISABLE_SM70_MTP_DEFAULTS=1 \
+      --args "--dtype half --trust-remote-code --max-model-len 65536 \
+        --gpu-memory-utilization 0.90 --max-num-seqs 64 --reasoning-parser qwen3 \
+        --enable-auto-tool-choice --tool-call-parser qwen3_coder"
+    ```
+
+    Weights: [Qwen/Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B), tested with its version `c2022362`.
+
+=== "Qwen3.6 35B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model nvidia/Qwen3.6-35B-A3B-NVFP4 --name qwen3.6-35b \
+      --image 1cat-vllm:1.6.1 \
+      --args "--dtype half --trust-remote-code --language-model-only --max-model-len 131072 \
+        --gpu-memory-utilization 0.95 --max-num-seqs 64 --max-num-batched-tokens 4096 \
+        --reasoning-parser qwen3 --enable-auto-tool-choice \
+        --tool-call-parser qwen3_coder"
+    ```
+
+    Weights: [nvidia/Qwen3.6-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen3.6-35B-A3B-NVFP4), tested with its version `1355db6a`.
+
+=== "Qwen3.8 27B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model nvidia/Qwen3.8-27B-NVFP4 --name qwen3.8-27b \
+      --image 1cat-vllm:1.6.1 \
+      --gpus 0,1 \
+      --args "--dtype half --trust-remote-code -tp 2 --language-model-only \
+        --max-model-len 131072 --gpu-memory-utilization 0.85 --max-num-seqs 64 \
+        --reasoning-parser qwen3 --enable-auto-tool-choice \
+        --tool-call-parser qwen3_coder \
+        --compilation-config '{\"mode\":0,\"cudagraph_mode\":\"FULL_DECODE_ONLY\"}'"
+    ```
+
+    Weights: [nvidia/Qwen3.8-27B-NVFP4](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4), tested with its version `482ca0f3`.
+
+=== "Qwen4 35B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model RadixArk/Qwen4-35B-A3B-NVFP4 --name qwen4-35b \
+      --image 1cat-vllm:1.6.1 \
+      --gpus 0,1 \
+      --args "--dtype half --trust-remote-code -tp 2 --max-model-len 262144 \
+        --gpu-memory-utilization 0.90 --max-num-seqs 16 --max-num-batched-tokens 4096 \
+        --reasoning-parser qwen3 --enable-auto-tool-choice \
+        --tool-call-parser qwen3_coder \
+        --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":4}'"
+    ```
+
+    Weights: [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4), tested with its version `b5e5f103`.
 
 ## Known problems
 
@@ -164,7 +695,7 @@ V100S, from 2019. The official images of vLLM and SGLang do not support them: th
 - **Nemotron 3.5 Lightning** did not find a sentence in a long text: it reasoned until its limit, and did not answer.
 - **Gemma 4 26B on Volta is only for short texts**: it takes more than three minutes to read 24,000 tokens, and did not end one of 80,000 in 16 minutes. `node stop --now` cuts it.
 - **On Volta, long texts are slow**: from one to four minutes to read 80,000 tokens.
-- **Qwen3.5 9B on 1Cat-vLLM** needs the variable of the table: without it, the engine turns on options that make it hang.
+- **Qwen3.5 9B on 1Cat-vLLM** needs the `--env` of its command: without it, the engine turns on options that make it hang.
 
 ## What does not fit
 
