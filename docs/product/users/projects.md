@@ -4,12 +4,15 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../../README.md) links to the documentation of the latest release.
 
+**Only some platforms have this page.** Without it, the administrator gives you the key, and you see
+[what is left](api.md#what-is-left) with the API.
+
 Your projects are in `/portal`, after the address of the platform. For example,
 `https://ai.example.org/portal`.
 
 ![The page of the projects, with the personal one and the shared ones](../images/projects.png)
 
-- **Personal project.** Only yours. Your chat spends from it.
+- **Personal project.** Only yours. Your chat, if there is one, spends from it.
 - **The others** are shared: their members spend from the same budget, which is renewed on Mondays.
 - *Owner* or *Member* is what you are in each one. Only the owners [manage the
   members](manage-a-project.md).
