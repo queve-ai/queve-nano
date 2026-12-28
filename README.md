@@ -14,7 +14,7 @@ platform, and **users** use its models:
 |---|---|---|---|---|
 | **[Models API](#models-api)** | The API of the models. Administrators create the projects and the keys, and give them to the users | 1,300 | 4 | 0.9 GB |
 | **[Web admin](#web-admin)** | Also a web page. Users sign in with the account of their organization, and create their own keys | 3,500 | 6 | 1.7 GB |
-| **[AI services](#ai-services)** | Also services for users who do not program. For now, a web chat | 3,600 | 9 | 2.4 GB |
+| **[AI services](#ai-services)** | Also services based on AI with an interactive interface, that users can use without technical knowledge. For now, a web chat | 3,600 | 9 | 2.4 GB |
 
 The figures are approximate. Each edition also has **optional modules**, that administrators turn on and off, and only
 the chat is counted above: *Batches* has 1,050 lines more, *Nodes* 1,400, and *Monitoring* none. [The
@@ -85,7 +85,8 @@ All the above, and:
 
 ### AI services
 
-All the above, and:
+All the above, and services based on AI that have an interactive interface, so that users can use them in the browser without
+technical knowledge: neither keys, nor programs. For now there is one:
 
 - **Web chat** (module *Chat*; [LibreChat](https://www.librechat.ai)). Users sign in with the same account, choose a
   model, and spend from their personal budget. Their conversations are stored until they delete them.
