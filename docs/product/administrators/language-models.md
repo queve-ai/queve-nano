@@ -36,7 +36,7 @@ The rest is inside `--args`, and depends on the model: besides the memory, it sa
 
 ## Tested models
 
-They were tested in managed nodes, in December 2026, except [some of the GB10](#more-models-for-the-gb10). With each one: a chat, its reasoning, tools, an answer with a JSON schema, an image, a long
+They were tested in managed nodes, in December 2026, except [almost all the ones of the GB10](#one-gb10-with-128-gb-shared-with-the-processor). With each one: a chat, its reasoning, tools, an answer with a JSON schema, an image, a long
 text, 16 requests at once, and a user who asks while 40 [flexible requests](../users/api.md#service-classes) wait. All of them passed
 the chat, the reasoning apart from the answer, and the tools, and the JSON schema except where it is said below.
 
@@ -350,33 +350,10 @@ Choose the model, and copy its command:
 
 ### One GB10, with 128 GB shared with the processor
 
-It is arm64. The size of the cache of vLLM is fixed, to leave memory for the machine.
+It is arm64. It has a lot of memory, but it is slow to read: that is why the models that use few of their weights for each word, such as Qwen3.6 35B,
+go much better than the dense or the very large ones. The commands leave a part of the memory for the machine.
 
-| Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
-|---|---|---|---|---|---|
-| Qwen4 35B | Yes | 62 | 298 | 106,000 | 25 s |
-
-Choose the model, and copy its command:
-
-=== "Qwen4 35B"
-
-    ```bash
-    ./queve-nano node engine lab-1 vllm \
-      --model RadixArk/Qwen4-35B-A3B-NVFP4 --name qwen4-35b \
-      --image vllm/vllm-openai:qwen4 \
-      --args "--max-model-len 131072 --trust-remote-code --tokenizer Qwen/Qwen4-35B-A3B-FP8 \
-        --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 \
-        --enable-prefix-caching --kv-cache-dtype fp8 --max-num-batched-tokens 4096 \
-        --kv-cache-memory-bytes 12884901888 \
-        --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}'"
-    ```
-
-    Weights: [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4), tested with its version `b5e5f103`.
-
-#### More models for the GB10
-
-These ones were tested **only with their engine, and not through queve-nano**, so they do not have the same columns. The commands have the
-same options. *Users at once* is how many requests at the same time still receive 20 tokens a second each one:
+*Users at once* is how many requests at the same time still receive 20 tokens a second each one:
 
 | Model | Images | Tokens a second, for one user | Users at once |
 |---|---|---|---|
@@ -391,9 +368,10 @@ same options. *Users at once* is how many requests at the same time still receiv
 | Qwen3.5 9B | Yes | 35 | 32 |
 | Qwen3.6 35B | Yes | 118 | 32 |
 | Qwen3.8 27B | No | 21 | Up to 3 |
+| Qwen4 35B | Yes | 62 | 16 |
 
-It has a lot of memory, but it is slow to read: that is why the models that use few of their weights for each word, such as Qwen3.6 35B, go
-much better than the dense or the very large ones.
+Qwen4 35B was tested through queve-nano, and there a user waits 25 s if the engine is full of flexible requests. The others were tested only with
+their engine, with these same options.
 
 Choose the model, and copy its command:
 
@@ -549,6 +527,21 @@ Choose the model, and copy its command:
     ```
 
     Weights: [nvidia/Qwen3.8-27B-NVFP4](https://huggingface.co/nvidia/Qwen3.8-27B-NVFP4), tested with its version `482ca0f3`.
+
+=== "Qwen4 35B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model RadixArk/Qwen4-35B-A3B-NVFP4 --name qwen4-35b \
+      --image vllm/vllm-openai:qwen4 \
+      --args "--max-model-len 131072 --trust-remote-code --tokenizer Qwen/Qwen4-35B-A3B-FP8 \
+        --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 \
+        --enable-prefix-caching --kv-cache-dtype fp8 --max-num-batched-tokens 4096 \
+        --kv-cache-memory-bytes 12884901888 \
+        --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}'"
+    ```
+
+    Weights: [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4), tested with its version `b5e5f103`.
 
 ### GPUs of 32 GB, Volta
 
