@@ -3,7 +3,7 @@
   "description": "The lanes are explained in docs/development/dependencies.md. The last rule that matches wins.",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "docker:pinDigests", ":semanticCommits"],
   "timezone": "Etc/UTC",
-  "baseBranchPatterns": ["main", "/^\\d+\\.\\d+\\.x$/"],
+  "baseBranchPatterns": ["main", "0.9.x"],
   "schedule": ["* 0-5 * * 1"],
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,

@@ -10,20 +10,21 @@ link to its documentation. At the end, it publishes the [site of the documentati
 
 | Branch | What it receives | What it publishes | Who decides |
 |---|---|---|---|
-| `main` | Everything | 0.8.0, with what is new | The maintainer |
-| `0.7.x` | Fixes, and patch versions of the dependencies | 0.7.1, 0.7.2... | Nobody: the workflow *Patches* publishes it on Wednesdays, if its CI is green |
+| `main` | Everything | 0.10.0, with what is new | The maintainer |
+| `0.9.x` | Fixes, and patch versions of the dependencies | 0.9.1, 0.9.2... | Nobody: the workflow *Patches* publishes it on Wednesdays, if its CI is green |
 
-Publishing 0.7.0 creates `0.7.x` from it. When 0.8.0 is published, its own branch takes the place of `0.7.x`, which
-receives nothing more: delete it.
+Publishing 0.9.0 creates `0.9.x` from it. When 0.10.0 is published, its own branch takes the place of `0.9.x`, which
+stays as it was and receives nothing more: *Patches* only looks at the newest one, and Renovate at the one that is in
+[`renovate.json`](https://github.com/queve-ai/queve-nano/blob/main/.github/renovate.json).
 
 - **A fix is made in `main` first.** If it is also for who has the last release, take it to its branch, with another
   pull request: `git cherry-pick -x <commit>`. Nothing new goes there.
-- **Renovate opens its pull requests in both.** The patch versions also go to `main`: if not, 0.8.0 would have older
-  ones than 0.7.x.
+- **Renovate opens its pull requests in both.** The patch versions also go to `main`: if not, 0.10.0 would have older
+  ones than 0.9.x.
 - For an urgent patch, start the workflow *Patches* by hand.
 - The rules of `main` in GitHub have to include the branches `*.x`: without them, something could be merged before its
   checks end.
-- If `main` only has fixes, its pull request proposes a version such as 0.7.1. It is not published: that number is for the
+- If `main` only has fixes, its pull request proposes a version such as 0.9.1. It is not published: that number is for the
   branch.
 
 ## The site of the documentation
@@ -52,7 +53,8 @@ Before merging its pull request:
    request with a [`BEGIN_COMMIT_OVERRIDE`][override] block. If the image or the configuration of Caddy, the
    databases, the tunnel or the engines has changed, say it in the summary of the release: they stop for some seconds.
 4. After publishing, start the summary of the GitHub release with one or two
-   sentences on what people can do now that they could not do before. Then write in `OLDEST`, in
+   sentences on what people can do now that they could not do before. Write the new branch, such as `0.10.x`, in
+   `baseBranchPatterns` of `.github/renovate.json`. Then write in `FIRST_WITH_EDITIONS`, in
    `tests/integration/test_upgrade.py`, the first version of the minor one before the next, and remove what only
    served older ones. The test already finds the last one by itself.
 
