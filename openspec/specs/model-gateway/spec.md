@@ -140,3 +140,8 @@ be exhausted first, what is left of it and when it is renewed. The answer SHALL 
 
 - **WHEN** the key does not exist
 - **THEN** the answer is 401
+
+#### Scenario: Busy gateway
+
+- **WHEN** the gateway is too busy to answer
+- **THEN** the answer is 503, and says when to try again
