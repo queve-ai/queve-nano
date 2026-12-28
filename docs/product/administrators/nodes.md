@@ -3,9 +3,9 @@
 A node is another machine that lends its GPU to the platform. **It does not open any port**: it
 connects to the platform, by HTTPS, and the requests arrive through that connection.
 
-This page is for the administrator, and explains how to add one and start its first model. [Look after the
-nodes](look-after-nodes.md) has what comes later. Send the owner of the machine the [guide for owners of a
-node](../node-owners/README.md), with what they give, how they join and how they leave.
+This page is for the administrator, who adds the node together with **the owner of the machine**: the person who lends it, and who
+can run commands on it. The owner has their own page, the [guide for owners of a node](../node-owners/README.md), with what they give,
+how they join and how they leave. When the node works, go on with [Look after the nodes](look-after-nodes.md).
 
 There are two ways to add one:
 
@@ -17,10 +17,12 @@ There are two ways to add one:
 
 ## Who does what
 
+These are the steps for the two ways. Below, each way has the same ones, with their commands:
+
 | Step | The owner of the machine | The administrator |
 |---|---|---|
-| 1. Agree | Decides if they start the engine or leave it to the platform. Knows [what they give](../node-owners/README.md#what-you-give) | Decides if the machine can see the requests of users |
-| 2. Prepare | Installs Docker, and starts the engine if it is theirs | Chooses a name that will not change |
+| 1. Agree | Reads [what they give](../node-owners/README.md#what-you-give), and decides if they start the engine or leave it to the platform | Sends them the guide for owners, and decides if the machine can see the requests of users |
+| 2. Prepare | Installs [what the machine needs](../node-owners/README.md#before-you-start), and starts the engine if it is theirs | Chooses a name that will not change |
 | 3. Create | | `node add`, and sends the command by a private channel: it has a password |
 | 4. Join | Runs the command | Sees it in `node list` |
 | 5. Publish | | `node approve`, or `node engine` if it is managed |
@@ -36,24 +38,52 @@ There are two ways to add one:
 > machines of your organization, and tell it to their owners. For the others, use the engine of its
 > owner.
 
-**The owner of the machine runs one command, once.** Everything else is done from the platform:
+The owner of the machine runs one command, once. The administrator does everything else, in the directory of the platform:
 
-1. Choose a name, and run on the machine the command that it shows, before a day passes:
+1. **Agree: both.** The administrator sends the owner the [guide for owners of a node](../node-owners/README.md). Its part [If you leave
+    it to the platform](../node-owners/README.md#if-you-leave-it-to-the-platform) says what can be done on their machine.
+
+2. **Prepare: the owner, on their machine.** They install Docker and, for a GPU, the NVIDIA Container Toolkit, as in [Before you
+    start](../node-owners/README.md#before-you-start).
+
+3. **Create: the administrator, on the platform.** Choose a name for the node, here `lab-1`:
 
     ```bash
     ./queve-nano node add lab-1 --managed
     ```
 
-2. When `./queve-nano node list` says `without engine`, the machine is connected. Choose its engine,
-    [one of these](engines.md). This one starts [vLLM](https://vllm.ai), with a language model:
+    It does not change anything on the machine yet. It shows a long command, that starts with `docker compose`. Send it complete to the
+    owner, by a private channel, because it has a password.
+
+4. **Join: the owner, on their machine.** They run the command that they have received, **before a day passes**, and tell the
+    administrator. They have finished.
+
+5. **Publish: the administrator, on the platform.** Look at whether the machine has joined:
+
+    ```bash
+    ./queve-nano node list
+    ```
+
+    ```text
+    lab-1  without engine  -
+    ```
+
+    If it says `machine not connected`, the owner has not run the command yet, or it could not connect. With `without engine`, choose [an
+    engine](engines.md) and a model. This one starts [vLLM](https://vllm.ai), with a language model:
 
     ```bash
     ./queve-nano node engine lab-1 vllm --model Qwen/Qwen3-8B --name qwen3-8b \
       --args "--max-model-len 32768"
     ```
 
-The machine downloads the engine and the model, and users can use it when `node list` says
-`ready`. The model is already approved, and its options for the price are the ones of `approve`.
+    The machine downloads the engine and the model, which can take a while. Nobody has to approve it. For its price, add the same options
+    as in [`node approve`](#with-the-engine-of-its-owner).
+
+6. **Check: the administrator, on the platform.** When `./queve-nano node list` says `ready`, users can use the model:
+
+    ```text
+    lab-1  ready  vLLM  qwen3-8b (32768 tokens): as qwen3-8b
+    ```
 
 ### Options, and changes
 
@@ -149,10 +179,15 @@ the filter.
 
 ## With the engine of its owner
 
-1. On its machine, start any engine with the API of OpenAI, for example with one of the
-   [recipes](engines.md#on-another-machine) and `ENGINE_BIND=127.0.0.1`. It has to listen only on
-   the machine itself.
-2. On the platform, choose a name for the node:
+The owner chooses the model and looks after its engine. The administrator only decides if users can use it:
+
+1. **Agree: both.** The administrator sends the owner the [guide for owners of a node](../node-owners/README.md), and asks them for the
+    address and the key of their engine.
+
+2. **Prepare: the owner, on their machine.** They install Docker and start any engine with the API of OpenAI, for example with one of the
+    [recipes](engines.md#on-another-machine) and `ENGINE_BIND=127.0.0.1`. It has to listen only on the machine itself.
+
+3. **Create: the administrator, on the platform.** Choose a name for the node, here `physics-1`:
 
     ```bash
     ./queve-nano node add physics-1 --engine 127.0.0.1:8000 --engine-key
@@ -161,19 +196,24 @@ the filter.
     `--engine` is the address of the engine, seen from its machine. With `--engine-key` it asks for
     the `ENGINE_API_KEY` of the engine: leave it out if there is none.
 
-3. Run on the machine the command that it shows. It only needs Docker: the container
-   has no privileges.
-4. In some seconds, `./queve-nano node list` shows the engine and its models:
+    It shows a command, that starts with `docker run`. Send it complete to the owner, by a private channel, because it has a password.
+
+4. **Join: the owner, on their machine.** They run the command that they have received, and tell the administrator. It starts a container
+    without privileges, that connects their engine.
+
+5. **Publish: the administrator, on the platform.** In some seconds, `./queve-nano node list` shows the engine and its models:
 
     ```text
     physics-1  ready  vLLM  qwen3-8b (40960 tokens): to approve
     ```
 
-5. Approve each model, so that users can use it:
+    Approve each model, so that users can use it:
 
     ```bash
     ./queve-nano node approve physics-1 --name qwen3-8b --input-price 0.2 --output-price 0.6
     ```
+
+6. **Check: the administrator, on the platform.** `./queve-nano node list` now says `as qwen3-8b`, which is the name for users.
 
 > [!IMPORTANT]
 > The owner of the machine can see the requests that arrive at it. Approve only models of machines
@@ -192,7 +232,7 @@ the filter.
 
 ## If it does not connect
 
-Look at `docker logs queve-nano-physics-1` on the machine:
+For a node with the engine of its owner, ask the owner for what `docker logs queve-nano-physics-1` says on their machine:
 
 | It says | Why |
 |---|---|
