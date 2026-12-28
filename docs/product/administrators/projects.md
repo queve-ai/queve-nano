@@ -49,8 +49,7 @@ carol@example.org will be an owner when they sign in for the first time.
 
 - `physics-lab` is its identifier, which never changes, and `--name`, the name that users see.
 - `--budget` is in credits, and is renewed on Mondays.
-- `--owner` is the email of who manages the project. **They do not need to have signed in before**: the project waits for them. Write the email of the account
-  with which they will sign in.
+- `--owner` is the email of who manages the project. Write the one of the account with which they sign in.
 - `--model` is a model that it can use. Without it, it can use all of them.
 - `--owner`, `--model` and `--label` can be repeated.
 - With sensitive data, add `--trusted-nodes`: of the machines that their owners lend, it only uses
