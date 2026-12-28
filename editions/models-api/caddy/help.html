@@ -101,13 +101,15 @@ document.querySelector("form").addEventListener("submit", async (event) => {
     const found = await fetch("/api/v1/key", { headers });
     if (found.status === 401) return show(["❌ " + words.invalid]);
     const { data } = await found.json();
-    const models = (await (await fetch("/v1/models", { headers })).json()).data.map((model) => model.id);
+    const models = (await (await fetch("/api/v1/models", { headers })).json()).data;
     const number = (value) => value.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 });
     const lines = ["✅ " + words.valid];
     if (data.project) lines.push(words.project + ": " + data.project.name);
     lines.push(words.left + ": " + (data.limit === null ? words.unlimited : number(data.limit_remaining) + " " + words.of + " " + number(data.limit)));
     if (data.limit_reset) lines.push(words.renewed + ": " + new Date(data.limit_reset).toLocaleDateString(document.documentElement.lang));
-    lines.push(words.models + ": " + models.join(", "));
+    const described = models.filter((model) => model.description);
+    lines.push(words.models + ": " + models.map((model) => model.id).join(", "));
+    lines.push(...described.map((model) => model.id + ": " + model.description));
     show(lines);
   } catch {
     show([words.busy]);

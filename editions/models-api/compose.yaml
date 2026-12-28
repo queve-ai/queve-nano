@@ -82,6 +82,8 @@ services:
         target: /etc/litellm/config.yaml
       - source: models-${MODELS:-external}
         target: /etc/litellm/models.yaml
+      - source: catalogue
+        target: /etc/litellm/catalogue.py
       - source: credit
         target: /etc/litellm/credit.py
       - source: extension
@@ -159,6 +161,8 @@ configs:
     file: editions/models-api/caddy/locale/es.json
   create-database:
     file: editions/models-api/database/create-database.sh
+  catalogue:
+    file: editions/models-api/litellm/catalogue.py
   credit:
     file: editions/models-api/litellm/credit.py
   litellm:

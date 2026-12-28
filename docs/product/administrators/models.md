@@ -39,6 +39,37 @@ Then open **Advanced Settings**, at the end, turn on **Custom Pricing**, and wri
 In the same place, *LiteLLM Params* accepts other options, as JSON. With `{"max_parallel_requests": 16}`, the platform does not send more than
 16 requests at a time to that engine.
 
+### Say what it is for
+
+A name does not say if a model sees images, or if it is the right one for a task. What you write here is what users and applications see [with the API](../users/api.md#what-each-one-is-for-and-what-it-costs), also of its
+aliases.
+
+For a model of a node, use these options of `node engine` or `node approve`:
+
+```bash
+./queve-nano node approve physics-1 --name qwen3.6-35b --input-price 0.2 --output-price 0.6 \
+  --description "Fast, for everyday questions" --can images,reasoning,tools
+```
+
+- `--description`: in a few words, for who has to choose.
+- `--can`: of `images`, `reasoning` and `tools`, the ones that it can do. The others are then a *no*. Without this option, users see that nobody knows. `--can none` is for a model without any.
+- `--type`: `chat`, `embedding`, `rerank`, `transcription`, `speech`, `image`, `video` or `music`. Without it, it is the one of its price, or `chat`.
+
+The longest conversation is not written: the engine says it. If the model is already in another node, what you do not write is copied from there.
+
+For a model that you have added by hand, or that was there before, write it in *Model Info*, in its settings, as JSON:
+
+```json
+{
+  "type": "chat",
+  "description": "Fast, for everyday questions",
+  "max_input_tokens": 131072,
+  "supports_vision": true,
+  "supports_reasoning": true,
+  "supports_function_calling": true
+}
+```
+
 ### The price of images, audio and video
 
 These models are not paid by token. In a node, `node engine` and `node approve` have [an option for each

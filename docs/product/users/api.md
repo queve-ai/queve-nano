@@ -27,14 +27,60 @@ The list has the models that your key can use. Some names are of a **use**, such
 of an exact model. Prefer them: when the administrator changes the model behind, your program goes on
 without changes.
 
+### What each one is for, and what it costs
+
+```bash
+curl https://ai.example.org/api/v1/models -H "Authorization: Bearer $KEY"
+```
+
+```json
+{
+  "data": [
+    {
+      "id": "llm-chat",
+      "model": "qwen3.6-35b",
+      "type": "chat",
+      "description": "Fast, for everyday questions",
+      "context_length": 131072,
+      "architecture": {"input_modalities": ["text", "image"], "output_modalities": ["text"]},
+      "reasoning": true,
+      "tools": true,
+      "pricing": [
+        {"for": "input", "credits": 0.2, "per": 1000000, "unit": "token"},
+        {"for": "output", "credits": 0.6, "per": 1000000, "unit": "token"}
+      ],
+      "service_classes": {"flex": 0.5, "batch": 0.25}
+    }
+  ]
+}
+```
+
+**`null` means that nobody has said it**, and not that the model cannot do it: ask your administrator.
+
+| Field | What it says |
+|---|---|
+| `model` | The exact model, if the name is an alias |
+| `type` | `chat`, `embedding`, `rerank`, `transcription`, `speech`, `image`, `video` or `music` |
+| `context_length` | The longest conversation, in tokens, with its answer |
+| `architecture` | What it receives and what it makes. With `image` in `input_modalities`, it sees images |
+| `reasoning`, `tools` | If it can reason before the answer, and use tools |
+| `pricing` | The credits that it costs, `per` how many units. `cached_input` is the text that the engine had already read, if it has another price. It is empty if nobody has written a price |
+| `service_classes` | The part of the price of each [service class](#service-classes). `flex` is 1 if the model does not give way, and `null` if it is only for [batches](#batches) |
+
+- If the model runs on several machines, it is what all of the ones that your project can use have, and the highest price.
+- It says what the model is, and not if it works now: it is also there while its machines are turned off.
+- There can be new values of `type`, `for` and `unit` in the future. A program should ignore the ones that it does not know.
+
+### Embeddings
+
 For embeddings, ask for the exact name. The vectors of two models cannot be compared, so a change of
 model would mean calculating them all again.
 
 ## What there is
 
 The available paths are `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`,
-`/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`. And `/api/v1/key`, which says
-[what is left](#what-is-left).
+`/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`. `/api/v1/key` says
+[what is left](#what-is-left), and `/api/v1/models`, [what each model is for](#what-each-one-is-for-and-what-it-costs).
 
 ## What is left
 

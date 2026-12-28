@@ -56,18 +56,19 @@ has no reason here, or if a number is old.
 |---|---|---|---|
 | The base: database, options and start | 270 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | The credit of a key | 70 | 50 | Whoever only has a key does not know how much is left, until a request is rejected |
+| What each model is for | 145 | 75 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
 | The page of help | 115 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
 | Flexible and batch prices | 160 | 165 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 1075 | 435 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 95 | 315 | People can only ask for text. An image needs its own program, with its own queue and its own files |
-| Nodes with the engine of their owner | 870 | 495 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes with the engine of their owner | 915 | 500 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
 | Nodes managed from the platform | 390 | 455 | The owner of each machine starts and changes its engine |
 | The owner takes their machine back | 75 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
 | Projects of each node | 40 | 0 | Everybody uses every machine, or each model has another name on the machines that are only for some |
 | Metrics of the nodes and the batches | 50 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **3210** | **2085** | |
+| **Total** | **3400** | **2165** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
@@ -97,6 +98,15 @@ Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tr
 - **What exists.** **LiteLLM** answers `/key/info`, but it does not say what is left in the project. `/team/info` says it,
   and also shows the keys and the spend of the other members. OpenAI has nothing for a key without administration rights.
 - **Remove it when** LiteLLM says what is left to a key.
+
+### What each model is for
+
+Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/litellm).
+
+- **What it does.** `GET /api/v1/models`, with what each model of a key can do and costs, also of the aliases.
+- **What exists.** **LiteLLM** stores it, and `/model_group/info` shows it, but it turns what nobody has declared into a *no*, does not say the exact model of an alias, and counts the machines that
+  the project cannot use.
+- **Remove it when** LiteLLM says what is not known.
 
 ### The page of help
 
