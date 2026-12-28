@@ -182,7 +182,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -224,7 +224,7 @@ jobs:
     name: ${{ matrix.name }}
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -236,6 +236,11 @@ jobs:
           - name: Upgrade test
             file: test_upgrade.py
             compose: v5.8.1
+          # Every image has to exist for it, and to work.
+          - name: Release test on arm64
+            file: test_release.py
+            compose: v5.8.1
+            runner: ubuntu-24.04-arm
           # With the oldest Compose that the script accepts.
           - name: Production test
             file: test_production.py

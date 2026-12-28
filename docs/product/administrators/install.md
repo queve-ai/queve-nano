@@ -68,8 +68,8 @@ A trial cannot become a production deployment. Install another one, in another d
 Read the part of your edition **and the ones before it**: each one only says what it adds.
 
 > [!WARNING]
-> Not tested yet: signing in with a real external provider, certificates from Let's
-> Encrypt, and running on arm64.
+> Not tested yet, in a deployment with a public name: the certificates of the real Let's Encrypt, and the provider of an organization. Each version is tested
+> with Pebble, the server that Let's Encrypt publishes for it, and with a provider that is not Keycloak.
 
 ### Models API Edition
 
