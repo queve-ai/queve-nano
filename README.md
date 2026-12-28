@@ -22,7 +22,7 @@ editions][editions] compares them in detail.
 
 ## Install it
 
-You need Linux, [Docker](https://docs.docker.com/engine/install/) with Compose 2.24 or newer, and 15 GB of disk. A trial
+**It only works on Linux.** You need [Docker](https://docs.docker.com/engine/install/) with Compose 2.24 or newer, and 15 GB of disk. A trial
 with everything needs about 4 GB of free memory.
 
 ```bash

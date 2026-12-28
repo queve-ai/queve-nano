@@ -42,6 +42,17 @@ def test_without_a_terminal_it_does_not_ask(tmp_path: Path) -> None:
     assert f"{tmp_path}/queve-nano: install --deployment trial: \n" in done.stdout
 
 
+def test_it_only_works_on_linux(tmp_path: Path) -> None:
+    uname = tmp_path / "bin" / "uname"
+    uname.parent.mkdir()
+    uname.write_text("#!/bin/sh\necho Darwin\n", encoding="utf-8")
+    uname.chmod(0o755)
+    done = install(tmp_path, "sh", "-c", f"cat {ROOT}/install.sh | sh")
+    assert done.returncode != 0
+    assert "only works on Linux" in done.stderr
+    assert not (tmp_path / "queve-nano").exists()
+
+
 def test_it_does_not_touch_an_installation(tmp_path: Path) -> None:
     (tmp_path / "queve-nano").mkdir()
     (tmp_path / "queve-nano" / ".env").touch()

@@ -226,7 +226,7 @@ install() {
   start
   [ "$(option DEPLOYMENT)" = trial ] || return 0
   if [ "$(option EDITION)" = models-api ]; then
-    echo "Administer it in http://$(compose port litellm 4000)/ui as admin, with the LITELLM_MASTER_KEY of $directory/.env"
+    echo "Administer it in http://$(compose port caddy 4000)/ui as admin, with the LITELLM_MASTER_KEY of $directory/.env"
   else
     compose exec -T web nano examples
     echo "Sign in as alice or bob, with the DEV_USER_PASSWORD of $directory/.env"
