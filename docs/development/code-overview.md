@@ -340,11 +340,11 @@ None of this is in what people install.
 
 | What | Code | Tests | Without it |
 |---|---|---|---|
-| The components that are only configured | 0 | 510 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
+| The components that are only configured | 0 | 520 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
 | The environment of the tests | 0 | 325 | There are no integration tests |
-| Rules of the repository | 245 | 225 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
+| Rules of the repository | 255 | 225 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
 | Publishing a version | 45 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **290** | **1060** | |
+| **Total** | **300** | **1070** | |
 
 They are in [`scripts`](https://github.com/queve-ai/queve-nano/tree/main/scripts), and why each one is there:
 

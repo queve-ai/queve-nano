@@ -37,6 +37,16 @@
 		}
 	}
 
+	# What the modules add to the API.
+	import api/*.caddy
+}
+
+{$SITE_ADDRESS:https://127.0.0.1} {
+	# `internal` for a certificate of its own, or an email to get one from Let's Encrypt.
+	tls {$TLS:internal}
+
+	import api
+
 	# What a user has here, and if their key works. It is the same page in all the editions.
 	@help path /help /help/es.json
 	handle @help {
@@ -49,23 +59,6 @@
 		file_server
 	}
 
-	# What the modules add to the API.
-	import api/*.caddy
-}
-
-(nothing_else) {
-	handle {
-		redir / /help
-		respond 404
-	}
-}
-
-{$SITE_ADDRESS:https://127.0.0.1} {
-	# `internal` for a certificate of its own, or an email to get one from Let's Encrypt.
-	tls {$TLS:internal}
-
-	import api
-
 	# The rest of the gateway is private.
 	@private path /v1 /v1/* /api/v1 /api/v1/*
 	handle @private {
@@ -75,14 +68,19 @@
 	# What each layer adds. If several have a first page, the one of the first file wins.
 	import site/*.caddy
 
-	import nothing_else
+	handle {
+		redir / /help
+		respond 404
+	}
 }
 
 # Without TLS, only for programs on the same machine.
 :80 {
 	import api
 
-	import nothing_else
+	handle {
+		respond 404
+	}
 }
 
 # The administration, that is only published on the machine itself.

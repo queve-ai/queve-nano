@@ -3,14 +3,12 @@
 These are the requirements with which queve-nano was designed at the beginning, and the few that were added later. Each one says if it is done, and the issues
 where it was done, with their pull requests.
 
-**82 are done ✅, 4 are partly done 🟡, and 1 is not done ❌.** What is left:
+**84 are done ✅, and 3 are partly done 🟡.** What is left:
 
 | ID | What is left | Issue |
 |---|---|---|
 | IDN-01, NFR-03 | A production deployment, with a public name and the identity provider of an organization, has not been tested. Of the external providers, the installer only configures OpenID Connect, and not SAML or LDAP | [#233](https://github.com/queve-ai/queve-nano/issues/233) |
 | NFR-02 | The image of LiteLLM has a package that is not open source. Whether something that we use needs it is still to be found out | [#234](https://github.com/queve-ai/queve-nano/issues/234) |
-| DEF-03 | Long recordings, long speech and documents. Music and video are done | [#237](https://github.com/queve-ai/queve-nano/issues/237) |
-| PRJ-07 | A limit of some hours for a key | [#236](https://github.com/queve-ai/queve-nano/issues/236) |
 
 This page says **what was asked for**. How the platform behaves today is in the [specifications](https://github.com/queve-ai/queve-nano/tree/main/openspec/specs), and the reasons of each change, in
 [their history](https://github.com/queve-ai/queve-nano/tree/main/openspec/changes/archive).
@@ -27,7 +25,7 @@ queve-nano is a **local AI platform, that shares the compute of different GPUs a
 - API keys per person and per project, with a weekly budget;
 - models published under stable **aliases by use**, with a managed life cycle;
 - GPU and CPU nodes that join and leave the platform, including nodes that are only available during time windows (for example, lab machines at night);
-- three service classes: interactive, flexible (cheaper, and it gives way) and batch (asynchronous). Other deferred work, such as long transcriptions or video, may come later.
+- three service classes: interactive, flexible (cheaper, and it gives way) and batch (asynchronous).
 
 The guiding principle is **"configure before coding"**: every feature is first sought in a component's configuration; own code only glues components together and is kept small and bounded.
 
@@ -40,7 +38,7 @@ The guiding principle is **"configure before coding"**: every feature is first s
 | LiteLLM (open-source edition), with PostgreSQL and Redis | The single gateway for all model use: keys, teams, budgets, prices, aliases, rate limits and spend log |
 | LibreChat | Web chat, with OpenID Connect against Keycloak |
 | Chisel | Nodes: the outgoing tunnel through which the gateway reaches their engines |
-| Komodo | Nodes: starting on them the engines that the administrator chooses (on trial) |
+| Komodo | Nodes: starting on them the engines that the administrator chooses |
 | Inference engines | vLLM, SGLang and llama.cpp (built-in recipes); any OpenAI-compatible engine can be added |
 | Prometheus, Grafana, VictoriaLogs | Metrics, dashboards, alerts and logs |
 | Own code | What joins them (Python), plus server-rendered web pages: see the [code overview](code-overview.md) |
@@ -59,7 +57,7 @@ Component versions are pinned in the repository and updated deliberately (NFR-09
 
 ## 4. Requirements
 
-Priorities: **Must**, **Should**, **Could**. Status: ✅ done, 🟡 partly, ❌ not done.
+Priorities: **Must**, **Should**, **Could**. Status: ✅ done, 🟡 partly.
 
 ### 4.1 Identity and access (IDN)
 
@@ -122,7 +120,7 @@ Priorities: **Must**, **Should**, **Could**. Status: ✅ done, 🟡 partly, ❌ 
 | PRJ-04 | Changes of members are immediate. Removing a member removes their keys for that project. A periodic check blocks the keys of people who are disabled in Keycloak | Must | ✅ | [#64](https://github.com/queve-ai/queve-nano/issues/64) · [#67](https://github.com/queve-ai/queve-nano/issues/67) |
 | PRJ-05 | **Shared budget:** the members of a project spend from the same budget, without a limit for each one. The owner can set a limit for a member | Must | ✅ | [#64](https://github.com/queve-ai/queve-nano/issues/64) · [#77](https://github.com/queve-ai/queve-nano/issues/77) |
 | PRJ-06 | Budgets renew weekly | Must | ✅ | [#64](https://github.com/queve-ai/queve-nano/issues/64) |
-| PRJ-07 | Keys can carry a short-window limit (for example, 5 hours) in addition to the weekly one | Should | ❌ | [#236](https://github.com/queve-ai/queve-nano/issues/236) |
+| PRJ-07 | Keys can carry a short-window limit (for example, 5 hours) in addition to the weekly one | Should | ✅ | [#236](https://github.com/queve-ai/queve-nano/issues/236) |
 | PRJ-08 | A **keys page** (behind single sign-on) where each person sees their projects and creates (with name and expiry, shown only once) or revokes their own key in each of them | Must | ✅ | [#73](https://github.com/queve-ai/queve-nano/issues/73) · [#75](https://github.com/queve-ai/queve-nano/issues/75) |
 | PRJ-09 | On the keys page, owners see the week's spend of their project and of each member, without any content | Must | ✅ | [#77](https://github.com/queve-ai/queve-nano/issues/77) |
 | PRJ-10 | A warning threshold (for example, 80 % of the budget) | Should | ✅ | [#73](https://github.com/queve-ai/queve-nano/issues/73) · [#51](https://github.com/queve-ai/queve-nano/issues/51) |
@@ -155,7 +153,7 @@ Priorities: **Must**, **Should**, **Could**. Status: ✅ done, 🟡 partly, ❌ 
 |---|---|---|---|---|
 | DEF-01 | Deferred work authenticates with the person's LiteLLM key, which is stored encrypted only while the work runs | Must | ✅ | [#56](https://github.com/queve-ai/queve-nano/issues/56) |
 | DEF-02 | A worker forwards each request to LiteLLM with the person's key and the batch class, and retries 429 responses with backoff; **every call is charged to the person's key when it runs**. How many requests can be sent at each moment is decided in one place | Must | ✅ | [#56](https://github.com/queve-ai/queve-nano/issues/56) |
-| DEF-03 | Long jobs are split and merged: long transcriptions (split on silences and merged), long speech synthesis, document batches (docling-serve), music (call the engine and wait). Video is done | Could | 🟡 | [#144](https://github.com/queve-ai/queve-nano/issues/144) · [#153](https://github.com/queve-ai/queve-nano/issues/153) · [#237](https://github.com/queve-ai/queve-nano/issues/237) |
+| DEF-03 | A batch can also make images, speech, music and video, and transcribe recordings | Could | ✅ | [#144](https://github.com/queve-ai/queve-nano/issues/144) · [#153](https://github.com/queve-ai/queve-nano/issues/153) |
 | DEF-04 | A **Batch API** compatible with OpenAI's (`/v1/files`, `/v1/batches`). The gateway's own batch execution is not used, because it depends on a non-open-source module | Must | ✅ | [#56](https://github.com/queve-ai/queve-nano/issues/56) |
 | DEF-05 | Deferred work **survives restarts** of the gateway and of the workers: completed parts are not repeated and pending parts continue | Must | ✅ | [#56](https://github.com/queve-ai/queve-nano/issues/56) |
 | DEF-06 | Deferred work can be held at peak hours, when the engine is busy (from its metrics; it matters most with llama.cpp, which has no priorities) or when fewer nodes are available, and nothing that would not finish is sent to a closing node | Should | ✅ | [#102](https://github.com/queve-ai/queve-nano/issues/102) |
@@ -197,6 +195,7 @@ Priorities: **Must**, **Should**, **Could**. Status: ✅ done, 🟡 partly, ❌ 
 
 queve-nano deliberately does **not** provide the following, because each would need substantial own code:
 
+- splitting long recordings, texts or documents and joining the results: it belongs to the application that uses the API, which knows how it wants them;
 - an admission queue with a bounded wait and a "service busy" answer (requests are rejected with 429 when a deployment is full);
 - fair ordering of deferred work between projects (deferred work runs in arrival order);
 - a single quota with reservation for interactive and deferred work;
@@ -206,7 +205,3 @@ queve-nano deliberately does **not** provide the following, because each would n
 - isolation of lent machines from the platform when the platform controls their Docker (NOD-08 is the alternative);
 - calibration of each model on each node against a service-level objective;
 - automatic notification of alias changes to the affected people (announced outside the platform).
-
-## 7. Open questions
-
-- Whether the control of Komodo over the nodes is acceptable, or an agent of our own is needed: [#105](https://github.com/queve-ai/queve-nano/issues/105).

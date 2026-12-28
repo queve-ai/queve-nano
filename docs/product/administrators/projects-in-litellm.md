@@ -56,6 +56,31 @@ Create one for each user or program, to know what each one spends and to be able
 
 The user has [the API](../users/api.md), and can ask [what is left](../users/api.md#what-is-left).
 
+## Limit what a key spends in some hours
+
+A program with a mistake can spend the budget of the week in one night. To avoid it, give its key another limit, for a shorter time. Both are applied, and the first one that is exhausted
+stops the key.
+
+In the form of the key, open **Optional Settings**, **Advanced Budget Settings**, and press **Add Budget Window**. Choose how often it is renewed, and how many credits it has:
+
+![A budget of 5 credits a day, in the form of a key](../images/litellm-key-windows.png)
+
+The page has *Hourly*, *Daily*, *Weekly* and *Monthly*. For another time, such as 5 hours, or for a key that a user has created in the page of queve-nano, use the API, on the machine of the
+platform, in the directory of the installation:
+
+```bash
+. ./.env
+curl http://127.0.0.1:4000/key/update -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"key": "sk-...", "budget_limits": [{"budget_duration": "5h", "max_budget": 5}]}'
+```
+
+It replaces the limits of this kind that the key had. An empty list, `[]`, removes them.
+
+- When it is exhausted, the requests receive an error that says which limit it is, such as `Key over 5h budget`.
+- After the hour when it is renewed, LiteLLM can take up to some 10 minutes to accept requests again.
+- [What is left](../users/api.md#what-is-left) of a key does not count this limit, only the others.
+
 ## Block or delete a key
 
 Do it when a user leaves: in this edition nobody does it for you. In *Virtual Keys*, open the key. The menu of the three dots

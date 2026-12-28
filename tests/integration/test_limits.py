@@ -44,6 +44,18 @@ def test_budget(public: httpx2.Client, admin: httpx2.Client, scope: str) -> None
     assert "budget" in error["message"].lower()
 
 
+def test_budget_of_some_hours(public: httpx2.Client, admin: httpx2.Client) -> None:
+    """Besides the one of the week, as the guide says for a key that already exists."""
+    key = create(admin, "/key/generate", max_budget=1, budget_duration="7d")["key"]
+    assert chat(public, key, "Hello").status_code == 200
+    window = {"budget_duration": "5h", "max_budget": SMALL_BUDGET}
+    create(admin, "/key/update", key=key, budget_limits=[window])
+    _, rejection = first_rejection(public, [key])
+    error = rejection.json()["error"]
+    assert (rejection.status_code, error["type"]) == (422, "budget_exceeded"), rejection.text
+    assert "5h" in error["message"]
+
+
 @pytest.mark.parametrize("scope", ["key", "team"])
 def test_requests_per_minute(public: httpx2.Client, admin: httpx2.Client, scope: str) -> None:
     served, rejection = first_rejection(public, keys(admin, scope, rpm_limit=2))

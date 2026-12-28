@@ -80,6 +80,9 @@ The changes are immediate.
 
 Removing a member deletes their keys of that project.
 
+To limit what one key can spend in some hours, besides the budget of its project, see [how to do it in
+LiteLLM](projects-in-litellm.md#limit-what-a-key-spends-in-some-hours).
+
 ## See the spend
 
 In the administration of LiteLLM, *Usage* shows it by day, by model, by project and by key. It has

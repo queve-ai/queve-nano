@@ -15,13 +15,14 @@ makes outgoing connections, to port 443 of the platform.
 | Who chooses the engine and the model | The owner | The administrator, from the platform | As in A or B, which it completes |
 | What the platform can do on the machine | Only talk to the engine | Start any container without privileges | As in A or B |
 | With | A tunnel, [Chisel][chisel] | The same tunnel, [Komodo][komodo], and [Sockguard][sockguard] | To be designed |
-| State | [Available](../product/administrators/nodes.md) | [Available](../product/administrators/nodes.md#managed-from-the-platform), on trial | Later |
+| State | [Available](../product/administrators/nodes.md) | [Available](../product/administrators/nodes.md#managed-from-the-platform) | Later |
 
 - **A comes first** because it works with any engine without touching it, and B needs its tunnel.
-- **B is on trial.** The agent of Komodo controls Docker, which by itself is the same as being root
+- **B gives more power to the platform.** The agent of Komodo controls Docker, which by itself is the same as being root
   on the machine. [A filter](#a-filter-before-docker) limits it to containers without privileges.
-  That is acceptable on machines of the organization, and perhaps not on lent ones. If it is too
-  much, the first alternative is an agent of our own that only starts a closed list of engines.
+  That is acceptable on machines of the organization, and perhaps not on lent ones: their owner can
+  choose A. An agent of our own, that only starts a closed list of engines, was discarded: it would be
+  more code to maintain.
 - **C needs the owner to say it.** An engine reserves almost all the memory of the GPU, so the
   program of the owner would fail before anything could detect it.
 
@@ -31,7 +32,7 @@ makes outgoing connections, to port 443 of the platform.
 |---|---|---|---|
 | [GPUStack][gpustack] 2.3.1 | Apache-2.0 | Everything of B, with a web page, labels and schedules | It cannot withdraw a machine without cutting answers, and starts every engine privileged. Tried |
 | [LocalAI][localai] 5.3.1, distributed mode | MIT | Almost all of B, without privileges and with a clean withdrawal | It brings its own builds of the engines, and many models need a specific one. Tried |
-| [Komodo][komodo] 2 | GPL-3.0 | Starts containers on machines that connect to it | **Chosen for B, on trial.** It knows nothing of models: the tunnel, the withdrawal and the gateway are apart |
+| [Komodo][komodo] 2 | GPL-3.0 | Starts containers on machines that connect to it | **Chosen for B.** It knows nothing of models: the tunnel, the withdrawal and the gateway are apart |
 | [InferHub][inferhub] | MIT | The closest to what is needed: it even gives the GPU back to its owner | One author, 2 stars and almost a release a day; made around Ollama. Not tried |
 | [Tokilake][tokilake] | Apache-2.0 | All of A | It is another gateway, that would replace LiteLLM; 2 stars, and no changes since May 2026. Not tried |
 | [Paddler][paddler] | Apache-2.0 | Agents that connect to a balancer | Only its own llama.cpp. Not tried |
