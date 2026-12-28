@@ -6,7 +6,7 @@ models. Only about the key of who calls, so nobody sees another one.
 
 import hashlib
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -35,6 +35,16 @@ def limits(key: dict[str, Any], project: dict[str, Any]) -> list[tuple[float, fl
     ]
 
 
+def ended(key: dict[str, Any]) -> bool:
+    """LiteLLM still knows the keys that were deleted, and the ones that have expired."""
+    expires = key.get("expires")
+    if expires:
+        end = datetime.fromisoformat(expires)
+        # Without a zone, it is UTC.
+        expires = (end if end.tzinfo else end.replace(tzinfo=UTC)) <= datetime.now(UTC)
+    return bool(expires or key.get("deleted_at") or key.get("status") == "deleted")
+
+
 def identity(info: dict[str, Any], person: str | None) -> dict[str, Any]:
     """The project of a key. `uid` is another one if it is deleted and created again."""
     created = datetime.fromisoformat(info["created_at"]).timestamp()
@@ -61,7 +71,7 @@ async def credit(request: Request) -> JSONResponse:
             valid = answer.status_code != NOT_FOUND
             if valid:
                 key, project = answer.raise_for_status().json()["info"], {}
-            if not valid or key["blocked"]:
+            if not valid or key["blocked"] or ended(key):
                 error = {"message": "This key is not valid.", "type": "invalid_request_error"}
                 return JSONResponse({"error": error}, 401)
             if key["team_id"]:

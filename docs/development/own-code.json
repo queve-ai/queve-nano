@@ -67,6 +67,14 @@
       "tests/integration/test_credit.py"
     ]
   },
+  "What each model is for": {
+    "code": [
+      "editions/models-api/litellm/catalogue.py"
+    ],
+    "tests": [
+      "tests/integration/test_catalogue.py"
+    ]
+  },
   "The page of help": {
     "code": [
       "editions/models-api/caddy/help.html"

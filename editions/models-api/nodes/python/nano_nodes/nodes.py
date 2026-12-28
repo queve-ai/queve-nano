@@ -67,6 +67,20 @@ UNITS = {
     "video": ("output_cost_per_video_per_second", 60),
     "music": ("output_cost_per_second", 60),
 }
+# What a model is for. Without it, the one that has each price.
+TYPES = ("chat", "embedding", "rerank", "transcription", "speech", "image", "video", "music")
+PRICED = {
+    "image": "image",
+    "character": "speech",
+    "audio": "transcription",
+    "video": "video",
+    "music": "music",
+}
+ABILITIES = {
+    "images": "supports_vision",
+    "reasoning": "supports_reasoning",
+    "tools": "supports_function_calling",
+}
 # The requests that each engine has, running and waiting. Not the ones of each stage of
 # vLLM-Omni, that do not change when it has nothing to do.
 REQUESTS = re.compile(
@@ -121,6 +135,14 @@ def price(text: str) -> float:
     return amount
 
 
+def abilities(text: str) -> set[str]:
+    found = set(text.split(",")) - {"none"}
+    if found - ABILITIES.keys():
+        message = f"use {', '.join(ABILITIES)}, separated by commas, or none"
+        raise argparse.ArgumentTypeError(message)
+    return found
+
+
 def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--input-price", type=price, help="credits for a million tokens")
     parser.add_argument("--output-price", type=price, help="credits for a million tokens")
@@ -134,6 +156,13 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--video-price", type=price, help="credits for a minute of video")
     parser.add_argument("--music-price", type=price, help="credits for a minute of music")
     parser.add_argument("--parallel", type=int, help="requests at the same time")
+    # What users see, to choose a model.
+    parser.add_argument("--description", help="what it is good for, in a few words")
+    parser.add_argument("--type", choices=TYPES, help="default: by its price, or chat")
+    parser.add_argument(
+        "--can", type=abilities, metavar="LIST",
+        help=f"what it can do, of {', '.join(ABILITIES)}, or none. Without it, nobody knows",
+    )  # fmt: skip
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -673,6 +702,23 @@ def new_prices(given: Row, same: list[Row]) -> Row:
     return (prices_of(same[0]) if same else PRICES) | given
 
 
+def known(args: argparse.Namespace, node: Row, model: str, prices: Row, same: list[Row]) -> Row:
+    """What users see of the model. What is not given is as in the other machines with it."""
+    info = same[0]["model_info"] if same else {}
+    kept = {"type", "description", *ABILITIES.values()}
+    found = {name: info[name] for name in kept if info.get(name) is not None}
+    by_price = next((PRICED[side] for side in prices if side in PRICED), "chat")
+    found["type"] = args.type or found.get("type") or by_price
+    if args.description:
+        found["description"] = args.description
+    if args.can is not None:
+        found |= {field: name in args.can for name, field in ABILITIES.items()}
+    context = next((item["context"] for item in node["models"] if item["id"] == model), None)
+    if context and found["type"] in {"chat", "embedding", "rerank"}:
+        found["max_input_tokens"] = context
+    return found
+
+
 async def publish(
     settings: Settings, gateway: Gateway, node: Row, model: str, args: argparse.Namespace
 ) -> Row:
@@ -694,7 +740,11 @@ async def publish(
         {
             "model_name": name,
             "litellm_params": parameters,
-            "model_info": {"node": node["name"], "node_model": model},
+            "model_info": {
+                **known(args, node, model, prices, same),
+                "node": node["name"],
+                "node_model": model,
+            },
             "blocked": True,
         },
     )

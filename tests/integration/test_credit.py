@@ -47,6 +47,21 @@ def test_the_credit_that_is_left(public: httpx2.Client, admin: httpx2.Client) ->
         assert answer.status_code == 401
 
 
+@pytest.mark.parametrize("path", ["/api/v1/key", "/api/v1/models"])
+def test_a_key_that_has_ended(public: httpx2.Client, admin: httpx2.Client, path: str) -> None:
+    """LiteLLM still answers about the ones that were deleted, or have expired."""
+    deleted = create(admin, "/key/generate")["key"]
+    expired = create(admin, "/key/generate", duration="2s")["key"]
+    headers = {key: {"Authorization": f"Bearer {key}"} for key in (deleted, expired)}
+    assert public.get(path, headers=headers[deleted]).status_code == 200
+    create(admin, "/key/delete", keys=[deleted])
+    time.sleep(3)
+    for key in (deleted, expired):
+        answer = public.get(path, headers=headers[key])
+        assert answer.status_code == 401, answer.text
+        assert "data" not in answer.json()
+
+
 def test_the_credit_of_a_key_of_the_page_of_litellm(
     public: httpx2.Client, admin: httpx2.Client
 ) -> None:

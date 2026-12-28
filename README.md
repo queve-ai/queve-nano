@@ -12,9 +12,9 @@ platform, and **users** use its models:
 
 | Edition | What it offers | Own code, in lines | Services that run | Memory, without models |
 |---|---|---|---|---|
-| **[Models API](#models-api)** | The API of the models. Administrators create the projects and the keys, and give them to the users | 4,000 | 15 | 1.5 GB |
-| **[Web admin](#web-admin)** | Also a web page. Users sign in with the account of their organization, and create their own keys | 6,750 | 17 | 2.3 GB |
-| **[AI services](#ai-services)** | Also services based on AI with an interactive interface, that users can use without technical knowledge. For now, a web chat | 6,800 | 20 | 3.0 GB |
+| **[Models API](#models-api)** | The API of the models. Administrators create the projects and the keys, and give them to the users | 4,200 | 15 | 1.5 GB |
+| **[Web admin](#web-admin)** | Also a web page. Users sign in with the account of their organization, and create their own keys | 6,950 | 17 | 2.3 GB |
+| **[AI services](#ai-services)** | Also services based on AI with an interactive interface, that users can use without technical knowledge. For now, a web chat | 7,000 | 20 | 3.0 GB |
 
 The figures are approximate, with everything that each edition has. Administrators can turn off what they do not use.
 [The editions][editions] compares them in detail.

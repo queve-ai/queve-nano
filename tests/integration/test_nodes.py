@@ -151,6 +151,15 @@ def test_a_machine_brings_its_engine(
 
     wait(lambda: answers() == {first.name, second.name})
 
+    # What users see of it: the two machines say the same.
+    headers = {"Authorization": f"Bearer {key}"}
+    models = public.get("/api/v1/models", headers=headers).raise_for_status().json()["data"]
+    (model,) = [model for model in models if model["id"] == name]
+    assert (model["type"], model["tools"]) == ("chat", None)
+    assert model["pricing"][0] == {
+        "for": "input", "credits": 100000, "per": 1000000, "unit": "token",
+    }  # fmt: skip
+
     # With an answer in progress, the pause waits for it.
     first.free.clear()
     results: list[httpx2.Response] = []

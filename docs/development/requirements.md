@@ -3,7 +3,7 @@
 These are the requirements with which queve-nano was designed at the beginning, and the few that were added later. Each one says if it is done, and the issues
 where it was done, with their pull requests.
 
-**86 are done ✅, and 2 are partly done 🟡.** What is left:
+**87 are done ✅, and 2 are partly done 🟡.** What is left:
 
 | ID | What is left | Issue |
 |---|---|---|
@@ -97,6 +97,7 @@ Priorities: **Must**, **Should**, **Could**. Status: ✅ done, 🟡 partly.
 | MOD-11 | A model has the same name on every node, and each request only goes to the ones that its project can use (see NOD-09) | Should | ✅ | [#103](https://github.com/queve-ai/queve-nano/issues/103) |
 | MOD-12 | Prices are set per exact model and inherited by its aliases | Should | ✅ | [#50](https://github.com/queve-ai/queve-nano/issues/50) |
 | MOD-13 | Embedding models are always referenced by their exact name | Should | ✅ | [#50](https://github.com/queve-ai/queve-nano/issues/50) |
+| MOD-14 | Users and applications can know what each model is for, what it can do and what it costs, also of an alias, and what is not known | Should | ✅ | [#244](https://github.com/queve-ai/queve-nano/issues/244) |
 
 ### 4.4 Inference engines (ENG)
 
