@@ -703,8 +703,12 @@ Choose the model, and copy its command:
         --gpu-memory-utilization 0.90 --max-num-seqs 16 --max-num-batched-tokens 4096 \
         --reasoning-parser qwen3 --enable-auto-tool-choice \
         --tool-call-parser qwen3_coder \
+        --default-chat-template-kwargs '{\"enable_thinking\":true}' \
         --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":4}'"
     ```
+
+    1Cat-vLLM turns off the reasoning by default, and `enable_thinking` turns it on: with it, Qwen4 solved 36 of 36 tasks of agents, and
+    without it 27. The speeds of the table are without it.
 
     Weights: [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4), tested with its version `b5e5f103`.
 
@@ -726,6 +730,8 @@ open source: it excludes some companies.
 
 ## Known problems
 
+- **1Cat-vLLM turns off the reasoning by default**, without saying it. An application that needs it has to ask for it, or add the `enable_thinking` of the
+  command of Qwen4.
 - **Qwen4 35B mixes languages.** In Spanish, from 30 to 69 of each 100 answers had some word in another one, almost always a single one in Chinese. In English, some 4. The
   rest of the answer is right.
 - **Muse Glimmer 1.5 ignores the JSON schema**, without an error, in the image of these tests. It only answers in
