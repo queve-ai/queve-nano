@@ -22,14 +22,14 @@ code of others, and a test often checks several. All of them need the first row.
 | The base: database, options and start | 275 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | Installation, copies and upgrades | 790 | 1020 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
-| Personal quota, and blocking who leaves | 200 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
+| Personal quota, and blocking who leaves | 215 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
 | The credit of a key | 55 | 50 | Whoever only has a key does not know how much is left, until a request is rejected |
 | Flexible and batch prices | 160 | 165 | Who can wait pays the same, and does not leave its place to the others |
-| Batches | 1055 | 405 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
+| Batches | 1075 | 435 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 95 | 315 | People can only ask for text. An image needs its own program, with its own queue and its own files |
 | Page of projects and keys | 860 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
-| Owners who manage their project | 285 | 230 | An administrator adds and removes every member, and changes their limits |
+| Owners who manage their project | 315 | 250 | An administrator adds and removes every member, and changes their limits |
 | Nodes with the engine of their owner | 870 | 495 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
 | Nodes managed from the platform | 390 | 455 | The owner of each machine starts and changes its engine |
 | The owner takes their machine back | 75 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
@@ -37,7 +37,7 @@ code of others, and a test often checks several. All of them need the first row.
 | Metrics of the nodes and the batches | 50 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **6170** | **3815** | |
+| **Total** | **6235** | **3865** | |
 
 The personal quota is also tested with the projects, and the metrics with the nodes.
 
@@ -51,11 +51,11 @@ None of this is in what people install.
 
 | What | Code | Tests | Without it |
 |---|---|---|---|
-| The components that are only configured | 0 | 485 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
+| The components that are only configured | 0 | 495 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
 | The environment of the tests | 0 | 325 | There are no integration tests |
 | Rules of the repository | 245 | 225 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
 | Publishing a version | 45 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **290** | **1035** | |
+| **Total** | **290** | **1045** | |
 
 Which files are in each row is in [`own-code.json`](own-code.json). The Compose files, the configuration of
 the components and the workflows of GitHub are not counted.

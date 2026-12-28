@@ -17,6 +17,7 @@ MIGRATIONS = (
     );
     CREATE INDEX ON invitations (email);
     """,
+    "ALTER TABLE invitations ADD owner boolean NOT NULL DEFAULT false;",
 )
 
 PART = Part(

@@ -77,7 +77,7 @@ async def invitations(pool: Pool, project: str) -> list[Invitation]:
     async with pool.connection() as connection:
         rows = await connection.execute(
             "SELECT email, expires_at FROM invitations"
-            " WHERE project = %s AND expires_at > now() ORDER BY email",
+            " WHERE project = %s AND NOT owner AND expires_at > now() ORDER BY email",
             (project,),
         )
         return [Invitation(row["email"], row["expires_at"]) async for row in rows]
@@ -90,7 +90,8 @@ async def add(settings: Settings, pool: Pool, project: str, emails: list[str], o
             async with pool.connection() as connection:
                 await connection.execute(
                     "INSERT INTO invitations VALUES (%s, %s, now() + make_interval(days => %s))"
-                    " ON CONFLICT (project, email) DO UPDATE SET expires_at = excluded.expires_at",
+                    " ON CONFLICT (project, email) DO UPDATE"
+                    " SET expires_at = greatest(invitations.expires_at, excluded.expires_at)",
                     (project, email, INVITATION_DAYS),
                 )
             log.info("Person %s: invited %s to the project %s", owner, email, project)
@@ -104,7 +105,8 @@ async def add(settings: Settings, pool: Pool, project: str, emails: list[str], o
 async def cancel(pool: Pool, project: str, email: str, owner: str) -> None:
     async with pool.connection() as connection:
         await connection.execute(
-            "DELETE FROM invitations WHERE project = %s AND email = %s", (project, email)
+            "DELETE FROM invitations WHERE project = %s AND email = %s AND NOT owner",
+            (project, email),
         )
     log.info("Person %s: cancelled the invitation of %s to %s", owner, email, project)
 

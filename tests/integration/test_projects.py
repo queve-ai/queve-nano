@@ -71,12 +71,34 @@ def test_owner_who_cannot_use_the_platform(
     keycloak.person(f"owner-{name}")
     options = ("projects", "create", name, "--budget", "20", "--owner")
     with pytest.raises(subprocess.CalledProcessError) as error:
-        nano(*options, f"nobody-{name}@example.org")
-    assert "sign in" in error.value.stderr
+        nano(*options, "alice")
+    assert "not an email" in error.value.stderr
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        nano(*options, f"nobody-{name}@example.org", ALLOWED_EMAIL_DOMAINS="example.com")
+    assert "domain" in error.value.stderr
     with pytest.raises(subprocess.CalledProcessError) as error:
         nano(*options, f"owner-{name}@example.org", ALLOWED_EMAIL_DOMAINS="example.com")
     assert "domain" in error.value.stderr
     assert admin.get("/team/info", params={"team_id": name}).status_code == 404
+
+
+def test_owners_who_have_not_signed_in_yet(
+    admin: httpx2.Client, keycloak: Keycloak, name: str, nano: Callable[..., str]
+) -> None:
+    owner = keycloak.person(f"owner-{name}")
+    addresses = [f"{who}-{name}@example.org" for who in ("owner", "Ann", "bea")]
+    options = [part for address in addresses for part in ("--owner", address)]
+    said = nano("projects", "create", name, "--budget", "20", "--label", "physics", *options)
+    assert f"ann-{name}@example.org" in said
+    assert f"owner-{name}@example.org" not in said
+    assert members(admin, name) == {owner}
+    # They sign in for the first time, both before the next check.
+    ann, bea = keycloak.person(f"ann-{name}"), keycloak.person(f"bea-{name}")
+    nano("people", "check")
+    assert members(admin, name) == {owner, ann, bea}
+    metadata = team(admin, name)["team_info"]["metadata"]
+    assert set(metadata["owners"]) == {owner, ann, bea}
+    assert metadata["labels"] == ["physics"]
 
 
 def test_life_of_a_member(

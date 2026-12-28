@@ -12,7 +12,7 @@ import sys
 from http import HTTPStatus
 
 import httpx2
-from nano.database import create_pool
+from nano.database import Pool, create_pool
 from nano.gateway import administer
 
 from nano_web import members, people
@@ -64,22 +64,50 @@ def add_people_arguments(parser: argparse.ArgumentParser) -> None:
     commands.add_parser("check", help="block now the keys of who can no longer use the platform")
 
 
-async def find_owners(settings: Settings, emails: list[str]) -> list[people.Person]:
-    owners = []
-    for email in emails:
-        found = list((await people.read_people(settings, email=email, exact="true")).values())
-        if not found:
-            message = f"{email} has to sign in once before."
+async def find_owners(
+    settings: Settings, emails: list[str]
+) -> tuple[list[people.Person], list[str]]:
+    """The people, and the emails of who has never signed in."""
+    owners, unknown = [], []
+    for email in dict.fromkeys(email.lower() for email in emails):
+        if not members.EMAIL.fullmatch(email):
+            message = f"{email} is not an email."
             raise ValueError(message)
-        if not people.allowed(found[0], settings.email_domains):
+        found = list((await people.read_people(settings, email=email, exact="true")).values())
+        if not (
+            people.allowed(found[0], settings.email_domains)
+            if found
+            else people.in_domains(email, settings.email_domains)
+        ):
             message = f"{email} cannot use the platform: disabled, or from another domain."
             raise ValueError(message)
-        owners.append(found[0])
-    return owners
+        if found:
+            owners.append(found[0])
+        else:
+            unknown.append(email)
+    return owners, unknown
 
 
-async def create_project(args: argparse.Namespace, settings: Settings) -> None:
-    owners = await find_owners(settings, args.owner)
+async def invite_owners(settings: Settings, pool: Pool, project: str, emails: list[str]) -> None:
+    """They will be owners when they sign in, whenever it is: nobody else could repeat it."""
+    async with pool.connection() as connection, connection.transaction():
+        # The ones of a project that was deleted, with the same identifier.
+        await connection.execute("DELETE FROM invitations WHERE project = %s", (project,))
+        for email in emails:
+            await connection.execute(
+                "INSERT INTO invitations VALUES (%s, %s, 'infinity', true)", (project, email)
+            )
+    # If somebody has signed in meanwhile.
+    async with administer(settings) as gateway:
+        for email in emails:
+            for person in (await people.read_people(settings, email=email, exact="true")).values():
+                await people.welcome(gateway, settings, person)
+                await people.accept(gateway, pool, person)
+
+
+async def create_project(args: argparse.Namespace, settings: Settings) -> list[str]:
+    """Return who will be an owner later, when they sign in."""
+    owners, unknown = await find_owners(settings, args.owner)
     async with administer(settings) as gateway:
         for owner in owners:
             await people.welcome(gateway, settings, owner)
@@ -108,6 +136,9 @@ async def create_project(args: argparse.Namespace, settings: Settings) -> None:
         )
         for owner in owners:
             await people.join(gateway, args.id, owner.id)
+    async with create_pool(settings.database_url) as pool:
+        await invite_owners(settings, pool, args.id, unknown)
+    return unknown
 
 
 async def create_examples(settings: Settings) -> None:
@@ -122,7 +153,7 @@ async def create_examples(settings: Settings) -> None:
             trusted_nodes=False,
         )
         await create_project(args, settings)
-        (person,) = await find_owners(settings, [member])
+        (person,), _ = await find_owners(settings, [member])
         async with administer(settings) as gateway:
             await people.welcome(gateway, settings, person)
             await people.join(gateway, project, person.id)
@@ -131,8 +162,10 @@ async def create_examples(settings: Settings) -> None:
 
 async def execute(args: argparse.Namespace, settings: Settings) -> None:
     if args.action == "create":
-        await create_project(args, settings)
+        unknown = await create_project(args, settings)
         print(f"Project created: {args.id}")
+        for email in unknown:
+            print(f"{email} will be an owner when they sign in for the first time.")
         return
     if args.action == "examples":
         await create_examples(settings)
