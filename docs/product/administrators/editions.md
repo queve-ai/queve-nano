@@ -42,7 +42,7 @@ If you doubt, start with a smaller one: [changing it later](#change-the-edition-
 | **What the address of the platform opens** | Nothing: only the API answers | The page of the projects | The chat |
 | **Where you administer it** | LiteLLM | LiteLLM and Keycloak | The same |
 | **Services that run, without optional modules** | 4 | 6 | 9, with the chat |
-| **Memory, about, without models** | 1 GB | 2 GB | 2.5 GB, with the chat |
+| **Memory, without models** | 0.9 GB | 1.7 GB | 2.4 GB, with the chat |
 
 [The services](services.md) says which ones they are.
 
