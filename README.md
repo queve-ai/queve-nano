@@ -96,7 +96,7 @@ technical knowledge: neither keys, nor programs. For now there is one:
 | **Administrators: start** | [The editions][editions] · [Install][install] · [Configuration][configuration] · [First steps][first-steps] |
 | **Administrators: models and GPUs** | [How it works][how-models-work] · [Nodes][nodes] · [Look after the nodes][look-after-nodes] · [Language models][language-models] · [Images, audio and video][images-and-audio] · [Manage the models][models] · [Batches][batches] · [Engines][engines] |
 | **Administrators: users and projects** | [In LiteLLM][projects-in-litellm] · [In queve-nano][projects] |
-| **Administrators: operation** | [Copies and upgrades][operate] · [Dashboards][dashboards] · [Alerts][alerts] · [Logs][logs] · [The services][services] · [Troubleshooting][troubleshooting] |
+| **Administrators: operation** | [Copies and upgrades][operate] · [The services][services] · [Dashboards][dashboards] · [Alerts][alerts] · [Logs][logs] · [Troubleshooting][troubleshooting] |
 | **Users** | [What you can do][users] · [The API][api] · [Projects and keys][keys] · [Manage a project][manage-a-project] · [The web chat][chat] |
 | **Owners of a node** | [Lend a machine][node-owners] |
 

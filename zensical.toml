@@ -45,10 +45,10 @@ nav = [
     ] },
     { "Operation" = [
       { "Operate and upgrade" = "product/administrators/operate.md" },
+      { "The services" = "product/administrators/services.md" },
       { "Dashboards" = "product/administrators/dashboards.md" },
       { "Alerts" = "product/administrators/alerts.md" },
       { "Logs" = "product/administrators/logs.md" },
-      { "The services" = "product/administrators/services.md" },
       { "Troubleshooting" = "product/administrators/troubleshooting.md" },
     ] },
   ] },
