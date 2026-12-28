@@ -1,7 +1,6 @@
 # The web chat
 
-**Only some platforms have a chat.** Without it, the address of the platform opens your [projects](projects.md), or
-[nothing](README.md).
+**Only the edition *AI services* has a chat.** If you do not know which one you have, open [the page of help](README.md#start-here).
 
 Open the address of the platform and sign in with the account of your organization. Choose a model at
 the top, and write.
