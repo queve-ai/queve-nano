@@ -1,7 +1,11 @@
 # People, projects and spend
 
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../../README.md) links to the documentation of the latest release.
+
 **This page is from the [edition](editions.md) *Web admin*.** With *Models API*, you create the
-[teams and the keys](install.md#only-the-api) in LiteLLM.
+[teams and the keys](install.md#projects-and-keys) in LiteLLM.
 
 People sign in with Keycloak. Everything that they spend is in LiteLLM, in projects. There are two kinds:
 
@@ -15,7 +19,7 @@ People sign in with Keycloak. Everything that they spend is in LiteLLM, in proje
 ## People
 
 - **Add.** With an external provider, whoever has an account there can enter. If you create the
-  accounts, do it [in Keycloak](install.md#people).
+  accounts, do it [in Keycloak](install.md#users).
 - **Remove.** Disable or delete the person in Keycloak, in the realm `nano`: all their keys are blocked,
   and enabling them unblocks them. It is checked every 5 minutes, and `./queve-nano people check` does it
   now. Disabling them only in the external provider stops them from signing in, and not their keys.

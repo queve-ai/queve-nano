@@ -28,7 +28,7 @@ edition a task is possible, or with which module. Without anything there, it alw
 | Let a person in | Nothing, with the provider of your organization. If not, create them in Keycloak | [People](projects.md#people) | Web admin |
 | Give a person more budget | Change their team in LiteLLM | [The personal budget](projects.md#the-personal-budget) | Web admin |
 | Block a person | Disable them in Keycloak, and `./queve-nano people check` | [People](projects.md#people) | Web admin |
-| Create a project | `./queve-nano project create` | [Projects](projects.md#create-a-project) | Web admin. If not, a [team](install.md#only-the-api) in LiteLLM |
+| Create a project | `./queve-nano project create` | [Projects](projects.md#create-a-project) | Web admin. If not, a [team](install.md#projects-and-keys) in LiteLLM |
 | Change a project | Its team, in LiteLLM | [Change or delete a project](projects.md#change-or-delete-a-project) | |
 | See what is spent | *Usage*, in LiteLLM | [See the spend](projects.md#see-the-spend) | |
 | Publish a model | *Models*, in LiteLLM | [Models](models.md#add-a-model) | |
