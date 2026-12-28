@@ -4,6 +4,8 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../../README.md) links to the documentation of the latest release.
 
+**It needs the [page of the projects](projects.md)**, that only some platforms have. Without it, the administrator does it.
+
 If you are an owner of a project, you decide who is in it. An administrator creates it, and says who its
 owners are.
 

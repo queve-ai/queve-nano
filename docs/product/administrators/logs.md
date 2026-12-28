@@ -7,7 +7,7 @@
 By default, Docker keeps the last 100 MB of the logs of each service, and an upgrade loses them.
 `./queve-nano logs <service>` shows them.
 
-To keep the ones of every service in one place, and search in them, write `LOGS=yes` in `.env` and run
+To keep the ones of every service in one place, and search in them, write `MONITORING=yes` and `LOGS=yes` in `.env`, and run
 `./queve-nano start`. It adds [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/), which uses less than
 200 MB of memory. All the services start again, so do it when nobody is using the platform.
 

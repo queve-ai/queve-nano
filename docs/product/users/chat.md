@@ -4,6 +4,9 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../../README.md) links to the documentation of the latest release.
 
+**Only some platforms have a chat.** Without it, the address of the platform opens your [projects](projects.md), or
+[nothing](README.md).
+
 Open the address of the platform and sign in with the account of your organization. Choose a model at
 the top, and write.
 

@@ -4,6 +4,17 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../README.md) links to the documentation of the latest release.
 
+**Not every platform has the same.** Whoever installs it chooses its layers, one on top of the other:
+
+| Layer | What people have |
+|---|---|
+| **Models** | Only the API, with a key that the administrator gives them |
+| **Web** | Also a page where they enter with the account of the organization, see their projects and create their keys |
+| **Chat** | Also a chat in the browser |
+
+The batches, the machines of other people and the monitoring are optional too. Each page says what it needs, and
+[Choose the layers](administrators/install.md#choose-the-layers) compares them.
+
 Choose what you do with the platform:
 
 | You | Your guide |
