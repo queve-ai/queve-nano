@@ -1,15 +1,20 @@
 # Engines
 
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
+> latest release.
+
 An engine runs a model. queve-nano works with any engine that has the API of OpenAI, and has
 a recipe for these ones:
 
 | Engine | For | Priorities | Tested |
 |---|---|---|---|
-| [vLLM](../../../layers/models/engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
-| [SGLang](../../../layers/models/engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
-| [vLLM-Omni](../../../layers/models/engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | With 2 models on a GPU |
-| [audio.cpp](../../../layers/models/engines/audio-cpp/compose.yaml) | Music, on NVIDIA GPUs | **No** | On CPU, and with 3 models on 2 GPUs |
-| [llama.cpp](../../../layers/models/engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
+| [vLLM](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
+| [SGLang](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
+| [vLLM-Omni](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | With 2 models on a GPU |
+| [audio.cpp](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/audio-cpp/compose.yaml) | Music, on NVIDIA GPUs | **No** | On CPU, and with 3 models on 2 GPUs |
+| [llama.cpp](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
 
 The [tested models](tested-models.md) have the options of each one for several GPUs. They were tested in
 managed nodes, that use these same recipes.

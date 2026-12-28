@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fail if a user could take the documentation in development for the released one.
 
-The README links to the product documentation through the tag of the latest release. A page of
-docs/product that has changed after it has a notice, and the others do not. While a release is
+The README links to the product documentation through the tag of the latest release. A page
+of the product that has changed after it has a notice, and the others do not. While a release is
 prepared its tag does not exist yet, so no page has it. With --fix, it writes and removes them.
 """
 
@@ -15,7 +15,8 @@ from pathlib import Path
 NOTICE = """\
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README]({}README.md) links to the documentation of the latest release.
+> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
+> latest release.
 
 """
 WRITTEN = re.compile(r"> \[!NOTE\]\n> In the `main` branch, this page .*\n(?:>.*\n)*\n?")
@@ -45,7 +46,7 @@ def right(root: Path, page: Path, tag: str | None) -> str:
     ):
         return text
     title, _, rest = text.partition("\n\n")
-    return f"{title}\n\n{NOTICE.format('../' * name.count('/'))}{rest}"
+    return f"{title}\n\n{NOTICE}{rest}"
 
 
 def main() -> int:
@@ -61,7 +62,7 @@ def main() -> int:
     if not links:
         found.append(f"README.md: the link to {expected} is missing")
     tag = f"v{version}" if is_released(root, f"v{version}") else None
-    for page in sorted((root / "docs/product").rglob("*.md")):
+    for page in sorted([root / "docs/README.md", *(root / "docs/product").rglob("*.md")]):
         text = right(root, page, tag)
         if text == page.read_text(encoding="utf-8"):
             continue

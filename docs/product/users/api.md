@@ -2,7 +2,8 @@
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
+> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
+> latest release.
 
 The API is compatible with OpenAI's. Its base URL is the address of the platform
 followed by `/v1`, and every request carries a key. [Create yours](projects.md#create-a-key) in the

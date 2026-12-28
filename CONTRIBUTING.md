@@ -90,6 +90,10 @@ when only documentation changes. `ci-ok` sums up all of them.
 
 ## Documentation
 
+It is a site made with [Zensical](https://zensical.org), from the Markdown of `docs`. To see it while you write, run
+`scripts/docs.sh` and open <http://127.0.0.1:8000>: each change that you save appears at once. The menu and the order of the
+pages are in `zensical.toml`, where a new page has to be added. From a page, link to what is outside `docs` with its address in GitHub.
+
 - `docs/product` is for the people who use or deploy queve-nano, in one part for each reader:
   `users`, `administrators` and `node-owners`. In `main` it describes
   what is in `main`, so a change updates it in the same pull request. A page that has changed

@@ -231,7 +231,8 @@
   "Publishing a version": {
     "code": [
       "scripts/embed_configs.py",
-      "scripts/complete_release.sh"
+      "scripts/complete_release.sh",
+      "scripts/docs.sh"
     ],
     "tests": []
   }

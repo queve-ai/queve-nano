@@ -1,6 +1,6 @@
 # Development environment
 
-Install the tools of [CONTRIBUTING.md](../../CONTRIBUTING.md#set-up) first.
+Install the tools of [CONTRIBUTING.md](https://github.com/queve-ai/queve-nano/blob/main/CONTRIBUTING.md#set-up) first.
 
 Generate the secrets, only the first time, and start the development environment:
 
@@ -9,8 +9,8 @@ uv run nano init --secrets-only
 docker compose up --build --wait
 ```
 
-It has all the [layers](../../AGENTS.md#layout), with the same Compose files as a release, and what is different in
-[`compose.dev.yaml`](../../compose.dev.yaml): the image is built, there is a simulated identity provider, and a small model.
+It has all the [layers](https://github.com/queve-ai/queve-nano/blob/main/AGENTS.md#layout), with the same Compose files as a release, and what is different in
+[`compose.dev.yaml`](https://github.com/queve-ai/queve-nano/blob/main/compose.dev.yaml): the image is built, there is a simulated identity provider, and a small model.
 
 It has the gateway (LiteLLM, with PostgreSQL and Redis), a small model on CPU
 (llama.cpp), which is downloaded on the first start, the single sign-on (Keycloak)

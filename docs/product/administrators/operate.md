@@ -2,7 +2,8 @@
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
+> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
+> latest release.
 
 Every command is written in the directory of the installation.
 
@@ -67,7 +68,7 @@ instant, they wait for each other. With more processes they wait less: write `GA
 
 ## Upgrade
 
-Read the [release notes](../../../CHANGELOG.md) first, and run `./queve-nano upgrade`. It copies
+Read the [release notes](https://github.com/queve-ai/queve-nano/blob/main/CHANGELOG.md) first, and run `./queve-nano upgrade`. It copies
 the databases to the directory `backups`, and goes to the latest version, or to the one that
 you write after it. It adds to `.env` what is missing, and keeps everything else. To return to
 the previous version, [restore the copy](#go-back).

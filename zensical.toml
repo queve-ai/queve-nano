@@ -1,0 +1,104 @@
+# The site of the documentation. To see it while it is written: scripts/docs.sh
+[project]
+site_name = "queve-nano"
+site_description = "A local AI platform, that shares the compute of your GPUs among many users"
+repo_url = "https://github.com/queve-ai/queve-nano"
+repo_name = "queve-ai/queve-nano"
+docs_dir = "docs"
+
+# As in a book: each page leads to the next one.
+nav = [
+  { "Home" = "README.md" },
+  { "Administrators" = [
+    "product/administrators/README.md",
+    { "Get started" = [
+      { "The editions" = "product/administrators/editions.md" },
+      { "First steps" = "product/administrators/first-steps.md" },
+      { "Install" = "product/administrators/install.md" },
+      { "Configuration" = "product/administrators/configuration.md" },
+    ] },
+    { "Models and GPUs" = [
+      { "Engines" = "product/administrators/engines.md" },
+      { "Tested models" = "product/administrators/tested-models.md" },
+      { "Models" = "product/administrators/models.md" },
+      { "Nodes" = "product/administrators/nodes.md" },
+      { "Batches" = "product/administrators/batches.md" },
+    ] },
+    { "Users and projects" = [
+      { "In LiteLLM" = "product/administrators/projects-in-litellm.md" },
+      { "In queve-nano" = "product/administrators/projects.md" },
+    ] },
+    { "Operation" = [
+      { "Operate and upgrade" = "product/administrators/operate.md" },
+      { "Dashboards" = "product/administrators/dashboards.md" },
+      { "Alerts" = "product/administrators/alerts.md" },
+      { "Logs" = "product/administrators/logs.md" },
+      { "The services" = "product/administrators/services.md" },
+      { "Troubleshooting" = "product/administrators/troubleshooting.md" },
+    ] },
+  ] },
+  { "Users" = [
+    "product/users/README.md",
+    { "The web chat" = "product/users/chat.md" },
+    { "Projects and keys" = "product/users/projects.md" },
+    { "Manage a project" = "product/users/manage-a-project.md" },
+    { "The API" = "product/users/api.md" },
+  ] },
+  { "Owners of a node" = [
+    "product/node-owners/README.md",
+  ] },
+  { "Development" = [
+    "development/README.md",
+    { "Requirements" = "development/requirements.md" },
+    { "How it is developed" = "development/process.md" },
+    { "Environment" = "development/environment.md" },
+    { "Own code, and why" = "development/own-code.md" },
+    { "Dependencies" = "development/dependencies.md" },
+    { "Releases" = "development/releases.md" },
+    { "Study of the nodes" = "development/nodes-study.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+# The notes as GitHub writes them, so that the pages are also right there.
+pymdownx.quotes.callouts = true
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]

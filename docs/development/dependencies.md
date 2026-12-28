@@ -4,7 +4,7 @@ queve-nano is, above all, other projects joined together, and each one has new v
 for them and opens the pull requests. Every version is fixed in the repository, and nothing changes without one.
 
 It runs in GitHub Actions, every day at night. On Mondays it opens everything that is new; a fix of a vulnerability does
-not wait. Its configuration is [`.github/renovate.json`](../../.github/renovate.json), and the issue *Dependency
+not wait. Its configuration is [`.github/renovate.json`](https://github.com/queve-ai/queve-nano/blob/main/.github/renovate.json), and the issue *Dependency
 Dashboard* says what is pending.
 
 ## Three lanes

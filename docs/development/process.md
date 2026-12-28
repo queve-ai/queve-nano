@@ -9,8 +9,8 @@ trail:
 2. **Issue.** Every task starts with a GitHub issue.
 3. **Specification.** A change in behaviour is first described with
    [OpenSpec](https://github.com/Fission-AI/OpenSpec): why, what and with which
-   tasks. The current behaviour is in [`openspec/specs`](../../openspec/specs) and the
-   history of changes in [`openspec/changes/archive`](../../openspec/changes/archive).
+   tasks. The current behaviour is in [`openspec/specs`](https://github.com/queve-ai/queve-nano/tree/main/openspec/specs) and the
+   history of changes in [`openspec/changes/archive`](https://github.com/queve-ai/queve-nano/tree/main/openspec/changes/archive).
 4. **Test, then code.** The test that fails is written before the implementation.
 5. **Pull request.** It closes the issue and brings the code, the tests, the
    documentation and the archived specification.
@@ -19,7 +19,7 @@ trail:
 7. **Release.** The developer decides when to publish a version with something new. The ones that only have
    fixes are published by themselves, once a week.
 
-[CONTRIBUTING.md](../../CONTRIBUTING.md) has the details of each step.
+[CONTRIBUTING.md](https://github.com/queve-ai/queve-nano/blob/main/CONTRIBUTING.md) has the details of each step.
 
 ## Replicate it
 
@@ -31,7 +31,7 @@ detailed human review of each pull request. To replicate it in another project:
 - **Its own identity.** It uses a GitHub bot account with write access to this
   repository only, without administration rights. The bot's profile says who is
   responsible for it.
-- **Written rules.** [AGENTS.md](../../AGENTS.md) has the rules, and the context in
+- **Written rules.** [AGENTS.md](https://github.com/queve-ai/queve-nano/blob/main/AGENTS.md) has the rules, and the context in
   `openspec/config.yaml` reaches every specification. The OpenSpec skills are in
   `.agents/skills`.
 - **Rules the agent cannot skip.** `main` only accepts squash-merged pull requests

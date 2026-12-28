@@ -10,7 +10,7 @@ grep -q "QUEVE_NANO_VERSION:-$version}" queve-nano  # The script installs its ow
 notes=$(gh release view "v$version" --json body --jq .body)
 gh release upload "v$version" queve-nano --clobber
 gh release edit "v$version" --notes-file - <<NOTES
-**[Documentation of $version]($repository/tree/v$version/docs/product)**
+**[Documentation of $version]($repository/tree/v$version/docs)**
 
 To install this version:
 

@@ -2,7 +2,8 @@
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
+> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
+> latest release.
 
 At `/grafana` in the address of the platform, [Grafana](https://grafana.com/docs/grafana/latest/) shows how the
 platform is and how it has been. People sign in as in the rest of it. With the [edition](editions.md) *Models API*,
@@ -38,4 +39,4 @@ The usage of each project is not here: it is in [LiteLLM](operate.md#administrat
 ## Your own dashboards
 
 The one of the platform is a file, and each version can change it. Grafana does not store others: import that
-[file](../../../layers/models/monitoring/grafana/platform.json) in a Grafana of yours, with Prometheus as its source.
+[file](https://github.com/queve-ai/queve-nano/blob/main/layers/models/monitoring/grafana/platform.json) in a Grafana of yours, with Prometheus as its source.

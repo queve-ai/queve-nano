@@ -2,7 +2,8 @@
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
+> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
+> latest release.
 
 In the [Models API Edition](install.md#models-api-edition), administrators manage everything in the web page of LiteLLM. Users have
 neither accounts nor pages: they only receive a key.

@@ -2,7 +2,8 @@
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
+> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
+> latest release.
 
 queve-nano has **three editions, and each one has everything that the previous one has**. You install the one that you need, and
 nothing of the larger ones runs: neither their services, nor their databases, nor their passwords. Everything that your
@@ -51,7 +52,7 @@ turn off something that you do not use, see [Configuration](configuration.md).
 
 ## Take only a part of the code
 
-Inside, each edition is a **layer** on top of the previous one: a directory of [`layers`](../../../layers), with its Compose
+Inside, each edition is a **layer** on top of the previous one: a directory of [`layers`](https://github.com/queve-ai/queve-nano/tree/main/layers), with its Compose
 files, its routes, its options, its code and its tests, and none mentions the ones above. In a fork you can delete the
 directories that you do not need. The
-[design](../../../openspec/changes/archive/2026-12-28-three-layers/design.md) says why it is so.
+[design](https://github.com/queve-ai/queve-nano/blob/main/openspec/changes/archive/2026-12-28-three-layers/design.md) says why it is so.

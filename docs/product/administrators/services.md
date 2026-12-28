@@ -2,7 +2,8 @@
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
+> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
+> latest release.
 
 queve-nano is a set of open-source services that Docker Compose starts together. This is what each one is
 for, with its name in `./queve-nano status` and in `./queve-nano logs <name>`.

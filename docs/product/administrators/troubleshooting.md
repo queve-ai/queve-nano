@@ -2,7 +2,8 @@
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
+> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
+> latest release.
 
 For you, and for a coding agent that helps you. Everything is written in the directory of the installation,
 where `docker compose` finds its files. What each service is for is in [The services](services.md).
@@ -127,4 +128,4 @@ Give it this page. These are the rules that it has to follow:
 Open an [issue](https://github.com/queve-ai/queve-nano/issues) with the version (`grep "^version=" queve-nano`),
 what you did, the table of the step 1, and the lines of the log around the error. **Remove from them keys, emails
 and addresses**: issues are public. For a vulnerability, follow the
-[security policy](../../../SECURITY.md) instead.
+[security policy](https://github.com/queve-ai/queve-nano/blob/main/SECURITY.md) instead.

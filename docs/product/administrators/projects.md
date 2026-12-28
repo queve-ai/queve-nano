@@ -2,7 +2,8 @@
 
 > [!NOTE]
 > In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
+> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
+> latest release.
 
 **This page is from the [edition](editions.md) *Web admin*.** With *Models API*, you create the
 [projects and the keys in LiteLLM](projects-in-litellm.md).
