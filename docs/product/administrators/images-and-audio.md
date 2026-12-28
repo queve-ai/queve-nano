@@ -37,6 +37,18 @@ This command starts a model of images, [FLUX.2 klein 4B](https://huggingface.co/
 
 For another one, take its command from the sections below.
 
+## Recommended
+
+If you do not want to compare, start with these ones. They are the ones that did best in our tests, in December 2026:
+
+| For | Model | Why |
+|---|---|---|
+| [Images](#images-and-speech) | Z-Image Turbo if they have text, such as a poster. If not, FLUX.2 klein | Z-Image wrote well all the text of half of the posters, and FLUX.2 klein of almost none. FLUX.2 klein is three times faster, and can change an image |
+| [Speech](#images-and-speech) | Qwen3-TTS 1.7B | It makes twice the speech of the 0.6B in the same time |
+| [Transcription](#transcription) | Cohere Transcribe 2.0 | It is the one with fewest wrong words, and faster than Whisper |
+| [Video](#video) | Wan 2.2 | It is the only one tested |
+| [Music](#music) | HeartMuLa | Its lyrics are the best understood. ACE-Step is faster |
+
 ## Tested models
 
 The ones that say *only its engine* were tested in December 2026 without queve-nano, with the same engine and the same options.
@@ -233,8 +245,8 @@ command:
   ([ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5), MIT, 6 GB) or `heartmula_q8_0`
   ([HeartMuLa](https://github.com/HeartMuLa/heartlib), Apache 2.0, 8 GB). **Look at the license of any other**: some do
   not let you offer the music as a service.
-- `ace_step_xl_turbo_q8dit` is the large [ACE-Step](https://github.com/ace-step/ACE-Step-1.5), 10 GB. With 10 songs in Spanish, their lyrics were understood
-  as well with any of the three.
+- `ace_step_xl_turbo_q8dit` is the large [ACE-Step](https://github.com/ace-step/ACE-Step-1.5), 10 GB. In a small test through queve-nano, with 10 songs in Spanish, the lyrics were
+  understood as well with any of the three.
 - HeartMuLa needs the style also in `tags`, in the `options` of the request.
 - **On an NVIDIA V100**, ACE-Step fails with `found no finite logits`, without the option
   of its command. HeartMuLa does not need anything.

@@ -34,6 +34,25 @@ You can also change `--name`, which is the name for users, and add the price in 
 The rest is inside `--args`, and depends on the model: besides the memory, it says how the model writes its reasoning and calls the tools.
 [The options of each engine](engines.md#the-options-of-each-engine) are explained by its authors.
 
+## Recommended
+
+If you do not want to compare, start with these ones. They are the ones that did best in our tests, in December 2026:
+
+| GPU | For a chat with many users | For agents, that do long tasks by themselves |
+|---|---|---|
+| [24 GB, Blackwell](#one-gpu-of-24-gb-blackwell) | Gemma 4 26B | Qwen4 35B |
+| [94 GB, Hopper](#one-gpu-of-94-gb-hopper) | Qwen4 35B | Qwen4 35B: one model is enough for both |
+| [GB10](#one-gb10-with-128-gb-shared-with-the-processor) | Qwen3.6 35B | Qwen4 35B |
+| [32 GB, Volta](#gpus-of-32-gb-volta) | Qwen3.6 35B, on one GPU | Qwen4 35B, on two GPUs |
+
+- **For a chat, almost all answer well.** In questions of knowledge, reasoning and code, Qwen3.6, Gemma 4 26B and Qwen4 were very close. So the best one is the
+  one that attends more users at the same time.
+- **For agents, the model matters much more.** On a GB10, with 36 real programming and document tasks and four at a time, Qwen4 solved 32, and Qwen3.6 23. Gemma 4 26B,
+  on the GPU of 24 GB, solved 7.
+- **With several GPUs**, use a different model for each thing, in different [nodes](nodes.md#several-models-on-one-machine): the agents take most of the engine, and the chat waits.
+- **Qwen4 sometimes leaves a word in Chinese** in its answers, above all if they are not in English: see the [known problems](#known-problems).
+- On the GPU of 94 GB, Mistral 5 Nano and Muse Glimmer 1.5 solved more tasks of agents than Qwen4 with eight at a time, but they answered worse the questions of people.
+
 ## Tested models
 
 They were tested in managed nodes, in December 2026, except [almost all the ones of the GB10](#one-gb10-with-128-gb-shared-with-the-processor). With each one: a chat, its reasoning, tools, an answer with a JSON schema, an image, a long
@@ -55,7 +74,8 @@ the chat, the reasoning apart from the answer, and the tools, and the JSON schem
 
 ### One GPU of 24 GB, Blackwell
 
-An RTX PRO 4000. The Gemma 4 26B of this table does not have a command, because its weights are ours and are not published.
+An RTX PRO 4000. The speeds of Gemma 4 26B are with weights that are ours, and are not published. Its command uses other ones, that are public and can also see images. They were tested
+only with their engine: 24 users at the same time, with images.
 
 | Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
@@ -82,6 +102,19 @@ Choose the model, and copy its command:
     ```
 
     Weights: [RedHatAI/gemma-4-12B-it-NVFP4](https://huggingface.co/RedHatAI/gemma-4-12B-it-NVFP4), tested with its version `604bb740`.
+
+=== "Gemma 4 26B"
+
+    ```bash
+    ./queve-nano node engine lab-1 vllm \
+      --model RedHatAI/gemma-4-26B-A4B-it-NVFP4 --name gemma-4-26b \
+      --image vllm/vllm-openai:v0.34.0 \
+      --args "--max-model-len 32768 --gpu-memory-utilization 0.93 --reasoning-parser gemma4 \
+        --enable-auto-tool-choice --tool-call-parser gemma4 \
+        --limit-mm-per-prompt '{\"image\":4,\"video\":0,\"audio\":0}'"
+    ```
+
+    Weights: [RedHatAI/gemma-4-26B-A4B-it-NVFP4](https://huggingface.co/RedHatAI/gemma-4-26B-A4B-it-NVFP4), tested with its version `3915921b`.
 
 === "gpt-oss 20B"
 
@@ -693,6 +726,8 @@ open source: it excludes some companies.
 
 ## Known problems
 
+- **Qwen4 35B mixes languages.** In Spanish, from 30 to 69 of each 100 answers had some word in another one, almost always a single one in Chinese. In English, some 4. The
+  rest of the answer is right.
 - **Muse Glimmer 1.5 ignores the JSON schema**, without an error, in the image of these tests. It only answers in
   JSON if the message also asks for it.
 - **Nemotron 3.5 Lightning** did not find a sentence in a long text: it reasoned until its limit, and did not answer.
