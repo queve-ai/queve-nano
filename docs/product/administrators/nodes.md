@@ -89,25 +89,26 @@ The usage that was charged stays in the projects. A name can be used again, and 
    the machine itself.
 2. On the platform, choose a name for the node:
 
-   ```bash
-   ./queve-nano node add physics-1 --engine 127.0.0.1:8000 --engine-key
-   ```
+    ```bash
+    ./queve-nano node add physics-1 --engine 127.0.0.1:8000 --engine-key
+    ```
 
-   `--engine` is the address of the engine, seen from its machine. With `--engine-key` it asks for
-   the `ENGINE_API_KEY` of the engine: leave it out if there is none.
+    `--engine` is the address of the engine, seen from its machine. With `--engine-key` it asks for
+    the `ENGINE_API_KEY` of the engine: leave it out if there is none.
+
 3. Run on the machine the command that it shows. It only needs Docker: the container
    has no privileges.
 4. In some seconds, `./queve-nano node list` shows the engine and its models:
 
-   ```text
-   physics-1  ready  vLLM  qwen3-8b (40960 tokens): to approve
-   ```
+    ```text
+    physics-1  ready  vLLM  qwen3-8b (40960 tokens): to approve
+    ```
 
 5. Approve each model, so that people can use it:
 
-   ```bash
-   ./queve-nano node approve physics-1 --name qwen3-8b --input-price 0.2 --output-price 0.6
-   ```
+    ```bash
+    ./queve-nano node approve physics-1 --name qwen3-8b --input-price 0.2 --output-price 0.6
+    ```
 
 > [!IMPORTANT]
 > The owner of the machine can see the requests that arrive at it. Approve only models of machines
@@ -161,17 +162,17 @@ the filter.
 
 1. Choose a name, and run on the machine the command that it shows, before a day passes:
 
-   ```bash
-   ./queve-nano node add lab-1 --managed
-   ```
+    ```bash
+    ./queve-nano node add lab-1 --managed
+    ```
 
 2. When `./queve-nano node list` says `without engine`, the machine is connected. Choose its engine,
-   `vllm`, `vllm-omni`, `sglang` or `llama-cpp`:
+    `vllm`, `vllm-omni`, `sglang` or `llama-cpp`:
 
-   ```bash
-   ./queve-nano node engine lab-1 vllm --model Qwen/Qwen3-8B --name qwen3-8b \
-     --args "--max-model-len 32768"
-   ```
+    ```bash
+    ./queve-nano node engine lab-1 vllm --model Qwen/Qwen3-8B --name qwen3-8b \
+      --args "--max-model-len 32768"
+    ```
 
 The machine downloads the engine and the model, and people can use it when `node list` says
 `ready`. The model is already approved, and its options for the price are the ones of `approve`.

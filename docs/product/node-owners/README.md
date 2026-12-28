@@ -151,12 +151,12 @@ You can leave when you want.
    the engine as you started it. If you left it to the platform, it deletes the agent and the filter.
 3. The models that the platform downloaded are still on your disk. To see them and delete them:
 
-   ```bash
-   docker volume ls --filter name=queve-nano-
-   docker volume rm <the ones that you want to delete>
-   ```
+    ```bash
+    docker volume ls --filter name=queve-nano-
+    docker volume rm <the ones that you want to delete>
+    ```
 
-   The images of the engines take the most: `docker images` lists them, and `docker rmi` deletes them.
+    The images of the engines take the most: `docker images` lists them, and `docker rmi` deletes them.
 
 ## If it does not work
 

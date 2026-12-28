@@ -6,31 +6,24 @@ example people and projects.
 ## 1. Install it
 
 1. Install the trial, in the directory `queve-nano`. It is the edition *AI services*, that has everything. It needs about 5 GB of
-   free memory, and the first time takes several minutes:
+    free memory, and the first time takes several minutes:
 
-   <!-- x-release-please-start-version -->
+    <!-- x-release-please-start-version -->
 
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.8.0 sh -s -- --deployment trial
-   ```
+    ```bash
+    curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.8.0 sh -s -- --deployment trial
+    ```
 
-   <!-- x-release-please-end -->
+    <!-- x-release-please-end -->
 
-   To try a smaller edition, add `--edition web-admin` or `--edition models-api` at the end of the command. This page has a part
-   for each thing that you can try, and not all the editions have all of them:
-
-   | Part | Models API | Web admin | AI services |
-   |---|---|---|---|
-   | [The API](#2-the-api) | Yes | Yes | Yes |
-   | [The page of the projects](#3-the-page-of-the-projects) | No | Yes | Yes |
-   | [The chat](#4-the-chat) | No | No | Yes |
-   | [The monitoring](#5-the-monitoring) | Yes | Yes | Yes |
+    To try a smaller one, add `--edition web-admin` or `--edition models-api`. You can go to a larger one later, but the example
+    projects are only created here, when installing.
 
 2. Enter in that directory, and read its passwords and its key, which you need below:
 
-   ```bash
-   cd queve-nano && . ./.env
-   ```
+    ```bash
+    cd queve-nano && . ./.env
+    ```
 
 ## 2. The API
 
@@ -55,7 +48,7 @@ To see it as an administrator, open <http://127.0.0.1:4000/ui>, and sign in as `
 
 ![The example project in LiteLLM, with what it has spent and its budget](../images/litellm-demo.png)
 
-With *Models API* there is no page for users, and <https://127.0.0.1:8443> answers 404: go on with [the monitoring](#5-the-monitoring).
+With *Models API*, you have finished: there is no page for users, and <https://127.0.0.1:8443> answers 404.
 
 ## 3. The page of the projects
 
