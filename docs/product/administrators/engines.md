@@ -14,7 +14,8 @@ engine in a container, with the options that the platform needs:
 | [audio.cpp](https://github.com/0xShug0/audio.cpp) | [Music](images-and-audio.md#music), on NVIDIA GPUs | **No** | On CPU, and with 3 models on 2 GPUs |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
 
-The [tested models](tested-models.md) have the options of each one for several GPUs. They were tested in
+The pages of the [language models](language-models.md) and of [images, audio and video](images-and-audio.md) have the options of each one for
+several GPUs. They were tested in
 managed nodes, that use these same recipes.
 
 With **priorities**, when the engine is full the interactive requests go first, then the
@@ -45,7 +46,7 @@ The authors of each engine document them all:
 - These pages are of the last version of each engine. Yours can be older, and not have a new option: then it does not
   start, and `node logs`, or `docker compose logs`, says which one it rejects.
 - **Do not write the ones that the platform already gives**: the model, its name, the address, the port, the key and the priorities.
-- The [tested models](tested-models.md) have complete examples, for several GPUs.
+- The tested [language models](language-models.md), and the ones of [images, audio and video](images-and-audio.md), are complete examples.
 
 ### Options for the size of the GPU
 
@@ -121,8 +122,8 @@ To use llama.cpp with an NVIDIA GPU, add `ENGINE_RUNTIME=nvidia` and
 
 ## Add it to the platform
 
-See [Add a model](models.md#add-a-model). In `model`, use `hosted_vllm/` before the name for
-vLLM and SGLang, and `openai/` for llama.cpp.
+See [Add a model](models.md#add-a-model). The provider is *Hosted vLLM* for vLLM and SGLang, and *OpenAI-Compatible
+Endpoints* for llama.cpp.
 
 With llama.cpp, keep `ENGINE_PARALLEL` larger than [`BATCH_PARALLEL`](batches.md).
 If not, a batch can fill the engine, and the chat waits for it.

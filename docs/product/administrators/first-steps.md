@@ -108,7 +108,7 @@ There is more in the guide of the users, [Projects and keys](../users/projects.m
 
 1. Open <https://127.0.0.1:8443>, and sign in as `alice` or `bob`, with the same password.
 2. Choose `llm-chat`, and write. It is another name of the same model, that an administrator can point to a better one without users
-   noticing: see [Models](models.md#replace-and-retire-a-model).
+   noticing: see [Manage the models](models.md#replace-and-retire-a-model).
 3. Go back to `/portal`: what the chat has spent is in the personal project.
 
 ![The web chat, with a question and its answer](../images/chat.png)

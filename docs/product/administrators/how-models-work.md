@@ -38,9 +38,10 @@ one command.
 
 ## The steps
 
-1. **Choose the model.** [Tested models](tested-models.md) says which ones fit in some GPUs, and with which options.
+1. **Choose the model.** These pages say which ones have been tested, on which GPUs, and with which command they start: [Language
+   models](language-models.md), and [Images, audio and video](images-and-audio.md).
 2. **Start it**, in one of the four ways of the table. For another machine, the page is [Nodes](nodes.md).
-3. **Look at its price and its name** in [Models](models.md). There you can also give it an alias, to replace it later without
+3. **Look at its price and its name** in [Manage the models](models.md). There you can also give it an alias, to replace it later without
    anybody noticing.
 4. **Decide who can use it**, in the [projects](projects.md), or [in LiteLLM](projects-in-litellm.md) with the Models API
    Edition.
@@ -48,6 +49,5 @@ one command.
 Later, you may also need:
 
 - [Look after the nodes](look-after-nodes.md): pauses, hours, and which projects use each one.
-- [Images, audio and video](images-and-audio.md): the models that do not write text.
 - [Batches](batches.md): when the requests that can wait are attended.
 - [Engines](engines.md): which ones there are, all their options, and how to start one by hand.

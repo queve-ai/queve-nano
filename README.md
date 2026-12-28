@@ -94,7 +94,7 @@ technical knowledge: neither keys, nor programs. For now there is one:
 | For | Pages |
 |---|---|
 | **Administrators: start** | [The editions][editions] · [Install][install] · [Configuration][configuration] · [First steps][first-steps] |
-| **Administrators: models and GPUs** | [How it works][how-models-work] · [Nodes][nodes] · [Look after the nodes][look-after-nodes] · [Models][models] · [Images, audio and video][images-and-audio] · [Tested models][tested-models] · [Batches][batches] · [Engines][engines] |
+| **Administrators: models and GPUs** | [How it works][how-models-work] · [Nodes][nodes] · [Look after the nodes][look-after-nodes] · [Language models][language-models] · [Images, audio and video][images-and-audio] · [Manage the models][models] · [Batches][batches] · [Engines][engines] |
 | **Administrators: users and projects** | [In LiteLLM][projects-in-litellm] · [In queve-nano][projects] |
 | **Administrators: operation** | [Copies and upgrades][operate] · [Dashboards][dashboards] · [Alerts][alerts] · [Logs][logs] · [The services][services] · [Troubleshooting][troubleshooting] |
 | **Users** | [What you can do][users] · [The API][api] · [Projects and keys][keys] · [Manage a project][manage-a-project] · [The web chat][chat] |
@@ -110,7 +110,7 @@ technical knowledge: neither keys, nor programs. For now there is one:
 [images-and-audio]: https://queve-ai.github.io/queve-nano/product/administrators/images-and-audio/
 [models]: https://queve-ai.github.io/queve-nano/product/administrators/models/
 [engines]: https://queve-ai.github.io/queve-nano/product/administrators/engines/
-[tested-models]: https://queve-ai.github.io/queve-nano/product/administrators/tested-models/
+[language-models]: https://queve-ai.github.io/queve-nano/product/administrators/language-models/
 [nodes]: https://queve-ai.github.io/queve-nano/product/administrators/nodes/
 [batches]: https://queve-ai.github.io/queve-nano/product/administrators/batches/
 [projects-in-litellm]: https://queve-ai.github.io/queve-nano/product/administrators/projects-in-litellm/

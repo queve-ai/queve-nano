@@ -1,13 +1,53 @@
-# Tested models
+# Language models
 
-Language models that have been started and used through queve-nano on real GPUs, in [managed
-nodes](nodes.md#managed-from-the-platform), in December 2026. Others can work too.
+The ones that read and write text, and some can also see images. This page has the ones that have been started and used through queve-nano
+on real GPUs, with the options that work. Others can work too.
 
-With each one: a chat, its reasoning, tools, an answer with a JSON schema, an image, a long text, 16 requests at
-once, and a user who asks while 40 [flexible requests](../users/api.md#service-classes) wait. All of them passed
+## What is different
+
+| | Language models | [Images, audio and video](images-and-audio.md) |
+|---|---|---|
+| **Engines** | `vllm`, `sglang` and `llama-cpp` | `vllm-omni` and `audio-cpp`, and `vllm` to transcribe |
+| **Price** | By token: `--input-price` and `--output-price` | By image, by character or by minute, each with its option |
+| **How users use them** | At once, in the chat and in the API, and also in batches | Only in [batches](batches.md) |
+
+## Before you start
+
+The commands of this page start a model in a [managed node](nodes.md#managed-from-the-platform), that here is `lab-1`. Add the
+node first, and write its name instead of `lab-1`. Each command replaces the model that the node had: to keep it, [add another node on
+the same machine](nodes.md#several-models-on-one-machine).
+
+For a node with the engine of its owner, they start the engine with [its recipe](engines.md#on-another-machine). In the machine of the platform, the same
+model and options go [in `.env`](engines.md#on-the-machine-of-the-platform).
+
+## Start one
+
+This command starts gpt-oss 20B, with the engine [vLLM](https://vllm.ai). Users ask for it as `gpt-oss-20b`, and it costs them 0.1 credits for a million tokens that
+it reads, and 0.4 for a million that it writes:
+
+```bash
+./queve-nano node engine lab-1 vllm --model openai/gpt-oss-20b --name gpt-oss-20b \
+  --input-price 0.1 --output-price 0.4 \
+  --image vllm/vllm-openai:v0.34.0 \
+  --args "--max-model-len 131072 --reasoning-parser openai_gptoss --enable-auto-tool-choice --tool-call-parser openai"
+```
+
+For another one, take its model, its engine and its `--args` from the tables below.
+
+- **Without the two parsers** the model also starts, but the reasoning comes mixed with the answer, and the
+  tools do not work. Each model has its own.
+- [The options of each engine](engines.md#the-options-of-each-engine) says where its authors explain all the ones of `--args`.
+- A file inside `--args`, such as a draft model or an `mmproj`, is written here with the name of its repository. The
+  engine needs its path in the machine, below `/root/.cache/huggingface/hub`.
+- The first start of an engine can take ten minutes more than the next ones: it compiles for that GPU.
+
+## Tested models
+
+They were tested in managed nodes, in December 2026. With each one: a chat, its reasoning, tools, an answer with a JSON schema, an image, a long
+text, 16 requests at once, and a user who asks while 40 [flexible requests](../users/api.md#service-classes) wait. All of them passed
 the chat, the reasoning apart from the answer, and the tools, and the JSON schema except where it is said below.
 
-## How to read the tables
+### How to read the tables
 
 - **The speeds are of one test**, to choose and to notice that something is wrong. They change with the length of
   the texts and of the answers.
@@ -17,24 +57,7 @@ the chat, the reasoning apart from the answer, and the tools, and the JSON schem
 - **A user waits** is what an interactive request takes when the engine is full of flexible ones. With
   [llama.cpp](https://github.com/ggml-org/llama.cpp) it is minutes, because [it does not have priorities](engines.md).
 
-## Use one of them
-
-The model, the image and the options go in [`node engine`](nodes.md#managed-from-the-platform). For example:
-
-```bash
-./queve-nano node engine lab-1 vllm --model openai/gpt-oss-20b --name gpt-oss-20b \
-  --image vllm/vllm-openai:v0.34.0 \
-  --args "--max-model-len 131072 --reasoning-parser openai_gptoss --enable-auto-tool-choice --tool-call-parser openai"
-```
-
-- **Without the two parsers** the model also starts, but the reasoning comes mixed with the answer, and the
-  tools do not work. Each model has its own.
-- [The options of each engine](engines.md#the-options-of-each-engine) says where its authors explain all the ones of `--args`.
-- A file inside `--args`, such as a draft model or an `mmproj`, is written here with the name of its repository. The
-  engine needs its path in the machine, below `/root/.cache/huggingface/hub`.
-- The first start of an engine can take ten minutes more than the next ones: it compiles for that GPU.
-
-## One GPU of 24 GB, Blackwell
+### One GPU of 24 GB, Blackwell
 
 An RTX PRO 4000.
 
@@ -60,7 +83,7 @@ An RTX PRO 4000.
 | Qwen3.6 35B | [nvidia/Qwen3.6-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen3.6-35B-A3B-NVFP4) `1355db6a` | vLLM 0.34.0 | `--max-model-len 32768 --gpu-memory-utilization 0.97 --max-num-seqs 16 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --limit-mm-per-prompt '{"image":0,"video":0,"audio":0}'` |
 | Qwen4 35B | [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) `252c8a4e`, `UD-IQ4_XS` | llama.cpp b13099 | `-c 163840 -np 4 -no-kvu -ctk q8_0 -ctv q8_0 --spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-model unsloth/Qwen4-35B-A3B-GGUF/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf` |
 
-## One GPU of 94 GB, Hopper
+### One GPU of 94 GB, Hopper
 
 An H100 NVL.
 
@@ -96,7 +119,7 @@ An H100 NVL.
 | Qwen3.8 27B | [Qwen/Qwen3.8-27B-FP8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8) `c3a462cc` | vLLM 0.35.0 | `--max-model-len 131072 --max-num-seqs 512 --kv-cache-dtype fp8_e4m3 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder --limit-mm-per-prompt '{"image":0,"video":0,"audio":0}'` |
 | Qwen4 35B | [Qwen/Qwen4-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) `96ea0a85` | vLLM, tag `qwen4` | `--max-model-len 131072 --trust-remote-code --tokenizer Qwen/Qwen4-35B-A3B-FP8 --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 --kv-cache-dtype fp8 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'` |
 
-## One GB10, with 128 GB shared with the processor
+### One GB10, with 128 GB shared with the processor
 
 It is arm64. The size of the cache of vLLM is fixed, to leave memory for the machine.
 
@@ -108,7 +131,7 @@ It is arm64. The size of the cache of vLLM is fixed, to leave memory for the mac
 |---|---|---|---|
 | Qwen4 35B | [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4) `b5e5f103` | vLLM, tag `qwen4` | `--max-model-len 131072 --trust-remote-code --tokenizer Qwen/Qwen4-35B-A3B-FP8 --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 --enable-prefix-caching --kv-cache-dtype fp8 --max-num-batched-tokens 4096 --kv-cache-memory-bytes 12884901888 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'` |
 
-## GPUs of 32 GB, Volta
+### GPUs of 32 GB, Volta
 
 V100S, from 2019. The official images of vLLM and SGLang do not support them: these results are with [1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM) 1.6.1, that is made from vLLM, and with llama.cpp b13099, both compiled for Volta.
 

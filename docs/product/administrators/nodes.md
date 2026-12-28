@@ -147,7 +147,7 @@ The usual reasons are [an option](engines.md#the-options-of-each-engine) that th
 fit in the memory of the GPU. Correct it with another `node engine`.
 
 > [!NOTE]
-> The [tested models](tested-models.md) have the options that work on some GPUs. Machines with several GPUs
+> The [language models](language-models.md) and the ones of [images, audio and video](images-and-audio.md) that are tested have the options that work on some GPUs. Machines with several GPUs
 > are tested too, with a model on two of them and with two nodes on different ones. So is a machine with arm64.
 
 ### What protects the machine

@@ -28,11 +28,11 @@ edition a task is possible. Without anything there, it always is.
 | Create a project | `./queve-nano project create` | [Projects](projects.md#create-a-project) | Web admin. If not, [in LiteLLM](projects-in-litellm.md) |
 | Change a project | Its team, in LiteLLM | [Change or delete a project](projects.md#change-or-delete-a-project) | |
 | See what is spent | *Usage*, in LiteLLM | [See the spend](projects.md#see-the-spend) | |
-| Publish a model | *Models*, in LiteLLM | [Models](models.md#add-a-model) | |
+| Publish a model that is not in a node | *Model Management*, in LiteLLM | [Add a model](models.md#add-a-model) | |
 | Replace a model without anybody noticing | Its alias, in LiteLLM | [Replace a model](models.md#replace-and-retire-a-model) | |
 | Start a model on a GPU | It depends on where the GPU is | [How it works](how-models-work.md) | |
 | Offer images, speech, music or video | `./queve-nano node engine`, with its price | [Images, audio and video](images-and-audio.md) | |
-| Choose a model for a GPU | Its options, from the ones that work | [Tested models](tested-models.md) | |
+| Choose a language model for a GPU | `./queve-nano node engine`, with the options that work | [Language models](language-models.md) | |
 | Add the machine of somebody | `./queve-nano node add` | [Nodes](nodes.md) | |
 | Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](look-after-nodes.md#turn-off-a-machine-or-use-it-for-something-else) | |
 | Finish the batches sooner, if the GPU is almost idle | Raise `BATCH_PARALLEL`, in `.env`: how many requests of batches run at the same time | [Batches](batches.md) | |

@@ -1,12 +1,9 @@
 # Images, audio and video
 
-The platform can also have models that make images, speech, music or video, or that transcribe a recording. An administrator
-starts them as the ones of text, with three differences:
+The ones that make images, speech, music or video, or that transcribe a recording. This page has the ones that have been started and used
+through queve-nano on real GPUs, with the options that work. Others can work too.
 
-- **Some need another engine**, as the table says.
-- **Their price is not by token**, but by image, by minute or by character. The command has an option for it.
-- **Users can only use them in [batches](batches.md)**, because they take seconds or minutes. The guide for users explains [how to
-  ask for them](../users/api.md#images-and-audio).
+## What is different
 
 | For | Engine | Option for the price | Credits for |
 |---|---|---|---|
@@ -16,6 +13,9 @@ starts them as the ones of text, with three differences:
 | [Video](#video) | `vllm-omni` | `--video-price` | A minute of video |
 | [Music](#music) | `audio-cpp` | `--music-price` | A minute of music |
 
+[Language models](language-models.md) are paid by token, and users use them at once. These ones take seconds or minutes, so **users can only
+use them in [batches](batches.md)**. The guide for users explains [how to ask for them](../users/api.md#images-and-audio).
+
 ## Before you start
 
 The commands of this page start a model in a [managed node](nodes.md#managed-from-the-platform), that here is `lab-1`. Add the
@@ -23,9 +23,9 @@ node first, and write its name instead of `lab-1`. Each command replaces the mod
 the same machine](nodes.md#several-models-on-one-machine).
 
 For a node with the engine of its owner, they start the engine with [its recipe](engines.md#on-another-machine), and you write the
-price in [`node approve`](nodes.md#with-the-engine-of-its-owner). `ENGINE`, in `.env`, does not have `vllm-omni` or `audio-cpp`.
+price in [`node approve`](nodes.md#with-the-engine-of-its-owner). In the machine of the platform, `ENGINE` does not have `vllm-omni` or `audio-cpp`.
 
-## Images and speech
+## Start one
 
 This command starts a model of images, [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), with the engine
 [vLLM-Omni][omni]. Users ask for it as `flux2-klein`, and each image costs them 0.01 credits:
@@ -34,6 +34,12 @@ This command starts a model of images, [FLUX.2 klein 4B](https://huggingface.co/
 ./queve-nano node engine lab-1 vllm-omni --model black-forest-labs/FLUX.2-klein-4B \
   --name flux2-klein --image-price 0.01
 ```
+
+For another one, take its command from the sections below.
+
+## Tested models
+
+### Images and speech
 
 These two are tested on a GB10, with four requests at the same time:
 
@@ -50,7 +56,7 @@ These two are tested on a GB10, with four requests at the same time:
   says how much each one takes.
 - It needs a GPU of the Turing generation or later.
 
-## Transcription
+### Transcription
 
 This command starts a model that writes what a recording says, with the engine [vLLM](https://vllm.ai). Each hour of audio costs 0.1
 credits. It uses the image that the authors of the model recommend, and was tested on the same GB10:
@@ -67,7 +73,7 @@ in 4 seconds. With the same few sentences again and again it leaves text out: do
 
 vLLM does not order these requests by priority, so a batch waits only [while the engine has a queue](batches.md#when-they-wait).
 
-## Video
+### Video
 
 This command starts [Wan 2.2][wan], which makes a video from a text. Each minute of video costs 1 credit. On an H100, it makes 5 seconds
 of video of 832x480 in 5 minutes:
@@ -85,7 +91,7 @@ of video of 832x480 in 5 minutes:
 - **Give it a GPU of its own.** It works on a video for minutes, and nothing else can go before.
 - There is another model, with `I2V` in its name, that starts from an image.
 
-## Music
+### Music
 
 This command starts a model that makes songs, with the engine [audio.cpp][audio-cpp]. Each minute of music costs 0.1 credits:
 
