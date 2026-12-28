@@ -52,8 +52,6 @@ class Layer(NamedTuple):
     about: str = ""  # what that edition has
     option: str = ""  # the one that chooses it; without it, it goes with its edition
     help: str = ""
-    trial: str = ""
-    production: str = ""
     needs: tuple[str, ...] = ()  # options of other layers, or editions
     any: tuple[str, ...] = ()  # it is there if one of these is chosen
     options: Mapping[str, Mapping[str, Any]] = MappingProxyType({})
@@ -87,7 +85,7 @@ def options_of(found: list[Layer]) -> dict[str, Option]:
     options = {"DEPLOYMENT": BASE_OPTIONS["DEPLOYMENT"], "EDITION": edition, **BASE_OPTIONS}
     for layer in found:
         if layer.option:
-            options[layer.option] = Option(layer.help, ("yes", "no"))
+            options[layer.option] = Option(layer.help, ("yes", "no"), "yes")
         for name, option in layer.options.items():
             values = tuple(option.get("values", ()))
             options[name] = Option(option["help"], values, option.get("default", ""))
@@ -244,9 +242,6 @@ def choose(args: argparse.Namespace, saved: dict[str, str], found: list[Layer]) 
         sys.exit("Missing: --deployment trial, or --deployment production.")
     trial = chosen["DEPLOYMENT"] == "trial"
     defaults = {name: option.default for name, option in known.items()}
-    for layer in found:
-        if layer.option:
-            defaults[layer.option] = layer.trial if trial else layer.production
     defaults |= {"BIND_ADDRESS": LOOPBACK if trial else "0.0.0.0"}  # noqa: S104 - its default
     if trial:
         model, name = TRIAL_MODELS[chosen.get("ENGINE_GPU", "no")]
@@ -281,10 +276,6 @@ def validate(options: dict[str, str], directory: Path, found: list[Layer]) -> No
     for name, option in options_of(found).items():
         if option.values and options[name] not in option.values:
             sys.exit(f"{name} must be one of: {', '.join(option.values)}.")
-    for layer in found:
-        for name in layer.profiles:
-            if options[name] == "yes" and options[layer.option] != "yes":
-                sys.exit(f"{name} needs {layer.option}=yes.")
     needs(options, "BASE_URL", "BIND_ADDRESS")
     url = urlsplit(options["BASE_URL"])
     if url.scheme != "https" or not url.hostname or url.path or url.query:
@@ -526,7 +517,8 @@ def run(args: argparse.Namespace) -> None:
     validate(options, args.directory, found)
     chosen = chosen_layers(found, options)
     calculated = calculate(options, saved, args.directory, chosen)
-    write_release(args.directory, chosen, options["ENGINE"], logs=options.get("LOGS") == "yes")
+    logs = "logs" in calculated["COMPOSE_PROFILES"].split(",")
+    write_release(args.directory, chosen, options["ENGINE"], logs=logs)
     new = missing(chosen, saved)
     values = saved | options | new | calculated
     paths = [args.directory / file_of(layer) for layer in chosen]

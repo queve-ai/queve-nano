@@ -4,8 +4,6 @@
   "about": "also services for people, such as the chat",
   "option": "CHAT",
   "help": "the web chat, in the edition ai-services",
-  "trial": "yes",
-  "production": "yes",
   "secrets": {
     "CHAT_API_KEY": "sk-",
     "CHAT_CLIENT_SECRET": "",

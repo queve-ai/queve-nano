@@ -1,5 +1,9 @@
 # Documentation of queve-nano
 
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../README.md) links to the documentation of the latest release.
+
 **Not every platform has the same.** Whoever installs it chooses one of three editions, and each one has what the previous one
 has:
 
@@ -9,7 +13,6 @@ has:
 | **Web admin** | Also a page where they enter with the account of the organization, see their projects and create their keys |
 | **AI services** | Also a chat in the browser, and other services later |
 
-Each edition has optional modules, such as the batches, the machines of other people, the monitoring or the chat. Each page says what it needs, and
 [The editions](administrators/editions.md) compares them.
 
 Choose what you do with the platform:

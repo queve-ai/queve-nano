@@ -60,8 +60,7 @@ administrator MUST know when the engine can be stopped.
 
 An administrator SHALL be able to choose the engine, its image, its options and the model of a
 managed node from the platform. Its machine MUST only need one command, and only outgoing
-connections, and for a GPU the tools of NVIDIA, without changing the configuration of Docker. The option
-MUST be disabled by default.
+connections, and for a GPU the tools of NVIDIA, without changing the configuration of Docker.
 
 #### Scenario: New machine
 

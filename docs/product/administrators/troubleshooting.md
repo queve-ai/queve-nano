@@ -1,5 +1,9 @@
 # Troubleshooting
 
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../../README.md) links to the documentation of the latest release.
+
 For you, and for a coding agent that helps you. Everything is written in the directory of the installation,
 where `docker compose` finds its files. What each service is for is in [The services](services.md).
 
@@ -115,7 +119,7 @@ Give it this page. These are the rules that it has to follow:
   `docker volume rm`, `docker system prune --volumes`, `./queve-nano uninstall --delete-data` and
   `./queve-nano restore`.
 - It does not edit `compose.yaml`, which each upgrade writes again. The changes go in `.env` or in
-  [`compose.override.yaml`](operate.md#change-the-configuration).
+  [`compose.override.yaml`](configuration.md).
 - The logs have names and emails. It does not send them to other services.
 
 ## Ask for help

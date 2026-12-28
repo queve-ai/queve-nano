@@ -2,8 +2,6 @@
   "order": 4,
   "option": "MONITORING",
   "help": "metrics, dashboards and alerts",
-  "trial": "yes",
-  "production": "no",
   "options": {
     "LOGS": {
       "help": "keep the logs of every service in one place, to search in them",
@@ -11,7 +9,7 @@
         "yes",
         "no"
       ],
-      "default": "no"
+      "default": "yes"
     },
     "ALERTS": {
       "help": "how to send the alerts",

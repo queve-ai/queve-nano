@@ -1,5 +1,9 @@
 # For users
 
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../../README.md) links to the documentation of the latest release.
+
 **What you can do depends on what your organization has installed.** Open the address of the platform:
 
 | You see | You have |
@@ -13,7 +17,7 @@ If there is a page, you sign in with the account of your organization. If you ca
 | To | Read | It needs |
 |---|---|---|
 | Use the models from a program | [The API](api.md) | A key |
-| Send many requests, or make images, audio and video | [Batches](api.md#batches) | A key, and that the platform has batches |
+| Send many requests, or make images, audio and video | [Batches](api.md#batches) | A key |
 | Know how much you can still spend | [What is left](api.md#what-is-left) | A key |
 | See your projects and your budget, and create keys | [Projects and keys](projects.md) | The page of the projects |
 | Add people to a project that is yours | [Manage a project](manage-a-project.md) | The page of the projects |

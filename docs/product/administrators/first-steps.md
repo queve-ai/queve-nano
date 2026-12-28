@@ -9,7 +9,7 @@ example people and projects.
 
 ## 1. Install it
 
-1. Install the trial, in the directory `queve-nano`. It is the edition *AI services*, **with all the modules**. It needs about 4 GB of
+1. Install the trial, in the directory `queve-nano`. It is the edition *AI services*, that has everything. It needs about 5 GB of
    free memory, and the first time takes several minutes:
 
    <!-- x-release-please-start-version -->
@@ -65,7 +65,7 @@ With *Models API*, you have finished: there is no page for people, and <https://
 
 ## 4. The chat
 
-**With *AI services*, and the module of the chat.**
+**With *AI services*.**
 
 1. Open <https://127.0.0.1:8443>, and sign in as `alice` or `bob`, with the same password.
 2. Choose `llm-chat`, and write. It is another name of the same model, that you can point to a better one without anybody
@@ -74,11 +74,11 @@ With *Models API*, you have finished: there is no page for people, and <https://
 
 ## 5. The monitoring
 
-**With any edition, and its module.** Open <https://127.0.0.1:8443/grafana>. From *Web admin*, the person needs
+**With any edition.** Open <https://127.0.0.1:8443/grafana>. From *Web admin*, the person needs
 [a role](dashboards.md#who-sees-them). With *Models API*, sign in as `admin`, with the `GRAFANA_ADMIN_PASSWORD` of `.env`.
 
 ## And then
 
-- Change what you have, in `.env`: [Change the edition or the modules](editions.md#change-the-edition-or-the-modules).
+- Change what you have, in `.env`: [Configuration](configuration.md).
 - Remove the trial with everything that it has: `./queve-nano uninstall --delete-data`.
 - [Install it for real use](install.md#install-for-production), in another directory: a trial cannot become one.

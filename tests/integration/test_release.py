@@ -245,9 +245,6 @@ def test_new_container_that_does_not_work(release: Release) -> None:
 
 
 def test_logs_in_one_place(release: Release) -> None:
-    release.change("LOGS", "yes")
-    release.script("start")
-
     def found(text: str) -> str:
         url = f"http://{release.compose('port', 'logs', '9428').strip()}/select/logsql/query"
         query = {"query": f'app_name:"web" "{text}"'}

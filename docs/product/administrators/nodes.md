@@ -1,6 +1,8 @@
 # Nodes
 
-**It needs `NODES=yes`** in `.env`: see [the modules](editions.md#the-optional-modules).
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../../README.md) links to the documentation of the latest release.
 
 A node is another machine that lends its engine to the platform. **It does not open any port**: it
 connects to the platform, by HTTPS, and the requests arrive through that connection.
@@ -161,15 +163,13 @@ The filter is what protects the machine, so the platform cannot change it. A new
 needed only for what it rejects today, such as a GPU that is not from NVIDIA, or for a new version of
 the filter.
 
-1. Choose `MANAGED_NODES=yes` in `.env`, and run `./queve-nano start`. It adds Komodo, with its own
-   database, to the platform.
-2. Choose a name, and run on the machine the command that it shows, before a day passes:
+1. Choose a name, and run on the machine the command that it shows, before a day passes:
 
    ```bash
    ./queve-nano node add lab-1 --managed
    ```
 
-3. When `./queve-nano node list` says `without engine`, the machine is connected. Choose its engine,
+2. When `./queve-nano node list` says `without engine`, the machine is connected. Choose its engine,
    `vllm`, `vllm-omni`, `sglang` or `llama-cpp`:
 
    ```bash

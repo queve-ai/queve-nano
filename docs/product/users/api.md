@@ -1,5 +1,9 @@
 # The API
 
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../../README.md) links to the documentation of the latest release.
+
 The API is compatible with OpenAI's. Its base URL is the address of the platform
 followed by `/v1`, and every request carries a key. [Create yours](projects.md#create-a-key) in the
 project that pays for it or, if your platform [does not have that page](README.md), ask the administrator for one:
@@ -33,8 +37,7 @@ model would mean calculating them all again.
 ## What there is
 
 The available paths are `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`,
-`/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`, which answer 404 if your platform does not
-have them. And `/api/v1/key`, which says
+`/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`. And `/api/v1/key`, which says
 [what is left](#what-is-left).
 
 ## What is left

@@ -28,6 +28,8 @@ def test_production(tmp_path: Path) -> None:
         "--edition": "models-api",
         "--chat": "no",
         "--batches": "no",
+        "--nodes": "no",
+        "--monitoring": "no",
         "--engine": "none",
     }
     try:
@@ -141,7 +143,6 @@ def engine_and_chat(deployment: Release) -> None:
 def managed_nodes(deployment: Release) -> None:
     """What Komodo knows of the nodes is also in the copies."""
     deployment.change("NODES", "yes")
-    deployment.change("MANAGED_NODES", "yes")
     deployment.script("start")
     assert "PERIPHERY_ONBOARDING_KEY" in deployment.script("node", "add", "lab", "--managed")
     deployment.script("backup")

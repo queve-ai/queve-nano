@@ -198,10 +198,6 @@ interview() {
     fi
   fi
   [ "${answers[1]}" = production ] || return 0
-  case $(ask "Include metrics, dashboards and alerts? They take some 300 MB of memory (y/n)" n) in
-    [Yy]*) answers+=(--monitoring yes) ;;
-    *) return 0 ;;
-  esac
   echo "Alerts, if something fails: email, webhook, slack, teams, discord, googlechat, or none."
   answer=$(ask "Send them by" none)
   [ "$answer" != none ] || return 0
