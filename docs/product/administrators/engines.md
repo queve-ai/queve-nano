@@ -179,7 +179,7 @@ the lowest number goes first and **a request without it counts as 0**.
 ### A variant of one in the list
 
 If it is made from one of the five, and starts in the same way, the platform can start it: use the recipe of the original with another image, with
-`--image` in `node engine` or `ENGINE_IMAGE` in `.env`. This is how [1Cat-vLLM](language-models.md#build-the-image-of-1cat-vllm) runs, with the recipe of vLLM.
+`--image` in `node engine` or `ENGINE_IMAGE` in `.env`. This is how [the engine for the Volta GPUs](language-models.md#the-image-for-volta) runs, with the recipe of vLLM.
 
 ### Add one to the list
 
