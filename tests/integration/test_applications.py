@@ -168,6 +168,23 @@ def test_only_where_it_is_allowed(
     assert public.get("/applications/projects").status_code != 401  # the entry does not have it
 
 
+def test_who_arrives_by_the_application(
+    stack: Stack, keycloak: Keycloak, nano: Nano, register: Callable[..., Application], name: str
+) -> None:
+    """They have never opened the platform, and somebody has invited them to a project."""
+    password = {"type": "password", "value": stack.secrets["DEV_USER_PASSWORD"]}
+    body = {"username": name, "email": f"{name}@example.org", "firstName": "Ann", "lastName": "New"}
+    users = f"{keycloak.url}/admin/realms/organization/users"
+    answer = keycloak.admin.post(users, json={**body, "enabled": True, "credentials": [password]})
+    answer.raise_for_status()
+    nano("projects", "create", name, "--budget", "20", "--owner", f"{name}@example.org")
+    application = register(f"new-{name}", "--projects", "all")
+    found = application.projects(application.token(name))
+    assert len(found) == 2
+    assert found[name]["owner"]
+    assert any(project["personal"] for project in found.values())
+
+
 def test_who_is_who(
     stack: Stack, keycloak: Keycloak, register: Callable[..., Application], name: str
 ) -> None:

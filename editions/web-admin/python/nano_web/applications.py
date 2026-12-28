@@ -139,12 +139,13 @@ async def own_projects(
 ) -> tuple[list[str], list[Row]]:
     """The projects of the person where it can spend, and all the keys of the person."""
     settings, personal = request.app.state.settings, people.PERSONAL + person.id
-    # They may have arrived at the platform by the application.
+    # They may have arrived at the platform by the application, and LiteLLM does not know them.
+    known = await gateway.client.get("/v2/user/info", params={"user_id": person.id})
+    metadata = (known.json()["metadata"] or {}) if known.is_success else {}
+    if not people.is_complete(settings, metadata):
+        await people.welcome(gateway, settings, person)
     await people.accept(gateway, request.app.state.pool, person)
     info = await gateway.info(person.id)
-    if not any(team["team_id"] == personal for team in info["teams"]):
-        await people.welcome(gateway, settings, person)
-        info = await gateway.info(person.id)
     names = [
         team["team_id"]
         for team in info["teams"]

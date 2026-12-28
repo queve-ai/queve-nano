@@ -210,8 +210,8 @@ Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-
 | Page of projects and keys | 880 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 910 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 315 | 250 | An administrator adds and removes every member, and changes their limits |
-| Applications that spend for people | 420 | 205 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
-| **Total** | **2745** | **855** | |
+| Applications that spend for people | 420 | 220 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
+| **Total** | **2745** | **870** | |
 
 The design is the largest file of the project. The personal quota is also tested with the projects.
 
