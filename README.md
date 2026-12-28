@@ -64,8 +64,9 @@ With its optional modules:
 - ***Nodes*: the GPUs of other machines**, without opening any port on them, with their own engine or with one that
   administrators choose from the platform. Administrators choose their hours and which projects use them, and the owner
   of each machine can go first or take the machine back at any time. The owner could read the requests that reach it.
-- ***Batches*: many requests that can wait**, for even less, and also **images, speech, music, transcription and
-  video**, with their own prices. The files are deleted after 7 days, or 14 those that users upload.
+- ***Batches*: many requests that can wait**, at a lower price than the interactive use. Besides text and images, they accept
+  requests that the batches of OpenAI do not support: **speech, music, transcription and video**. The files are deleted
+  after 7 days, or 14 those that users upload.
 - ***Monitoring*: dashboards** ([Grafana](https://grafana.com/oss/grafana/)) with the use of the models and the state of
   the engines, without names of users, and **alerts** for administrators by email, or in Slack, Teams and others. The
   logs of every service can be kept in one place, to search in them
