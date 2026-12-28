@@ -3,12 +3,11 @@
 These are the requirements with which queve-nano was designed at the beginning, and the few that were added later. Each one says if it is done, and the issues
 where it was done, with their pull requests.
 
-**84 are done ✅, and 3 are partly done 🟡.** What is left:
+**85 are done ✅, and 2 are partly done 🟡.** What is left:
 
 | ID | What is left | Issue |
 |---|---|---|
 | IDN-01, NFR-03 | A production deployment, with a public name and the identity provider of an organization, has not been tested. Of the external providers, the installer only configures OpenID Connect, and not SAML or LDAP | [#233](https://github.com/queve-ai/queve-nano/issues/233) |
-| NFR-02 | The image of LiteLLM has a package that is not open source. Whether something that we use needs it is still to be found out | [#234](https://github.com/queve-ai/queve-nano/issues/234) |
 
 This page says **what was asked for**. How the platform behaves today is in the [specifications](https://github.com/queve-ai/queve-nano/tree/main/openspec/specs), and the reasons of each change, in
 [their history](https://github.com/queve-ai/queve-nano/tree/main/openspec/changes/archive).
@@ -177,7 +176,7 @@ Priorities: **Must**, **Should**, **Could**. Status: ✅ done, 🟡 partly.
 | ID | Requirement | Status | Issues |
 |---|---|---|---|
 | NFR-01 | **Minimal own code.** Configuration first; the own code is split into small packages with clear boundaries. A change that adds significant own code explains why configuration was not enough | ✅ | [#107](https://github.com/queve-ai/queve-nano/issues/107) |
-| NFR-02 | **Open source only.** Apache License 2.0 for the project. No feature may depend on a component's commercial or enterprise licence | 🟡 | [#234](https://github.com/queve-ai/queve-nano/issues/234) |
+| NFR-02 | **Open source only.** Apache License 2.0 for the project. No feature may depend on a component's commercial or enterprise licence | ✅ | [#234](https://github.com/queve-ai/queve-nano/issues/234) |
 | NFR-03 | **Any infrastructure.** Deployed with Docker Compose on any Linux host, without Kubernetes; domain, certificates, identity provider and storage are configuration. Nodes need outbound connectivity only | 🟡 | [#30](https://github.com/queve-ai/queve-nano/issues/30) · [#85](https://github.com/queve-ai/queve-nano/issues/85) · [#233](https://github.com/queve-ai/queve-nano/issues/233) |
 | NFR-04 | **Hardware-agnostic.** No assumption about a GPU model or vendor; the whole platform can run CPU-only for development and tests | ✅ | [#25](https://github.com/queve-ai/queve-nano/issues/25) · [#57](https://github.com/queve-ai/queve-nano/issues/57) |
 | NFR-05 | **Python** for all own code; **server-rendered HTML** for the own pages, with minimal JavaScript | ✅ | [#13](https://github.com/queve-ai/queve-nano/issues/13) · [#73](https://github.com/queve-ai/queve-nano/issues/73) |
