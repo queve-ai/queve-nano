@@ -62,6 +62,14 @@
       "tests/integration/test_credit.py"
     ]
   },
+  "The page of help": {
+    "code": [
+      "layers/models/caddy/help.html"
+    ],
+    "tests": [
+      "layers/models/tests/test_help.py"
+    ]
+  },
   "Flexible and batch prices": {
     "code": [
       "layers/models/litellm/service_classes.py"

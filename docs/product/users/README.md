@@ -3,17 +3,19 @@
 Users are the people who use the models of the platform: this guide is for them, and here *you* are one. Who installs it and manages it
 is an [administrator](../administrators/README.md), of your organization.
 
-**What you can do depends on what your organization has installed.** Open the address of the platform:
+## Start here
 
-| You see | You have |
-|---|---|
-| The chat | Everything on this page |
-| The page of your projects | Everything, except the chat |
-| Nothing, or an error 404 | Only the [API](api.md). Ask the administrator for your key |
+What you can do depends on what your organization has installed. **Open `/help` in the address of the platform**, for example `https://ai.example.org/help`. It says
+which edition is installed and what it includes, how to start, and who can help you:
 
-If there is a page, you sign in with the account of your organization. If you cannot, ask whoever administers the platform.
+![The page of help, with the edition, how to start and the result of checking a key](../images/help.png)
 
-| To | Read | It needs |
+If you already have a key, write it there to see if it works, how much is left and which models you can use. If the page does not open, ask your administrator for the
+address.
+
+## What you can do
+
+| To | Read | What you need |
 |---|---|---|
 | Use the models from a program | [The API](api.md) | A key |
 | Send many requests, or make images, audio and video | [Batches](api.md#batches) | A key |

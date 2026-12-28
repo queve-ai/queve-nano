@@ -37,8 +37,27 @@
 		}
 	}
 
+	# What a user has here, and if their key works. It is the same page in all the editions.
+	@help path /help /help/es.json
+	handle @help {
+		root /srv
+		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'"
+		header Referrer-Policy no-referrer
+		header X-Content-Type-Options nosniff
+		rewrite /help /help.html
+		templates
+		file_server
+	}
+
 	# What the modules add to the API.
 	import api/*.caddy
+}
+
+(nothing_else) {
+	handle {
+		redir / /help
+		respond 404
+	}
 }
 
 {$SITE_ADDRESS:https://127.0.0.1} {
@@ -56,18 +75,14 @@
 	# What each layer adds. If several have a first page, the one of the first file wins.
 	import site/*.caddy
 
-	handle {
-		respond 404
-	}
+	import nothing_else
 }
 
 # Without TLS, only for programs on the same machine.
 :80 {
 	import api
 
-	handle {
-		respond 404
-	}
+	import nothing_else
 }
 
 # The administration, that is only published on the machine itself.

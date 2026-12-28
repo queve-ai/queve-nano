@@ -118,6 +118,7 @@ BASE_OPTIONS = {
         "internal",
     ),
     "CERTIFICATE_EMAIL": Option("email for Let's Encrypt"),
+    "CONTACT": Option("email or address where users can ask for help; they see it in /help"),
     "ENGINE": Option(
         "engine on this machine; with none, add the ones of other machines in LiteLLM",
         ("none", "llama-cpp", "vllm", "sglang"),
@@ -524,7 +525,8 @@ def run(args: argparse.Namespace) -> None:
     paths = [args.directory / file_of(layer) for layer in chosen]
     calculated["CONFIG_HASH"] = config_hash(paths, values)
     # Apart, because people notice when these are created again.
-    calculated["CADDY_HASH"] = config_hash(paths, values, r"caddyfile|[\w-]+-(routes|sites)")
+    entry = r"caddyfile|help(-es)?|[\w-]+-(routes|sites)"
+    calculated["CADDY_HASH"] = config_hash(paths, values, entry)
     calculated["CHAT_HASH"] = config_hash(paths, values, "librechat")
     write_env(path, options | new | calculated, options, found)
     print("The configuration is ready, in .env.")

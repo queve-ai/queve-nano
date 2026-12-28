@@ -32,8 +32,8 @@ If you doubt, start with a smaller one: [changing it later](configuration.md#cha
 | **Who adds members and limits what they spend** | Administrators | The owners of each project | The same |
 | **Personal budget** | No | Each user has one | The chat spends from it |
 | **When a user leaves the organization** | Administrators delete their keys | Their keys are blocked by themselves | The same |
-| **How users know what is left** | [With the API](../users/api.md#what-is-left) | Also in the page | The same |
-| **What the address of the platform opens** | Nothing: only the API answers | The page of the projects | The chat |
+| **How users know what is left** | In the page of help, or [with the API](../users/api.md#what-is-left) | Also in the page of the projects | The same |
+| **What the address of the platform opens** | [The page of help](configuration.md#who-helps-the-users) | The page of the projects | The chat |
 | **Who sees the [dashboards](dashboards.md)** | Administrators, with a password | The users with a role, with their account | The same |
 | **Where the platform is administered** | LiteLLM | LiteLLM and [Keycloak](https://www.keycloak.org) | The same |
 | **Services that run** | 15 | 17 | 20 |

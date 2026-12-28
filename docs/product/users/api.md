@@ -38,12 +38,14 @@ The available paths are `/v1/chat/completions`, `/v1/completions`, `/v1/embeddin
 
 ## What is left
 
+The page `/help` of the platform shows it, if you write your key there. From a program:
+
 ```bash
 curl https://ai.example.org/api/v1/key -H "Authorization: Bearer $KEY"
 ```
 
 ```json
-{"data": {"label": "my-key", "usage": 1.5, "limit": 20, "limit_remaining": 12.25, "limit_reset": "2027-01-04T00:00:00Z"}}
+{"data": {"label": "my-key", "project": "Physics lab", "usage": 1.5, "limit": 20, "limit_remaining": 12.25, "limit_reset": "2027-01-04T00:00:00Z"}}
 ```
 
 A request spends from the key, from what you can use in the project, and from the project. `limit`, `limit_remaining` and
@@ -52,7 +54,8 @@ A request spends from the key, from what you can use in the project, and from th
 use in asking more often. An error 503 means that the platform is busy: try later.
 
 The format is the one of
-[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date.
+[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date, and `project`, which it does not
+have.
 
 ## Service classes
 

@@ -51,6 +51,16 @@ def test_only_the_use_of_models_is_public(
     assert response.status_code == 404 or "<title>LibreChat</title>" in response.text
 
 
+def test_the_page_of_help(public: httpx2.Client) -> None:
+    """It says what the edition has. The rest is in the browser, with the API."""
+    answer = public.get("/help")
+    assert answer.status_code == 200
+    assert 'href="/portal"' in answer.text
+    assert "{{" not in answer.text
+    assert "connect-src 'self'" in answer.headers["Content-Security-Policy"]
+    assert public.get("/help/es.json").json()["models"] == "Modelos"
+
+
 def test_usage_log_without_content(
     stack: Stack, public: httpx2.Client, admin: httpx2.Client, key: dict[str, Any]
 ) -> None:

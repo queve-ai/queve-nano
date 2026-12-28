@@ -20,6 +20,19 @@ on, except for some seconds without an answer, because the entry changes.
 - **From *Models API* to *Web admin***, the teams and the keys that you had still work. The page only shows a project to the
   users who are members of it with their account.
 
+## Who helps the users
+
+Every platform has a page, `/help`, that says [what users have and if their key works](../users/README.md#start-here). Send them its address. It is public, and needs no
+account.
+
+`CONTACT` is who they can ask, and the page shows it. It is an email, or the address of a page, such as the one where your organization receives questions:
+
+```bash
+CONTACT=ai-support@example.org
+```
+
+Without it, the page only says to ask the administrator.
+
 ## Hours and holidays
 
 You can choose at which hours a [node](look-after-nodes.md#hours-of-a-node) is used, and at which ones the [batches](batches.md#when-they-wait) wait. These two
