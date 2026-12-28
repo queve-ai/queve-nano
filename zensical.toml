@@ -9,11 +9,20 @@ docs_dir = "docs"
 # As in a book: each page leads to the next one.
 nav = [
   { "Home" = "README.md" },
+  { "Try it" = [
+    { "First steps" = "product/administrators/first-steps.md" },
+  ] },
+  { "Users" = [
+    "product/users/README.md",
+    { "The web chat" = "product/users/chat.md" },
+    { "Projects and keys" = "product/users/projects.md" },
+    { "Manage a project" = "product/users/manage-a-project.md" },
+    { "The API" = "product/users/api.md" },
+  ] },
   { "Administrators" = [
     "product/administrators/README.md",
     { "Get started" = [
       { "The editions" = "product/administrators/editions.md" },
-      { "First steps" = "product/administrators/first-steps.md" },
       { "Install" = "product/administrators/install.md" },
       { "Configuration" = "product/administrators/configuration.md" },
     ] },
@@ -36,13 +45,6 @@ nav = [
       { "The services" = "product/administrators/services.md" },
       { "Troubleshooting" = "product/administrators/troubleshooting.md" },
     ] },
-  ] },
-  { "Users" = [
-    "product/users/README.md",
-    { "The web chat" = "product/users/chat.md" },
-    { "Projects and keys" = "product/users/projects.md" },
-    { "Manage a project" = "product/users/manage-a-project.md" },
-    { "The API" = "product/users/api.md" },
   ] },
   { "Owners of a node" = [
     "product/node-owners/README.md",

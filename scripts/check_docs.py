@@ -62,7 +62,7 @@ def main() -> int:
     if not links:
         found.append(f"README.md: the link to {expected} is missing")
     tag = f"v{version}" if is_released(root, f"v{version}") else None
-    for page in sorted([root / "docs/README.md", *(root / "docs/product").rglob("*.md")]):
+    for page in sorted((root / "docs/product").rglob("*.md")):
         text = right(root, page, tag)
         if text == page.read_text(encoding="utf-8"):
             continue

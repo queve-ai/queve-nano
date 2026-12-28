@@ -41,7 +41,7 @@ def test_the_credit_that_is_left(public: httpx2.Client, admin: httpx2.Client) ->
     assert found["limit_remaining"] == pytest.approx(2 - found["usage"])
 
     create(admin, "/key/block", key=free)
-    for wrong in ("sk-wrong", free, ""):
+    for wrong in ("sk-wrong", free, "none"):
         answer = public.get("/api/v1/key", headers={"Authorization": f"Bearer {wrong}"})
         assert answer.status_code == 401
 

@@ -1,31 +1,57 @@
-# Documentation of queve-nano
+# queve-nano
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](https://github.com/queve-ai/queve-nano#documentation) links to the documentation of the
-> latest release.
+**A local AI platform, to share your GPUs among many users.**
 
-**Not every platform has the same.** Whoever installs it chooses one of three editions, and each one has what the previous one
-has:
+A university, a research centre or a company has some graphics cards, and many people who want to use AI models with them.
+queve-nano joins both: it runs the models on your machines, and shares them among everybody.
 
-| Edition | What people have |
-|---|---|
-| **Models API** | Only the API, with a key that the administrator gives them |
-| **Web admin** | Also a page where they enter with the account of the organization, see their projects and create their keys |
-| **AI services** | Also a chat in the browser, and other services later |
+- **A fair share.** Each user and each project has a budget that is renewed, so nobody takes all the GPUs, and you know who uses them.
+- **All your GPUs in one place.** The ones of the server, and the ones of other machines that their owners lend, also only for some hours.
+- **Under your control.** You choose the models and where they run. It is made of open-source components.
 
-[The editions](product/administrators/editions.md) compares them.
+## Three editions
 
-Choose what you do with the platform:
+Choose how much you want to offer to your users. Each edition has everything that the previous one has, and you can change it
+later.
 
-| You | Your guide |
-|---|---|
-| **Use it**: you chat, use the API from your programs, or take part in a project | [For users](product/users/README.md) |
-| **Run it**: you install it, and look after its models, people, projects and nodes | [For administrators](product/administrators/README.md) |
-| **Lend a machine to it**: somebody has asked you to run a command on a computer with a GPU | [For owners of a node](product/node-owners/README.md) |
+1. **Models API.** Users use the models from their programs, through an API that is compatible with OpenAI's. Administrators
+   give them the keys.
+2. **Web admin.** It adds a web console. Users sign in with the account of their organization, create their own keys and
+   manage their projects, without asking an administrator.
+3. **AI services.** It adds services that anybody can use in the browser, without technical knowledge. For now, a chat.
 
-To try it on your computer, follow the [first steps](product/administrators/first-steps.md).
+[Compare the editions](product/administrators/editions.md).
 
-queve-nano adds as little code of its own as possible. See [what each feature costs, and what you lose
-without it](development/own-code.md). To develop it, see the
-[development documentation](development/README.md).
+![The console of a user, with a personal project and two shared ones](product/images/projects.png)
+
+## Where to start
+
+<div class="grid cards" markdown>
+
+- **[Try it](product/administrators/first-steps.md)**
+
+    ---
+
+    On your own computer, in some minutes and without a GPU, with example users and projects.
+
+- **[Use it](product/users/README.md)**
+
+    ---
+
+    Your organization already has it, and you want to chat, use the API or take part in a project.
+
+- **[Administer it](product/administrators/README.md)**
+
+    ---
+
+    Install it for real use, and look after its models, users and projects.
+
+- **[Lend a machine](product/node-owners/README.md)**
+
+    ---
+
+    You have a computer with a GPU, and somebody has asked you to share it.
+
+</div>
+
+queve-nano is open source, and you can also [take part in its development](development/README.md).

@@ -25,7 +25,7 @@ def root(tmp_path):
     (origin / "docs/product/users").mkdir(parents=True)
     (origin / ".release-please-manifest.json").write_text('{".": "0.2.0"}')
     (origin / "README.md").write_text(f"[docs]: {URL}/tree/v0.2.0/docs/product\n")
-    (origin / "docs/README.md").write_text("# Docs\n\nThe index.\n")
+    (origin / "docs/product/alerts.md").write_text("# Docs\n\nThe index.\n")
     (origin / "docs/product/users/chat.md").write_text("# Chat\n\nHow to talk.\n")
     git(origin, "init", "--quiet")
     git(origin, "add", ".")
@@ -69,13 +69,13 @@ def test_only_a_page_that_has_changed_has_the_notice(root):
     assert result.returncode == 1
     assert "users/chat.md" in result.stdout
     assert "new.md" in result.stdout
-    assert "docs/README.md" not in result.stdout
+    assert "docs/product/alerts.md" not in result.stdout
 
     assert check(root, "--fix").returncode == 0
     assert check(root).returncode == 0
     assert chat.read_text().startswith("# Chat\n\n> [!NOTE]\n")
     assert chat.read_text().endswith("release.\n\nHow to talk better.\n")
-    assert "NOTE" not in (root / "docs/README.md").read_text()
+    assert "NOTE" not in (root / "docs/product/alerts.md").read_text()
 
 
 def test_a_new_release_has_no_notice(root):
