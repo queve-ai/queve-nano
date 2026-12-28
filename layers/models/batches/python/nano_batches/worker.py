@@ -19,6 +19,7 @@ import httpx2
 from nano import hold
 from nano.crypto import decrypt
 from nano.database import Pool
+from nano.metrics import line
 
 from nano_batches import media
 from nano_batches.batch_file import Request, error, parse
@@ -62,6 +63,9 @@ def result_line(batch: Batch, row: Row, response: Row | None, problem: Row | Non
 
 
 class Worker:
+    # The one of this process, for its metrics.
+    current: "Worker | None" = None
+
     def __init__(self, settings: Settings, pool: Pool, gateway: httpx2.AsyncClient) -> None:
         self.settings = settings
         self.pool = pool
@@ -75,9 +79,12 @@ class Worker:
         self.hours = hold.parse(settings.batch_pause_hours)
         self.zone = ZoneInfo(settings.timezone)
         self.holidays = hold.dates(settings.holidays)
-        self.busy: set[str] = set()
+        self.busy: set[str] = set()  # they wait
+        self.queued: set[str] = set()  # there was a queue in the last look
         self.limits: dict[str, int] = {}
-        # The models whose engine has already been full.
+        # The models that have used all their limit since the last look, and the ones whose engine
+        # has already been full.
+        self.used: set[str] = set()
         self.filled: set[str] = set()
         # Files that are on the disk, and not yet in the database.
         self.writing: set[str] = set()
@@ -111,10 +118,22 @@ class Worker:
         engines = hold.engines(deployments)
         found = hold.busy(engines, queues)
         measured = {model for model, names in engines.items() if names <= queues.keys()}
-        self.adapt(measured & hold.ordered(deployments), found, hold.most(deployments))
-        for model in found ^ self.busy:
-            log.info("The batches of %s %s", model, "wait" if model in found else "go on")
-        self.busy = found
+        known = measured & hold.ordered(deployments)
+        self.adapt(known, found, hold.most(deployments))
+        # Where the people go first, half of the requests can be enough: they only wait if not.
+        busy = {model for model in found if model not in known or model in self.queued}
+        for model in busy ^ self.busy:
+            log.info("The batches of %s %s", model, "wait" if model in busy else "go on")
+        self.busy, self.queued = busy, found
+
+    def metrics(self) -> str:
+        """The requests of each model that are running, and how many could be: 0 while they wait."""
+        text = "# TYPE nano_batch_requests_running gauge\n"
+        text += "# TYPE nano_batch_requests_allowed gauge\n"
+        for model in sorted({batch.model for batch in self.batches.values()}):
+            text += line("nano_batch_requests_running", self.running[model], model=model)
+            text += line("nano_batch_requests_allowed", self.slots(model), model=model)
+        return text
 
     def adapt(self, known: set[str], found: set[str], most: dict[str, int]) -> None:
         """Look for how many requests the engine of each model can take: more while they are all
@@ -126,12 +145,13 @@ class Worker:
             if model not in known:
                 limit = max(most[model] // 2, 1) if model in most else START
                 self.filled.discard(model)
-            elif model in found - self.busy:
+            elif model in found - self.queued:
                 limit = max(limit // 2, START)
                 self.filled.add(model)
-            elif model not in found and self.running[model] >= limit:
+            elif model not in found and model in self.used:
                 limit += START if model in self.filled else limit
             self.limits[model] = min(limit, most.get(model, MOST))
+        self.used.clear()
 
     async def execute(self, query: str, values: tuple[Any, ...] = ()) -> list[Row]:
         async with self.pool.connection() as connection:
@@ -289,6 +309,8 @@ class Worker:
                 self.tasks.add(task)
                 task.add_done_callback(self.tasks.discard)
                 turns.append(batch)
+            if self.running[model] >= self.limits.get(model, START):
+                self.used.add(model)
             # The next time, another batch goes first.
             if turns:
                 first = turns[0].id
@@ -518,4 +540,5 @@ async def work(settings: Settings, pool: Pool) -> None:
         "limits": httpx2.Limits(max_connections=None),
     }
     async with httpx2.AsyncClient(base_url=settings.gateway_url, **options) as gateway:
-        await Worker(settings, pool, gateway).run()
+        Worker.current = Worker(settings, pool, gateway)
+        await Worker.current.run()

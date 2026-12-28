@@ -17,7 +17,7 @@ need a tunnel to the machine, because they are in the public address, but only w
 | `admin` | The administrators |
 | `viewer` | Users who are not administrators, and need to know how much the platform is used |
 
-To give one, open [the console of Keycloak](operate.md#administration), realm `nano`: **Users**, the user,
+To give one, open [the console of Keycloak](operate.md#administration), realm *queve-nano*: **Users**, the user,
 **Role mapping**, **Assign role**, **Realm roles**. The user has to have signed in once, and to enter in Grafana
 again. Taking it away stops them the next time that they enter, 30 days later at most: to do it now, restart the
 service, `docker compose restart grafana`.
@@ -33,6 +33,7 @@ Both roles see the same and only read, and there are **neither users, nor keys, 
 | **Now** | If the gateway works, how many nodes can be used, and how many requests of batches wait |
 | **Models** | Requests, errors, tokens and time of each model |
 | **Engines** | How many requests each engine has, and how many wait: if some always do, the model needs another node |
+| **Batches** | How many requests of batches run, and how many the platform allows: see [the real numbers](batches.md#see-the-real-numbers) |
 | **Nodes** | Since when each node can be used, or cannot |
 
 The usage of each project is not here: it is in [LiteLLM](operate.md#administration), or in the page of the project.

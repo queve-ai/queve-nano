@@ -29,6 +29,7 @@ from starlette.routing import Route
 from nano_batches import media
 from nano_batches.batch_file import ENDPOINTS
 from nano_batches.settings import Settings
+from nano_batches.worker import Worker
 
 Row = dict[str, Any]
 WINDOWS = {f"{hours}h": hours for hours in range(24, 169)} | {
@@ -411,7 +412,7 @@ async def metrics(request: Request) -> Response:
     text = "# TYPE nano_batch_requests_waiting gauge\n"
     for row in await waiting(pool(request)):
         text += line("nano_batch_requests_waiting", row["requests"], model=row["model"])
-    return PlainTextResponse(text)
+    return PlainTextResponse(text + (Worker.current.metrics() if Worker.current else ""))
 
 
 Endpoint = Callable[[Request], Awaitable[Response]]

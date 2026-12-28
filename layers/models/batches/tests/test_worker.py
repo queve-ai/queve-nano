@@ -46,10 +46,18 @@ def test_a_batch_ends_if_all_its_requests_are_rejected_at_once() -> None:
     assert asyncio.run(run()) == ["batch_a failed"]
 
 
-def limits(
-    capacity: int, looks: int, *, provider: str = "hosted_vllm", most: int = 0, metrics: bool = True
-) -> list[int]:
-    """The requests of a long batch after each look at an engine that can take so many."""
+def simulate(  # noqa: PLR0913
+    capacity: int,
+    looks: int,
+    *,
+    provider: str = "hosted_vllm",
+    most: int = 0,
+    metrics: bool = True,
+    others: int = 0,
+) -> list[tuple[int, int]]:
+    """The limit of a long batch, and what it can send, after each look at an engine that can take
+    so many.
+    """
     parameters = {"model": f"{provider}/a", "api_base": "http://engine:8000/v1"}
     parameters |= {"max_parallel_requests": most} if most else {}
     models = {"data": [{"model_name": "a", "litellm_params": parameters, "model_info": {}}]}
@@ -57,17 +65,20 @@ def limits(
     def answer(request: httpx2.Request) -> httpx2.Response:
         if request.url.path == "/model/info":
             return httpx2.Response(200, json=models)
-        queue = max(0, worker.running["a"] - capacity)
+        queue = max(0, others + worker.running["a"] + 1 - capacity)
         found = [{"metric": {"instance": "engine:8000"}, "value": [0, str(queue)]}]
         return httpx2.Response(200, json={"data": {"result": found if metrics else []}})
 
-    async def run() -> list[int]:
+    async def run() -> list[tuple[int, int]]:
         seen = []
         for _ in range(looks):
             worker.running["a"] = worker.slots("a") or capacity
+            await worker.send_waiting()
+            # One has just ended: at this moment there is always one less.
+            worker.running["a"] -= 1
             worker.looked = -1000
             await worker.look()
-            seen.append(worker.limits["a"])
+            seen.append((worker.limits["a"], worker.slots("a")))
         return seen
 
     transport = httpx2.MockTransport(answer)
@@ -76,6 +87,14 @@ def limits(
     worker.batches = {"batch_a": Batch("batch_a", "a", "/v1/chat/completions", "sk-a")}
     worker.active = {"batch_a"}
     return asyncio.run(run())
+
+
+def limits(capacity: int, looks: int, **engine: Any) -> list[int]:
+    return [limit for limit, _ in simulate(capacity, looks, **engine)]
+
+
+def allowed(capacity: int, looks: int, **engine: Any) -> list[int]:
+    return [slots for _, slots in simulate(capacity, looks, **engine)]
 
 
 def test_each_model_finds_how_many_requests_its_engine_can_take() -> None:
@@ -88,6 +107,16 @@ def test_each_model_finds_how_many_requests_its_engine_can_take() -> None:
     assert max(limits(capacity=6, looks=20)) == 8
 
 
+def test_the_batches_only_stop_if_the_queue_does_not_end() -> None:
+    # It never gives them nothing: with half of them the queue ends.
+    assert min(limits(capacity=50, looks=60)) > 0
+    assert min(allowed(capacity=50, looks=60)) > 0
+    # Others fill the engine.
+    assert allowed(capacity=50, looks=5, others=60) == [4, 0, 0, 0, 0]
+    # Without priorities, at once.
+    assert allowed(capacity=50, looks=3, others=60, provider="openai") == [0, 0, 0]
+
+
 def test_the_limit_of_a_model_is_also_for_its_batches() -> None:
     assert limits(capacity=500, looks=20, most=24)[-1] == 24
     assert limits(capacity=5000, looks=20)[-1] == 256
@@ -98,3 +127,15 @@ def test_without_priorities_or_without_metrics_it_does_not_grow(engine: dict[str
     assert set(limits(capacity=50, looks=5, **engine)) == {4}
     # Half of what the engine takes is for the people.
     assert set(limits(capacity=50, looks=5, most=30, **engine)) == {15}
+
+
+def test_the_metrics_say_what_is_running_and_what_the_platform_allows() -> None:
+    worker = NoDatabase(Settings(), cast(Pool, None), cast(httpx2.AsyncClient, None))
+    worker.batches = {"batch_a": Batch("batch_a", "a", "/v1/chat/completions", "sk-a")}
+    worker.limits = {"a": 16, "finished": 32}
+    worker.running["a"] = 9
+    assert 'nano_batch_requests_running{model="a"} 9\n' in worker.metrics()
+    assert 'nano_batch_requests_allowed{model="a"} 16\n' in worker.metrics()
+    assert "finished" not in worker.metrics()
+    worker.busy = {"a"}
+    assert 'nano_batch_requests_allowed{model="a"} 0\n' in worker.metrics()
