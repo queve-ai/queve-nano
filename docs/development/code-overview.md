@@ -1,36 +1,65 @@
-# Own code, and why
+# Code overview
 
-queve-nano configures existing components before writing code. The goal is **as little own code as
-possible**, because somebody has to maintain it. This page says, for each feature:
+queve-nano configures existing components before writing code. The goal is **as little own code as possible**, because somebody has to maintain it. This page says what own code there
+is, where it is, what it costs, and why it had to be written.
 
-1. [what it costs](#what-each-feature-costs-and-what-you-lose-without-it), in lines to maintain, and what you
-   lose without it;
-2. [why it has to be written](#why-each-feature-has-own-code), and when it can be removed.
+## By edition
 
-Remove a piece when its reason disappears, for example with a new version of a component.
-`scripts/check_own_code.py` fails if a file has no reason here, or if a number is old.
+The [editions](../product/administrators/editions.md) are also layers in the code. Each one adds its own code to the one below, and no layer needs the ones above it. So whoever
+installs, adapts or makes a fork of a smaller edition **has less code to maintain**:
 
-## What each feature costs, and what you lose without it
+<div class="layers" markdown="1">
 
-Lines without comments or empty lines. It is an overview, and not an exact account: some features use the
-code of others, and a test often checks several. All of them need the first row.
+💬 **[AI services edition](#the-ai-services-edition)**
+Some 60 lines more, in `layers/services`
 
-### In the platform
+📊 **[Web admin edition](#the-web-admin-edition)**
+Some 2,300 lines more, in `layers/web`
+
+🔌 **[Models API edition](#the-models-api-edition)**
+Some 3,200 lines, in `layers/models`
+
+</div>
+
+Besides, [the installer](#the-installer-for-all-of-them) has some 800 lines, and is the same one for all of them.
+
+AI services is the edition with the most features for users, and the one with the least code: the chat is LibreChat, and only has to be joined to the rest.
+
+## How it is organised
+
+| Where | What it has |
+|---|---|
+| `layers/models` | The gateway, its databases and the entry. Inside, one directory for each module: `batches`, `nodes`, `monitoring` and `engines` |
+| `layers/web` | The sign-in and the pages of the projects |
+| `layers/services` | One directory for each service for users. Today, `chat` |
+| `install`, `queve-nano`, `install.sh` | The installer, and the script that operates the platform |
+| `scripts`, `tests` | What checks and publishes the repository |
+
+Each layer and each module has the same parts:
+
+- `compose.yaml`: its services, that are containers of [existing components](../product/administrators/services.md), with their configuration next to it.
+- `layer.json`: its options, its secrets and its databases, for the installer.
+- `python`: its own code, if it has any, in its own package. No package imports another, except the base, `nano`.
+
+## How to read the numbers
+
+Each edition has a table with what each feature costs, and what you lose without it. Below the table is why each one has own code, and **when it can be removed**, for example with a new
+version of a component.
+
+They are lines without comments or empty lines. It is an overview, and not an exact account: some features use the code of others, and a test often checks several. The Compose files, the
+configuration of the components and the workflows of GitHub are not counted. Which files are in each row is in [`own-code.json`](own-code.json), and `scripts/check_own_code.py` fails if a file
+has no reason here, or if a number is old.
+
+## The Models API edition
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| The base: database, options and start | 275 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
-| Installation, copies and upgrades | 790 | 1025 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
-| The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
-| Personal quota, and blocking who leaves | 215 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
+| The base: database, options and start | 270 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | The credit of a key | 55 | 50 | Whoever only has a key does not know how much is left, until a request is rejected |
 | The page of help | 115 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
 | Flexible and batch prices | 160 | 165 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 1075 | 435 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 95 | 315 | People can only ask for text. An image needs its own program, with its own queue and its own files |
-| Page of projects and keys | 860 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
-| The design of that page | 910 | 0 | It works the same, without the look of queve |
-| Owners who manage their project | 315 | 250 | An administrator adds and removes every member, and changes their limits |
 | Nodes with the engine of their owner | 870 | 495 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
 | Nodes managed from the platform | 390 | 455 | The owner of each machine starts and changes its engine |
 | The owner takes their machine back | 75 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
@@ -38,30 +67,10 @@ code of others, and a test often checks several. All of them need the first row.
 | Metrics of the nodes and the batches | 50 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **6350** | **3880** | |
+| **Total** | **3195** | **2085** | |
 
-The personal quota is also tested with the projects, and the metrics with the nodes.
-
-Seen by size: the batches and the nodes are four tenths of the code, and the page of the projects, with its
-design and its owners, is a third. The gateway, the chat, the sign-in, the budgets, the engines and
-the metrics have almost none, because they are only configured.
-
-### In the repository
-
-None of this is in what people install.
-
-| What | Code | Tests | Without it |
-|---|---|---|---|
-| The components that are only configured | 0 | 510 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
-| The environment of the tests | 0 | 325 | There are no integration tests |
-| Rules of the repository | 245 | 225 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
-| Publishing a version | 45 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **290** | **1060** | |
-
-Which files are in each row is in [`own-code.json`](own-code.json). The Compose files, the configuration of
-the components and the workflows of GitHub are not counted.
-
-## Why each feature has own code
+The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
+also tested with the nodes.
 
 ### The base
 
@@ -74,46 +83,12 @@ the components and the workflows of GitHub are not counted.
   migrations or an ORM would be more to configure than the few tables that there are.
 - **Remove it when** no other feature has own code.
 
-Four scripts prepare the components at the start:
+Two scripts prepare the components at the start:
 
 | Piece | What it does | Why not an existing component |
 |---|---|---|
 | `layers/models/database/create-database.sh` | A user and a database for each component | The image of **PostgreSQL** creates only one, and only the first time |
-| `layers/web/tls/create-certificate.sh` | The internal certificate of Keycloak | **Caddy** has certificates for the entry point, but LibreChat calls Keycloak inside the network, and only accepts HTTPS |
 | `layers/models/llama-cpp/download-model.sh` | Downloads the model of the trial and checks its SHA-256 | **llama.cpp** downloads models, but does not check that they are the expected ones |
-
-### Installation, copies and upgrades
-
-`install.sh`, `queve-nano`, `install/python/nano_install/init.py`, `install/python/nano_install/part.py`
-
-- **What it does.** It asks for the options and checks them, generates the secrets, and copies, restores and
-  upgrades the platform with one command.
-- **What exists.** **Docker Compose** does all the work, and reads a `.env` file. But it neither generates
-  secrets, nor checks the values, nor asks the identity provider for its addresses, nor copies the databases
-  before an upgrade.
-- **Remove it when** the installation is done with another tool that has those steps, such as a chart of Helm.
-
-### The chat, joined to the gateway
-
-`layers/services/chat/litellm/create-chat-key.py`, `layers/services/chat/librechat/update-address.js`
-
-- **What it does.** The key with which the chat lists the models, and the first alias. After a change of the
-  address of the platform, it lets people enter in the chat again.
-- **What exists.** **LiteLLM** only creates keys through its API, and an alias of its configuration file cannot
-  be changed later in its interface. **LibreChat** rejects whoever was identified by another address, and has
-  no option for it.
-- **Remove it when** LiteLLM accepts keys in its configuration, and LibreChat a change of address.
-
-### Personal quota, and blocking who leaves
-
-`layers/web/python/nano_web/people.py`
-
-- **What it does.** The personal project of each person, and blocking the keys of whoever is disabled or
-  deleted in Keycloak.
-- **What exists.** **LiteLLM** can give a budget to each end user, but it only works for the chat, and not for
-  their keys. Neither does it know who arrives or is disabled, because its keys do not depend on the sign-in.
-  **Keycloak** does not tell it to anybody.
-- **Remove it when** LiteLLM receives the changes of people from Keycloak, without a commercial licence.
 
 ### The credit of a key
 
@@ -173,30 +148,6 @@ The worker also has the clock of the checks of people and nodes.
   **OpenAI** leave the images inside the file with the results, which is then too large, and do not have speech.
 - **Remove it when** the batches above are removed.
 
-### Page of projects and keys, and its design
-
-`layers/web/python/nano_web/session.py`, `layers/web/python/nano_web/pages.py`, `layers/web/python/nano_web/languages.py`, `layers/web/python/nano_web/keys.py`, `layers/web/python/nano_web/part.py`, `layers/web/python/nano_web/settings.py`
-
-- **What it does.** Each person sees their projects, and creates and revokes their keys, in their language.
-- **What exists.** The interface of **LiteLLM**, whose single sign-on only lets in 5 people without a commercial
-  licence. See [the console of the projects](#the-console-of-the-projects). The sign-in is a redirection
-  and one request to Keycloak: **Authlib** or **oauth2-proxy** would be one more component to update for that.
-  The languages are of gettext, with **Babel**.
-- **The design** is one file of styles, the largest of the project. It is the design of queve, and changes
-  nothing of what the page does. A library of styles would be fewer lines, with another look.
-- **Remove it when** LiteLLM opens its single sign-on.
-
-### Owners who manage their project
-
-`layers/web/python/nano_web/projects.py`, `layers/web/python/nano_web/members.py`
-
-- **What it does.** The command that creates a project, with its owners, and the page where they manage the
-  members, their limits and the invitations.
-- **What exists.** **LiteLLM** needs a commercial licence for administrators of a team, and it only invites
-  people to itself. In **Keycloak**, an owner would have to see everybody, and could not add whoever has never
-  signed in.
-- **Remove it when** LiteLLM opens the administrators of teams.
-
 ### Nodes with the engine of their owner
 
 `layers/models/nodes/python/nano_nodes/nodes.py`, `layers/models/nodes/python/nano_nodes/part.py`, `layers/models/nodes/python/nano_nodes/settings.py`
@@ -252,13 +203,69 @@ The worker also has the clock of the checks of people and nodes.
   one key for all of them. **Komodo** measures the machines, but not the engines, and only of the managed nodes.
 - **Remove it when** the nodes are removed.
 
-## The console of the projects
+## The Web admin edition
+
+| Feature | Code | Tests | Without it |
+|---|---|---|---|
+| The sign-in, joined to the platform | 5 | 0 | The chat cannot reach the sign-in, because it only accepts HTTPS. The rest of the sign-in is the configuration of Keycloak |
+| Personal quota, and blocking who leaves | 215 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
+| Page of projects and keys | 860 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
+| The design of that page | 910 | 0 | It works the same, without the look of queve |
+| Owners who manage their project | 315 | 250 | An administrator adds and removes every member, and changes their limits |
+| **Total** | **2305** | **650** | |
+
+The design is the largest file of the project. The personal quota is also tested with the projects.
+
+### The sign-in, joined to the platform
+
+`layers/web/tls/create-certificate.sh`
+
+- **What it does.** The internal certificate of Keycloak.
+- **What exists.** **Caddy** has certificates for the entry, but LibreChat calls Keycloak inside the network, and only accepts HTTPS.
+- **Remove it when** LibreChat accepts a sign-in without HTTPS inside the network.
+
+### Personal quota, and blocking who leaves
+
+`layers/web/python/nano_web/people.py`
+
+- **What it does.** The personal project of each person, and blocking the keys of whoever is disabled or
+  deleted in Keycloak.
+- **What exists.** **LiteLLM** can give a budget to each end user, but it only works for the chat, and not for
+  their keys. Neither does it know who arrives or is disabled, because its keys do not depend on the sign-in.
+  **Keycloak** does not tell it to anybody.
+- **Remove it when** LiteLLM receives the changes of people from Keycloak, without a commercial licence.
+
+### Page of projects and keys, and its design
+
+`layers/web/python/nano_web/session.py`, `layers/web/python/nano_web/pages.py`, `layers/web/python/nano_web/languages.py`, `layers/web/python/nano_web/keys.py`, `layers/web/python/nano_web/part.py`, `layers/web/python/nano_web/settings.py`
+
+- **What it does.** Each person sees their projects, and creates and revokes their keys, in their language.
+- **What exists.** The interface of **LiteLLM**, whose single sign-on only lets in 5 people without a commercial
+  licence. See [the console of the projects](#the-console-of-the-projects). The sign-in is a redirection
+  and one request to Keycloak: **Authlib** or **oauth2-proxy** would be one more component to update for that.
+  The languages are of gettext, with **Babel**.
+- **The design** is one file of styles, the largest of the project. It is the design of queve, and changes
+  nothing of what the page does. A library of styles would be fewer lines, with another look.
+- **Remove it when** LiteLLM opens its single sign-on.
+
+### Owners who manage their project
+
+`layers/web/python/nano_web/projects.py`, `layers/web/python/nano_web/members.py`
+
+- **What it does.** The command that creates a project, with its owners, and the page where they manage the
+  members, their limits and the invitations.
+- **What exists.** **LiteLLM** needs a commercial licence for administrators of a team, and it only invites
+  people to itself. In **Keycloak**, an owner would have to see everybody, and could not add whoever has never
+  signed in.
+- **Remove it when** LiteLLM opens the administrators of teams.
+
+### The console of the projects
 
 Members create their keys, and owners manage their members, on pages of `nano`. These are the
 two decisions behind them, with what was gained and lost, so that they can be reviewed. The
 facts were checked with LiteLLM 1.115.0 and Keycloak 26.8.4, in December 2026.
 
-### Why our own console
+#### Why our own console
 
 | Option | For | Against |
 |---|---|---|
@@ -272,7 +279,7 @@ applies the budgets and limits, and records the spend.
 **Review it if** LiteLLM offers single sign-on and administrators of teams without those limits,
 or if an installation has its licence.
 
-### Why the projects are in LiteLLM, and Keycloak is only the sign-in
+#### Why the projects are in LiteLLM, and Keycloak is only the sign-in
 
 | | LiteLLM is the source (chosen) | Keycloak is the source |
 |---|---|---|
@@ -293,7 +300,53 @@ before any release.
 **Review it if** another service needs to know the projects of each person, if they have to
 come from the groups of the organization, or if LiteLLM is replaced.
 
-## Why each piece of the repository
+## The AI services edition
+
+| Feature | Code | Tests | Without it |
+|---|---|---|---|
+| The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
+| **Total** | **60** | **120** | |
+
+### The chat, joined to the gateway
+
+`layers/services/chat/litellm/create-chat-key.py`, `layers/services/chat/librechat/update-address.js`
+
+- **What it does.** The key with which the chat lists the models, and the first alias. After a change of the
+  address of the platform, it lets people enter in the chat again.
+- **What exists.** **LiteLLM** only creates keys through its API, and an alias of its configuration file cannot
+  be changed later in its interface. **LibreChat** rejects whoever was identified by another address, and has
+  no option for it.
+- **Remove it when** LiteLLM accepts keys in its configuration, and LibreChat a change of address.
+
+## The installer, for all of them
+
+| Feature | Code | Tests | Without it |
+|---|---|---|---|
+| Installation, copies and upgrades | 790 | 1025 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| **Total** | **790** | **1025** | |
+
+### Installation, copies and upgrades
+
+`install.sh`, `queve-nano`, `install/python/nano_install/init.py`, `install/python/nano_install/part.py`
+
+- **What it does.** It asks for the options and checks them, generates the secrets, and copies, restores and
+  upgrades the platform with one command.
+- **What exists.** **Docker Compose** does all the work, and reads a `.env` file. But it neither generates
+  secrets, nor checks the values, nor asks the identity provider for its addresses, nor copies the databases
+  before an upgrade.
+- **Remove it when** the installation is done with another tool that has those steps, such as a chart of Helm.
+
+## What is only in the repository
+
+None of this is in what people install.
+
+| What | Code | Tests | Without it |
+|---|---|---|---|
+| The components that are only configured | 0 | 510 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
+| The environment of the tests | 0 | 325 | There are no integration tests |
+| Rules of the repository | 245 | 225 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
+| Publishing a version | 45 | 0 | Whoever installs it has to download the repository, and not one file |
+| **Total** | **290** | **1060** | |
 
 | Piece | What it does | Why not an existing component |
 |---|---|---|

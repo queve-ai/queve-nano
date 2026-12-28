@@ -129,7 +129,7 @@ technical knowledge: neither keys, nor programs. For now there is one:
 
 About the project:
 
-- [What each feature costs in own code, and why](docs/development/own-code.md), and what you would lose without it.
+- [What each feature costs in own code, and why](docs/development/code-overview.md), and what you would lose without it.
 - [The releases](https://github.com/queve-ai/queve-nano/releases), with what changes in each version.
 - [Documentation for developers](docs/development/README.md).
 

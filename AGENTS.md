@@ -23,7 +23,7 @@ only source of the requirements. The process is in
 
 - Configure before coding. Look for the feature in a component's configuration;
   own code only glues components together, in small modules. Write in
-  `docs/development/own-code.md` why a component is not used directly.
+  `docs/development/code-overview.md` why a component is not used directly.
 - Write the failing test first, and see it fail for the right reason.
 - Write for who has not read your conversation with the maintainer. The reasons, the measures and what was
   discarded go in the OpenSpec change, and the issue links to it.

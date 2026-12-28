@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail if a piece of own code does not say why an existing component is not used.
 
-The reasons are in docs/development/own-code.md, with the lines that each feature costs.
+The reasons are in docs/development/code-overview.md, with the lines that each feature costs.
 """
 
 import json
@@ -9,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-PAGE = "docs/development/own-code.md"
+PAGE = "docs/development/code-overview.md"
 PLACES = ("layers", "install", "scripts")
 CODE = {".py", ".sh"}
 FILES = "docs/development/own-code.json"

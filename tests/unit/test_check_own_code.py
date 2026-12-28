@@ -13,7 +13,7 @@ def root(tmp_path):
     for place in ("layers", "scripts", "docs/development"):
         (tmp_path / place).mkdir(parents=True)
     (tmp_path / "layers/web.py").write_text("# A comment\n\n" + "x = 1\n" * 100)
-    (tmp_path / "docs/development/own-code.md").write_text(
+    (tmp_path / "docs/development/code-overview.md").write_text(
         "| Web | 110 | 0 | Nothing |\n\n`layers/web.py`\n"
     )
     files = {"Web": {"code": ["layers/web.py"], "tests": []}}
@@ -52,6 +52,6 @@ def test_rejects_an_old_number_of_lines(root):
 
 def test_rejects_code_in_no_feature(root):
     (root / "layers/hook.sh").write_text("true\n")
-    with (root / "docs/development/own-code.md").open("a") as page:
+    with (root / "docs/development/code-overview.md").open("a") as page:
         page.write("| `layers/hook.sh` | Why |\n")
     assert "layers/hook.sh: it is in no feature" in check(root).stdout

@@ -29,7 +29,7 @@ later.
 Because it is a complete local AI platform with **as little code of its own as possible**. Open-source components do most of the work,
 and some 6,000 lines join them, without complex abstractions. It is small and simple on purpose: an administrator can read that
 code, hack it, adapt it to their organization, or make a fork.
-[What each feature costs in code, and why](development/own-code.md) explains it piece by piece.
+[What each feature costs in code, and why](development/code-overview.md) explains it piece by piece.
 
 There is also a more complete version, with other goals, that will be published in the future.
 

@@ -74,3 +74,8 @@ article.md-typeset img,
     width: 100%;
   }
 }
+
+.md-typeset .layers code {
+  background: rgb(255 255 255 / 15%);
+  color: inherit;
+}

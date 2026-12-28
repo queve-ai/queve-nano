@@ -10,7 +10,6 @@
       "layers/models/python/nano/settings.py",
       "layers/models/python/nano/web.py",
       "layers/models/database/create-database.sh",
-      "layers/web/tls/create-certificate.sh",
       "layers/models/llama-cpp/download-model.sh",
       "layers/models/python/nano/part.py",
       "layers/models/python/nano/metrics.py"
@@ -45,6 +44,12 @@
     "tests": [
       "tests/integration/test_chat.py"
     ]
+  },
+  "The sign-in, joined to the platform": {
+    "code": [
+      "layers/web/tls/create-certificate.sh"
+    ],
+    "tests": []
   },
   "Personal quota, and blocking who leaves": {
     "code": [

@@ -110,4 +110,4 @@ start, and end. It is normal that they are not running.
 | `prometheus`, `komodo` | Nothing. You lose the metrics, or cannot change the engines of the nodes |
 
 Docker starts again whatever fails. If it goes on, see [Troubleshooting](troubleshooting.md). Why each piece was chosen, and what it would cost not to have the
-own code, is in [Own code, and why](../../development/own-code.md).
+own code, is in the [code overview](../../development/code-overview.md).

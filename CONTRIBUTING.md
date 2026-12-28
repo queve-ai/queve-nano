@@ -110,7 +110,7 @@ See [Releases](docs/development/releases.md).
 ## Principles
 
 - **Configure before coding.** A change that adds own code explains in
-  [Own code, and why](docs/development/own-code.md) why an existing component is not
+  [the code overview](docs/development/code-overview.md) why an existing component is not
   used directly. Continuous integration checks that no file is missing.
 - **Open source only**, on any infrastructure and any hardware.
 - **English only**, except the translations of the user interface, with no reference to a specific organization or deployment.

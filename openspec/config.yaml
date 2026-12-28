@@ -9,7 +9,7 @@ context: |
   GPUs among many people (of a university, a research centre, a company): a web chat and an OpenAI-compatible
   API with single sign-on, API keys per person and per project with a weekly
   budget, models published under stable aliases, and GPU and CPU nodes that join
-  and leave the platform. The requirements and milestones are in
+  and leave the platform. The requirements are in
   docs/development/requirements.md, which is their only source.
 
   Components: Caddy, Keycloak, LiteLLM (open-source edition) with PostgreSQL and
