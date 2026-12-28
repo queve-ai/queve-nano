@@ -96,7 +96,7 @@ pages are in `zensical.toml`, where a new page has to be added. From a page, lin
 another product, link it to the web page of that product.
 
 - `docs/product` is for the people who use or deploy queve-nano, in one part for each reader:
-  `users`, `administrators` and `node-owners`. In `main` it describes
+  `users`, also those who lend their GPU, and `administrators`. In `main` it describes
   what is in `main`, so a change updates it in the same pull request. Each release tag keeps the
   documentation of that version.
 - `docs/development` is for the people who develop it.

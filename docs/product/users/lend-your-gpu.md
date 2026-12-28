@@ -1,7 +1,7 @@
-# For owners of a node
+# Lend your GPU
 
-A **node** is a computer that lends its GPU to the platform, to run models for the users of that platform. If you have
-been asked to lend yours, this page says what you give, what you do, and how to leave.
+If you have a computer with a GPU, you can share it with the other users of the platform, that runs models on it. This page says what you give, what you do, and how
+to leave. That computer is then a **node** of the platform, and you are its **owner**.
 
 It does not matter where the computer is. It connects to the platform by HTTPS, as a browser does, and
 **does not open any port**.

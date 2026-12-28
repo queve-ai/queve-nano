@@ -4,7 +4,7 @@ A node is another machine that lends its GPU to the platform. **It does not open
 connects to the platform, by HTTPS, and the requests arrive through that connection.
 
 This page is for the administrator, who adds the node together with **the owner of the machine**: the person who lends it, and who
-can run commands on it. The owner has their own page, the [guide for owners of a node](../node-owners/README.md), with what they give,
+can run commands on it. The owner has their own page, [Lend your GPU](../users/lend-your-gpu.md), with what they give,
 how they join and how they leave. When the node works, go on with [Look after the nodes](look-after-nodes.md).
 
 There are two ways to add one:
@@ -21,8 +21,8 @@ These are the steps for the two ways. Below, each way has the same ones, with th
 
 | Step | The owner of the machine | The administrator |
 |---|---|---|
-| 1. Agree | Reads [what they give](../node-owners/README.md#what-you-give), and decides if they start the engine or leave it to the platform | Sends them the guide for owners, and decides if the machine can see the requests of users |
-| 2. Prepare | Installs [what the machine needs](../node-owners/README.md#before-you-start), and starts the engine if it is theirs | Chooses a name that will not change |
+| 1. Agree | Reads [what they give](../users/lend-your-gpu.md#what-you-give), and decides if they start the engine or leave it to the platform | Sends them that page, and decides if the machine can see the requests of users |
+| 2. Prepare | Installs [what the machine needs](../users/lend-your-gpu.md#before-you-start), and starts the engine if it is theirs | Chooses a name that will not change |
 | 3. Create | | `node add`, and sends the command by a private channel: it has a password |
 | 4. Join | Runs the command | Sees it in `node list` |
 | 5. Publish | | `node approve`, or `node engine` if it is managed |
@@ -40,11 +40,11 @@ These are the steps for the two ways. Below, each way has the same ones, with th
 
 The owner of the machine runs one command, once. The administrator does everything else, in the directory of the platform:
 
-1. **Agree: both.** The administrator sends the owner the [guide for owners of a node](../node-owners/README.md). Its part [If you leave
-    it to the platform](../node-owners/README.md#if-you-leave-it-to-the-platform) says what can be done on their machine.
+1. **Agree: both.** The administrator sends the owner the page [Lend your GPU](../users/lend-your-gpu.md). Its part [If you leave
+    it to the platform](../users/lend-your-gpu.md#if-you-leave-it-to-the-platform) says what can be done on their machine.
 
 2. **Prepare: the owner, on their machine.** They install Docker and, for a GPU, the NVIDIA Container Toolkit, as in [Before you
-    start](../node-owners/README.md#before-you-start).
+    start](../users/lend-your-gpu.md#before-you-start).
 
 3. **Create: the administrator, on the platform.** Choose a name for the node, here `lab-1`:
 
@@ -99,7 +99,7 @@ The owner of the machine runs one command, once. The administrator does everythi
   takes all of them. To divide a model among several, `--args` also needs the option of [its
   engine](engines.md#options-for-the-size-of-the-gpu).
 - `--weights models` uses the models that the machine already has, and downloads nothing. Its owner has to
-  [lend them](../node-owners/README.md#models-that-you-already-have) first, with that name. If the engine does not
+  [lend them](../users/lend-your-gpu.md#models-that-you-already-have) first, with that name. If the engine does not
   find one by its name, `--model` can be its path, below `/root/.cache/huggingface/hub`.
 - An image that is only on the machine also works with `--image`: it is not downloaded if it is there.
 - `--env NAME=value` gives a variable to the engine, for what does not have an option. It can be repeated.
@@ -181,7 +181,7 @@ the filter.
 
 The owner chooses the model and looks after its engine. The administrator only decides if users can use it:
 
-1. **Agree: both.** The administrator sends the owner the [guide for owners of a node](../node-owners/README.md), and asks them for the
+1. **Agree: both.** The administrator sends the owner the page [Lend your GPU](../users/lend-your-gpu.md), and asks them for the
     address and the key of their engine.
 
 2. **Prepare: the owner, on their machine.** They install Docker and start any engine with the API of OpenAI, for example with one of the

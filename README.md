@@ -97,8 +97,7 @@ technical knowledge: neither keys, nor programs. For now there is one:
 | **Administrators: models and GPUs** | [How it works][how-models-work] · [Nodes][nodes] · [Look after the nodes][look-after-nodes] · [Language models][language-models] · [Images, audio and video][images-and-audio] · [Manage the models][models] · [Batches][batches] · [Engines][engines] |
 | **Administrators: users and projects** | [In LiteLLM][projects-in-litellm] · [In queve-nano][projects] |
 | **Administrators: operation** | [Copies and upgrades][operate] · [The services][services] · [Dashboards][dashboards] · [Alerts][alerts] · [Logs][logs] · [Troubleshooting][troubleshooting] |
-| **Users** | [What you can do][users] · [The API][api] · [Projects and keys][keys] · [Manage a project][manage-a-project] · [The web chat][chat] |
-| **Owners of a node** | [Lend a machine][node-owners] |
+| **Users** | [What you can do][users] · [The API][api] · [Projects and keys][keys] · [Manage a project][manage-a-project] · [The web chat][chat] · [Lend your GPU][lend-your-gpu] |
 
 [docs]: https://queve-ai.github.io/queve-nano/
 [editions]: https://queve-ai.github.io/queve-nano/product/administrators/editions/
@@ -126,7 +125,7 @@ technical knowledge: neither keys, nor programs. For now there is one:
 [keys]: https://queve-ai.github.io/queve-nano/product/users/projects/
 [manage-a-project]: https://queve-ai.github.io/queve-nano/product/users/manage-a-project/
 [chat]: https://queve-ai.github.io/queve-nano/product/users/chat/
-[node-owners]: https://queve-ai.github.io/queve-nano/product/node-owners/
+[lend-your-gpu]: https://queve-ai.github.io/queve-nano/product/users/lend-your-gpu/
 
 About the project:
 

@@ -87,7 +87,7 @@ The [holidays](configuration.md#hours-and-holidays) count as a Sunday.
 ./queve-nano node owner physics-1
 ```
 
-It shows a script for the owner of the machine, who [runs their programs with it](../node-owners/README.md#your-programs-go-first).
+It shows a script for the owner of the machine, who [runs their programs with it](../users/lend-your-gpu.md#your-programs-go-first).
 While one runs, the machine is theirs: the platform waits for the answers in progress, stops the engine that it
 manages, and starts it again at the end. The administrator does not have to do anything, and `node list` says it.
 

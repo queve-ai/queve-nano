@@ -51,5 +51,5 @@ What developers call a **layer** is an **edition** for whoever installs it: *Mod
 | `tests/unit/`, `tests/integration/` | Tests; the integration ones need Docker |
 | `scripts/` | Checks used by continuous integration and pre-commit |
 | `openspec/` | Specifications (`specs/`) and changes (`changes/`) |
-| `docs/product/` | Documentation of the product, in one part for each reader: `users/`, `administrators/` and `node-owners/` |
+| `docs/product/` | Documentation of the product, in one part for each reader: `users/`, also those who lend their GPU, and `administrators/` |
 | `docs/development/` | Requirements, development environment and releases |

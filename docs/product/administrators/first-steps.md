@@ -154,7 +154,7 @@ Your organization already has the platform, and you want to use its models:
 
 You want to share your computer with the platform, always or only for some hours:
 
-1. [See what you give](../node-owners/README.md#what-you-give), and how to take your computer back.
+1. [See what you give](../users/lend-your-gpu.md#what-you-give), and how to take your computer back.
 2. Agree with an administrator of the platform, who sends you the command to run.
 
 ## Delete the trial

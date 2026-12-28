@@ -58,5 +58,4 @@ edition a task is possible. Without anything there, it always is.
 
 - To the users: the address of the platform, and the [guide for users](../users/README.md).
 - To the owners of a project: [Manage a project](../users/manage-a-project.md).
-- To the owner of a machine, with the command of `node add`: the [guide for owners of a
-  node](../node-owners/README.md).
+- To the owner of a machine, with the command of `node add`: [Lend your GPU](../users/lend-your-gpu.md).

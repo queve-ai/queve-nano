@@ -21,6 +21,7 @@ nav = [
     { "Projects and keys" = "product/users/projects.md" },
     { "Manage a project" = "product/users/manage-a-project.md" },
     { "The API" = "product/users/api.md" },
+    { "Lend your GPU" = "product/users/lend-your-gpu.md" },
   ] },
   { "Administrators" = [
     "product/administrators/README.md",
@@ -51,9 +52,6 @@ nav = [
       { "Logs" = "product/administrators/logs.md" },
       { "Troubleshooting" = "product/administrators/troubleshooting.md" },
     ] },
-  ] },
-  { "Owners of a node" = [
-    "product/node-owners/README.md",
   ] },
   { "Development" = [
     "development/README.md",
