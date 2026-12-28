@@ -51,35 +51,39 @@ If you do not want to compare, start with these ones. They are the ones that did
 
 ## On which GPUs
 
-They were tested on the same four GPUs as the [language models](language-models.md#tested-models):
-
-| | 24 GB, Blackwell (RTX PRO 4000) | 94 GB, Hopper (H100 NVL) | GB10, 128 GB shared | 32 GB, Volta (V100S) |
+| | RTX PRO 4000, 24 GB | H100 NVL, 94 GB | GB10, 128 GB | V100S, 32 GB |
 |---|---|---|---|---|
-| [Images](#images) | Yes, alone in the GPU | Yes | Yes | No |
+| [Images](#images) | Yes | Yes | Yes | No |
 | [Speech](#speech) | Yes | Yes | Yes | No |
 | [Transcription](#transcription) | Yes | Yes | Yes | No |
-| [Video](#video) | No: it did not start | Yes | Not tested | No |
-| [Music](#music) | Yes, with HeartMuLa | Yes | Not tested | Yes |
+| [Video](#video) | No | Yes | — | No |
+| [Music](#music) | Yes | Yes | — | Yes |
 
-- **Other NVIDIA GPUs should also work**, if they are of the Turing generation, of 2018, or later, and have the memory that each section says. We have not tested them.
-- **On Volta there is only music**, because the images of vLLM and vLLM-Omni do not support it.
+A dash is what we have not tested.
 
 ## Tested models
 
-The ones that say *only its engine* were tested in December 2026 without queve-nano, with the same engine and the same options.
+We tested them in December 2026. Z-Image Turbo, Qwen3-TTS 1.7B, Cohere Transcribe 2.0 nano, Whisper and the video from an image were tested only with their
+engine, with these same options, and the others through queve-nano.
 
 ### Images
 
-These models make images from a text, with the engine [vLLM-Omni][omni]. This is how many images of 1024x1024 they make in an hour:
+These models make images from a text, with the engine [vLLM-Omni][omni]. FLUX.2 klein can also change an image. This is how many images of 1024x1024 they
+make in an hour, and the memory of the GPU that they take:
 
-| Model | 94 GB, Hopper | GB10 | Memory of the GPU | What the request needs |
-|---|---|---|---|---|
-| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), which can also change an image | 6,800 | 1,500 | 22 GB | `"num_inference_steps": 4, "guidance_scale": 1.0` |
-| [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo), only its engine | 2,800 | 520 | 24 to 26 GB | `"num_inference_steps": 9, "guidance_scale": 0.0` |
+| Model | H100 NVL | GB10 | Memory |
+|---|---|---|---|
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | 6,800 | 1,500 | 22 GB |
+| [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | 2,800 | 520 | 26 GB |
 
-On the GPU of 24 GB both work, but they take all of it. There we only measured them with the default steps, which make them very slow.
+They also work on the RTX PRO 4000, where they take all its memory. We did not measure their speed there with the options below.
 
-**Tell users the steps and the guidance of each model.** With the default ones it can take many times longer.
+The request has to say these options. With the default ones it can take many times longer, so tell them to the users:
+
+| Model | Options of the request |
+|---|---|
+| FLUX.2 klein 4B | `"num_inference_steps": 4, "guidance_scale": 1.0` |
+| Z-Image Turbo | `"num_inference_steps": 9, "guidance_scale": 0.0` |
 
 Choose the model, and copy its command:
 
@@ -101,14 +105,15 @@ Choose the model, and copy its command:
 
 ### Speech
 
-These models read a text aloud, also with [vLLM-Omni][omni]. They take some 9 GB of a GPU of 24 GB, and 14 GB of the one of 94 GB:
+These models read a text aloud, also with [vLLM-Omni][omni]. They take from 9 to 14 GB of the memory of the GPU. This is how many characters they read in a
+second, and how many words of each 100, in Spanish, are not understood:
 
-| Model | 24 GB, Blackwell | 94 GB, Hopper | GB10 | Words that are not understood | What the request needs |
-|---|---|---|---|---|---|
-| [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | 39 characters a second | 11 seconds of speech in a second | 33 characters a second | 10 % | `"voice": "vivian"` |
-| [Qwen3-TTS 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice), only its engine | 38 characters a second | 9 seconds of speech in a second | 68 characters a second | 13 % | `"voice": "vivian"` |
+| Model | RTX PRO 4000 | H100 NVL | GB10 | Wrong words |
+|---|---|---|---|---|
+| [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | 39 | 110 | 33 | 10 |
+| [Qwen3-TTS 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) | 38 | 86 | 68 | 13 |
 
-The words are in Spanish: another model wrote what it heard, and we compared it with the text.
+The request has to say the voice, for example `"voice": "vivian"`.
 
 Choose the model, and copy its command:
 
@@ -124,7 +129,7 @@ Choose the model, and copy its command:
     ```
 
     Its two stages share the GPU, and `--stage-overrides` says how much each one takes.
-    The 0.1 is for a GB10. Write 0.12 with 94 GB. With 24 GB, leave out both `gpu_memory_utilization`: the default
+    The 0.1 is for a GB10. Write 0.12 on the H100 NVL. On the RTX PRO 4000, leave out both `gpu_memory_utilization`: the default
     ones were tested there.
 
 === "Qwen3-TTS 1.7B"
@@ -138,20 +143,20 @@ Choose the model, and copy its command:
         --stage-overrides '{\"0\": {\"enforce_eager\": true, \"gpu_memory_utilization\": 0.06}, \"1\": {\"enforce_eager\": true, \"gpu_memory_utilization\": 0.06}}'"
     ```
 
-    The 0.06 is for a GB10. Write 0.12 with 94 GB. With 24 GB, leave out both `gpu_memory_utilization`: the default
+    The 0.06 is for a GB10. Write 0.12 on the H100 NVL. On the RTX PRO 4000, leave out both `gpu_memory_utilization`: the default
     ones were tested there.
 
 ### Transcription
 
 These models write what a recording says, with the engine [vLLM](https://vllm.ai). In the commands, each hour of audio costs 0.1 credits. This is
-how many seconds of audio they write in one second, with many requests at a time:
+how many seconds of audio they write in one second, with many requests at a time, and how many words of each 100 are wrong:
 
-| Model | 24 GB, Blackwell | 94 GB, Hopper | GB10 | Wrong words |
+| Model | RTX PRO 4000 | H100 NVL | GB10 | Wrong words |
 |---|---|---|---|---|
-| [Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-vllm) | 750 | 1,450 | 550 | 2.0 % |
-| [Cohere Transcribe 2.0 nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano-vllm), only its engine | 1,880 | 1,860 | 1,300 | 2.7 % |
-| [Whisper large v3 turbo](https://huggingface.co/openai/whisper-large-v3-turbo), only its engine | 260 | 760 | 210 | 4.5 % |
-| [Whisper large v3](https://huggingface.co/openai/whisper-large-v3), only its engine | 140 | 570 | 90 | 4.6 % |
+| [Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-vllm) | 750 | 1,450 | 550 | 2.0 |
+| [Cohere Transcribe 2.0 nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano-vllm) | 1,880 | 1,860 | 1,300 | 2.7 |
+| [Whisper large v3 turbo](https://huggingface.co/openai/whisper-large-v3-turbo) | 260 | 760 | 210 | 4.5 |
+| [Whisper large v3](https://huggingface.co/openai/whisper-large-v3) | 140 | 570 | 90 | 4.6 |
 
 Choose the model, and copy its command:
 
@@ -203,15 +208,14 @@ Choose the model, and copy its command:
     ```
 
 - `VLLM_MAX_AUDIO_DECODE_DURATION_S` is for the recordings of more than 10 minutes. Cohere Transcribe wrote one of 9 minutes in 4 seconds.
-- **Change `--gpu-memory-utilization` for your GPU.** The commands have the one of a GB10. Write 0.3 with 94 GB, and 0.5 with 24 GB, which are some 13 GB.
+- **Change `--gpu-memory-utilization` for your GPU.** The commands have the one of a GB10. Write 0.3 on the H100 NVL, and 0.5 on the RTX PRO 4000.
 - With the same few sentences again and again, Cohere Transcribe leaves text out: do not test it with a loop.
 - vLLM does not order these requests by priority, so a batch waits only [while the engine has a queue](batches.md#when-they-wait).
 
 ### Video
 
-[Wan 2.2][wan] makes a video from a text, or from an image that starts it. In these commands, each minute of video costs 1 credit. On the GPU of
-94 GB, it makes 5 seconds of video of 832x480 in 5 minutes, and takes 32 GB of its memory. In the one of 24 GB it
-did not start, with 30 GB of memory in the machine. Choose one, and copy its command:
+[Wan 2.2][wan] makes a video from a text, or from an image that starts it. In these commands, each minute of video costs 1 credit. On the H100
+NVL, it makes 5 seconds of video of 832x480 in 5 minutes, and takes 32 GB of its memory. Choose one, and copy its command:
 
 === "From a text"
 
@@ -233,22 +237,20 @@ did not start, with 30 GB of memory in the machine. Choose one, and copy its com
       --args "--enforce-eager --vae-use-tiling"
     ```
 
-    Only its engine was tested with this one.
-
 - Users have to ask for `"num_frames": 81, "fps": 16, "num_inference_steps": 40, "guidance_scale": 4.0,
   "guidance_scale_2": 3.0, "boundary_ratio": 0.875, "flow_shift": 5.0`.
 - **Give it a GPU of its own.** It works on a video for minutes, and nothing else can go before.
 
 ### Music
 
-These models make songs, with the engine [audio.cpp][audio-cpp]. In the commands, each minute of music costs 0.1 credits. This is what a song of a minute
-takes, and the memory of the GPU that it needs:
+These models make songs, with the engine [audio.cpp][audio-cpp]. In the commands, each minute of music costs 0.1 credits. This is how many seconds they take
+to make a song of a minute, and the most memory of the GPU that they take:
 
-| Model | 24 GB, Blackwell | 94 GB, Hopper | 32 GB, Volta |
-|---|---|---|---|
-| ACE-Step 1.5 | Not tested | 4 seconds, 10 GB | 9 seconds, 17 GB |
-| ACE-Step 1.5, the large one | Not tested | 4 seconds, 15 GB | 12 seconds, 18 GB |
-| HeartMuLa | 23 seconds, 9 GB | 10 seconds, 9 GB | 30 seconds, 9 GB |
+| Model | RTX PRO 4000 | H100 NVL | V100S | Memory |
+|---|---|---|---|---|
+| ACE-Step 1.5 | — | 4 | 9 | 17 GB |
+| ACE-Step 1.5, the large one | — | 4 | 12 | 18 GB |
+| HeartMuLa | 23 | 10 | 30 | 9 GB |
 
 Choose the model, and copy its command:
 

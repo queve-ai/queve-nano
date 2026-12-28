@@ -397,10 +397,10 @@ go much better than the dense or the very large ones. The commands leave a part 
 | Inkling 2 Mini | No | 37 | 4 |
 | MiniCPM5 15B | No | 38 | 4 |
 | Nemotron 3.5 Lightning 30B | No | 114 | 32 |
-| Nemotron 3.5 Super VL 120B | Yes | 21 | Up to 3 |
+| Nemotron 3.5 Super VL 120B | Yes | 21 | 1 |
 | Qwen3.5 9B | Yes | 35 | 32 |
 | Qwen3.6 35B | Yes | 118 | 32 |
-| Qwen3.8 27B | No | 21 | Up to 3 |
+| Qwen3.8 27B | No | 21 | 1 |
 | Qwen4 35B | Yes | 62 | 16 |
 
 Qwen4 35B was tested through queve-nano, and there a user waits 25 s if the engine is full of flexible requests. The others were tested only with
