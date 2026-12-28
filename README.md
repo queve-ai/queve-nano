@@ -56,8 +56,8 @@ The base, that all the editions have:
 - **Projects and keys with a budget**, that administrators manage in LiteLLM. With their key, users can ask how much is
   left.
 - **Privacy.** Prompts and answers are not in the usage records, the logs or the metrics.
-- **One script** installs, operates and upgrades it, for a trial or for production, with questions or without them. Each
-  upgrade copies the databases first, so administrators can go back, and users can go on using the platform meanwhile.
+- **One script** installs, operates and upgrades it. Each upgrade copies the databases first, so administrators can go back,
+  and users can go on using the platform meanwhile.
 
 With its optional modules:
 
