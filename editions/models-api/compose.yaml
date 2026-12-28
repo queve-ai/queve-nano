@@ -84,6 +84,9 @@ services:
         target: /etc/litellm/extension.py
       - source: service-classes
         target: /etc/litellm/service_classes.py
+      # Python finds it before the package of the image with the same name.
+      - source: without-enterprise
+        target: /app/litellm_enterprise.py
     # Not read-only: Compose could not write the embedded configuration.
     tmpfs:
       - /tmp:mode=1777
@@ -172,3 +175,6 @@ configs:
             output_cost_per_token: ${MODEL_OUTPUT_COST}
   service-classes:
     file: editions/models-api/litellm/service_classes.py
+  without-enterprise:
+    content: |
+      raise ImportError("litellm-enterprise is not open source, and queve-nano does not use it")

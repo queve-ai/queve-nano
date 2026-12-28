@@ -39,6 +39,21 @@ def test_no_database_without_an_open_source_licence(configured: Stack) -> None:
     assert not any(image.split(":")[0].split("/")[-1].startswith("mongo") for image in images)
 
 
+def test_the_gateway_does_not_load_what_is_not_open_source(stack: Stack) -> None:
+    """Its image has a package with a commercial licence, which it loads when it finds it."""
+    program = (
+        "import importlib\n"
+        "for name in ('litellm_enterprise', 'litellm.enterprise.enterprise_hooks'):\n"
+        "    try:\n"
+        "        importlib.import_module(name)\n"
+        "    except ImportError as error:\n"
+        "        assert 'open source' in str(error), error\n"
+        "    else:\n"
+        "        raise SystemExit(name)\n"
+    )
+    stack.compose("exec", "-T", "litellm", "python3", "-c", program)
+
+
 def test_does_not_start_without_secrets(tmp_path: Path) -> None:
     empty = tmp_path / ".env"
     empty.touch()
