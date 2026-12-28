@@ -63,6 +63,9 @@ the chat, the reasoning apart from the answer, and the tools, and the JSON schem
 
 - **The speeds are of one test**, to choose and to notice that something is wrong. They change with the length of
   the texts and of the answers.
+- **For one user, a normal text can be much slower than the table.** The test asked the model to count from 1 to 60 in words, which is very easy to guess. The models with
+  `--speculative-config` or `--spec-type` in their command write ahead what they guess, so they gain the most: Qwen4 on two V100S wrote 265 tokens a second in the test, and 156 with normal questions.
+  Do not compare them by this column with the ones that do not have it. The column of 16 requests is of short stories, which are normal texts.
 - **Images: ❌** is also for the models that can see but have the images off in these options, to leave
   memory for the conversations.
 - **Text read** is the length of the test, not the limit of the model.
