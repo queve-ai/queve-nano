@@ -1,5 +1,5 @@
 {
-  "order": 4,
+  "order": 5,
   "option": "WEB",
   "help": "the page where people see their projects and create their keys, with single sign-on",
   "trial": "yes",
@@ -29,15 +29,12 @@
     }
   },
   "secrets": {
-    "WEB_DB_PASSWORD": "",
-    "NANO_ENCRYPTION_KEY": "",
     "DEV_USER_PASSWORD": "",
     "KEYCLOAK_ADMIN_PASSWORD": "",
     "KEYCLOAK_DB_PASSWORD": "",
     "NANO_CLIENT_SECRET": ""
   },
   "replace": [
-    "web-database",
     "keycloak-database",
     "keycloak",
     "identity",

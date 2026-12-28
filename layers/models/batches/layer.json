@@ -1,15 +1,11 @@
 {
-  "order": 1,
+  "order": 2,
   "option": "BATCHES",
   "help": "the API of the batches, also of images, audio and video",
   "trial": "yes",
   "production": "yes",
-  "secrets": {
-    "BATCHES_DB_PASSWORD": "",
-    "NANO_ENCRYPTION_KEY": ""
-  },
+  "secrets": {},
   "replace": [
-    "batches-database",
     "batches"
   ]
 }

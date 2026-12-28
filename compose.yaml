@@ -10,6 +10,7 @@ include:
     env_file: compose.dev.env
     path:
       - layers/models/compose.yaml
+      - layers/models/database/compose.yaml
       - layers/models/batches/compose.yaml
       - layers/models/nodes/compose.yaml
       - layers/models/monitoring/compose.yaml

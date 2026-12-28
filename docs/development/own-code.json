@@ -31,7 +31,8 @@
       "tests/integration/test_release.py",
       "tests/integration/test_production.py",
       "tests/integration/test_upgrade.py",
-      "layers/services/chat/tests/test_installer.py"
+      "layers/services/chat/tests/test_installer.py",
+      "tests/unit/test_script.py"
     ]
   },
   "The chat, joined to the gateway": {

@@ -4,24 +4,6 @@
 x-logging: &logging { driver: local }
 
 services:
-  # Its user and its database. It runs at every start, so a layer can be added later.
-  batches-database:
-    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
-    labels: { nano.config: "${CONFIG_HASH}" }
-    entrypoint: [sh, /config/create-database.sh]
-    environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      NAME: batches
-      PASSWORD: ${BATCHES_DB_PASSWORD:?create the configuration with nano init, see the README}
-    configs:
-      - source: create-database
-        target: /config/create-database.sh
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    depends_on:
-      postgres:
-        condition: service_healthy
-
   # The files and the batches, and what sends their requests to the gateway.
   batches:
     restart: unless-stopped
@@ -29,7 +11,7 @@ services:
     image: queveai/queve-nano:edge
     command: [serve, batches, --host, 0.0.0.0]
     environment:
-      DATABASE_URL: postgresql://batches:${BATCHES_DB_PASSWORD}@postgres:5432/batches
+      DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
       NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?create the configuration with nano init, see the README}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
       GATEWAY_WORKERS: ${GATEWAY_WORKERS:-1}
@@ -49,7 +31,7 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     depends_on:
-      batches-database:
+      nano-database:
         condition: service_completed_successfully
       litellm:
         condition: service_healthy

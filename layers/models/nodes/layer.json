@@ -1,5 +1,5 @@
 {
-  "order": 2,
+  "order": 3,
   "option": "NODES",
   "help": "use the engines of other machines, through a tunnel",
   "trial": "yes",
@@ -18,8 +18,6 @@
     "MANAGED_NODES": "managed-nodes"
   },
   "secrets": {
-    "NODES_DB_PASSWORD": "",
-    "NANO_ENCRYPTION_KEY": "",
     "KOMODO_ADMIN_PASSWORD": "",
     "KOMODO_DB_PASSWORD": "",
     "KOMODO_ENCRYPTION_KEY": "",
@@ -27,7 +25,6 @@
     "KOMODO_PRIVATE_KEY": ""
   },
   "replace": [
-    "nodes-database",
     "nodes"
   ],
   "databases": {

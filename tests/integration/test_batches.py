@@ -37,7 +37,7 @@ def new_client(admin: httpx2.Client, public: httpx2.Client) -> Callable[..., ope
 
 
 def execute(stack: Stack, query: str) -> str:
-    command = ["psql", "-U", "litellm", "-d", "batches", "-Atc", query]
+    command = ["psql", "-U", "litellm", "-d", "nano", "-Atc", query]
     return stack.compose("exec", "-T", "postgres", *command).strip()
 
 

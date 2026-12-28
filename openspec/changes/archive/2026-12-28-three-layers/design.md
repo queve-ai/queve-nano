@@ -66,10 +66,15 @@ and what an upgrade replaces. The checks of some options, such as the identity p
 The base has one program that starts the part that it is asked for. Each package declares its routes, periodic work, tables and
 commands in `part.py`. Before, one process received the batches and another one sent them, and shared a disk.
 
-### A database for each part
+### One database for the own code
 
-They share the server, and nothing else: each one creates its user and its database. With only one for all, three layers had to
-declare the same service, and some versions of Docker Compose reject it (2.38 does, and neither 2.24 nor 5.8 do).
+The batches, the nodes and the web share one, next to the ones of LiteLLM and Keycloak in the same server, and each part has its
+own tables. It is declared once, in `layers/models/database`, that is there if one of them is.
+
+- **One for each part** was tried and discarded: it hardly takes more memory, but there are more places where to look when
+  something fails. The maintainer decided it on 2026-12-28.
+- **The same declaration in the three layers** was discarded too: some versions of Docker Compose reject it (2.38 does, and
+  neither 2.24 nor 5.8 do).
 
 ### The development environment is the same layers
 

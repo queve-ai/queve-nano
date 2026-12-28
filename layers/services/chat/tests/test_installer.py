@@ -96,7 +96,14 @@ def test_trial(tmp_path, capsys):
     assert values["SIGN_IN"] == "keycloak"
     assert values["TLS"] == "internal"
     assert values["COMPOSE_PROFILES"] == ""
-    files = ("models-batches", "models-nodes", "models-monitoring", "web", "web-monitoring")
+    files = (
+        "models-database",
+        "models-batches",
+        "models-nodes",
+        "models-monitoring",
+        "web",
+        "web-monitoring",
+    )
     layers = ":".join(f"layers/{name}.yaml" for name in (*files, "services-chat"))
     assert values["COMPOSE_FILE"] == f"compose.yaml:{layers}:engine.yaml"
     assert values["DATABASES"] == "postgres,documentdb"
@@ -115,7 +122,9 @@ def test_production_with_people_in_keycloak(tmp_path):
     assert values["HTTPS_PORT"] == "443"
     assert values["BIND_ADDRESS"] == "0.0.0.0"
     assert values["SIGN_IN"] == "keycloak"
-    assert values["COMPOSE_FILE"] == "compose.yaml:layers/models-batches.yaml:layers/web.yaml"
+    assert values["COMPOSE_FILE"] == (
+        "compose.yaml:layers/models-database.yaml:layers/models-batches.yaml:layers/web.yaml"
+    )
     assert not {name for name in values if name.startswith("CHAT_")} - {"CHAT_HASH"}
 
 
@@ -179,12 +188,12 @@ def test_upgrade_only_adds_what_is_missing(tmp_path, share):
     before = init(tmp_path, *PRODUCTION)
     path = tmp_path / ".env"
     text = path.read_text(encoding="utf-8")
-    path.write_text(re.sub(r"(?m)^WEB_DB_PASSWORD=.*\n", "", text), encoding="utf-8")
+    path.write_text(re.sub(r"(?m)^NANO_DB_PASSWORD=.*\n", "", text), encoding="utf-8")
     new = "# `nano init` writes this file, 2\n"
     (share / "layers/models.yaml").write_text(new, encoding="utf-8")
     after = init(tmp_path)
     assert (tmp_path / "compose.yaml").read_text(encoding="utf-8") == new
-    assert after.pop("WEB_DB_PASSWORD") != before.pop("WEB_DB_PASSWORD")
+    assert after.pop("NANO_DB_PASSWORD") != before.pop("NANO_DB_PASSWORD")
     hashes = ("CONFIG_HASH", "CADDY_HASH")
     assert {**after, **dict.fromkeys(hashes)} == {**before, **dict.fromkeys(hashes)}
 
@@ -320,7 +329,7 @@ def test_only_the_models(tmp_path):
     # A layer can be added later.
     change(tmp_path, "WEB", "yes")
     after = init(tmp_path)
-    assert after["COMPOSE_FILE"] == "compose.yaml:layers/web.yaml"
+    assert after["COMPOSE_FILE"] == "compose.yaml:layers/models-database.yaml:layers/web.yaml"
     assert after["KEYCLOAK_DB_PASSWORD"]
     assert after["POSTGRES_PASSWORD"] == values["POSTGRES_PASSWORD"]
 
@@ -332,7 +341,7 @@ def test_a_project_without_the_upper_layers(tmp_path, share):
             path.unlink()
     values = init(tmp_path, *TRIAL)
     assert "WEB" not in values
-    assert values["COMPOSE_FILE"].startswith("compose.yaml:layers/models-batches.yaml")
+    assert values["COMPOSE_FILE"].startswith("compose.yaml:layers/models-database.yaml:")
 
 
 def test_a_deployment_without_layers_is_not_upgraded(tmp_path):

@@ -53,6 +53,7 @@ class Layer(NamedTuple):
     trial: str = ""
     production: str = ""
     needs: tuple[str, ...] = ()  # the options of other layers
+    any: tuple[str, ...] = ()  # it is there if one of these is chosen
     options: Mapping[str, Mapping[str, Any]] = MappingProxyType({})
     profiles: Mapping[str, str] = MappingProxyType({})  # an option, and what it adds in Compose
     secrets: Mapping[str, str] = MappingProxyType({})  # with their prefix
@@ -85,7 +86,8 @@ def options_of(found: list[Layer]) -> dict[str, Option]:
 
 def is_chosen(layer: Layer, options: Mapping[str, str]) -> bool:
     names = [layer.option, *layer.needs] if layer.option else layer.needs
-    return all(options.get(name) == "yes" for name in names)
+    some = not layer.any or any(options.get(name) == "yes" for name in layer.any)
+    return some and all(options.get(name) == "yes" for name in names)
 
 
 BASE_OPTIONS = {
