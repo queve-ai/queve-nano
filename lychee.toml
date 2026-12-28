@@ -12,3 +12,6 @@ exclude = [
   "^https://queve-ai\\.github\\.io/queve-nano/",
 ]
 exclude_path = ["CHANGELOG.md", ".agents", ".claude"]
+# The links to the code are looked for in this copy: what a pull request adds is not in `main` yet, and
+# what it removes still is. The repository has to be in /repo.
+remap = ["^https://github\\.com/queve-ai/queve-nano/(?:blob|tree)/main/([^#]+).* file:///repo/$1"]

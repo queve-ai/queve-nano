@@ -29,7 +29,8 @@ receives nothing more: delete it.
 ## The site of the documentation
 
 <https://queve-ai.github.io/queve-nano/> has the documentation of **the last release**, and not the one of `main`, so what it explains can
-always be installed. Each release publishes it again, also the patches. The documentation of an older version is in its tag, in GitHub.
+always be installed. Each release publishes it again, also the patches. The links to the
+code go to `main` in the repository, and the release changes them to its tag, so they always open what the page explains. The documentation of an older version is in its tag, in GitHub.
 
 It needs two settings of the repository, that an administrator of GitHub changes once:
 

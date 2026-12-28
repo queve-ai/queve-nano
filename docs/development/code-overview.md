@@ -29,11 +29,11 @@ AI services is the edition with the most features for users, and the one with th
 
 | Where | What it has |
 |---|---|
-| `layers/models` | The gateway, its databases and the entry. Inside, one directory for each module: `batches`, `nodes`, `monitoring` and `engines` |
-| `layers/web` | The sign-in and the pages of the projects |
-| `layers/services` | One directory for each service for users. Today, `chat` |
-| `install`, `queve-nano`, `install.sh` | The installer, and the script that operates the platform |
-| `scripts`, `tests` | What checks and publishes the repository |
+| [`layers/models`](https://github.com/queve-ai/queve-nano/tree/main/layers/models) | The gateway, its databases and the entry. Inside, one directory for each module: `batches`, `nodes`, `monitoring` and `engines` |
+| [`layers/web`](https://github.com/queve-ai/queve-nano/tree/main/layers/web) | The sign-in and the pages of the projects |
+| [`layers/services`](https://github.com/queve-ai/queve-nano/tree/main/layers/services) | One directory for each service for users. Today, `chat` |
+| [`install`](https://github.com/queve-ai/queve-nano/tree/main/install), [`queve-nano`](https://github.com/queve-ai/queve-nano/blob/main/queve-nano), [`install.sh`](https://github.com/queve-ai/queve-nano/blob/main/install.sh) | The installer, and the script that operates the platform |
+| [`scripts`](https://github.com/queve-ai/queve-nano/tree/main/scripts), [`tests`](https://github.com/queve-ai/queve-nano/tree/main/tests) | What checks and publishes the repository |
 
 Each layer and each module has the same parts:
 
@@ -47,7 +47,7 @@ Each edition has a table with what each feature costs, and what you lose without
 version of a component.
 
 They are lines without comments or empty lines. It is an overview, and not an exact account: some features use the code of others, and a test often checks several. The Compose files, the
-configuration of the components and the workflows of GitHub are not counted. Which files are in each row is in [`own-code.json`](own-code.json), and `scripts/check_own_code.py` fails if a file
+configuration of the components and the workflows of GitHub are not counted. Which files are in each row is in [`own-code.json`](https://github.com/queve-ai/queve-nano/blob/main/docs/development/own-code.json), and `scripts/check_own_code.py` fails if a directory
 has no reason here, or if a number is old.
 
 ## The Models API edition
@@ -74,9 +74,7 @@ also tested with the nodes.
 
 ### The base
 
-`layers/models/python/nano/__main__.py`, `layers/models/python/nano/__init__.py`, `layers/models/python/nano/database.py`, `layers/models/python/nano/settings.py`,
-`layers/models/python/nano/crypto.py`, `layers/models/python/nano/gateway.py`, `layers/models/python/nano/release.py`, `layers/models/python/nano/web.py`,
-`layers/models/python/nano/part.py`, `layers/models/python/nano/metrics.py`
+Where: [`layers/models/python/nano`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/python/nano).
 
 - **What it does.** The schema, the options, the encryption of the keys, the client of LiteLLM and HTTP, for all the rest.
 - **What exists.** Libraries, and it only joins them: psycopg, cryptography and Starlette. A tool of
@@ -87,12 +85,12 @@ Two scripts prepare the components at the start:
 
 | Piece | What it does | Why not an existing component |
 |---|---|---|
-| `layers/models/database/create-database.sh` | A user and a database for each component | The image of **PostgreSQL** creates only one, and only the first time |
-| `layers/models/llama-cpp/download-model.sh` | Downloads the model of the trial and checks its SHA-256 | **llama.cpp** downloads models, but does not check that they are the expected ones |
+| [`layers/models/database`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/database) | A user and a database for each component | The image of **PostgreSQL** creates only one, and only the first time |
+| [`layers/models/llama-cpp`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/llama-cpp) | Downloads the model of the trial and checks its SHA-256 | **llama.cpp** downloads models, but does not check that they are the expected ones |
 
 ### The credit of a key
 
-`layers/models/litellm/credit.py`
+Where: [`layers/models/litellm`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/litellm).
 
 - **What it does.** `GET /api/v1/key`, which says how much is left to a key, in the format of OpenRouter. It takes the limit
   that is going to be exhausted first, of the key, the member or the project.
@@ -102,7 +100,7 @@ Two scripts prepare the components at the start:
 
 ### The page of help
 
-`layers/models/caddy/help.html`
+Where: [`layers/models/caddy`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/caddy).
 
 - **What it does.** It is one file that Caddy serves in `/help`, in all the editions, and that is the first page of *Models API*. It says what the edition has and the
   address for the programs, and checks a key in the browser, with the API.
@@ -111,7 +109,7 @@ Two scripts prepare the components at the start:
 
 ### Flexible and batch prices
 
-`layers/models/litellm/service_classes.py`
+Where: [`layers/models/litellm`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/litellm).
 
 - **What it does.** The price and the priority of the flexible and batch classes. For images and speech it also
   writes the cost in the answer, because LiteLLM ignores there the price of the request.
@@ -123,7 +121,7 @@ Two scripts prepare the components at the start:
 
 ### Batches
 
-`layers/models/batches/python/nano_batches/batches.py`, `layers/models/batches/python/nano_batches/batch_file.py`, `layers/models/batches/python/nano_batches/worker.py`, `layers/models/batches/python/nano_batches/part.py`, `layers/models/batches/python/nano_batches/settings.py`, `layers/models/python/nano/hold.py`
+Where: [`layers/models/batches/python/nano_batches`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/batches/python/nano_batches), [`layers/models/python/nano`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/python/nano).
 
 - **What it does.** The batch API: files, batches, and the worker that sends the requests.
 - **What exists.** **LiteLLM** has `/v1/batches`, but only forwards it to a provider that runs batches, and to
@@ -139,7 +137,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Batches of images, audio and video
 
-`layers/models/batches/python/nano_batches/media.py`
+Where: [`layers/models/batches/python/nano_batches`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/batches/python/nano_batches).
 
 - **What it does.** It takes the images and the audio out of the answers of the engines, and stores them as files. For what needs a
   file, it turns the line into a form. The rest is in the code of the batches,
@@ -150,7 +148,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Nodes with the engine of their owner
 
-`layers/models/nodes/python/nano_nodes/nodes.py`, `layers/models/nodes/python/nano_nodes/part.py`, `layers/models/nodes/python/nano_nodes/settings.py`
+Where: [`layers/models/nodes/python/nano_nodes`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/nodes/python/nano_nodes).
 
 - **What it does.** The list of the nodes, their passwords, which of their models are approved, and pausing them
   without cutting any answer.
@@ -162,7 +160,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Nodes managed from the platform
 
-`layers/models/nodes/python/nano_nodes/managed.py`, and the rules `layers/models/nodes/sockguard/managed-node.yaml`
+Where: [`layers/models/nodes/python/nano_nodes`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/nodes/python/nano_nodes), [`layers/models/nodes/sockguard`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/nodes/sockguard).
 
 - **What it does.** It turns the recipe of an engine into what Komodo starts on the machine, with the tunnel,
   and replaces its agent in the upgrades. The rules say what the platform can do with the Docker of a node.
@@ -173,7 +171,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### The owner takes their machine back
 
-`layers/models/nodes/python/nano_nodes/owners.py`
+Where: [`layers/models/nodes/python/nano_nodes`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/nodes/python/nano_nodes).
 
 - **What it does.** The two addresses that the script of an owner calls: one waits for the answers and stops the
   engine, and the other one starts it again.
@@ -184,10 +182,10 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Projects of each node
 
-`layers/models/nodes/litellm/node_access.py`
+Where: [`layers/models/nodes/litellm`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/nodes/litellm).
 
 - **What it does.** For each request, it removes the machines that its project cannot use. The choice of the
-  administrator is in `layers/models/nodes/python/nano_nodes/nodes.py`.
+  administrator is in the code of the nodes.
 - **What exists.** **LiteLLM** gives each project its list of models, but not of machines: the model of those
   nodes would need another name, which each person has to know. Its routing by tags also listens to the tags of the
   request, that anybody can write.
@@ -195,7 +193,7 @@ The worker also has the clock of the checks of people and nodes.
 
 ### Metrics of the nodes and the batches
 
-`layers/models/nodes/python/nano_nodes/metrics.py`
+Where: [`layers/models/nodes/python/nano_nodes`](https://github.com/queve-ai/queve-nano/tree/main/layers/models/nodes/python/nano_nodes).
 
 - **What it does.** It tells Prometheus which nodes there are, gives it the metrics of their engines through
   the tunnel, and says which nodes are ready and how many requests of batches wait.
@@ -218,7 +216,7 @@ The design is the largest file of the project. The personal quota is also tested
 
 ### The sign-in, joined to the platform
 
-`layers/web/tls/create-certificate.sh`
+Where: [`layers/web/tls`](https://github.com/queve-ai/queve-nano/tree/main/layers/web/tls).
 
 - **What it does.** The internal certificate of Keycloak.
 - **What exists.** **Caddy** has certificates for the entry, but LibreChat calls Keycloak inside the network, and only accepts HTTPS.
@@ -226,7 +224,7 @@ The design is the largest file of the project. The personal quota is also tested
 
 ### Personal quota, and blocking who leaves
 
-`layers/web/python/nano_web/people.py`
+Where: [`layers/web/python/nano_web`](https://github.com/queve-ai/queve-nano/tree/main/layers/web/python/nano_web).
 
 - **What it does.** The personal project of each person, and blocking the keys of whoever is disabled or
   deleted in Keycloak.
@@ -237,7 +235,7 @@ The design is the largest file of the project. The personal quota is also tested
 
 ### Page of projects and keys, and its design
 
-`layers/web/python/nano_web/session.py`, `layers/web/python/nano_web/pages.py`, `layers/web/python/nano_web/languages.py`, `layers/web/python/nano_web/keys.py`, `layers/web/python/nano_web/part.py`, `layers/web/python/nano_web/settings.py`
+Where: [`layers/web/python/nano_web`](https://github.com/queve-ai/queve-nano/tree/main/layers/web/python/nano_web).
 
 - **What it does.** Each person sees their projects, and creates and revokes their keys, in their language.
 - **What exists.** The interface of **LiteLLM**, whose single sign-on only lets in 5 people without a commercial
@@ -250,7 +248,7 @@ The design is the largest file of the project. The personal quota is also tested
 
 ### Owners who manage their project
 
-`layers/web/python/nano_web/projects.py`, `layers/web/python/nano_web/members.py`
+Where: [`layers/web/python/nano_web`](https://github.com/queve-ai/queve-nano/tree/main/layers/web/python/nano_web).
 
 - **What it does.** The command that creates a project, with its owners, and the page where they manage the
   members, their limits and the invitations.
@@ -309,7 +307,7 @@ come from the groups of the organization, or if LiteLLM is replaced.
 
 ### The chat, joined to the gateway
 
-`layers/services/chat/litellm/create-chat-key.py`, `layers/services/chat/librechat/update-address.js`
+Where: [`layers/services/chat/litellm`](https://github.com/queve-ai/queve-nano/tree/main/layers/services/chat/litellm), [`layers/services/chat/librechat`](https://github.com/queve-ai/queve-nano/tree/main/layers/services/chat/librechat).
 
 - **What it does.** The key with which the chat lists the models, and the first alias. After a change of the
   address of the platform, it lets people enter in the chat again.
@@ -327,7 +325,7 @@ come from the groups of the organization, or if LiteLLM is replaced.
 
 ### Installation, copies and upgrades
 
-`install.sh`, `queve-nano`, `install/python/nano_install/init.py`, `install/python/nano_install/part.py`
+Where: [`install.sh`](https://github.com/queve-ai/queve-nano/blob/main/install.sh), [`queve-nano`](https://github.com/queve-ai/queve-nano/blob/main/queve-nano), [`install/python/nano_install`](https://github.com/queve-ai/queve-nano/tree/main/install/python/nano_install).
 
 - **What it does.** It asks for the options and checks them, generates the secrets, and copies, restores and
   upgrades the platform with one command.
@@ -348,11 +346,13 @@ None of this is in what people install.
 | Publishing a version | 45 | 0 | Whoever installs it has to download the repository, and not one file |
 | **Total** | **290** | **1060** | |
 
+They are in [`scripts`](https://github.com/queve-ai/queve-nano/tree/main/scripts), and why each one is there:
+
 | Piece | What it does | Why not an existing component |
 |---|---|---|
-| `scripts/embed_configs.py` | The Compose file that each person has, in one piece | **Docker Compose** can use a file from a registry, but nobody can read or adjust it, it needs a very recent version, and it ignores the local configurations without any error |
-| `scripts/complete_release.sh` | The script and the links in each GitHub release | **release-please** only writes the changes |
-| `scripts/docs.sh` | It shows the documentation while it is written | **Zensical** does everything: it is only its command, with its version and only in this machine |
-| `scripts/check_content.py` | Looks for the terms of a private list | **gitleaks** can look for them, but shows what it finds, and its rules would be in the repository |
-| `scripts/check_english.py`, `scripts/check_own_code.py` | Rules of this project: language, and this page | There is no tool for rules that are only ours |
-| `scripts/check_openspec_change.py`, `scripts/classify_changes.py`, `scripts/check_pr_title.py` | A change of code brings its specification, documentation skips the slow tests, and the title follows the convention | **OpenSpec** validates the files, but not that they are there. The GitHub Actions of other authors for the rest would need more permissions than a few lines of Python |
+| `embed_configs.py` | The Compose file that each person has, in one piece | **Docker Compose** can use a file from a registry, but nobody can read or adjust it, it needs a very recent version, and it ignores the local configurations without any error |
+| `complete_release.sh` | The script and the links in each GitHub release | **release-please** only writes the changes |
+| `docs.sh` | It shows the documentation while it is written | **Zensical** does everything: it is only its command, with its version and only in this machine |
+| `check_content.py` | Looks for the terms of a private list | **gitleaks** can look for them, but shows what it finds, and its rules would be in the repository |
+| `check_english.py`, `check_own_code.py` | Rules of this project: language, and this page | There is no tool for rules that are only ours |
+| `check_openspec_change.py`, `classify_changes.py`, `check_pr_title.py` | A change of code brings its specification, documentation skips the slow tests, and the title follows the convention | **OpenSpec** validates the files, but not that they are there. The GitHub Actions of other authors for the rest would need more permissions than a few lines of Python |

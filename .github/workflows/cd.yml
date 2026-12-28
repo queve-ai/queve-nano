@@ -151,6 +151,12 @@ jobs:
         with:
           version: 0.14.0
           enable-cache: false
+      # In the repository, the links to the code go to `main`, which changes. Here, to this version.
+      - env:
+          TAG: v${{ needs.release-please.outputs.version }}
+        run: |
+          grep -rlE 'queve-ai/queve-nano/(blob|tree)/main/' docs --include='*.md' \
+            | xargs sed -i -E "s#(queve-ai/queve-nano/(blob|tree))/main/#\1/${TAG:?}/#g"
       - run: uv run --only-group docs zensical build --strict
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

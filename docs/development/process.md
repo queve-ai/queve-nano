@@ -50,7 +50,7 @@ To start your own project in this way, use the guide: it has templates, and a sk
 ## The practices that it follows
 
 These are the ones of the **version 0.1.0** of dev-with-agents. Each link opens the practice as it was in that version, with the problem that it solves, its options and when not to use it. The
-file `dev-with-agents.yaml`, at the root of the repository, has the same, for the programs and the agents.
+file [`dev-with-agents.yaml`](https://github.com/queve-ai/queve-nano/blob/main/dev-with-agents.yaml) has the same, for the programs and the agents.
 
 | | Practice | How it is here |
 |---|---|---|
