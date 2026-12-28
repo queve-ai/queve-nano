@@ -5,19 +5,22 @@ from the platform, and `physics-1` has the engine of its owner.
 
 ## The states of a node
 
+A node goes through these states, from the top to the bottom. With `node remove`, it can leave the platform from any of them:
+
 ```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> Waiting: node add
-    Waiting --> Ready: the machine runs the command
-    Ready --> InUse: node approve, or node engine
-    InUse --> Paused: node pause, or node stop
-    Paused --> InUse: node resume, or node start
-    InUse --> Away: it stops answering
-    Away --> InUse: it answers again
-    InUse --> [*]: node remove
-    Paused --> [*]: node remove
-    Away --> [*]: node remove
+%%{init: {"flowchart": {"wrappingWidth": 400, "rankSpacing": 45, "nodeSpacing": 90, "padding": 12}}}%%
+flowchart TB
+    waiting["<b>Waiting</b><br>it is created, with node add"]
+    ready["<b>Ready</b><br>the machine is connected"]
+    use["<b>In use</b><br>users can use its models"]
+    paused["<b>Paused</b><br>on purpose"]
+    away["<b>Away</b><br>it does not answer"]
+    waiting -- "its owner runs the command" --> ready
+    ready -- "node approve, or node engine" --> use
+    use -- "node pause" --> paused
+    paused -- "node resume" --> use
+    use -- "it stops answering" --> away
+    away -- "it answers again" --> use
 ```
 
 | State | What `node list` says | What users notice | Who does the next step |
