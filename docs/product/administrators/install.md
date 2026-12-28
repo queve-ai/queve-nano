@@ -25,8 +25,20 @@ choose, and 15 GB of disk. A whole trial needs about 4 GB of memory. Nothing els
 
 ## The script
 
-Everything is done with one script. Download it in an empty directory, which will have the
-configuration:
+One command downloads the latest version in the directory `queve-nano`, and installs it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | sh
+```
+
+It asks what it needs. The first start takes several minutes, to download the images.
+
+Everything is done afterwards with the script `queve-nano` of that directory, next to the configuration. The rest of this guide
+runs it there.
+
+### Step by step
+
+To read the script before running it, or to install this version and not the latest one:
 
 <!-- x-release-please-start-version -->
 
@@ -39,13 +51,16 @@ chmod +x queve-nano
 
 <!-- x-release-please-end -->
 
-It asks what it needs. The first start takes several minutes, to download the images. To try
-what is in development, run `QUEVE_NANO_VERSION=edge ./queve-nano install`.
+To try what is in development, run `QUEVE_NANO_VERSION=edge ./queve-nano install`.
 
 ### Without questions
 
 Each question is also a parameter, for scripts: `./queve-nano install --help` lists them. If
-one is missing, the installation fails and names it.
+one is missing, the installation fails and names it. The command of one line also takes them:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | sh -s -- --deployment trial
+```
 
 ## Install a trial
 

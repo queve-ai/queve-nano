@@ -75,6 +75,16 @@ platform of that version, with only Docker and without any file of the repositor
 - **WHEN** a person removes the platform without asking to delete the data
 - **THEN** starting it again brings back the same data
 
+#### Scenario: One command
+
+- **WHEN** a person runs the command of the README in a terminal
+- **THEN** the latest version is downloaded in a new directory, it asks what it needs, and it says how to enter when it ends
+
+#### Scenario: One command over an installation
+
+- **WHEN** a person runs that command where the platform is already installed
+- **THEN** nothing changes, and the message says how to upgrade
+
 ### Requirement: Documentation of each release
 
 Every GitHub release SHALL link to the documentation of its version, whose commands install

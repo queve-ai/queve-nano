@@ -9,19 +9,19 @@ example people and projects.
 
 ## 1. Install it
 
-1. [Download the script](install.md#the-script) in an empty directory.
-2. Install the trial. It is the edition *AI services*, **with all the modules**. It needs about 4 GB of free memory, and the first time takes several
-   minutes:
+1. Install the trial, in the directory `queve-nano`. It is the edition *AI services*, **with all the modules**. It needs about 4 GB of
+   free memory, and the first time takes several minutes:
 
    ```bash
-   ./queve-nano install --deployment trial
+   curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | sh -s -- --deployment trial
    ```
 
    To try a smaller one, add `--edition web-admin` or `--edition models-api`. Then skip the steps that say another edition. You can
    go to a larger one later, but the example projects are only created here, when installing.
-3. See the passwords that it has generated, which you need below:
+2. See the passwords that it has generated, which you need below:
 
    ```bash
+   cd queve-nano
    grep -E '^(DEV_USER_PASSWORD|LITELLM_MASTER_KEY|MODEL_NAME)=' .env
    ```
 

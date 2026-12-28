@@ -20,6 +20,7 @@ ROW = re.compile(r"^\| ([^|*]+) \| (\d+) \| (\d+) \|", re.MULTILINE)
 def problems(root: Path) -> list[str]:
     listed = set(re.findall(r"`([\w./-]+\.(?:py|sh))`", (root / PAGE).read_text(encoding="utf-8")))
     paths = (path for place in PLACES for path in (root / place).rglob("*"))
+    paths = (*paths, *root.glob("*.sh"))
     existing = {
         path.relative_to(root).as_posix()
         for path in paths

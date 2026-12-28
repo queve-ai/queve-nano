@@ -4,7 +4,7 @@
 
 ## 1. Purpose
 
-queve-nano is an **AI gateway with budgets for a whole community** (for example, a university, a research centre or a company), built from existing open-source components with **the minimum amount of own code**. It offers:
+queve-nano is a **local AI platform, that shares the compute of different GPUs among many people** (for example, those of a university, a research centre or a company), each one with a budget. It is built from existing open-source components with **the minimum amount of own code**. It offers:
 
 - a web chat and an OpenAI-compatible API, with single sign-on against the organization's identity provider;
 - API keys per person and per project, with a weekly budget;

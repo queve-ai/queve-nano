@@ -1,7 +1,7 @@
 # Instructions for coding agents
 
-queve-nano is an AI gateway with budgets for a whole community, built from
-open-source components with the minimum amount of own code. Read
+queve-nano is a local AI platform, that shares the compute of the GPUs of an organization among many
+people, built from open-source components with the minimum amount of own code. Read
 [docs/development/requirements.md](docs/development/requirements.md) before proposing a change: it is the
 only source of the requirements. The process is in
 [CONTRIBUTING.md](CONTRIBUTING.md) and applies to agents too.

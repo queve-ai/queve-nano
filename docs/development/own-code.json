@@ -23,6 +23,7 @@
   },
   "Installation, copies and upgrades": {
     "code": [
+      "install.sh",
       "queve-nano",
       "install/python/nano_install/init.py",
       "install/python/nano_install/part.py"
@@ -32,7 +33,8 @@
       "tests/integration/test_production.py",
       "tests/integration/test_upgrade.py",
       "layers/services/chat/tests/test_installer.py",
-      "tests/unit/test_script.py"
+      "tests/unit/test_script.py",
+      "tests/unit/test_install.py"
     ]
   },
   "The chat, joined to the gateway": {

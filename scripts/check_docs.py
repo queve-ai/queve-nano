@@ -22,7 +22,11 @@ def problems(root: Path) -> list[str]:
     version = json.loads((root / ".release-please-manifest.json").read_text())["."]
     expected = TAGGED.format(version)
     links = LINK.findall((root / "README.md").read_text())
-    found = [f"README.md: {link} is not {expected}" for link in links if link != expected]
+    found = [
+        f"README.md: {link} is not {expected}"
+        for link in links
+        if not f"{link}/".startswith(f"{expected}/")
+    ]
     if not links:
         found.append(f"README.md: the link to {expected} is missing")
     for page in sorted((root / "docs/product").rglob("*.md")):

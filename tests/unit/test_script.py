@@ -38,3 +38,18 @@ def test_the_version_of_docker_compose(tmp_path: Path, version: str, *, accepted
     # Nothing has been started, nor written.
     assert log.exists() == accepted
     assert not (tmp_path / ".env").exists()
+
+
+def test_a_trial_also_asks_for_the_edition(tmp_path: Path) -> None:
+    shutil.copy(ROOT / "queve-nano", tmp_path)
+    docker = tmp_path / "bin" / "docker"
+    docker.parent.mkdir()
+    docker.write_text(DOCKER.format(version="2.24.0"), encoding="utf-8")
+    docker.chmod(0o755)
+    log = tmp_path / "log"
+    environment = {**os.environ, "PATH": f"{docker.parent}:{os.environ['PATH']}", "LOG": str(log)}
+    subprocess.run(
+        ["/usr/bin/script", "-qec", f"{tmp_path}/queve-nano install", "/dev/null"],
+        input="y\nmodels-api\n", env=environment, capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert "--deployment trial --edition models-api" in log.read_text(encoding="utf-8")

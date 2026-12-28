@@ -536,8 +536,6 @@ def run(args: argparse.Namespace) -> None:
     calculated["CHAT_HASH"] = config_hash(paths, values, "librechat")
     write_env(path, options | new | calculated, options, found)
     print("The configuration is ready, in .env.")
-    if options["DEPLOYMENT"] == "trial" and "DEV_USER_PASSWORD" in new:
-        print("Sign in as alice or bob, with the password DEV_USER_PASSWORD of .env")
 
 
 def missing(chosen: list[Layer], saved: dict[str, str]) -> dict[str, str]:
