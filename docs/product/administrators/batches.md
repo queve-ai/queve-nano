@@ -45,7 +45,7 @@ If a model is in several engines, only a queue in all of them counts.
 ### With the other engines
 
 [llama.cpp](https://github.com/ggml-org/llama.cpp) answers in order of arrival, and the ones of images and music do not say if they have a queue. If the platform
-filled them, the users would wait. So it always allows 4 requests. It is the same with any engine whose metrics are not in
+filled them, the users would wait. So it always allows 4 requests, unless you [set a limit](#set-a-limit). It is the same with any engine whose metrics are not in
 [Prometheus](operate.md#administration), or without the monitoring.
 
 ### Set a limit
@@ -53,8 +53,8 @@ filled them, the users would wait. So it always allows 4 requests. It is the sam
 `--parallel` is the most requests that a model receives at the same time, from users and from batches. Write it when you [start or approve
 it](nodes.md#options-and-changes), or `max_parallel_requests` if you [add it by hand](models.md#add-a-model):
 
-- With vLLM and SGLang, the batches never have more.
-- With the other engines, the batches have half of it, instead of 4.
+- With vLLM and SGLang, the batches can use all of it, because the users go first.
+- With the other engines, the batches can use half of it. The other half is for the users.
 
 It is useful if **the chat writes too slowly while there are batches**. They go after it in the queue, but the ones that are running share the GPU with it.
 
