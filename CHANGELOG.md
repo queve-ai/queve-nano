@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.9.0](https://github.com/queve-ai/queve-nano/compare/v0.8.0...v0.9.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* the files of an installation that were in `layers` are in `editions`, with other names. The upgrade moves them. Only who names one of them in a `compose.override.yaml`, or has a fork, has to change its paths: `layers/models` is `editions/models-api`, `layers/web` is `editions/web-admin`, and `layers/services` is `editions/ai-services`.
+
+### Features
+
+* a page, /help, that says what a user has and checks their key ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+* a project can have owners who have not signed in yet ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+* a trial has a key, a model and an administrator of example, to try everything at once ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+* applications that spend in the name of who has signed in ([#245](https://github.com/queve-ai/queve-nano/issues/245)) ([4e185b0](https://github.com/queve-ai/queve-nano/commit/4e185b036eab2ec212124dab92848b7a303b16e5))
+* each model finds how many requests of batches it can take, and the dashboard shows it ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+* install with the options of a .env that is already there ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+* one command to install, and everything that an edition has is on by default ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+* the documentation is a site ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+* what each model is for, and what it costs ([3df155c](https://github.com/queve-ai/queve-nano/commit/3df155c7a5a143ee680cdc0a7adfa37929c68b56))
+
+
+### Bug fixes
+
+* a key that was deleted or has expired is not valid in GET /api/v1/key ([3df155c](https://github.com/queve-ai/queve-nano/commit/3df155c7a5a143ee680cdc0a7adfa37929c68b56))
+* containers without unnecessary privileges ([#243](https://github.com/queve-ai/queve-nano/issues/243)) ([5fed57d](https://github.com/queve-ai/queve-nano/commit/5fed57d8485e5afa57fd98dfc07b6b4b951196c9))
+* the administrators can use the console of Keycloak ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+* the check of the platform waits while the gateway is replaced ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+* the credit of the keys created in the page of LiteLLM ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+* the gateway does not load its package that is not open source ([#241](https://github.com/queve-ai/queve-nano/issues/241)) ([9839810](https://github.com/queve-ai/queve-nano/commit/9839810495222eafe72113437e6ba7cb2ec31534))
+* the installer says that it only works on Linux ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+* the models added in the page of LiteLLM also give way ([df1becb](https://github.com/queve-ai/queve-nano/commit/df1becbfa54bff8d1c511a014d9a169a5771aab3))
+
+
+### Other
+
+* the code also speaks of editions ([#240](https://github.com/queve-ai/queve-nano/issues/240)) ([9dd9c97](https://github.com/queve-ai/queve-nano/commit/9dd9c97a363249f8e3ad9166fd50b0750e586f43))
+
 ## [0.8.0](https://github.com/queve-ai/queve-nano/compare/v0.7.0...v0.8.0) (2026-12-28)
 
 
