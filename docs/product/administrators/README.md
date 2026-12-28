@@ -1,15 +1,16 @@
 # For administrators
 
-You install the platform and look after it. Almost everything is done with the script `./queve-nano`, in the
+Administrators install the platform and look after it: this guide is for them, and here *you* are one. The people who use the models are
+the [users](../users/README.md), and they have their own guide. Almost everything is done with the script `./queve-nano`, in the
 directory of the installation, and the rest in the administration of LiteLLM and, with the web, of Keycloak.
 
-**You choose which services there are.** The platform has three [editions](editions.md): *Models API*, *Web admin*
+**An administrator chooses which services there are.** The platform has three [editions](editions.md): *Models API*, *Web admin*
 and *AI services*, and each one has what the previous one has. The last column says from which
 edition a task is possible. Without anything there, it always is.
 
 ## Start here
 
-1. [The editions](editions.md): what there is, what each one adds, and which one you need.
+1. [The editions](editions.md): what each one adds, and which one you need.
 2. [Install](install.md): a trial on your computer, or a deployment for real use.
 3. [First steps](first-steps.md): what to do after it, with each edition.
 
@@ -21,9 +22,9 @@ edition a task is possible. Without anything there, it always is.
 | Install it for your organization | `./queve-nano install` | [Install](install.md) | |
 | Go to another edition | `EDITION`, in `.env` | [Change the edition](configuration.md#change-the-edition) | |
 | Turn off what you do not use | Its option, in `.env` | [Configuration](configuration.md#turn-off-what-you-do-not-use) | |
-| Let a person in | Nothing, with the provider of your organization. If not, create them in Keycloak | [People](projects.md#people) | Web admin |
-| Give a person more budget | Change their team in LiteLLM | [The personal budget](projects.md#the-personal-budget) | Web admin |
-| Block a person | Disable them in Keycloak, and `./queve-nano people check` | [People](projects.md#people) | Web admin |
+| Let a user in | Nothing, with the provider of your organization. If not, create them in Keycloak | [Users](projects.md#users) | Web admin |
+| Give a user more budget | Change their team in LiteLLM | [The personal budget](projects.md#the-personal-budget) | Web admin |
+| Block a user | Disable them in Keycloak, and `./queve-nano people check` | [Users](projects.md#users) | Web admin |
 | Create a project | `./queve-nano project create` | [Projects](projects.md#create-a-project) | Web admin. If not, [in LiteLLM](projects-in-litellm.md) |
 | Change a project | Its team, in LiteLLM | [Change or delete a project](projects.md#change-or-delete-a-project) | |
 | See what is spent | *Usage*, in LiteLLM | [See the spend](projects.md#see-the-spend) | |
@@ -54,7 +55,7 @@ edition a task is possible. Without anything there, it always is.
 
 ## What to send to the others
 
-- To the people: the address of the platform, and the [guide for users](../users/README.md).
+- To the users: the address of the platform, and the [guide for users](../users/README.md).
 - To the owners of a project: [Manage a project](../users/manage-a-project.md).
 - To the owner of a machine, with the command of `node add`: the [guide for owners of a
   node](../node-owners/README.md).

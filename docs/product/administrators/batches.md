@@ -1,6 +1,6 @@
 # Batches
 
-People can send [batches](../users/api.md#batches) through the API. These options go in `.env`:
+Users can send [batches](../users/api.md#batches) through the API. These options go in `.env`:
 
 | Option | Default | What it is |
 |---|---|---|
@@ -35,9 +35,9 @@ expire. `./queve-nano logs batch` says when the batches of a model start and sto
 
 The files and the results are in PostgreSQL, and **their content is not encrypted**. Only the
 keys of the batches that are running are encrypted. Leave free disk for them: several times
-the size of the files that people send in a week.
+the size of the files that users send in a week.
 
-The images and the audio, the ones that the batches make and the ones that people upload for them, are in the volume
+The images and the audio, the ones that the batches make and the ones that users upload for them, are in the volume
 `media`, also without encryption. They are **not in the copies** of `./queve-nano backup`. With less than 2 GB free on the
-disk, the batches that make them wait, and nobody can upload more. What people upload is deleted 7 days later than the rest,
+disk, the batches that make them wait, and nobody can upload more. What users upload is deleted 7 days later than the rest,
 because a batch can last a week.

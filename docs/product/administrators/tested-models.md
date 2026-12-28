@@ -4,7 +4,7 @@ Language models that have been started and used through queve-nano on real GPUs,
 nodes](nodes.md#managed-from-the-platform), in December 2026. Others can work too.
 
 With each one: a chat, its reasoning, tools, an answer with a JSON schema, an image, a long text, 16 requests at
-once, and a person who asks while 40 [flexible requests](../users/api.md#service-classes) wait. All of them passed
+once, and a user who asks while 40 [flexible requests](../users/api.md#service-classes) wait. All of them passed
 the chat, the reasoning apart from the answer, and the tools, and the JSON schema except where it is said below.
 
 ## How to read the tables
@@ -14,7 +14,7 @@ the chat, the reasoning apart from the answer, and the tools, and the JSON schem
 - **Images: No** is also for the models that can see but have the images off in these options, to leave
   memory for the conversations.
 - **Text read** is the length of the test, not the limit of the model.
-- **A person waits** is what an interactive request takes when the engine is full of flexible ones. With
+- **A user waits** is what an interactive request takes when the engine is full of flexible ones. With
   llama.cpp it is minutes, because [it does not have priorities](engines.md).
 
 ## Use one of them
@@ -37,7 +37,7 @@ The model, the image and the options go in [`node engine`](nodes.md#managed-from
 
 An RTX PRO 4000.
 
-| Model | Images | Tokens a second, for one person | With 16 requests at once | Longest text read, in tokens | A person waits |
+| Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
 | Gemma 4 12B | Yes | 174 | 795 | 49,000 | Less than 1 s |
 | Gemma 4 26B | No | 122 | 849 | 49,000 | Less than 1 s |
@@ -63,7 +63,7 @@ An RTX PRO 4000.
 
 An H100 NVL.
 
-| Model | Images | Tokens a second, for one person | With 16 requests at once | Longest text read, in tokens | A person waits |
+| Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
 | Gemma 4 12B | Yes | 98 | 1,300 | 106,000 | Less than 1 s |
 | Gemma 4 26B | Yes | 182 | 1,600 | 106,000 | Less than 1 s |
@@ -99,7 +99,7 @@ An H100 NVL.
 
 It is arm64. The size of the cache of vLLM is fixed, to leave memory for the machine.
 
-| Model | Images | Tokens a second, for one person | With 16 requests at once | Longest text read, in tokens | A person waits |
+| Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
 | Qwen4 35B | Yes | 62 | 298 | 106,000 | 25 s |
 
@@ -111,7 +111,7 @@ It is arm64. The size of the cache of vLLM is fixed, to leave memory for the mac
 
 V100S, from 2019. The official images of vLLM and SGLang do not support them: these results are with [1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM) 1.6.1, that is made from vLLM, and with llama.cpp b13099, both compiled for Volta.
 
-| Model | Images | Tokens a second, for one person | With 16 requests at once | Longest text read, in tokens | A person waits |
+| Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
 | Gemma 4 12B | Yes | 50 | 151 | 49,000 | 128 s |
 | Gemma 4 26B | Yes | 64 | 469 | 24,000 | 1 s |

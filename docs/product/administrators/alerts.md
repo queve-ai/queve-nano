@@ -1,6 +1,6 @@
 # Alerts
 
-The platform writes to you when something fails, and again when it is solved. They come from
+The platform writes to the administrators when something fails, and again when it is solved. They come from
 [Grafana](dashboards.md), where they are also in **Alerting**.
 
 | Alert | When |
@@ -28,7 +28,7 @@ SMTP_USER=platform
 SMTP_PASSWORD='...'
 ```
 
-- For several people, separate their addresses with `;`.
+- For several recipients, separate their addresses with `;`.
 - Leave `SMTP_USER` empty if the server does not ask for one.
 
 By a webhook, with `ALERTS` one of `slack`, `teams`, `discord`, `googlechat`, or `webhook` for any other program,
@@ -39,7 +39,7 @@ ALERTS=slack
 ALERTS_TO=https://hooks.slack.com/services/...
 ```
 
-They say which service, node or disk it is, and have neither people nor content.
+They say which service, node or disk it is, and have neither users nor content.
 
 To check that they arrive, stop a service, `docker compose stop keycloak`, wait some 7 minutes, and start it
 again with `./queve-nano start`. Nobody can sign in meanwhile.

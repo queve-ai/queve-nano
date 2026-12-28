@@ -13,9 +13,9 @@ flowchart BT
 
 | You want | Edition | In `.env` |
 |---|---|---|
-| That some programs or a few people use models with a budget, and you give them the keys | **Models API** | `EDITION=models-api` |
+| That some programs or a few users use models with a budget, and administrators give them the keys | **Models API** | `EDITION=models-api` |
 | That everybody enters with the account of the organization, creates their own keys and manages their projects | **Web admin** | `EDITION=web-admin` |
-| That people who do not program use it too | **AI services** | `EDITION=ai-services` |
+| That users who do not program use it too | **AI services** | `EDITION=ai-services` |
 
 If you doubt, start with a smaller one: [changing it later](configuration.md#change-the-edition) is one line.
 

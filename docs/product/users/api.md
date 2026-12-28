@@ -57,7 +57,7 @@ The format is the one of
 ## Service classes
 
 If your application can wait, ask for the flexible class. It costs half of the normal price,
-unless the administrator has changed it, and it gives way to the requests of other people:
+unless the administrator has changed it, and it gives way to the requests of other users:
 
 ```python
 answer = client.with_options(timeout=900, max_retries=5).chat.completions.create(
@@ -101,7 +101,7 @@ if batch.output_file_id:
   file, `error_file_id`.
 - `completion_window` is from `24h` to `7d`. When it ends, the batch ends as `expired`, with
   the results that it has. You only pay for what was done, also if you cancel it.
-- It can stay some hours without progress, because it gives way to the people who are waiting for an answer.
+- It can stay some hours without progress, because it gives way to the users who are waiting for an answer.
 - If the budget of the key is exhausted, the batch waits until it is renewed. If the key is
   revoked, the batch ends.
 - A file can have 50,000 requests and 100 MB, unless the administrator has changed it. The

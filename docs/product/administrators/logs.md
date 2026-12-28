@@ -13,7 +13,7 @@ ssh -L 9428:127.0.0.1:9428 you@ai.example.org
 ```
 
 It has no users: whoever reaches its port reads everything. **Do not publish it.** The logs have names, emails and
-addresses of people, and never what they ask or receive.
+addresses of users, and never what they ask or receive.
 
 Some [searches](https://docs.victoriametrics.com/victorialogs/logsql/), with the time chosen at the top of the page:
 
@@ -22,7 +22,7 @@ Some [searches](https://docs.victoriametrics.com/victorialogs/logsql/), with the
 | The errors of every service | `error or exception or fatal` |
 | One service | `app_name:"litellm"` |
 | Its errors | `app_name:"litellm" error` |
-| What they say of a person | `"alice@example.org"` |
+| What they say of a user | `"alice@example.org"` |
 | Which service writes more | `* \| stats by (app_name) count()` |
 
 ## How long they are kept

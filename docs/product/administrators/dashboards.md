@@ -1,7 +1,7 @@
 # Dashboards
 
 At `/grafana` in the address of the platform, [Grafana](https://grafana.com/docs/grafana/latest/) shows how the
-platform is and how it has been. People sign in as in the rest of it. With the [edition](editions.md) *Models API*,
+platform is and how it has been. Users sign in as in the rest of it. With the [edition](editions.md) *Models API*,
 only the administrator enters: `admin`, with the `GRAFANA_ADMIN_PASSWORD` of `.env`.
 
 ## Who sees them
@@ -13,12 +13,12 @@ Only whoever has one of these roles. Everybody else is rejected:
 | `admin` | Who operates the platform |
 | `viewer` | Who only needs to know how much it is used |
 
-To give one, open [the console of Keycloak](operate.md#administration), realm `nano`: **Users**, the person,
-**Role mapping**, **Assign role**, **Realm roles**. The person has to have signed in once, and to enter in Grafana
+To give one, open [the console of Keycloak](operate.md#administration), realm `nano`: **Users**, the user,
+**Role mapping**, **Assign role**, **Realm roles**. The user has to have signed in once, and to enter in Grafana
 again. Taking it away stops them the next time that they enter, 30 days later at most: to do it now, restart the
 service, `docker compose restart grafana`.
 
-Both roles only read, and there are **neither people, nor keys, nor projects, nor content** in the metrics.
+Both roles only read, and there are **neither users, nor keys, nor projects, nor content** in the metrics.
 
 ## What they show
 

@@ -33,11 +33,11 @@ stateDiagram-v2
     Away --> [*]: node remove
 ```
 
-| State | What `node list` says | What people notice | Who does the next step |
+| State | What `node list` says | What users notice | Who does the next step |
 |---|---|---|---|
 | **Waiting** | `never connected`, or `machine not connected` if it is managed | Nothing | The owner runs the command on the machine |
 | **Ready**, without approval | `ready` and `to approve`, or `without engine` if it is managed | Nothing: its models cannot be used | The administrator approves a model, or chooses the engine |
-| **In use** | `ready` and `as` the name for people | They can use the model | Nobody |
+| **In use** | `ready` and `as` the name for users | They can use the model | Nobody |
 | **Away** | `away`, `starting` or `machine not connected` | The other nodes with the model attend. If there are none, `Model is blocked` | Nobody: it comes back by itself |
 | **Paused** | `paused`, and the state of the machine | The same as away, but no answer is cut | The administrator resumes it or removes it |
 
@@ -47,7 +47,7 @@ What happens by itself, and what does not:
   the same password. Nobody has to approve it again.
 - **A pause lasts until somebody ends it**, also if the machine is restarted.
 - **A new model in the engine of its owner has to be approved.** If the engine leaves one that was
-  approved, people stop seeing it, and the list says `not in the node`.
+  approved, users stop seeing it, and the list says `not in the node`.
 - **The approval is for a name.** The platform cannot check that an owner has not changed what is behind
   it.
 - **The invitation of a managed node ends in one day**, or when its first engine starts. Until then,
@@ -57,7 +57,7 @@ What happens by itself, and what does not:
 
 | Step | The owner of the machine | The administrator |
 |---|---|---|
-| 1. Agree | Decides if they start the engine or leave it to the platform. Knows [what they give](../node-owners/README.md#what-you-give) | Decides if the machine can see the requests of people |
+| 1. Agree | Decides if they start the engine or leave it to the platform. Knows [what they give](../node-owners/README.md#what-you-give) | Decides if the machine can see the requests of users |
 | 2. Prepare | Installs Docker, and starts the engine if it is theirs | Chooses a name that will not change |
 | 3. Create | | `node add`, and sends the command by a private channel: it has a password |
 | 4. Join | Runs the command | Sees it in `node list` |
@@ -104,7 +104,7 @@ The usage that was charged stays in the projects. A name can be used again, and 
     physics-1  ready  vLLM  qwen3-8b (40960 tokens): to approve
     ```
 
-5. Approve each model, so that people can use it:
+5. Approve each model, so that users can use it:
 
     ```bash
     ./queve-nano node approve physics-1 --name qwen3-8b --input-price 0.2 --output-price 0.6
@@ -127,7 +127,7 @@ The usage that was charged stays in the projects. A name can be used again, and 
 
 ## Managed from the platform
 
-[Komodo](https://komo.do) starts on the machine the engine that you choose.
+[Komodo](https://komo.do) starts on the machine the engine that an administrator chooses.
 
 > [!WARNING]
 > **Whoever administers the platform, or enters in it, can run any program on that machine**, in
@@ -152,7 +152,7 @@ engine:
 
 | | Who changes it |
 |---|---|
-| Models, engines, their versions and their options | You, with `node engine` |
+| Models, engines, their versions and their options | An administrator, with `node engine` |
 | The agent of Komodo | The platform, some minutes after an upgrade, or `node update` |
 | The filter and its rules | Only the owner, with a new command |
 
@@ -174,7 +174,7 @@ the filter.
       --args "--max-model-len 32768"
     ```
 
-The machine downloads the engine and the model, and people can use it when `node list` says
+The machine downloads the engine and the model, and users can use it when `node list` says
 `ready`. The model is already approved, and its options for the price are the ones of `approve`.
 
 - To **change the engine or the model**, run `node engine` again. The machine downloads the new image
@@ -263,7 +263,7 @@ can be stopped. `./queve-nano node resume physics-1` uses it again.
 
 - **With [several models on the machine](#several-models-on-one-machine)**, each one is a node: pause all
   of them.
-- If the model is in other nodes, people do not notice it. If not, it disappears from the list of
+- If the model is in other nodes, users do not notice it. If not, it disappears from the list of
   models and who asks for it receives `Model is blocked`. The [batches](../users/api.md#batches) wait.
 - With llama.cpp, it needs the option `--metrics`, which the recipe has. An engine without metrics
   is paused, but the command cannot say when it ends.
@@ -281,7 +281,7 @@ without doing anything, in some 10 to 40 seconds. The batches wait, and go on.
 
 It shows a script for the owner of the machine, who [runs their programs with it](../node-owners/README.md#your-programs-go-first).
 While one runs, the machine is theirs: the platform waits for the answers in progress, stops the engine that it
-manages, and starts it again at the end. You do not have to do anything, and `node list` says it.
+manages, and starts it again at the end. The administrator does not have to do anything, and `node list` says it.
 
 - It is for the whole machine, with all its nodes.
 - While they use it, `node engine` and `node start` are rejected.
@@ -329,8 +329,8 @@ Each `node access` replaces what the last one said: without options, the node is
 not of trust. It takes some seconds.
 
 The model has the same name for everybody, and each request only goes to the machines of its project. If
-the model is on others, but not on those, people receive `Model is blocked`, and the batches wait. The chat
-uses the personal project of each person, so a node with `--project` does not serve the chat.
+the model is on others, but not on those, users receive `Model is blocked`, and the batches wait. The chat
+uses the personal project of each user, so a node with `--project` does not serve the chat.
 
 ## All the commands
 
@@ -341,7 +341,7 @@ one.
 |---|---|---|
 | `list` | Both | The nodes, their state, and their models |
 | `add <name>` | Both | Creates it, and shows the command for its machine |
-| `approve <name>` | The engine of its owner | Lets people use one of its models |
+| `approve <name>` | The engine of its owner | Lets users use one of its models |
 | `access <name>` | Both | Chooses which projects can use it |
 | `owner <name>` | Both | Shows the script with which its owner takes the machine back |
 | `hours <name> <hours>` | Both | Chooses when it can be used |
@@ -375,7 +375,7 @@ it is added. Each one has its name in the label `node`.
 
 | In Prometheus | What it is |
 |---|---|
-| `nano_node_ready` | 1 if people can use it, and 0 if it is away or paused |
+| `nano_node_ready` | 1 if users can use it, and 0 if it is away or paused |
 | `nano_node_paused` | 1 if it is not used on purpose: paused, out of its hours, or taken by its owner |
 | `up{job="nodes"}` | 1 if its engine gives its metrics |
 | `{job="nodes"}` | All that its engine measures, with the names of each engine |

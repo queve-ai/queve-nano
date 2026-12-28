@@ -27,14 +27,14 @@ You see what each member has spent this week, but not what they ask or generate.
 to appear.
 
 Anybody can spend all that is left of the project, and then the keys of all its members stop until
-Monday. If you do not want that, press *Change* next to a person and write a weekly limit. Leave it
+Monday. If you do not want that, press *Change* next to a user and write a weekly limit. Leave it
 empty to remove it.
 
 The spend is counted after each answer, so a few requests can pass the limit.
 
 ## Remove a member
 
-Press *Change* next to the person, and remove them. Their keys of the project are deleted at once, and
+Press *Change* next to the user, and remove them. Their keys of the project are deleted at once, and
 it cannot be undone: if they come back, they need new ones. Their personal project and the others do
 not change.
 

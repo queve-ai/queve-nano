@@ -31,7 +31,7 @@ except Keycloak, that is from *Web admin*.
 | Service | Address | User and password | Documentation |
 |---|---|---|---|
 | LiteLLM: models, keys, budgets and spend | <http://127.0.0.1:4000/ui> | `admin`, `LITELLM_MASTER_KEY` | [Admin UI](https://docs.litellm.ai/docs/proxy/ui) |
-| Keycloak: people and roles | <http://127.0.0.1:8081/auth/admin> | `admin`, `KEYCLOAK_ADMIN_PASSWORD` | [Administration guide](https://www.keycloak.org/docs/latest/server_admin/) |
+| Keycloak: users and roles | <http://127.0.0.1:8081/auth/admin> | `admin`, `KEYCLOAK_ADMIN_PASSWORD` | [Administration guide](https://www.keycloak.org/docs/latest/server_admin/) |
 | Komodo: engines of the [managed nodes](nodes.md#managed-from-the-platform) | <http://127.0.0.1:9120> | `admin`, `KOMODO_ADMIN_PASSWORD` | [Komodo](https://komo.do/docs/intro) |
 | Prometheus: metrics of the gateway and the engines | <http://127.0.0.1:9090> | None | [Querying](https://prometheus.io/docs/prometheus/latest/querying/basics/) |
 
@@ -39,11 +39,11 @@ The [dashboards](dashboards.md) draw the metrics, for whoever has the role, and 
 something fails.
 
 The metrics are kept for 30 days: change it with `METRICS_RETENTION`. They have neither
-content nor people, keys or projects. The ones of
+content nor users, keys or projects. The ones of
 engines on other machines, that are not [nodes](nodes.md#their-state-and-their-metrics), have to be
 [added](engines.md#its-metrics).
 
-## Many people at the same time
+## Many users at the same time
 
 The gateway takes some 45 milliseconds of a processor for each request, whatever the engine. If many arrive at the same
 instant, they wait for each other. With more processes they wait less: write `GATEWAY_WORKERS=4` in `.env`, and run
@@ -56,7 +56,7 @@ instant, they wait for each other. With more processes they wait less: write `GA
 | Requests in a second | 21 | 85 |
 | Memory | 0.9 GB | 4.4 GB |
 
-- **One is enough for a few dozen people.** Long answers do not need more: the wait is only before the first word.
+- **One is enough for a few dozen users.** Long answers do not need more: the wait is only before the first word.
 - Do not write more than half of the processors of the machine.
 - A blocked key stops at once in all of them. A change in the models takes up to 5 seconds, so pausing a node takes 10
   seconds more.
@@ -68,7 +68,7 @@ the databases to the directory `backups`, and goes to the latest version, or to 
 you write after it. It adds to `.env` what is missing, and keeps everything else. To return to
 the previous version, [restore the copy](#go-back).
 
-People can go on using the platform meanwhile. The gateway, the sign-in, the pages and the chat are replaced one by
+Users can go on using the platform meanwhile. The gateway, the sign-in, the pages and the chat are replaced one by
 one: the new container starts next to the old one, which finishes its answers and leaves. If the new one does not
 work, the upgrade stops, shows its last messages, and the old one goes on. The files are already of the new version, so do
 not stop the platform: repair what fails and run `./queve-nano start`, or [go back](#go-back).

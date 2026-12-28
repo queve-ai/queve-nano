@@ -1,6 +1,6 @@
 # For owners of a node
 
-A **node** is a computer that lends its GPU to the platform, to run models for other people. If you have
+A **node** is a computer that lends its GPU to the platform, to run models for the users of that platform. If you have
 been asked to lend yours, this page says what you give, what you do, and how to leave.
 
 It does not matter where the computer is. It connects to the platform by HTTPS, as a browser does, and
@@ -29,7 +29,7 @@ In both:
 If you leave it to the platform, also disk: an engine takes from 10 to 50 GB, and a model from 1 to
 some tens.
 
-The requests of people pass through your computer, and you could read them. Treat them as private.
+The requests of the users pass through your computer, and you could read them. Treat them as private.
 
 Your computer can be only for your project: ask the administrator for it.
 

@@ -21,7 +21,7 @@ answers in order of arrival, so there the flexible requests cost the same as the
 ## Images and audio
 
 vLLM-Omni has the endpoints that the [batches of images and speech](../users/api.md#images-and-audio) need. It does not
-have priorities, and does not need them: people can only use these models in batches. On a
+have priorities, and does not need them: users can only use these models in batches. On a
 [managed node](nodes.md#managed-from-the-platform):
 
 ```bash
@@ -36,7 +36,7 @@ Tested on a GB10, with four requests at the same time:
 | [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Images, and changing them | 24 of 1024x1024 in 58 seconds | `"num_inference_steps": 4, "guidance_scale": 1.0` |
 | [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | Speech | 16 sentences of 67 characters in 20 seconds | `"voice": "vivian"` |
 
-- **Tell people the steps and the guidance of each model.** With the default ones it can take many times longer.
+- **Tell users the steps and the guidance of each model.** With the default ones it can take many times longer.
 - The recipe uses `--name` as the name of the model in the engine. `--args` are the options of the
   [vLLM-Omni][omni] command line.
 - Qwen3-TTS also needs, in `--args`, `--trust-remote-code` and
@@ -66,7 +66,7 @@ in 4 seconds. With the same few sentences again and again it leaves text out: do
   --video-price 1 --env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True --args "--enforce-eager --vae-use-tiling"
 ```
 
-- People have to ask for `"num_frames": 81, "fps": 16, "num_inference_steps": 40, "guidance_scale": 4.0,
+- Users have to ask for `"num_frames": 81, "fps": 16, "num_inference_steps": 40, "guidance_scale": 4.0,
   "guidance_scale_2": 3.0, "boundary_ratio": 0.875, "flow_shift": 5.0`.
 - **Give it a GPU of its own.** It works on a video for minutes, and nothing else can go before.
 - There is another model, with `I2V` in its name, that starts from an image.

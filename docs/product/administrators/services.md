@@ -5,7 +5,7 @@ for, with its name in `./queve-nano status` and in `./queve-nano logs <name>`.
 
 ```mermaid
 flowchart LR
-    people([People and programs]) --> caddy
+    people([Users and programs]) --> caddy
     caddy --> chat[LibreChat] --> litellm
     caddy --> litellm[LiteLLM]
     caddy --> web[web: projects and keys] --> litellm
@@ -28,7 +28,7 @@ The gateway, which is in every edition:
 |---|---|---|
 | `caddy` | [Caddy](https://caddyserver.com), a web server | The only entry: HTTPS, its certificate, and which paths are public |
 | `litellm` | [LiteLLM](https://docs.litellm.ai), a gateway of models | The API. It checks the keys, applies budgets and limits, sends each request to an engine, and records the spend |
-| `postgres` | [PostgreSQL](https://www.postgresql.org), a database | The data of LiteLLM, and of the rest except the chat: projects, keys, spend, people and batches |
+| `postgres` | [PostgreSQL](https://www.postgresql.org), a database | The data of LiteLLM, and of the rest except the chat: projects, keys, spend, users and batches |
 | `redis` | [Redis](https://redis.io), a database in memory | The counters of LiteLLM, what is spent and how many requests there are at this moment, and the answers that the chat is writing |
 
 The batches:
@@ -65,7 +65,7 @@ The ones of *Models API*, and:
 
 | Service | What it is | What it is used for |
 |---|---|---|
-| `keycloak` | [Keycloak](https://www.keycloak.org), a sign-in server | It signs people in, with the provider of your organization or with accounts of its own |
+| `keycloak` | [Keycloak](https://www.keycloak.org), a sign-in server | It signs users in, with the provider of your organization or with accounts of its own |
 | `web` | Own code of queve-nano | The page of projects and keys, the personal budget, and blocking the keys of whoever leaves |
 
 ## AI services
@@ -88,7 +88,7 @@ start, and end. It is normal that they are not running.
 
 ## If one of them stops
 
-| It stops | What people notice |
+| It stops | What users notice |
 |---|---|
 | `caddy` or `litellm` | Nothing works |
 | `postgres` | What was already in use goes on for some time: the chat, and the keys that have just been used. Nobody can sign in, nor see their projects |
