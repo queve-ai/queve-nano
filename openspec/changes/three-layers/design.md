@@ -96,5 +96,6 @@ While the versions are 0.x, a migration costs more than it gives.
 ## How to know that it is right
 
 - The minimum has 4 containers, takes about 1 GB, and runs less than 200 lines of own code.
-- Without `layers/web/` and `layers/services/`, the project installs and passes its tests.
+- Without `layers/web/` and `layers/services/`, the project installs and passes its unit tests. The integration tests and the
+  development environment start everything: a fork removes the lines of its layers from `compose.yaml`.
 - The total of own code does not grow.

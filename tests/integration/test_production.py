@@ -40,6 +40,7 @@ def test_production(tmp_path: Path) -> None:
         only_the_models(deployment)
         deployment.change("WEB", "yes")
         deployment.script("start")
+        del deployment.secrets  # to read the new ones
         nothing_else(deployment)
         person(deployment)
         engine_and_chat(deployment)

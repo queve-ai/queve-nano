@@ -14,7 +14,7 @@ the one below, and SHALL NOT need the ones above.
 #### Scenario: A copy of the project without the upper layers
 
 - **WHEN** somebody removes the directories of the web and the services from the project
-- **THEN** what is left installs, and its tests pass
+- **THEN** what is left is built and installed, and its unit tests pass
 
 ### Requirement: Installation of another architecture
 
