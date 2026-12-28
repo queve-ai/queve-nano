@@ -76,7 +76,7 @@ the change.
 
 ## Checks
 
-`uv run pytest tests/unit` runs the unit tests, and `uv run pytest
+`uv run pytest tests/unit layers` runs the unit tests, and `uv run pytest
 tests/integration` the integration tests, which start the Compose file on a random
 port and need Docker. With `KEEP_STACK=1` they keep the environment for the next run,
 which then takes less than a minute; `docker compose --project-name nano-test down

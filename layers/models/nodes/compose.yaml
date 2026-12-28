@@ -108,7 +108,7 @@ services:
       komodo-ferretdb:
         condition: service_healthy
 
-  # Its database is not the one of the chat, because it opens the machines of the nodes.
+  # Its own database, because it opens the machines of the nodes.
   komodo-ferretdb:
     restart: unless-stopped
     logging: *logging

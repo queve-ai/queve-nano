@@ -18,7 +18,7 @@ from nano_nodes.managed import (
 )
 from nano_nodes.settings import Settings
 
-ROOT = Path(__file__).parents[2]
+ROOT = Path(__file__).parents[4]
 IMAGE = "tunnel:1"
 
 

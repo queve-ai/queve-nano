@@ -23,7 +23,7 @@ def problems(root: Path) -> list[str]:
     existing = {
         path.relative_to(root).as_posix()
         for path in paths
-        if path.suffix in CODE and path.stat().st_size
+        if path.suffix in CODE and path.stat().st_size and "tests" not in path.parts
     }
     return [
         *(f"{path}: its reason is missing in {PAGE}" for path in sorted(existing - listed)),

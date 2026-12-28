@@ -31,7 +31,7 @@
       "tests/integration/test_release.py",
       "tests/integration/test_production.py",
       "tests/integration/test_upgrade.py",
-      "tests/unit/test_init.py"
+      "layers/services/chat/tests/test_installer.py"
     ]
   },
   "The chat, joined to the gateway": {
@@ -48,7 +48,7 @@
       "layers/web/python/nano_web/people.py"
     ],
     "tests": [
-      "tests/unit/test_people.py"
+      "layers/web/tests/test_people.py"
     ]
   },
   "The credit of a key": {
@@ -78,9 +78,9 @@
     ],
     "tests": [
       "tests/integration/test_batches.py",
-      "tests/unit/test_worker.py",
-      "tests/unit/test_batch_file.py",
-      "tests/unit/test_hold.py"
+      "layers/models/batches/tests/test_worker.py",
+      "layers/models/batches/tests/test_batch_file.py",
+      "layers/models/tests/test_hold.py"
     ]
   },
   "Batches of images, audio and video": {
@@ -89,7 +89,7 @@
     ],
     "tests": [
       "tests/integration/test_media.py",
-      "tests/unit/test_media.py"
+      "layers/models/batches/tests/test_media.py"
     ]
   },
   "Page of projects and keys": {
@@ -110,8 +110,8 @@
     ],
     "tests": [
       "tests/integration/test_pages.py",
-      "tests/unit/test_pages.py",
-      "tests/unit/test_languages.py",
+      "layers/web/tests/test_pages.py",
+      "layers/web/tests/test_languages.py",
       "tests/integration/browser.py"
     ]
   },
@@ -130,8 +130,8 @@
     ],
     "tests": [
       "tests/integration/test_projects.py",
-      "tests/unit/test_members.py",
-      "tests/unit/test_projects.py"
+      "layers/web/tests/test_members.py",
+      "layers/web/tests/test_projects.py"
     ]
   },
   "Nodes with the engine of their owner": {
@@ -142,7 +142,7 @@
     ],
     "tests": [
       "tests/integration/test_nodes.py",
-      "tests/unit/test_nodes.py"
+      "layers/models/nodes/tests/test_nodes.py"
     ]
   },
   "Nodes managed from the platform": {
@@ -152,7 +152,7 @@
     ],
     "tests": [
       "tests/integration/test_managed_nodes.py",
-      "tests/unit/test_managed.py"
+      "layers/models/nodes/tests/test_managed.py"
     ]
   },
   "The owner takes their machine back": {

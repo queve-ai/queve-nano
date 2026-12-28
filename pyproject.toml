@@ -49,7 +49,7 @@ extend-exclude = [".agents", ".claude"]
 select = ["A", "ARG", "B", "C4", "E", "F", "I", "N", "PL", "PT", "PTH", "RET", "RUF", "S", "SIM", "UP", "W"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["PLR2004", "S101", "S104", "S105", "S603"]
+"**/tests/**" = ["PLR2004", "S101", "S104", "S105", "S603"]
 "scripts/**" = ["S603", "S607"]
 
 [tool.mypy]
@@ -64,6 +64,6 @@ files = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "layers"]
 addopts = ["--strict-markers", "--import-mode=importlib"]
 xfail_strict = true

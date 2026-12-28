@@ -1,3 +1,5 @@
+"""The installer, here because this is the only layer that has all the others below."""
+
 import base64
 import json
 import re
@@ -10,7 +12,7 @@ from pathlib import Path
 import pytest
 from nano.__main__ import main
 
-ROOT = Path(__file__).parents[2]
+ROOT = Path(__file__).parents[4]
 ISSUER = "https://login.example.org/realms/people"
 
 
