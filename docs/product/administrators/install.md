@@ -137,7 +137,7 @@ curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh
   `https://ai.example.org/auth/realms/nano/broker/organization/endpoint`. The secret of the
   client is asked for, or read from the variable `IDP_CLIENT_SECRET`.
 - **Created by you**, with `--sign-in keycloak` in place of the two options of the provider. In the
-  [administration](operate.md#administration) of [Keycloak](https://www.keycloak.org), choose the realm `nano`, and in *Users* create each one, with their
+  [administration](operate.md#administration) of [Keycloak](https://www.keycloak.org), choose the realm *queve-nano*, and in *Users* create each one, with their
   email and a password. Nobody can register by themselves.
 
 Each user has a personal budget of 5 credits a week. To change it, add `--personal-budget`.

@@ -91,7 +91,7 @@ The ones of *Web admin*, and:
 If you have chosen an [engine](engines.md) on this machine, `vllm`, `sglang` or `llama-cpp` loads the model in the GPU, or in the
 memory, and generates the answers.
 
-`certificate`, `identity`, `chat-key`, `chat-address` and the ones that end in `-database` prepare something at each
+`certificate`, `identity`, `console`, `chat-key`, `chat-address` and the ones that end in `-database` prepare something at each
 start, and end. It is normal that they are not running.
 
 ## If one of them stops

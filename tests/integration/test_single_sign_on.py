@@ -1,5 +1,6 @@
 import base64
 import json
+import re
 import uuid
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -109,3 +110,11 @@ def test_roles(stack: Stack, keycloak: httpx2.Client, component: Callable[[], st
 )
 def test_administration_is_not_public(public: httpx2.Client, path: str) -> None:
     assert public.get(path).status_code == 404
+
+
+def test_the_administrators_sign_in_where_the_console_is(stack: Stack) -> None:
+    """The public address does not have their realm: with it, the console stays blank."""
+    page = httpx2.get(f"{stack.url('keycloak', 8080)}/auth/admin/master/console/").text
+    (address,) = re.findall(r'"authServerUrl": "([^"]+)"', page)
+    assert address.startswith("http://127.0.0.1:")
+    assert not address.startswith(stack.base_url)
