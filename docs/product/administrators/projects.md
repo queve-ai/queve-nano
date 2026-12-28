@@ -40,7 +40,7 @@ Its owners must have signed in at least once:
 the models. The budget is in credits, and is renewed on Mondays.
 
 With sensitive data, add `--trusted-nodes`: of the machines that their owners lend, it only uses
-[the ones of trust](nodes.md#which-projects-use-a-node).
+[the ones of trust](look-after-nodes.md#which-projects-use-a-node).
 
 ## Change or delete a project
 

@@ -138,7 +138,7 @@ You want to offer the platform to your organization:
 
 1. [Choose the edition](editions.md).
 2. [Install it for real use](install.md#install-for-production), in another directory: a trial cannot become one.
-3. [Start your models](engines.md) on your GPUs.
+3. [Start your models](how-models-work.md) on your GPUs.
 4. [Create the projects](projects.md), or [do it in LiteLLM](projects-in-litellm.md) with the Models API Edition.
 5. Learn to [operate and upgrade it](operate.md).
 

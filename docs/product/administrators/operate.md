@@ -40,7 +40,7 @@ something fails.
 
 The metrics are kept for 30 days: change it with `METRICS_RETENTION`. They have neither
 content nor users, keys or projects. The ones of
-engines on other machines, that are not [nodes](nodes.md#their-state-and-their-metrics), have to be
+engines on other machines, that are not [nodes](look-after-nodes.md#their-state-and-their-metrics), have to be
 [added](engines.md#its-metrics).
 
 ## Many users at the same time

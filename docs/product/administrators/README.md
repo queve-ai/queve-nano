@@ -30,10 +30,11 @@ edition a task is possible. Without anything there, it always is.
 | See what is spent | *Usage*, in LiteLLM | [See the spend](projects.md#see-the-spend) | |
 | Publish a model | *Models*, in LiteLLM | [Models](models.md#add-a-model) | |
 | Replace a model without anybody noticing | Its alias, in LiteLLM | [Replace a model](models.md#replace-and-retire-a-model) | |
-| Start an engine | `ENGINE` in `.env`, or its recipe on another machine | [Engines](engines.md) | |
+| Start a model on a GPU | It depends on where the GPU is | [How it works](how-models-work.md) | |
+| Offer images, speech, music or video | `./queve-nano node engine`, with its price | [Images, audio and video](images-and-audio.md) | |
 | Choose a model for a GPU | Its options, from the ones that work | [Tested models](tested-models.md) | |
 | Add the machine of somebody | `./queve-nano node add` | [Nodes](nodes.md) | |
-| Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](nodes.md#turn-off-a-machine-or-use-it-for-something-else) | |
+| Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](look-after-nodes.md#turn-off-a-machine-or-use-it-for-something-else) | |
 | Finish the batches sooner, if the GPU is almost idle | Raise `BATCH_PARALLEL`, in `.env`: how many requests of batches run at the same time | [Batches](batches.md) | |
 | Keep the GPU for the interactive use at some hours | `BATCH_PAUSE_HOURS`, in `.env`: when the batches wait | [When they wait](batches.md#when-they-wait) | |
 | Search in the logs | Open [VictoriaLogs](https://victoriametrics.com/products/victorialogs/), on the machine itself | [Logs](logs.md) | |

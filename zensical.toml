@@ -28,11 +28,14 @@ nav = [
       { "Configuration" = "product/administrators/configuration.md" },
     ] },
     { "Models and GPUs" = [
-      { "Engines" = "product/administrators/engines.md" },
-      { "Tested models" = "product/administrators/tested-models.md" },
-      { "Models" = "product/administrators/models.md" },
+      { "How it works" = "product/administrators/how-models-work.md" },
       { "Nodes" = "product/administrators/nodes.md" },
+      { "Look after the nodes" = "product/administrators/look-after-nodes.md" },
+      { "Models" = "product/administrators/models.md" },
+      { "Images, audio and video" = "product/administrators/images-and-audio.md" },
+      { "Tested models" = "product/administrators/tested-models.md" },
       { "Batches" = "product/administrators/batches.md" },
+      { "Engines" = "product/administrators/engines.md" },
     ] },
     { "Users and projects" = [
       { "In LiteLLM" = "product/administrators/projects-in-litellm.md" },
