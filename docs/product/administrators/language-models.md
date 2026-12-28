@@ -32,13 +32,9 @@ it reads, and 0.4 for a million that it writes:
   --args "--max-model-len 131072 --reasoning-parser openai_gptoss --enable-auto-tool-choice --tool-call-parser openai"
 ```
 
-For another one, take its model, its engine and its `--args` from the tables below.
+For another one, take its model, its engine and its `--args` from the [tables below](#tested-models).
 
-- **Without the two parsers** the model also starts, but the reasoning comes mixed with the answer, and the
-  tools do not work. Each model has its own.
 - [The options of each engine](engines.md#the-options-of-each-engine) says where its authors explain all the ones of `--args`.
-- A file inside `--args`, such as a draft model or an `mmproj`, is written here with the name of its repository. The
-  engine needs its path in the machine, below `/root/.cache/huggingface/hub`.
 - The first start of an engine can take ten minutes more than the next ones: it compiles for that GPU.
 
 ## Tested models
@@ -56,6 +52,10 @@ the chat, the reasoning apart from the answer, and the tools, and the JSON schem
 - **Text read** is the length of the test, not the limit of the model.
 - **A user waits** is what an interactive request takes when the engine is full of flexible ones. With
   [llama.cpp](https://github.com/ggml-org/llama.cpp) it is minutes, because [it does not have priorities](engines.md).
+- **Copy the `--args` complete.** Besides the memory, they say how that model writes its reasoning and calls the tools. Without them it can start,
+  but answer wrongly.
+- A file inside `--args`, such as a draft model or an `mmproj`, is written here with the name of its repository. The
+  engine needs its path in the machine, below `/root/.cache/huggingface/hub`.
 
 ### One GPU of 24 GB, Blackwell
 
