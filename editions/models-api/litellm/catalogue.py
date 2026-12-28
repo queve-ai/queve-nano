@@ -83,7 +83,7 @@ def describe(name: str, exact: str, deployments: list[Row]) -> Row:
     vision = common(infos, "supports_vision")
     read, written = MODALITIES.get(kind or "", (None, None))
     inputs = [read] if read else None
-    if kind == "chat":
+    if kind == "chat" or (kind is None and vision):
         inputs = None if vision is None else ["text", "image"] if vision else ["text"]
     priorities = any(
         item["litellm_params"].get("custom_llm_provider") == "hosted_vllm"

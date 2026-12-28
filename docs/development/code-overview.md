@@ -17,7 +17,7 @@ Some 60 lines more, in `editions/ai-services`
 Some 2,700 lines more, in `editions/web-admin`
 
 🔌 **[Models API edition](#the-models-api-edition)**
-Some 3,200 lines, in `editions/models-api`
+Some 3,400 lines, in `editions/models-api`
 
 </div>
 

@@ -86,6 +86,7 @@ def test_what_all_the_machines_have(
     careful = see(admin, public, models=[name], metadata={"trusted_nodes": True})[name]
     assert (careful["reasoning"], careful["context_length"]) == (True, 9000)
     assert careful["pricing"][0]["credits"] == 1
+    assert careful["architecture"]["input_modalities"] == ["text", "image"]
 
 
 def test_an_alias_and_a_wrong_key(admin: httpx2.Client, public: httpx2.Client) -> None:
