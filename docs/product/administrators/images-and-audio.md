@@ -44,10 +44,25 @@ If you do not want to compare, start with these ones. They are the ones that did
 | For | Model | Why |
 |---|---|---|
 | [Images](#images) | Z-Image Turbo if they have text, such as a poster. If not, FLUX.2 klein | Z-Image wrote well all the text of half of the posters, and FLUX.2 klein of almost none. FLUX.2 klein is three times faster, and can change an image |
-| [Speech](#speech) | Qwen3-TTS 1.7B | It makes twice the speech of the 0.6B in the same time |
+| [Speech](#speech) | Qwen3-TTS 0.6B | It is understood better than the 1.7B |
 | [Transcription](#transcription) | Cohere Transcribe 2.0 | It is the one with fewest wrong words, and faster than Whisper |
 | [Video](#video) | Wan 2.2 | It is the only one tested |
 | [Music](#music) | HeartMuLa | Its lyrics are the best understood. ACE-Step is faster |
+
+## On which GPUs
+
+They were tested on the same four GPUs as the [language models](language-models.md#tested-models):
+
+| | 24 GB, Blackwell (RTX PRO 4000) | 94 GB, Hopper (H100 NVL) | GB10, 128 GB shared | 32 GB, Volta (V100S) |
+|---|---|---|---|---|
+| [Images](#images) | Yes, alone in the GPU | Yes | Yes | No |
+| [Speech](#speech) | Yes | Yes | Yes | No |
+| [Transcription](#transcription) | Yes | Yes | Yes | No |
+| [Video](#video) | No: it did not start | Yes | Not tested | No |
+| [Music](#music) | Yes, with HeartMuLa | Yes | Not tested | Yes |
+
+- **Other NVIDIA GPUs should also work**, if they are of the Turing generation, of 2018, or later, and have the memory that each section says. We have not tested them.
+- **On Volta there is only music**, because the images of vLLM and vLLM-Omni do not support it.
 
 ## Tested models
 
@@ -55,12 +70,14 @@ The ones that say *only its engine* were tested in December 2026 without queve-n
 
 ### Images
 
-These models make images from a text, with the engine [vLLM-Omni][omni]. They need a GPU of the Turing generation or later, and were tested on a GB10:
+These models make images from a text, with the engine [vLLM-Omni][omni]. This is how many images of 1024x1024 they make in an hour:
 
-| Model | What it did | What the request needs |
-|---|---|---|
-| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), and can also change an image | 24 of 1024x1024 in 58 seconds | `"num_inference_steps": 4, "guidance_scale": 1.0` |
-| [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo), only its engine | 518 in an hour | `"num_inference_steps": 9, "guidance_scale": 0.0` |
+| Model | 94 GB, Hopper | GB10 | Memory of the GPU | What the request needs |
+|---|---|---|---|---|
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), which can also change an image | 6,800 | 1,500 | 22 GB | `"num_inference_steps": 4, "guidance_scale": 1.0` |
+| [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo), only its engine | 2,800 | 520 | 24 to 26 GB | `"num_inference_steps": 9, "guidance_scale": 0.0` |
+
+On the GPU of 24 GB both work, but they take all of it. There we only measured them with the default steps, which make them very slow.
 
 **Tell users the steps and the guidance of each model.** With the default ones it can take many times longer.
 
@@ -84,12 +101,14 @@ Choose the model, and copy its command:
 
 ### Speech
 
-These models read a text aloud, also with [vLLM-Omni][omni]. They need a GPU of the Turing generation or later, and were tested on a GB10:
+These models read a text aloud, also with [vLLM-Omni][omni]. They take some 9 GB of a GPU of 24 GB, and 14 GB of the one of 94 GB:
 
-| Model | What it did | What the request needs |
-|---|---|---|
-| [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | 16 sentences of 67 characters in 20 seconds | `"voice": "vivian"` |
-| [Qwen3-TTS 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice), only its engine | 68 characters a second, with 8 requests at a time | `"voice": "vivian"` |
+| Model | 24 GB, Blackwell | 94 GB, Hopper | GB10 | Words that are not understood | What the request needs |
+|---|---|---|---|---|---|
+| [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | 39 characters a second | 11 seconds of speech in a second | 33 characters a second | 10 % | `"voice": "vivian"` |
+| [Qwen3-TTS 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice), only its engine | 38 characters a second | 9 seconds of speech in a second | 68 characters a second | 13 % | `"voice": "vivian"` |
+
+The words are in Spanish: another model wrote what it heard, and we compared it with the text.
 
 Choose the model, and copy its command:
 
@@ -104,8 +123,9 @@ Choose the model, and copy its command:
         --stage-overrides '{\"0\": {\"gpu_memory_utilization\": 0.1}, \"1\": {\"gpu_memory_utilization\": 0.1}}'"
     ```
 
-    Its two stages share the GPU, and `--stage-overrides` says how much each one takes. The 0.1 is for the 128 GB
-    of a GB10: with a smaller GPU, write a larger part.
+    Its two stages share the GPU, and `--stage-overrides` says how much each one takes.
+    The 0.1 is for a GB10. Write 0.12 with 94 GB. With 24 GB, leave out both `gpu_memory_utilization`: the default
+    ones were tested there.
 
 === "Qwen3-TTS 1.7B"
 
@@ -118,19 +138,20 @@ Choose the model, and copy its command:
         --stage-overrides '{\"0\": {\"enforce_eager\": true, \"gpu_memory_utilization\": 0.06}, \"1\": {\"enforce_eager\": true, \"gpu_memory_utilization\": 0.06}}'"
     ```
 
-    The 0.06 is for the 128 GB of a GB10. With a smaller GPU, write a larger part: 0.12 on an H100.
+    The 0.06 is for a GB10. Write 0.12 with 94 GB. With 24 GB, leave out both `gpu_memory_utilization`: the default
+    ones were tested there.
 
 ### Transcription
 
-These models write what a recording says, with the engine [vLLM](https://vllm.ai). In the commands, each hour of audio costs 0.1 credits. They
-were tested on a GB10:
+These models write what a recording says, with the engine [vLLM](https://vllm.ai). In the commands, each hour of audio costs 0.1 credits. This is
+how many seconds of audio they write in one second, with many requests at a time:
 
-| Model | Audio that it writes in a second | Wrong words |
-|---|---|---|
-| [Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-vllm) | 550 seconds | 2.0 % |
-| [Cohere Transcribe 2.0 nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano-vllm), only its engine | 1,301 seconds | 2.7 % |
-| [Whisper large v3 turbo](https://huggingface.co/openai/whisper-large-v3-turbo), only its engine | 212 seconds | 4.5 % |
-| [Whisper large v3](https://huggingface.co/openai/whisper-large-v3), only its engine | 91 seconds | 4.6 % |
+| Model | 24 GB, Blackwell | 94 GB, Hopper | GB10 | Wrong words |
+|---|---|---|---|---|
+| [Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-vllm) | 750 | 1,450 | 550 | 2.0 % |
+| [Cohere Transcribe 2.0 nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano-vllm), only its engine | 1,880 | 1,860 | 1,300 | 2.7 % |
+| [Whisper large v3 turbo](https://huggingface.co/openai/whisper-large-v3-turbo), only its engine | 260 | 760 | 210 | 4.5 % |
+| [Whisper large v3](https://huggingface.co/openai/whisper-large-v3), only its engine | 140 | 570 | 90 | 4.6 % |
 
 Choose the model, and copy its command:
 
@@ -182,14 +203,15 @@ Choose the model, and copy its command:
     ```
 
 - `VLLM_MAX_AUDIO_DECODE_DURATION_S` is for the recordings of more than 10 minutes. Cohere Transcribe wrote one of 9 minutes in 4 seconds.
-- `--gpu-memory-utilization` is for the 128 GB of a GB10. With a smaller GPU, write a larger part: 0.5 with 24 GB.
+- **Change `--gpu-memory-utilization` for your GPU.** The commands have the one of a GB10. Write 0.3 with 94 GB, and 0.5 with 24 GB, which are some 13 GB.
 - With the same few sentences again and again, Cohere Transcribe leaves text out: do not test it with a loop.
 - vLLM does not order these requests by priority, so a batch waits only [while the engine has a queue](batches.md#when-they-wait).
 
 ### Video
 
-[Wan 2.2][wan] makes a video from a text, or from an image that starts it. In these commands, each minute of video costs 1 credit. On an H100, it makes
-5 seconds of video of 832x480 in 5 minutes. Choose one, and copy its command:
+[Wan 2.2][wan] makes a video from a text, or from an image that starts it. In these commands, each minute of video costs 1 credit. On the GPU of
+94 GB, it makes 5 seconds of video of 832x480 in 5 minutes, and takes 32 GB of its memory. In the one of 24 GB it
+did not start, with 30 GB of memory in the machine. Choose one, and copy its command:
 
 === "From a text"
 
@@ -219,8 +241,16 @@ Choose the model, and copy its command:
 
 ### Music
 
-These models make songs, with the engine [audio.cpp][audio-cpp]. In these commands, each minute of music costs 0.1 credits. Choose the model, and copy its
-command:
+These models make songs, with the engine [audio.cpp][audio-cpp]. In the commands, each minute of music costs 0.1 credits. This is what a song of a minute
+takes, and the memory of the GPU that it needs:
+
+| Model | 24 GB, Blackwell | 94 GB, Hopper | 32 GB, Volta |
+|---|---|---|---|
+| ACE-Step 1.5 | Not tested | 4 seconds, 10 GB | 9 seconds, 17 GB |
+| ACE-Step 1.5, the large one | Not tested | 4 seconds, 15 GB | 12 seconds, 18 GB |
+| HeartMuLa | 23 seconds, 9 GB | 10 seconds, 9 GB | 30 seconds, 9 GB |
+
+Choose the model, and copy its command:
 
 === "ACE-Step 1.5"
 
@@ -260,11 +290,8 @@ command:
 - HeartMuLa needs the style also in `tags`, in the `options` of the request.
 - **On an NVIDIA V100**, ACE-Step fails with `found no finite logits`, without the option
   of its command. HeartMuLa does not need anything.
-- On an NVIDIA H100, a song of a minute takes some 4 seconds with ACE-Step and 10 with HeartMuLa, that can end
-  before the length you ask for. On a V100, 9 with ACE-Step, 12 with the large one and 30 with HeartMuLa. On
-  that V100 they used up to 17 GB of its memory with ACE-Step, and 9 with HeartMuLa. On an NVIDIA RTX PRO 4000, of
-  24 GB, 23 seconds and 8.4 GB with HeartMuLa. Without a GPU, 20 seconds of a song take 2 minutes, with 8
-  processors and 8 GB of memory.
+- With HeartMuLa, the song can end before the length you ask for.
+- **Without a GPU**, 20 seconds of a song take 2 minutes, with 8 processors and 8 GB of memory.
 - It makes one song at a time, and the others wait. A batch waits up to 6 hours for each one, with the queue.
 - It has no key. On a managed node only the platform reaches it. On another machine, leave its port only in a private
   network.
