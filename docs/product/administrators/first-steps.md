@@ -128,8 +128,39 @@ Users such as `alice` cannot enter, unless an administrator [gives them a role](
 
 There is more in the guide of the administrators, [Dashboards](dashboards.md).
 
-## And then
+## Next steps
 
-- Change what you have, in `.env`: [Configuration](configuration.md).
-- Remove the trial with everything that it has: `./queve-nano uninstall --delete-data`.
-- [Install it for real use](install.md#install-for-production), in another directory: a trial cannot become one.
+Where to go now depends on who you are.
+
+### If you are an administrator
+
+You want to offer the platform to your organization:
+
+1. [Choose the edition](editions.md).
+2. [Install it for real use](install.md#install-for-production), in another directory: a trial cannot become one.
+3. [Start your models](engines.md) on your GPUs.
+4. [Create the projects](projects.md), or [do it in LiteLLM](projects-in-litellm.md) with the Models API Edition.
+5. Learn to [operate and upgrade it](operate.md).
+
+### If you are a user
+
+Your organization already has the platform, and you want to use its models:
+
+1. [See what you can do](../users/README.md), which depends on the edition that it has.
+2. [Chat](../users/chat.md) in the browser, without keys or programs.
+3. [Create a key](../users/projects.md#create-a-key), and [use the API](../users/api.md) from your programs.
+
+### If you have a GPU to lend
+
+You want to share your computer with the platform, always or only for some hours:
+
+1. [See what you give](../node-owners/README.md#what-you-give), and how to take your computer back.
+2. Agree with an administrator of the platform, who sends you the command to run.
+
+## Delete the trial
+
+When you have finished, this removes it with everything that it has:
+
+```bash
+./queve-nano uninstall --delete-data
+```
