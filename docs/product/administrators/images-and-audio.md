@@ -7,8 +7,8 @@ through queve-nano on real GPUs, with the options that work. Others can work too
 
 | For | Engine | Option for the price | Credits for |
 |---|---|---|---|
-| [Images](#images-and-speech) | `vllm-omni` | `--image-price` | An image |
-| [Speech](#images-and-speech) | `vllm-omni` | `--character-price` | A million characters |
+| [Images](#images) | `vllm-omni` | `--image-price` | An image |
+| [Speech](#speech) | `vllm-omni` | `--character-price` | A million characters |
 | [Transcription](#transcription) | `vllm` | `--audio-price` | An hour of audio |
 | [Video](#video) | `vllm-omni` | `--video-price` | A minute of video |
 | [Music](#music) | `audio-cpp` | `--music-price` | A minute of music |
@@ -43,8 +43,8 @@ If you do not want to compare, start with these ones. They are the ones that did
 
 | For | Model | Why |
 |---|---|---|
-| [Images](#images-and-speech) | Z-Image Turbo if they have text, such as a poster. If not, FLUX.2 klein | Z-Image wrote well all the text of half of the posters, and FLUX.2 klein of almost none. FLUX.2 klein is three times faster, and can change an image |
-| [Speech](#images-and-speech) | Qwen3-TTS 1.7B | It makes twice the speech of the 0.6B in the same time |
+| [Images](#images) | Z-Image Turbo if they have text, such as a poster. If not, FLUX.2 klein | Z-Image wrote well all the text of half of the posters, and FLUX.2 klein of almost none. FLUX.2 klein is three times faster, and can change an image |
+| [Speech](#speech) | Qwen3-TTS 1.7B | It makes twice the speech of the 0.6B in the same time |
 | [Transcription](#transcription) | Cohere Transcribe 2.0 | It is the one with fewest wrong words, and faster than Whisper |
 | [Video](#video) | Wan 2.2 | It is the only one tested |
 | [Music](#music) | HeartMuLa | Its lyrics are the best understood. ACE-Step is faster |
@@ -53,14 +53,16 @@ If you do not want to compare, start with these ones. They are the ones that did
 
 The ones that say *only its engine* were tested in December 2026 without queve-nano, with the same engine and the same options.
 
-### Images and speech
+### Images
 
-| Model | For | What it did, on a GB10 | What the request needs |
-|---|---|---|---|
-| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Images, and changing them | 24 of 1024x1024 in 58 seconds | `"num_inference_steps": 4, "guidance_scale": 1.0` |
-| [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo), only its engine | Images | 518 in an hour | `"num_inference_steps": 9, "guidance_scale": 0.0` |
-| [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | Speech | 16 sentences of 67 characters in 20 seconds | `"voice": "vivian"` |
-| [Qwen3-TTS 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice), only its engine | Speech | 68 characters a second, with 8 requests at a time | `"voice": "vivian"` |
+These models make images from a text, with the engine [vLLM-Omni][omni]. They need a GPU of the Turing generation or later, and were tested on a GB10:
+
+| Model | What it did | What the request needs |
+|---|---|---|
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), and can also change an image | 24 of 1024x1024 in 58 seconds | `"num_inference_steps": 4, "guidance_scale": 1.0` |
+| [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo), only its engine | 518 in an hour | `"num_inference_steps": 9, "guidance_scale": 0.0` |
+
+**Tell users the steps and the guidance of each model.** With the default ones it can take many times longer.
 
 Choose the model, and copy its command:
 
@@ -79,6 +81,17 @@ Choose the model, and copy its command:
       --model Tongyi-MAI/Z-Image-Turbo --name z-image-turbo \
       --image-price 0.02
     ```
+
+### Speech
+
+These models read a text aloud, also with [vLLM-Omni][omni]. They need a GPU of the Turing generation or later, and were tested on a GB10:
+
+| Model | What it did | What the request needs |
+|---|---|---|
+| [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | 16 sentences of 67 characters in 20 seconds | `"voice": "vivian"` |
+| [Qwen3-TTS 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice), only its engine | 68 characters a second, with 8 requests at a time | `"voice": "vivian"` |
+
+Choose the model, and copy its command:
 
 === "Qwen3-TTS 0.6B"
 
@@ -106,9 +119,6 @@ Choose the model, and copy its command:
     ```
 
     The 0.06 is for the 128 GB of a GB10. With a smaller GPU, write a larger part: 0.12 on an H100.
-
-- **Tell users the steps and the guidance of each model.** With the default ones it can take many times longer.
-- It needs a GPU of the Turing generation or later.
 
 ### Transcription
 
