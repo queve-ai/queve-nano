@@ -17,7 +17,8 @@ example people and projects.
    ./queve-nano install --deployment trial
    ```
 
-   To try a smaller one, add `--edition web-admin` or `--edition models-api`. Then skip the steps that say another edition.
+   To try a smaller one, add `--edition web-admin` or `--edition models-api`. Then skip the steps that say another edition. You can
+   go to a larger one later, but the example projects are only created here, when installing.
 3. See the passwords that it has generated, which you need below:
 
    ```bash
