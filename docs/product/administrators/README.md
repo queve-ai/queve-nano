@@ -7,9 +7,15 @@
 You install the platform and look after it. Almost everything is done with the script `./queve-nano`, in the
 directory of the installation, and the rest in the administration of LiteLLM and, with the web, of Keycloak.
 
-**You choose which services there are.** The platform has three [layers](install.md#choose-the-layers): the models, the web
+**You choose which services there are.** The platform has three [layers](layers.md): the models, the web
 and the chat, and each one needs the one below. The batches, the nodes and the monitoring are optional modules. The last column
 says what each task needs. Without anything there, it is always possible.
+
+## Start here
+
+1. [The layers](layers.md): what there is, what each one adds, and which one you need.
+2. [Install](install.md): a trial on your computer, or a deployment for real use.
+3. [First steps](first-steps.md): what to do after it, layer by layer.
 
 ## By task
 
@@ -17,7 +23,7 @@ says what each task needs. Without anything there, it is always possible.
 |---|---|---|---|
 | Try it on your computer | `./queve-nano install --deployment trial` | [First steps](first-steps.md) | |
 | Install it for your organization | `./queve-nano install` | [Install](install.md) | |
-| Add or remove a part, such as the chat | `CHAT`, `WEB`, `BATCHES`, `NODES` or `MONITORING`, in `.env` | [The layers](install.md#choose-the-layers) | |
+| Add or remove a part, such as the chat | `CHAT`, `WEB`, `BATCHES`, `NODES` or `MONITORING`, in `.env` | [The layers](layers.md) | |
 | Let a person in | Nothing, with the provider of your organization. If not, create them in Keycloak | [People](projects.md#people) | Web |
 | Give a person more budget | Change their team in LiteLLM | [The personal budget](projects.md#the-personal-budget) | Web |
 | Block a person | Disable them in Keycloak, and `./queve-nano people check` | [People](projects.md#people) | Web |

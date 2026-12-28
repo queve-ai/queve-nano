@@ -4,7 +4,7 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../../README.md) links to the documentation of the latest release.
 
-**It needs `NODES=yes`** in `.env`: see [the layers](install.md#choose-the-layers).
+**It needs `NODES=yes`** in `.env`: see [the layers](layers.md).
 
 A node is another machine that lends its engine to the platform. **It does not open any port**: it
 connects to the platform, by HTTPS, and the requests arrive through that connection.

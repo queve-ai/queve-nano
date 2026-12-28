@@ -21,7 +21,7 @@ flowchart LR
     node([Nodes]) -- connect to --> caddy --> tunnel
 ```
 
-Which ones run depends on the [layers](install.md#choose-the-layers) that you have chosen.
+Which ones run depends on the [layers](layers.md) that you have chosen.
 
 ## The models
 

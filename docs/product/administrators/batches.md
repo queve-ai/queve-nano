@@ -4,7 +4,7 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../../README.md) links to the documentation of the latest release.
 
-**It needs `BATCHES=yes`** in `.env`: see [the layers](install.md#choose-the-layers). It is the default.
+**It needs `BATCHES=yes`** in `.env`: see [the layers](layers.md). It is the default.
 
 People can send [batches](../users/api.md#batches) through the API. These options go in `.env`:
 
