@@ -47,7 +47,7 @@ services:
       MODEL_SHA256: ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747
       MODEL_PATH: /models/smollm2-135m-instruct.gguf
     volumes:
-      - ./layers/models/llama-cpp:/config:ro
+      - ./editions/models-api/llama-cpp:/config:ro
       - models:/models
 
   # The alias of the trial.
@@ -76,8 +76,8 @@ volumes:
 
 configs:
   development-engines:
-    file: layers/models/monitoring/prometheus/engines.yaml
+    file: editions/models-api/monitoring/prometheus/engines.yaml
   development-models:
-    file: layers/models/litellm/models.yaml
+    file: editions/models-api/litellm/models.yaml
   organization:
-    file: layers/web/keycloak/organization-realm.json
+    file: editions/web-admin/keycloak/organization-realm.json

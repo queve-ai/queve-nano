@@ -24,7 +24,7 @@ URL = os.environ["ENGINE_URL"]
 KEY = os.environ["ENGINE_API_KEY"]
 REQUESTS = int(os.environ.get("REQUESTS", "64"))
 TOKENS = int(os.environ.get("TOKENS", "128"))
-# What layers/models/litellm/service_classes.py sends. The interactive requests have no priority.
+# What service_classes.py sends. The interactive requests have no priority.
 CLASSES = {"batch": {"priority": 20}, "flexible": {"priority": 10}, "interactive": {}}
 
 

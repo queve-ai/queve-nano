@@ -9,7 +9,7 @@ uv run nano init --secrets-only
 docker compose up --build --wait
 ```
 
-It has all the [layers](https://github.com/queve-ai/queve-nano/blob/main/AGENTS.md#layout), with the same Compose files as a release, and what is different in
+It has all the [editions](https://github.com/queve-ai/queve-nano/blob/main/AGENTS.md#layout), with the same Compose files as a release, and what is different in
 [`compose.dev.yaml`](https://github.com/queve-ai/queve-nano/blob/main/compose.dev.yaml): the image is built, there is a simulated identity provider, and a small model.
 
 It has the gateway (LiteLLM, with PostgreSQL and Redis), a small model on CPU
@@ -50,8 +50,8 @@ Each engine is a Compose file, that the platform, the managed nodes and whoever 
 
 | Engine | Recipe |
 |---|---|
-| vLLM | [`engines/vllm/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/vllm/compose.yaml) |
-| SGLang | [`engines/sglang/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/sglang/compose.yaml) |
-| vLLM-Omni | [`engines/vllm-omni/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/vllm-omni/compose.yaml) |
-| audio.cpp | [`engines/audio-cpp/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/audio-cpp/compose.yaml) |
-| llama.cpp | [`engines/llama-cpp/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/llama-cpp/compose.yaml) |
+| vLLM | [`engines/vllm/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/vllm/compose.yaml) |
+| SGLang | [`engines/sglang/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/sglang/compose.yaml) |
+| vLLM-Omni | [`engines/vllm-omni/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/vllm-omni/compose.yaml) |
+| audio.cpp | [`engines/audio-cpp/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/audio-cpp/compose.yaml) |
+| llama.cpp | [`engines/llama-cpp/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/llama-cpp/compose.yaml) |

@@ -1,0 +1,58 @@
+# If the web and the monitoring are chosen: people enter in the dashboards with their account, and
+# there is an alert if nobody can sign in.
+services:
+  grafana:
+    environment:
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_AUTH_SIGNOUT_REDIRECT_URL: ${BASE_URL}/auth/realms/nano/protocol/openid-connect/logout?client_id=grafana&post_logout_redirect_uri=${BASE_URL}/
+      GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
+      GF_AUTH_GENERIC_OAUTH_AUTO_LOGIN: "true"
+      GF_AUTH_GENERIC_OAUTH_NAME: queve-nano
+      GF_AUTH_GENERIC_OAUTH_CLIENT_ID: grafana
+      GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: ${GRAFANA_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      GF_AUTH_GENERIC_OAUTH_SCOPES: openid profile email
+      GF_AUTH_GENERIC_OAUTH_USE_PKCE: "true"
+      GF_AUTH_GENERIC_OAUTH_AUTH_URL: ${BASE_URL}/auth/realms/nano/protocol/openid-connect/auth
+      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: http://keycloak:8080/auth/realms/nano/protocol/openid-connect/token
+      GF_AUTH_GENERIC_OAUTH_API_URL: http://keycloak:8080/auth/realms/nano/protocol/openid-connect/userinfo
+      GF_AUTH_GENERIC_OAUTH_LOGIN_ATTRIBUTE_PATH: email
+      # Without one of these roles, nobody enters. The administrators also only read.
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH: (contains(roles[*], 'admin') || contains(roles[*], 'viewer')) && 'Viewer'
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_STRICT: "true"
+    depends_on:
+      identity:
+        condition: service_completed_successfully
+
+  identity:
+    environment:
+      GRAFANA_CLIENT_SECRET: ${GRAFANA_CLIENT_SECRET:?create the configuration with nano init, see the README}
+    configs:
+      - source: grafana-client
+        target: /config/5-grafana.json
+
+  prometheus:
+    configs:
+      - source: web-probes
+        target: /etc/prometheus/parts/web.yaml
+
+configs:
+  web-probes:
+    content: |
+      scrape_configs:
+        - job_name: web
+          metrics_path: /probe
+          params: { module: [entry] }
+          static_configs:
+            - targets: [/, /auth/realms/nano]
+          relabel_configs:
+            - source_labels: [__address__]
+              target_label: instance
+            - source_labels: [__address__]
+              target_label: __param_target
+              replacement: https://caddy$$1
+            - target_label: __address__
+              replacement: probes:9115
+  grafana-client:
+    file: editions/web-admin/monitoring/client.json

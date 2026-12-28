@@ -12,7 +12,7 @@ import pytest
 
 from .conftest import ROOT, chat
 
-ENGINES = ROOT / "layers/models/engines"
+ENGINES = ROOT / "editions/models-api/engines"
 REQUIRED = {
     "MODEL": "example/model",
     "MODEL_NAME": "example",

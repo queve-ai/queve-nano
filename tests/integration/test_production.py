@@ -63,7 +63,7 @@ def certificate(deployment: Release) -> None:
 
 
 def only_the_models(deployment: Release) -> None:
-    """Four services, and what an administrator does without the upper layers."""
+    """Four services, and what an administrator does without the larger editions."""
     running = set(deployment.compose("ps", "--services").split())
     assert running == {"caddy", "litellm", "postgres", "redis"}
     headers = {"Authorization": f"Bearer {deployment.secrets['LITELLM_MASTER_KEY']}"}

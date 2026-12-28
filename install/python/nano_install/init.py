@@ -1,6 +1,6 @@
 """Create or complete the configuration of a deployment.
 
-Which layers there are, and what each one needs, is in the `layer.json` of its directory. Only the
+Which modules there are, and what each one needs, is in the `module.json` of its directory. Only the
 checks of some options are here.
 
 `.env` starts with the options, for people. After them, the generated secrets, which never
@@ -43,8 +43,8 @@ class Option(NamedTuple):
     default: str = ""
 
 
-class Layer(NamedTuple):
-    """What the `layer.json` of a directory says."""
+class Module(NamedTuple):
+    """What the `module.json` of a directory says."""
 
     name: str
     order: int
@@ -52,7 +52,7 @@ class Layer(NamedTuple):
     about: str = ""  # what that edition has
     option: str = ""  # the one that chooses it; without it, it goes with its edition
     help: str = ""
-    needs: tuple[str, ...] = ()  # options of other layers, or editions
+    needs: tuple[str, ...] = ()  # options of other modules, or editions
     any: tuple[str, ...] = ()  # it is there if one of these is chosen
     options: Mapping[str, Mapping[str, Any]] = MappingProxyType({})
     profiles: Mapping[str, str] = MappingProxyType({})  # an option, and what it adds in Compose
@@ -61,46 +61,46 @@ class Layer(NamedTuple):
     replace: tuple[str, ...] = ()  # what an upgrade replaces one by one, in this order
 
 
-def layers() -> list[Layer]:
-    files = {path.stem: path for path in (SHARE / "layers").glob("*.json")}
+def modules() -> list[Module]:
+    files = {path.stem: path for path in (SHARE / "editions").glob("*.json")}
     if not files:  # without the image, in the repository
-        directory = Path(__file__).parents[3] / "layers"
-        for path in directory.glob("**/layer.json"):
+        directory = Path(__file__).parents[3] / "editions"
+        for path in directory.glob("**/module.json"):
             files["-".join(path.parent.relative_to(directory).parts)] = path
     found = [
-        Layer(name, **json.loads(path.read_text(encoding="utf-8"))) for name, path in files.items()
+        Module(name, **json.loads(path.read_text(encoding="utf-8"))) for name, path in files.items()
     ]
-    return sorted(found, key=lambda layer: layer.order)
+    return sorted(found, key=lambda module: module.order)
 
 
-def editions(found: list[Layer]) -> dict[str, str]:
+def editions(found: list[Module]) -> dict[str, str]:
     """From the smallest one: each one has what the previous ones have."""
-    return {layer.edition: layer.about for layer in found if layer.edition}
+    return {module.edition: module.about for module in found if module.edition}
 
 
-def options_of(found: list[Layer]) -> dict[str, Option]:
+def options_of(found: list[Module]) -> dict[str, Option]:
     names = editions(found)
     texts = "; ".join(f"{name}, {about}" for name, about in names.items())
     edition = Option(f"what it has: {texts}", tuple(names), [*names][-1])
     options = {"DEPLOYMENT": BASE_OPTIONS["DEPLOYMENT"], "EDITION": edition, **BASE_OPTIONS}
-    for layer in found:
-        if layer.option:
-            options[layer.option] = Option(layer.help, ("yes", "no"), "yes")
-        for name, option in layer.options.items():
+    for module in found:
+        if module.option:
+            options[module.option] = Option(module.help, ("yes", "no"), "yes")
+        for name, option in module.options.items():
             values = tuple(option.get("values", ()))
             options[name] = Option(option["help"], values, option.get("default", ""))
     return options
 
 
-def chosen_layers(found: list[Layer], options: Mapping[str, str]) -> list[Layer]:
+def chosen_modules(found: list[Module], options: Mapping[str, str]) -> list[Module]:
     names = [*editions(found)]
     has = {name for name, value in options.items() if value == "yes"}
     has |= {*names[: names.index(options["EDITION"]) + 1]}
     return [
-        layer
-        for layer in found
-        if {*layer.needs, layer.edition, layer.option} - {""} <= has
-        and (not layer.any or has & {*layer.any})
+        module
+        for module in found
+        if {*module.needs, module.edition, module.option} - {""} <= has
+        and (not module.any or has & {*module.any})
     ]
 
 
@@ -206,7 +206,7 @@ def flag(name: str) -> str:
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--directory", type=Path, default=Path(), help="where the .env file is")
-    for name, option in options_of(layers()).items():
+    for name, option in options_of(modules()).items():
         text = option.help + (f" (default: {option.default})" if option.default else "")
         if name in PRIVATE:
             continue
@@ -230,7 +230,7 @@ def read(path: Path) -> dict[str, str]:
     return {name.strip(): value.strip() for name, value in pairs}
 
 
-def choose(args: argparse.Namespace, saved: dict[str, str], found: list[Layer]) -> dict[str, str]:
+def choose(args: argparse.Namespace, saved: dict[str, str], found: list[Module]) -> dict[str, str]:
     """The options: the ones of the parameters, the saved ones or the default ones."""
     known = options_of(found)
     parameters = {name: getattr(args, name.lower(), None) for name in known}
@@ -272,7 +272,7 @@ def needs(options: dict[str, str], *names: str) -> None:
         sys.exit(f"Missing: {flags}.")
 
 
-def validate(options: dict[str, str], directory: Path, found: list[Layer]) -> None:
+def validate(options: dict[str, str], directory: Path, found: list[Module]) -> None:
     """Leave everything as it was if an option is wrong."""
     for name, option in options_of(found).items():
         if option.values and options[name] not in option.values:
@@ -385,9 +385,9 @@ def engine(options: dict[str, str], saved: dict[str, str]) -> dict[str, str]:
     }
 
 
-def compose_files(options: dict[str, str], directory: Path, chosen_layers: list[Layer]) -> str:
+def compose_files(options: dict[str, str], directory: Path, chosen_modules: list[Module]) -> str:
     chosen = {
-        **{file_of(layer): True for layer in chosen_layers},
+        **{file_of(module): True for module in chosen_modules},
         "engine.yaml": options["ENGINE"] != "none",
         # Compose only looks for it by itself without this list.
         "compose.override.yaml": (directory / "compose.override.yaml").exists(),
@@ -395,13 +395,13 @@ def compose_files(options: dict[str, str], directory: Path, chosen_layers: list[
     return ":".join(name for name, present in chosen.items() if present)
 
 
-def file_of(layer: Layer) -> str:
+def file_of(module: Module) -> str:
     """The first one has the name that Compose expects."""
-    return "compose.yaml" if layer.order == 0 else f"layers/{layer.name}.yaml"
+    return "compose.yaml" if module.order == 0 else f"editions/{module.name}.yaml"
 
 
 def calculate(
-    options: dict[str, str], saved: dict[str, str], directory: Path, chosen: list[Layer]
+    options: dict[str, str], saved: dict[str, str], directory: Path, chosen: list[Module]
 ) -> dict[str, str]:
     url = urlsplit(options["BASE_URL"])
     trial = options["DEPLOYMENT"] == "trial"
@@ -419,17 +419,17 @@ def calculate(
         "SETUP": "trial" if trial else "external",
         "COMPOSE_PROFILES": ",".join(
             profile
-            for layer in chosen
-            for option, profile in layer.profiles.items()
+            for module in chosen
+            for option, profile in module.profiles.items()
             if options[option] == "yes"
         ),
         "DATABASES": ",".join(
             name
-            for layer in chosen
-            for name, option in layer.databases.items()
+            for module in chosen
+            for name, option in module.databases.items()
             if not option or options[option] == "yes"
         ),
-        "REPLACE": ",".join(dict.fromkeys(name for layer in chosen for name in layer.replace)),
+        "REPLACE": ",".join(dict.fromkeys(name for module in chosen for name in module.replace)),
         "COMPOSE_FILE": compose_files(options, directory, chosen),
         # The recipe of the engine has another one.
         "COMPOSE_PROJECT_NAME": saved.get("COMPOSE_PROJECT_NAME") or "queve-nano",
@@ -438,7 +438,7 @@ def calculate(
     }
 
 
-def described(options: dict[str, str], found: list[Layer]) -> str:
+def described(options: dict[str, str], found: list[Module]) -> str:
     text = HEADER
     for name, option in options_of(found).items():
         values = f"{' | '.join(option.values)}: " if option.values else ""
@@ -447,7 +447,7 @@ def described(options: dict[str, str], found: list[Layer]) -> str:
 
 
 def write_env(
-    path: Path, values: dict[str, str], options: dict[str, str], found: list[Layer]
+    path: Path, values: dict[str, str], options: dict[str, str], found: list[Module]
 ) -> None:
     """Keep the lines of the person, with their comments and other options."""
     text = path.read_text(encoding="utf-8") if path.exists() else ""
@@ -467,14 +467,14 @@ def write_env(
     new.replace(path)
 
 
-def write_release(directory: Path, chosen: list[Layer], engine_name: str, *, logs: bool) -> None:
+def write_release(directory: Path, chosen: list[Module], engine_name: str, *, logs: bool) -> None:
     """Each file is replaced at once, because the script can be the one that is running."""
     compose = directory / "compose.yaml"
     if compose.exists() and WRITTEN not in compose.read_text(encoding="utf-8"):
         sys.exit(f"{compose} is from something else. Use another directory.")
-    for name in ("certificates", "layers"):
+    for name in ("certificates", "editions"):
         (directory / name).mkdir(exist_ok=True)
-    files = [(f"layers/{layer.name}.yaml", file_of(layer), 0o644) for layer in chosen]
+    files = [(f"editions/{module.name}.yaml", file_of(module), 0o644) for module in chosen]
     files.append(("queve-nano", "queve-nano", 0o755))
     if engine_name != "none":
         files.append((f"engines/{engine_name}/compose.yaml", "engine.yaml", 0o644))
@@ -484,6 +484,18 @@ def write_release(directory: Path, chosen: list[Layer], engine_name: str, *, log
         new.write_text(text.replace(LOCAL, SYSLOG) if logs else text, encoding="utf-8")
         new.chmod(mode)
         new.replace(directory / name)
+    remove_layers(directory / "layers")
+
+
+def remove_layers(old: Path) -> None:
+    """Where 0.8 had the modules. Only what it wrote."""
+    if not old.is_dir():
+        return
+    for path in old.glob("*.yaml"):
+        if WRITTEN in path.read_text(encoding="utf-8"):
+            path.unlink()
+    if not any(old.iterdir()):
+        old.rmdir()
 
 
 def config_hash(paths: list[Path], values: dict[str, str], name: str = "") -> str:
@@ -501,10 +513,10 @@ def config_hash(paths: list[Path], values: dict[str, str], name: str = "") -> st
 def run(args: argparse.Namespace) -> None:
     path = args.directory / ".env"
     saved = read(path)
-    found = layers()
+    found = modules()
     if saved.get("DEPLOYMENT") and "DATABASES" not in saved:
         sys.exit(
-            "This deployment is from a version without layers, and cannot be upgraded. Nothing has"
+            "This deployment is from a version before 0.8, and cannot be upgraded. Nothing has"
             " changed. Install this version in another directory, and create the keys again."
         )
     if args.secrets_only:  # the development environment has everything, with a simulated provider
@@ -516,13 +528,13 @@ def run(args: argparse.Namespace) -> None:
         return
     options = choose(args, saved, found)
     validate(options, args.directory, found)
-    chosen = chosen_layers(found, options)
+    chosen = chosen_modules(found, options)
     calculated = calculate(options, saved, args.directory, chosen)
     logs = "logs" in calculated["COMPOSE_PROFILES"].split(",")
     write_release(args.directory, chosen, options["ENGINE"], logs=logs)
     new = missing(chosen, saved)
     values = saved | options | new | calculated
-    paths = [args.directory / file_of(layer) for layer in chosen]
+    paths = [args.directory / file_of(module) for module in chosen]
     calculated["CONFIG_HASH"] = config_hash(paths, values)
     # Apart, because people notice when these are created again.
     entry = r"caddyfile|help(-es)?|[\w-]+-(routes|sites)"
@@ -532,7 +544,7 @@ def run(args: argparse.Namespace) -> None:
     print("The configuration is ready, in .env.")
 
 
-def missing(chosen: list[Layer], saved: dict[str, str]) -> dict[str, str]:
-    """The secrets of the layers that have not been generated yet."""
-    needed = {name: prefix for layer in chosen for name, prefix in layer.secrets.items()}
+def missing(chosen: list[Module], saved: dict[str, str]) -> dict[str, str]:
+    """The secrets of the modules that have not been generated yet."""
+    needed = {name: prefix for module in chosen for name, prefix in module.secrets.items()}
     return {name: prefix + generate(name) for name, prefix in needed.items() if name not in saved}

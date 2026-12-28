@@ -124,7 +124,7 @@ replace_all() {
   # shellcheck disable=SC2046  # each word is a service
   compose up --detach --wait --no-deps $(list DATABASES) redis
   for service in $(list REPLACE); do
-    # A layer that has just been added has nothing to replace.
+    # A module that has just been added has nothing to replace.
     case $(compose ps --all --format '{{.State}}' "$service") in
       # These prepare something, and end.
       exited) compose run --rm --no-deps -T "$service" < /dev/null ;;
@@ -136,7 +136,7 @@ replace_all() {
 }
 
 start() {
-  # Compose does not stop these when they are no longer chosen. A whole layer, it does.
+  # Compose does not stop these when they are no longer chosen. A whole module, it does.
   if [ "$(option NODES) $(option MANAGED_NODES)" = "yes no" ]; then
     compose --profile managed-nodes rm --stop --force komodo komodo-ferretdb komodo-database \
       > /dev/null
@@ -284,7 +284,7 @@ write_copy() {
   local target=$1 file service
   shift
   mkdir -p "$target" || return
-  for file in .env compose.yaml engine.yaml layers queve-nano; do
+  for file in .env compose.yaml engine.yaml editions queve-nano; do
     if [ -e "$file" ]; then cp -R "$file" "$target" || return; fi
   done
   for service in "$@"; do
@@ -304,7 +304,8 @@ restore() {
   [ "$(ask 'This replaces the conversations, the projects and the keys. Write "restore"')" = restore ] \
     || fail "Nothing has changed."
   compose --profile '*' down --remove-orphans
-  for file in .env compose.yaml engine.yaml layers queve-nano; do
+  # The copies of 0.8 have the modules in "layers".
+  for file in .env compose.yaml engine.yaml editions layers queve-nano; do
     if [ -e "$copy/$file" ]; then cp -R "$copy/$file" "$directory"; fi
   done
   for service in $(list DATABASES); do
