@@ -330,8 +330,8 @@ Where: [`editions/ai-services/chat/litellm`](https://github.com/queve-ai/queve-n
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| Installation, copies and upgrades | 810 | 1050 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
-| **Total** | **810** | **1050** | |
+| Installation, copies and upgrades | 810 | 1080 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| **Total** | **810** | **1080** | |
 
 ### Installation, copies and upgrades
 

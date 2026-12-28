@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 import httpx2
+import pytest
 
 from .browser import Chat
 from .conftest import ROOT, Keycloak
@@ -17,10 +18,15 @@ FIRST_WITH_EDITIONS = (0, 8, 0)
 LATEST = "https://github.com/queve-ai/queve-nano/releases/latest"
 # Seconds without an answer: what the entry takes to be created again, if it changes.
 CUT = 10
+CHAT = "the chat"
+# Seconds in which nobody can sign in and write in the chat: all of its many steps have to work.
+CHAT_CUT = 45
+REST = 0.05  # up to 20 requests a second to each part
 
 
 class People:
-    """They ask each part twice a second, and one of them can wait for a long answer."""
+    """They ask each part without a rest, sign in, and write in the chat. One can wait for a long
+    answer."""
 
     def __init__(self, deployment: Release, *, long: bool) -> None:
         self.deployment = deployment
@@ -31,9 +37,11 @@ class People:
         self.cuts: dict[str, float] = {}
         self.failures: list[str] = []
         self.long = ""
+        self.conversations = 0
         self.stop = threading.Event()
         parts = ("/", "/healthz", "/auth/realms/nano", "/v1/models", "/v1/chat/completions")
         self.threads = [threading.Thread(target=self.ask, args=(part,)) for part in parts]
+        self.threads.append(threading.Thread(target=self.write_in_the_chat))
         if long:
             self.threads.append(threading.Thread(target=self.wait_for_a_long_answer))
 
@@ -57,13 +65,34 @@ class People:
                     )
                 except httpx2.HTTPError as error:
                     problem = repr(error)
-                if problem:
-                    self.failures.append(f"{path}: {problem[:200]}")
-                    failing = failing or asked
-                    self.cuts[path] = max(self.cuts[path], time.monotonic() - failing)
-                else:
-                    failing = 0
-                time.sleep(0.5)
+                failing = self.note(path, problem, failing or asked)
+                time.sleep(REST)
+
+    def note(self, part: str, problem: str, since: float) -> float:
+        """Since when it fails, or 0."""
+        if not problem:
+            return 0
+        self.failures.append(f"{part}: {problem[:200]}")
+        self.cuts[part] = max(self.cuts[part], time.monotonic() - since)
+        return since
+
+    def write_in_the_chat(self) -> None:
+        """Somebody who enters each time, with their password."""
+        self.cuts[CHAT] = 0
+        failing = 0.0
+        while not self.stop.is_set():
+            asked = time.monotonic()
+            try:
+                person = Chat(self.deployment, "bob")
+                kind = person.send("Hello")["type"]
+                person.http.close()
+                problem = "" if kind == "text" else f"the answer is of type {kind}"
+                self.conversations += not problem
+            # Any step can fail, also the ones that check what arrives.
+            except (Exception, pytest.fail.Exception) as error:
+                problem = repr(error)
+            failing = self.note(CHAT, problem, failing or asked)
+            time.sleep(1)
 
     def wait_for_a_long_answer(self) -> None:
         body = self.body(max_tokens=2000, ignore_eos=True, stream=True)
@@ -114,7 +143,9 @@ def test_upgrade(tmp_path: Path) -> None:
             deployment.environment["QUEVE_NANO_VERSION"] = "test"
             deployment.script("upgrade", "test")
         del deployment.secrets
-        print(people.cuts)
+        print(people.cuts, people.conversations)
+        assert people.conversations, people.failures[-5:]
+        assert people.cuts.pop(CHAT) < CHAT_CUT, people.failures[-5:]
         assert max(people.cuts.values()) < CUT, people.cuts
 
         # The entry does not change now, so an answer in progress arrives complete.
@@ -130,6 +161,7 @@ def test_upgrade(tmp_path: Path) -> None:
             time.sleep(3)
             deployment.script("start")
         assert not people.failures
+        assert people.conversations
         assert people.long == "data: [DONE]"
         after = containers()
         assert {name for name in after if after[name] != before[name]} == {
