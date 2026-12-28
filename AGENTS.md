@@ -38,6 +38,9 @@ only source of the requirements. The process is in
 
 ## Layout
 
+What developers call a **layer** is an **edition** for whoever installs it: *Models API*, *Web admin* and *AI services*. In
+`docs/product` and in the messages, write *edition* and *module*.
+
 | Path | Content |
 |---|---|
 | `layers/models/` | The first layer: the gateway, its databases and the entry; and `batches/`, `nodes/`, `monitoring/` and `engines/` |

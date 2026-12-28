@@ -1,9 +1,7 @@
 {
   "order": 5,
-  "option": "WEB",
-  "help": "the page where people see their projects and create their keys, with single sign-on",
-  "trial": "yes",
-  "production": "yes",
+  "edition": "web-admin",
+  "about": "also a page of projects and keys, with single sign-on",
   "options": {
     "SIGN_IN": {
       "help": "accounts that you create in Keycloak, or the single sign-on of the organization",

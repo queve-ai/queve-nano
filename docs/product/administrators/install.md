@@ -17,8 +17,8 @@ There are two deployments:
 
 ## Before installing
 
-**Choose what you need**: only the models, also the web, or also the chat, and the modules. [The layers](layers.md) compares them,
-and says which one is for you. You can change it later.
+**Choose the edition**, *Models API*, *Web admin* or *AI services*, and its modules. [The editions](editions.md) compares them, and
+says which one is for you. You can change it later.
 
 You need Linux, Docker with Compose 2.24 or newer, from 1 to 2.5 GB of memory without the models, as you
 choose, and 15 GB of disk. A whole trial needs about 4 GB of memory. Nothing else is installed on the machine.
@@ -101,14 +101,14 @@ together with the platform: see [Engines](engines.md) for its options, which go 
 Without `--engine`, add the models of other machines or of a provider in the
 [administration](models.md#add-a-model).
 
-### Only the models
+### Only the API
 
 ```bash
 ./queve-nano install --deployment production --base-url https://ai.example.org \
-  --certificate-email admin@example.org --web no
+  --certificate-email admin@example.org --edition models-api
 ```
 
-There are neither accounts nor pages, and the address of the platform only answers the API. In the
+In the edition *Models API* there are neither accounts nor pages, and the address of the platform only answers the API. In the
 [administration](operate.md#administration) of LiteLLM, which only listens on the machine itself:
 
 1. [Add a model](models.md#add-a-model).
@@ -125,8 +125,8 @@ chat nor its databases run.
 
 ## After it
 
-1. Sign in with your own account in the address of the platform, to check it. Without the web, ask for
+1. Sign in with your own account in the address of the platform, to check it. With *Models API*, ask for
    `https://ai.example.org/healthz`.
 2. Keep [a copy of `.env`](operate.md#change-the-configuration) in a safe place.
 3. [Add a model](models.md#add-a-model), if you have not chosen an engine.
-4. [Create the first project](projects.md#create-a-project), or its [team](#only-the-models) without the web.
+4. [Create the first project](projects.md#create-a-project), or its [team](#only-the-api) with *Models API*.

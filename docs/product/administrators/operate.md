@@ -17,9 +17,9 @@ Every command is written in the directory of the installation.
 | `./queve-nano backup` | Copies the databases to the directory `backups` |
 | `./queve-nano restore <copy>` | [Goes back](#go-back) to one of those copies |
 | `./queve-nano upgrade [version]` | [Upgrades it](#upgrade) |
-| `./queve-nano project create` | [Creates a project](projects.md#create-a-project), with the web |
+| `./queve-nano project create` | [Creates a project](projects.md#create-a-project), from *Web admin* |
 | `./queve-nano node add` | [Adds another machine](nodes.md), and the other commands of the nodes, with `NODES=yes` |
-| `./queve-nano people check` | Blocks now the keys of whoever is disabled in Keycloak, with the web |
+| `./queve-nano people check` | Blocks now the keys of whoever is disabled in Keycloak, from *Web admin* |
 | `./queve-nano uninstall` | [Removes it](#remove) |
 
 The script only calls Docker Compose, so `docker compose` also works in that directory. If something
@@ -31,7 +31,7 @@ keep them and search in them, see [Logs](logs.md).
 ## Administration
 
 It only listens on the machine itself. From another one, open a tunnel with `ssh -L`. LiteLLM is always there, and the others,
-if you have chosen their [layer](layers.md): Keycloak, with the web; Komodo, with the managed nodes; and
+if your [edition](editions.md) has them: Keycloak, from *Web admin*; Komodo, with the managed nodes; and
 Prometheus, with the monitoring.
 
 | Service | Address | User and password | Documentation |
@@ -54,7 +54,7 @@ engines on other machines, that are not [nodes](nodes.md#their-state-and-their-m
 The options are at the beginning of `.env`, each one explained. Change what you need and run
 `./queve-nano start`: it checks them, and does not change anything if one is wrong. For example,
 `BASE_URL` changes the address, and `CHAT=no` removes the chat. In the same way you
-add or remove any [layer or module](layers.md).
+change the [edition or the modules](editions.md#change-the-edition-or-the-modules).
 
 - After the options are the generated secrets. **Keep a copy of `.env` in a safe place**:
   without them the data cannot be read. Do not change them.

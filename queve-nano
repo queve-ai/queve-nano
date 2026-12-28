@@ -167,17 +167,14 @@ interview() {
       answers+=(--deployment production)
       answers+=(--base-url "$(ask "Address of the platform, such as https://ai.example.org")")
       answers+=(--bind-address "$(ask "IP address where it listens (0.0.0.0 is all of them)" 0.0.0.0)")
-      echo "What to install: models (the API, with projects and keys that you manage in LiteLLM),"
-      echo "web (also a page where people manage them, with single sign-on), or chat (also the web chat)."
-      case $(ask "What" chat) in
-        models) answers+=(--web no) ;;
-        web) answers+=(--chat no) ;;
-      esac
+      echo "Edition: models-api (the API, with projects and keys that you manage in LiteLLM), web-admin"
+      echo "(also a page where people manage them, with single sign-on), or ai-services (also the chat)."
+      answers+=(--edition "$(ask "Edition" ai-services)")
       echo "Certificate: internal (its own, which browsers do not know), letsencrypt, or files"
       echo "(certificates/tls.crt and certificates/tls.key, in this directory)."
       answers+=(--certificate "$(ask "Certificate" letsencrypt)")
       [ "${answers[-1]}" != letsencrypt ] || answers+=(--certificate-email "$(ask "Email for Let's Encrypt")")
-      if [[ " ${answers[*]} " != *" --web no "* ]]; then
+      if [[ " ${answers[*]} " != *" --edition models-api "* ]]; then
         case $(ask "Do people sign in with a provider of the organization? If not, you create them in Keycloak (y/n)" y) in
           [Yy]*)
             answers+=(--idp-issuer "$(ask "Address (issuer) of the OpenID Connect provider")")
@@ -225,7 +222,7 @@ install() {
   esac
   init "$version" "$@"
   start
-  [ "$(option DEPLOYMENT) $(option WEB)" != "trial yes" ] || compose exec -T web nano examples
+  [ "$(option DEPLOYMENT)" != trial ] || [ "$(option EDITION)" = models-api ] || compose exec -T web nano examples
 }
 
 # Copy the databases, and what is needed to go back to this version. The copies have the files
@@ -301,6 +298,10 @@ uninstall() {
     [ "$(ask 'This deletes the conversations, the projects and the keys. Write "delete"')" = delete ] \
       || fail "Nothing has been deleted."
     compose --profile '*' down --volumes --remove-orphans
+    # Also what is kept from the parts that are not chosen now.
+    docker volume ls --quiet --filter \
+      "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-$(option COMPOSE_PROJECT_NAME)}" \
+      | xargs --no-run-if-empty docker volume rm > /dev/null
     echo "Deleted. The configuration is still in $directory/.env"
   elif [ $# -eq 0 ]; then
     compose --profile '*' down --remove-orphans

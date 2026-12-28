@@ -4,30 +4,29 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../../README.md) links to the documentation of the latest release.
 
-A trial on your computer, from nothing, with a part for each [layer](layers.md). It only listens on your machine, and has
+A trial on your computer, from nothing, with a part for each [edition](editions.md). It only listens on your machine, and has
 example people and projects.
 
 ## 1. Install it
 
 1. [Download the script](install.md#the-script) in an empty directory.
-2. Install the trial. It has **all the layers and modules**, needs about 4 GB of free memory, and the first time takes several
+2. Install the trial. It is the edition *AI services*, **with all the modules**. It needs about 4 GB of free memory, and the first time takes several
    minutes:
 
    ```bash
    ./queve-nano install --deployment trial
    ```
 
-   To try only a part, add `--chat no` (models and web), or `--web no` (only the models). Then skip the steps of the layers that
-   you do not have.
+   To try a smaller one, add `--edition web-admin` or `--edition models-api`. Then skip the steps that say another edition.
 3. See the passwords that it has generated, which you need below:
 
    ```bash
    grep -E '^(DEV_USER_PASSWORD|LITELLM_MASTER_KEY|MODEL_NAME)=' .env
    ```
 
-## 2. The models
+## 2. The API
 
-**With any installation.** This is what an administrator does.
+**With any edition.** This is what an administrator does.
 
 1. Open <http://127.0.0.1:4000/ui>, the administration of LiteLLM. Sign in as `admin`, with the `LITELLM_MASTER_KEY`.
 2. In *Models* there is a small one, with the name of `MODEL_NAME`. Its answers are simple. You can add yours.
@@ -46,11 +45,11 @@ example people and projects.
    curl http://127.0.0.1:8080/api/v1/key -H "Authorization: Bearer sk-..."
    ```
 
-With only the models, you have finished: there is no page for people, and <https://127.0.0.1:8443> answers 404.
+With *Models API*, you have finished: there is no page for people, and <https://127.0.0.1:8443> answers 404.
 
-## 3. The web
+## 3. The page of the projects
 
-**If you have installed the web.** This is what each person does, without asking you.
+**From *Web admin*.** This is what each person does, without asking you.
 
 1. Open <https://127.0.0.1:8443/portal>, and accept the warning about the certificate, that is of the trial itself.
 2. Sign in as `alice`, with the `DEV_USER_PASSWORD`.
@@ -61,7 +60,7 @@ With only the models, you have finished: there is no page for people, and <https
 
 ## 4. The chat
 
-**If you have installed the chat.**
+**With *AI services*, and the module of the chat.**
 
 1. Open <https://127.0.0.1:8443>, and sign in as `alice` or `bob`, with the same password.
 2. Choose `llm-chat`, and write. It is another name of the same model, that you can point to a better one without anybody
@@ -70,11 +69,11 @@ With only the models, you have finished: there is no page for people, and <https
 
 ## 5. The monitoring
 
-**If you have installed the monitoring**, open <https://127.0.0.1:8443/grafana>. With the web, the person needs
-[a role](dashboards.md#who-sees-them). Without it, sign in as `admin`, with the `GRAFANA_ADMIN_PASSWORD` of `.env`.
+**With any edition, and its module.** Open <https://127.0.0.1:8443/grafana>. From *Web admin*, the person needs
+[a role](dashboards.md#who-sees-them). With *Models API*, sign in as `admin`, with the `GRAFANA_ADMIN_PASSWORD` of `.env`.
 
 ## And then
 
-- Change the parts that you have, in `.env`: [Add or remove a layer](layers.md#add-or-remove-a-layer).
+- Change what you have, in `.env`: [Change the edition or the modules](editions.md#change-the-edition-or-the-modules).
 - Remove the trial with everything that it has: `./queve-nano uninstall --delete-data`.
 - [Install it for real use](install.md#install-for-production), in another directory: a trial cannot become one.

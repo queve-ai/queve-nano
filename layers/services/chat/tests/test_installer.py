@@ -144,7 +144,7 @@ def test_the_options_are_first_and_explained(tmp_path):
     init(tmp_path, *TRIAL)
     text = (tmp_path / ".env").read_text(encoding="utf-8")
     options, generated = text.split("# Generated.")
-    assert "# yes | no: the web chat\nCHAT=yes\n" in options
+    assert "# yes | no: the web chat, in the edition ai-services\nCHAT=yes\n" in options
     assert "# yes | no: metrics, dashboards and alerts\nMONITORING=yes\n" in options
     assert "CHAT_DB_PASSWORD" not in options
     assert "COMPOSE_PROFILES" in generated
@@ -230,7 +230,6 @@ def test_a_parameter_does_not_replace_a_saved_value(tmp_path):
         ([*PRODUCTION, "--personal-budget", "many"], "PERSONAL_BUDGET"),
         ([*TRIAL, "--bind-address", "0.0.0.0"], "BIND_ADDRESS"),
         ([*TRIAL, "--idp-issuer", ISSUER], "SIGN_IN"),
-        ([*TRIAL, "--web", "no", "--chat", "yes"], "CHAT needs WEB=yes"),
         ([*PRODUCTION, "--alerts-to", "a@example.org"], "MONITORING"),
         ([*TRIAL, "--alerts-to", "a@example.org"], "--smtp-host"),
         ([*TRIAL, "--alerts", "slack", "--alerts-to", "a@example.org"], "ALERTS_TO"),
@@ -319,15 +318,15 @@ def test_managed_nodes(tmp_path):
 
 def test_only_the_models(tmp_path):
     """Nothing of the upper layers: neither services, nor secrets, nor what they need."""
-    values = init(tmp_path, *PRODUCTION, "--web", "no", "--batches", "no")
-    assert values["CHAT"] == "no"
+    values = init(tmp_path, *PRODUCTION, "--edition", "models-api", "--batches", "no")
+    assert values["CHAT"] == "yes"  # for when the edition has it
     assert values["COMPOSE_FILE"] == "compose.yaml"
     assert values["REPLACE"] == "litellm"
     assert [path.name for path in (tmp_path / "layers").iterdir()] == []
     secrets = {name for name in values if re.search("SECRET|PASSWORD|KEY|TOKEN", name)}
     assert not {name for name in secrets if values[name] and name.startswith(("CHAT", "KEYCLOAK"))}
     # A layer can be added later.
-    change(tmp_path, "WEB", "yes")
+    change(tmp_path, "EDITION", "web-admin")
     after = init(tmp_path)
     assert after["COMPOSE_FILE"] == "compose.yaml:layers/models-database.yaml:layers/web.yaml"
     assert after["KEYCLOAK_DB_PASSWORD"]
@@ -340,7 +339,7 @@ def test_a_project_without_the_upper_layers(tmp_path, share):
         if path.stem.startswith(("web", "services")):
             path.unlink()
     values = init(tmp_path, *TRIAL)
-    assert "WEB" not in values
+    assert values["EDITION"] == "models-api"
     assert values["COMPOSE_FILE"].startswith("compose.yaml:layers/models-database.yaml:")
 
 

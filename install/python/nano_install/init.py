@@ -48,11 +48,13 @@ class Layer(NamedTuple):
 
     name: str
     order: int
-    option: str = ""  # the one that chooses it; without it, it goes with the ones that it needs
+    edition: str = ""  # the first one that has it; without it, all of them
+    about: str = ""  # what that edition has
+    option: str = ""  # the one that chooses it; without it, it goes with its edition
     help: str = ""
     trial: str = ""
     production: str = ""
-    needs: tuple[str, ...] = ()  # the options of other layers
+    needs: tuple[str, ...] = ()  # options of other layers, or editions
     any: tuple[str, ...] = ()  # it is there if one of these is chosen
     options: Mapping[str, Mapping[str, Any]] = MappingProxyType({})
     profiles: Mapping[str, str] = MappingProxyType({})  # an option, and what it adds in Compose
@@ -73,8 +75,16 @@ def layers() -> list[Layer]:
     return sorted(found, key=lambda layer: layer.order)
 
 
+def editions(found: list[Layer]) -> dict[str, str]:
+    """From the smallest one: each one has what the previous ones have."""
+    return {layer.edition: layer.about for layer in found if layer.edition}
+
+
 def options_of(found: list[Layer]) -> dict[str, Option]:
-    options = {**BASE_OPTIONS}
+    names = editions(found)
+    texts = "; ".join(f"{name}, {about}" for name, about in names.items())
+    edition = Option(f"what it has: {texts}", tuple(names), [*names][-1])
+    options = {"DEPLOYMENT": BASE_OPTIONS["DEPLOYMENT"], "EDITION": edition, **BASE_OPTIONS}
     for layer in found:
         if layer.option:
             options[layer.option] = Option(layer.help, ("yes", "no"))
@@ -84,10 +94,16 @@ def options_of(found: list[Layer]) -> dict[str, Option]:
     return options
 
 
-def is_chosen(layer: Layer, options: Mapping[str, str]) -> bool:
-    names = [layer.option, *layer.needs] if layer.option else layer.needs
-    some = not layer.any or any(options.get(name) == "yes" for name in layer.any)
-    return some and all(options.get(name) == "yes" for name in names)
+def chosen_layers(found: list[Layer], options: Mapping[str, str]) -> list[Layer]:
+    names = [*editions(found)]
+    has = {name for name, value in options.items() if value == "yes"}
+    has |= {*names[: names.index(options["EDITION"]) + 1]}
+    return [
+        layer
+        for layer in found
+        if {*layer.needs, layer.edition, layer.option} - {""} <= has
+        and (not layer.any or has & {*layer.any})
+    ]
 
 
 BASE_OPTIONS = {
@@ -230,8 +246,7 @@ def choose(args: argparse.Namespace, saved: dict[str, str], found: list[Layer]) 
     defaults = {name: option.default for name, option in known.items()}
     for layer in found:
         if layer.option:
-            has = all((defaults | chosen).get(name) == "yes" for name in layer.needs)
-            defaults[layer.option] = (layer.trial if trial else layer.production) if has else "no"
+            defaults[layer.option] = layer.trial if trial else layer.production
     defaults |= {"BIND_ADDRESS": LOOPBACK if trial else "0.0.0.0"}  # noqa: S104 - its default
     if trial:
         model, name = TRIAL_MODELS[chosen.get("ENGINE_GPU", "no")]
@@ -267,11 +282,8 @@ def validate(options: dict[str, str], directory: Path, found: list[Layer]) -> No
         if option.values and options[name] not in option.values:
             sys.exit(f"{name} must be one of: {', '.join(option.values)}.")
     for layer in found:
-        missing = [name for name in layer.needs if options.get(name) != "yes"]
-        if layer.option and options[layer.option] == "yes" and missing:
-            sys.exit(f"{layer.option} needs {' and '.join(f'{name}=yes' for name in missing)}.")
         for name in layer.profiles:
-            if options[name] == "yes" and not is_chosen(layer, options):
+            if options[name] == "yes" and options[layer.option] != "yes":
                 sys.exit(f"{name} needs {layer.option}=yes.")
     needs(options, "BASE_URL", "BIND_ADDRESS")
     url = urlsplit(options["BASE_URL"])
@@ -512,7 +524,7 @@ def run(args: argparse.Namespace) -> None:
         return
     options = choose(args, saved, found)
     validate(options, args.directory, found)
-    chosen = [layer for layer in found if is_chosen(layer, options)]
+    chosen = chosen_layers(found, options)
     calculated = calculate(options, saved, args.directory, chosen)
     write_release(args.directory, chosen, options["ENGINE"], logs=options.get("LOGS") == "yes")
     new = missing(chosen, saved)
@@ -524,7 +536,7 @@ def run(args: argparse.Namespace) -> None:
     calculated["CHAT_HASH"] = config_hash(paths, values, "librechat")
     write_env(path, options | new | calculated, options, found)
     print("The configuration is ready, in .env.")
-    if options["DEPLOYMENT"] == "trial" and options.get("WEB") == "yes":
+    if options["DEPLOYMENT"] == "trial" and "DEV_USER_PASSWORD" in new:
         print("Sign in as alice or bob, with the password DEV_USER_PASSWORD of .env")
 
 

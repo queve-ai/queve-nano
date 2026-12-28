@@ -1,12 +1,11 @@
 {
   "order": 7,
+  "edition": "ai-services",
+  "about": "also services for people, such as the chat",
   "option": "CHAT",
-  "help": "the web chat",
+  "help": "the web chat, in the edition ai-services",
   "trial": "yes",
   "production": "yes",
-  "needs": [
-    "WEB"
-  ],
   "secrets": {
     "CHAT_API_KEY": "sk-",
     "CHAT_CLIENT_SECRET": "",

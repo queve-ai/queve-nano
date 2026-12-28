@@ -21,9 +21,9 @@ flowchart LR
     node([Nodes]) -- connect to --> caddy --> tunnel
 ```
 
-Which ones run depends on the [layers](layers.md) that you have chosen.
+Which ones run depends on the [edition and the modules](editions.md) that you have chosen.
 
-## The models
+## In every edition
 
 They always run.
 
@@ -31,7 +31,7 @@ They always run.
 |---|---|---|
 | `caddy` | [Caddy](https://caddyserver.com), a web server | The only entry: HTTPS, its certificate, and which paths are public |
 | `litellm` | [LiteLLM](https://docs.litellm.ai), a gateway of models | The API. It checks the keys, applies budgets and limits, sends each request to an engine, and records the spend |
-| `postgres` | [PostgreSQL](https://www.postgresql.org), a database | The data of LiteLLM, and of the other layers except the chat: projects, keys, spend, people and batches |
+| `postgres` | [PostgreSQL](https://www.postgresql.org), a database | The data of LiteLLM, and of the rest except the chat: projects, keys, spend, people and batches |
 | `redis` | [Redis](https://redis.io), a database in memory | The counters of LiteLLM, what is spent and how many requests there are at this moment, and the answers that the chat is writing |
 
 ## With `BATCHES=yes`
@@ -57,14 +57,14 @@ They always run.
 | `machine` | [node_exporter](https://github.com/prometheus/node_exporter), which measures a machine | How much disk is free. It does not see the files of the machine |
 | `logs` | [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/), a store of logs | Only with `LOGS=yes`: to [search in the logs](logs.md) of every service |
 
-## With `WEB=yes`
+## From the edition *Web admin*
 
 | Service | What it is | What it is used for |
 |---|---|---|
 | `keycloak` | [Keycloak](https://www.keycloak.org), a sign-in server | It signs people in, with the provider of your organization or with accounts of its own |
 | `web` | Own code of queve-nano | The page of projects and keys, the personal budget, and blocking the keys of whoever leaves |
 
-## With `CHAT=yes`
+## With *AI services* and `CHAT=yes`
 
 | Service | What it is | What it is used for |
 |---|---|---|

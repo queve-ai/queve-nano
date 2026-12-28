@@ -7,15 +7,15 @@
 You install the platform and look after it. Almost everything is done with the script `./queve-nano`, in the
 directory of the installation, and the rest in the administration of LiteLLM and, with the web, of Keycloak.
 
-**You choose which services there are.** The platform has three [layers](layers.md): the models, the web
-and the chat, and each one needs the one below. The batches, the nodes and the monitoring are optional modules. The last column
-says what each task needs. Without anything there, it is always possible.
+**You choose which services there are.** The platform has three [editions](editions.md): *Models API*, *Web admin*
+and *AI services*, and each one has what the previous one has. They have optional modules. The last column says from which
+edition a task is possible, or with which module. Without anything there, it always is.
 
 ## Start here
 
-1. [The layers](layers.md): what there is, what each one adds, and which one you need.
+1. [The editions](editions.md): what there is, what each one adds, and which one you need.
 2. [Install](install.md): a trial on your computer, or a deployment for real use.
-3. [First steps](first-steps.md): what to do after it, layer by layer.
+3. [First steps](first-steps.md): what to do after it, with each edition.
 
 ## By task
 
@@ -23,11 +23,12 @@ says what each task needs. Without anything there, it is always possible.
 |---|---|---|---|
 | Try it on your computer | `./queve-nano install --deployment trial` | [First steps](first-steps.md) | |
 | Install it for your organization | `./queve-nano install` | [Install](install.md) | |
-| Add or remove a part, such as the chat | `CHAT`, `WEB`, `BATCHES`, `NODES` or `MONITORING`, in `.env` | [The layers](layers.md) | |
-| Let a person in | Nothing, with the provider of your organization. If not, create them in Keycloak | [People](projects.md#people) | Web |
-| Give a person more budget | Change their team in LiteLLM | [The personal budget](projects.md#the-personal-budget) | Web |
-| Block a person | Disable them in Keycloak, and `./queve-nano people check` | [People](projects.md#people) | Web |
-| Create a project | `./queve-nano project create` | [Projects](projects.md#create-a-project) | Web. If not, a [team](install.md#only-the-models) in LiteLLM |
+| Go to another edition | `EDITION`, in `.env` | [The editions](editions.md#change-the-edition-or-the-modules) | |
+| Turn a module on or off, such as the chat | `BATCHES`, `NODES`, `MONITORING` or `CHAT`, in `.env` | [The modules](editions.md#the-optional-modules) | |
+| Let a person in | Nothing, with the provider of your organization. If not, create them in Keycloak | [People](projects.md#people) | Web admin |
+| Give a person more budget | Change their team in LiteLLM | [The personal budget](projects.md#the-personal-budget) | Web admin |
+| Block a person | Disable them in Keycloak, and `./queve-nano people check` | [People](projects.md#people) | Web admin |
+| Create a project | `./queve-nano project create` | [Projects](projects.md#create-a-project) | Web admin. If not, a [team](install.md#only-the-api) in LiteLLM |
 | Change a project | Its team, in LiteLLM | [Change or delete a project](projects.md#change-or-delete-a-project) | |
 | See what is spent | *Usage*, in LiteLLM | [See the spend](projects.md#see-the-spend) | |
 | Publish a model | *Models*, in LiteLLM | [Models](models.md#add-a-model) | |

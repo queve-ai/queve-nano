@@ -25,7 +25,8 @@ def test_production(tmp_path: Path) -> None:
         "--base-url": f"https://127.0.0.1:{free_port()}",
         "--certificate": "files",
         "--sign-in": "keycloak",
-        "--web": "no",
+        "--edition": "models-api",
+        "--chat": "no",
         "--batches": "no",
         "--engine": "none",
     }
@@ -38,13 +39,14 @@ def test_production(tmp_path: Path) -> None:
 
         deployment.script("install", *words)
         only_the_models(deployment)
-        deployment.change("WEB", "yes")
+        deployment.change("EDITION", "web-admin")
         deployment.script("start")
         del deployment.secrets  # to read the new ones
         nothing_else(deployment)
         person(deployment)
         engine_and_chat(deployment)
         managed_nodes(deployment)
+        smaller_edition(deployment)
     finally:
         deployment.compose("down", "--volumes", "--remove-orphans")
 
@@ -119,6 +121,7 @@ def person(deployment: Release) -> None:
 def engine_and_chat(deployment: Release) -> None:
     """They are added later, and the account stays."""
     for name, value in {
+        "EDITION": "ai-services",
         "CHAT": "yes",
         "ENGINE": "llama-cpp",
         "ENGINE_GPU": "no",
@@ -154,3 +157,16 @@ def managed_nodes(deployment: Release) -> None:
     running = deployment.compose("ps", "--services").split()
     assert "nodes" in running
     assert not [name for name in running if "komodo" in name]
+
+
+def smaller_edition(deployment: Release) -> None:
+    """What the others had stays, until everything is deleted."""
+    project = f"label=com.docker.compose.project={deployment.environment['COMPOSE_PROJECT_NAME']}"
+    deployment.change("EDITION", "models-api")
+    deployment.script("start")
+    running = set(deployment.compose("ps", "--services").split())
+    assert not {"chat", "keycloak", "web"} & running
+    volumes = ["docker", "volume", "ls", "--quiet", "--filter", project]
+    assert "documentdb" in run(*volumes)
+    deployment.script("uninstall", "--delete-data", answer="delete\n")
+    assert not run(*volumes)
