@@ -19,11 +19,13 @@ example people and projects.
     To try a smaller one, add `--edition web-admin` or `--edition models-api`. You can go to a larger one later, but the example
     projects are only created here, when installing.
 
-2. Enter in that directory, and read its passwords and its key, which you need below:
+2. Enter in that directory, and load in the shell the variables of `.env`, such as the passwords and the example key:
 
     ```bash
     cd queve-nano && . ./.env
     ```
+
+    The commands of this page use them, so run all of them in this same shell. In another one, load them again.
 
 ## 2. The API
 
