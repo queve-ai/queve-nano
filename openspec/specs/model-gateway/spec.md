@@ -151,6 +151,11 @@ be exhausted first, what is left of it and when it is renewed. The answer SHALL 
 - **WHEN** the gateway is too busy to answer
 - **THEN** the answer is 503, and says when to try again
 
+#### Scenario: A key that has ended
+
+- **WHEN** somebody asks with a key that was deleted, has expired or is blocked
+- **THEN** the answer is an error 401, without any data of the person nor of the project
+
 ### Requirement: Page of help
 
 Every edition SHALL have a public page that says what a user has in it, the address for the programs and whom to ask, and that lets them check a key: if it works, its
