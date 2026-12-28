@@ -55,7 +55,7 @@ has no reason here, or if a number is old.
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
 | The base: database, options and start | 270 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
-| The credit of a key | 70 | 50 | Whoever only has a key does not know how much is left, until a request is rejected |
+| The credit of a key | 75 | 65 | Whoever only has a key does not know how much is left, until a request is rejected |
 | What each model is for | 145 | 75 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
 | The page of help | 115 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
 | Flexible and batch prices | 160 | 165 | Who can wait pays the same, and does not leave its place to the others |
@@ -68,7 +68,7 @@ has no reason here, or if a number is old.
 | Metrics of the nodes and the batches | 50 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **3400** | **2165** | |
+| **Total** | **3405** | **2180** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
