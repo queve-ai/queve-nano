@@ -14,7 +14,7 @@ installs, adapts or makes a fork of a smaller edition **has less code to maintai
 Some 60 lines more, in `editions/ai-services`
 
 📊 **[Web admin edition](#the-web-admin-edition)**
-Some 2,300 lines more, in `editions/web-admin`
+Some 2,700 lines more, in `editions/web-admin`
 
 🔌 **[Models API edition](#the-models-api-edition)**
 Some 3,200 lines, in `editions/models-api`
