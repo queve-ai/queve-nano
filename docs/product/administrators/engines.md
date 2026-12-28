@@ -125,7 +125,7 @@ To use llama.cpp with an NVIDIA GPU, add `ENGINE_RUNTIME=nvidia` and
 See [Add a model](models.md#add-a-model). The provider is *Hosted vLLM* for vLLM and SGLang, and *OpenAI-Compatible
 Endpoints* for llama.cpp.
 
-With llama.cpp, keep `ENGINE_PARALLEL` larger than [`BATCH_PARALLEL`](batches.md).
+With llama.cpp, keep `ENGINE_PARALLEL` larger than 4, which are the [requests of batches](batches.md#how-many-requests-at-the-same-time) that it receives.
 If not, a batch can fill the engine, and the chat waits for it.
 
 ### Its metrics

@@ -32,6 +32,8 @@ MAX_WAIT = 300  # seconds between two attempts
 # After these attempts, a request that fails while others succeed is the problem.
 PATIENCE = 8
 UNAUTHORIZED, PAUSED, TIMEOUT, BUDGET, BUSY = 401, 403, 408, 422, 429
+# Requests of batches at the same time, for each model: the first ones, and the most.
+START, MOST = 4, 256
 LOOK = 5  # seconds between two looks at the queues of the engines, or at a long work
 LOST = 600  # seconds without news of a long work, until it starts again
 MISSING = 404
@@ -74,6 +76,9 @@ class Worker:
         self.zone = ZoneInfo(settings.timezone)
         self.holidays = hold.dates(settings.holidays)
         self.busy: set[str] = set()
+        self.limits: dict[str, int] = {}
+        # The models whose engine has already been full.
+        self.filled: set[str] = set()
         # Files that are on the disk, and not yet in the database.
         self.writing: set[str] = set()
         self.looked = -float(LOOK)
@@ -82,29 +87,51 @@ class Worker:
         """How many requests to this model can be running now: the only place that decides it."""
         if model in self.busy or hold.within(self.hours, datetime.now(self.zone), self.holidays):
             return 0
-        return self.settings.parallel
+        return self.limits.get(model, START)
 
     async def look(self) -> None:
         """Which models have a queue. Without the metrics, none."""
         if not self.active or time.monotonic() - self.looked < LOOK:
             return
         self.looked = time.monotonic()
+        queues: dict[str, float] = {}
+        deployments: list[Row] = []
         try:
             authorization = {"Authorization": f"Bearer {self.settings.gateway_key}"}
             models = await self.gateway.get("/model/info", headers=authorization, timeout=LOOK)
+            deployments = models.raise_for_status().json()["data"]
             url = f"{self.settings.metrics_url}/api/v1/query"
             answer = await self.gateway.get(url, params={"query": hold.QUEUES}, timeout=LOOK)
             queues = {
                 item["metric"].get("instance", ""): float(item["value"][1])
                 for item in answer.raise_for_status().json()["data"]["result"]
             }
-            found = hold.busy(hold.engines(models.raise_for_status().json()["data"]), queues)
         except (httpx2.HTTPError, ValueError, KeyError) as problem:
             log.warning("The queues of the engines are not known: %s", type(problem).__name__)
-            found = set()
+        engines = hold.engines(deployments)
+        found = hold.busy(engines, queues)
+        measured = {model for model, names in engines.items() if names <= queues.keys()}
+        self.adapt(measured & hold.ordered(deployments), found, hold.most(deployments))
         for model in found ^ self.busy:
             log.info("The batches of %s %s", model, "wait" if model in found else "go on")
         self.busy = found
+
+    def adapt(self, known: set[str], found: set[str], most: dict[str, int]) -> None:
+        """Look for how many requests the engine of each model can take: more while they are all
+        running and it has no queue, and half when it has one. After the first queue, little by
+        little. Without knowing it, a few, or half of the ones that the administrator allows.
+        """
+        for model in {batch.model for batch in self.batches.values()}:
+            limit = self.limits.get(model, START)
+            if model not in known:
+                limit = max(most[model] // 2, 1) if model in most else START
+                self.filled.discard(model)
+            elif model in found - self.busy:
+                limit = max(limit // 2, START)
+                self.filled.add(model)
+            elif model not in found and self.running[model] >= limit:
+                limit += START if model in self.filled else limit
+            self.limits[model] = min(limit, most.get(model, MOST))
 
     async def execute(self, query: str, values: tuple[Any, ...] = ()) -> list[Row]:
         async with self.pool.connection() as connection:
@@ -485,6 +512,10 @@ class Worker:
 
 async def work(settings: Settings, pool: Pool) -> None:
     # The gateway has its own limit, that is long for a batch.
-    timeout = httpx2.Timeout(None, connect=60)
-    async with httpx2.AsyncClient(base_url=settings.gateway_url, timeout=timeout) as gateway:
+    options: Row = {
+        "timeout": httpx2.Timeout(None, connect=60),
+        # How many there are is decided for each model.
+        "limits": httpx2.Limits(max_connections=None),
+    }
+    async with httpx2.AsyncClient(base_url=settings.gateway_url, **options) as gateway:
         await Worker(settings, pool, gateway).run()

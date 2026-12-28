@@ -35,7 +35,7 @@ edition a task is possible. Without anything there, it always is.
 | Choose a language model for a GPU | `./queve-nano node engine`, with the options that work | [Language models](language-models.md) | |
 | Add the machine of somebody | `./queve-nano node add` | [Nodes](nodes.md) | |
 | Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](look-after-nodes.md#turn-off-a-machine-or-use-it-for-something-else) | |
-| Finish the batches sooner, if the GPU is almost idle | Raise `BATCH_PARALLEL`, in `.env`: how many requests of batches run at the same time | [Batches](batches.md) | |
+| Keep the batches from slowing the chat | `--parallel`, in `node engine`: the most requests of a model | [How many at the same time](batches.md#how-many-requests-at-the-same-time) | |
 | Keep the GPU for the interactive use at some hours | `BATCH_PAUSE_HOURS`, in `.env`: when the batches wait | [When they wait](batches.md#when-they-wait) | |
 | Search in the logs | Open [VictoriaLogs](https://victoriametrics.com/products/victorialogs/), on the machine itself | [Logs](logs.md) | |
 | Receive an alert if something fails | `ALERTS_TO`, in `.env` | [Alerts](alerts.md) | |

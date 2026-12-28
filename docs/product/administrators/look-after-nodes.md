@@ -72,15 +72,14 @@ For a machine that other people use by day, such as the ones of a classroom:
 ./queve-nano node hours classroom-1 "mon-fri 0-8, mon-fri 21-24, sat-sun 0-24"
 ```
 
-- They are in the time of [`TIMEZONE`](batches.md), and `21-24` ends at midnight. `""` is always.
+- They are in the [time zone of the platform](configuration.md#hours-and-holidays), and `21-24` ends at midnight. `""` is always.
 - **Ten minutes before the end**, the node receives nothing new, so that its answers end. What has not ended
   then is cut, and a batch asks for it again.
 - **At the end**, the engine of a managed node stops and leaves the GPU free. When its hours come, it starts again.
   If the machine is off, it starts when it is turned on, and never out of its hours.
 - **The engine of an owner** goes on running: the platform only stops sending it requests.
 
-`HOLIDAYS`, in `.env`, has the days that count as a Sunday, also for the batches: `2026-12-25,
-2027-08-01/2027-08-31`. Then run `./queve-nano start`.
+The [holidays](configuration.md#hours-and-holidays) count as a Sunday.
 
 ## Its owner goes first
 

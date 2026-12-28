@@ -20,6 +20,16 @@ on, except for some seconds without an answer, because the entry changes.
 - **From *Models API* to *Web admin***, the teams and the keys that you had still work. The page only shows a project to the
   users who are members of it with their account.
 
+## Hours and holidays
+
+You can choose at which hours a [node](look-after-nodes.md#hours-of-a-node) is used, and at which ones the [batches](batches.md#when-they-wait) wait. These two
+options are for both:
+
+| Option | Default | What it is |
+|---|---|---|
+| `TIMEZONE` | `UTC` | The time zone of those hours, such as `Europe/Paris` |
+| `HOLIDAYS` | None | Days that count as a Sunday: `2026-12-25, 2027-08-01/2027-08-31` |
+
 ## Turn off what you do not use
 
 **Everything that an edition has is on**, and the rest of this documentation supposes it. You do not need to change anything. If you

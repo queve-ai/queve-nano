@@ -164,7 +164,7 @@ def test_the_options_are_first_and_explained(tmp_path):
 def test_changes_of_the_options_are_applied(tmp_path, asked):
     before = init(tmp_path, *PRODUCTION)
     path = tmp_path / ".env"
-    path.write_text(f"# My notes\n{path.read_text(encoding='utf-8')}BATCH_PARALLEL=2", "utf-8")
+    path.write_text(f"# My notes\n{path.read_text(encoding='utf-8')}BATCH_PRICE=0.5", "utf-8")
     for name, value in {
         "BASE_URL": "https://new.example.org:444",
         "CHAT": "no",
@@ -179,7 +179,7 @@ def test_changes_of_the_options_are_applied(tmp_path, asked):
     assert "chat" not in after["COMPOSE_FILE"]
     assert after["IDP_JWKS_URL"] == f"{ISSUER}/keys"
     assert after["IDP_CLIENT_SECRET"] == r"with \1 and $"
-    assert after["BATCH_PARALLEL"] == "2"
+    assert after["BATCH_PRICE"] == "0.5"
     assert after["LITELLM_SALT_KEY"] == before["LITELLM_SALT_KEY"]
     assert path.read_text(encoding="utf-8").startswith("# My notes\n")
     assert len(asked) == 1
