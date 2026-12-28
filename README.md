@@ -95,19 +95,47 @@ technical knowledge: neither keys, nor programs. For now there is one:
 
 <!-- x-release-please-start-version -->
 
-**[Documentation of the latest release, 0.8.0][docs]**, with a guide for users, another one for
-administrators, and another one for the owners of the machines that are nodes.
+**[Documentation of the latest release, 0.8.0][docs]**. Go directly to what you need:
+
+| For | Pages |
+|---|---|
+| **Administrators: start** | [The editions][editions] · [Install][install] · [First steps][first-steps] |
+| **Administrators: models and GPUs** | [Models][models] · [Engines][engines] · [Tested models][tested-models] · [Nodes][nodes] · [Batches][batches] |
+| **Administrators: users and projects** | [Projects, users and budgets][projects] |
+| **Administrators: operation** | [Copies and upgrades][operate] · [Dashboards][dashboards] · [Alerts][alerts] · [Logs][logs] · [The services][services] · [Troubleshooting][troubleshooting] |
+| **Users** | [What you can do][users] · [The API][api] · [Projects and keys][keys] · [Manage a project][manage-a-project] · [The web chat][chat] |
+| **Owners of a node** | [Lend a machine][node-owners] |
 
 [docs]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product
 [editions]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/editions.md
-[first-steps]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/first-steps.md
 [install]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/install.md
+[first-steps]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/first-steps.md
+[models]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/models.md
+[engines]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/engines.md
+[tested-models]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/tested-models.md
+[nodes]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/nodes.md
+[batches]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/batches.md
+[projects]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/projects.md
+[operate]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/operate.md
+[dashboards]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/dashboards.md
+[alerts]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/alerts.md
+[logs]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/logs.md
+[services]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/services.md
+[troubleshooting]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/troubleshooting.md
+[users]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/users/README.md
+[api]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/users/api.md
+[keys]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/users/projects.md
+[manage-a-project]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/users/manage-a-project.md
+[chat]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/users/chat.md
+[node-owners]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/node-owners/README.md
 
 <!-- x-release-please-end -->
 
-[What each feature costs in own code, and why](docs/development/own-code.md) says what you would
-lose without it. What changes in each version is in the
-[releases](https://github.com/queve-ai/queve-nano/releases).
+About the project:
+
+- [What each feature costs in own code, and why](docs/development/own-code.md), and what you would lose without it.
+- [The releases](https://github.com/queve-ai/queve-nano/releases), with what changes in each version.
+- [Documentation for developers](docs/development/README.md).
 
 ## Contributing
 
