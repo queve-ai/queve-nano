@@ -579,9 +579,13 @@ Choose the model, and copy its command:
       --args "--max-model-len 131072 --trust-remote-code --tokenizer Qwen/Qwen4-35B-A3B-FP8 \
         --reasoning-parser qwen4 --enable-auto-tool-choice --tool-call-parser qwen4 \
         --enable-prefix-caching --kv-cache-dtype fp8 --max-num-batched-tokens 4096 \
-        --kv-cache-memory-bytes 12884901888 \
+        --kv-cache-memory-bytes 32212254720 \
         --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}'"
     ```
+
+    `--kv-cache-memory-bytes` is the memory for the conversations: here 30 GiB, which leave some 19 GiB free if nothing else runs on the machine. With 8 users in the chat and 4 agents
+    without a rest, during 6 hours, it was never more than half full, and the first word took 1.2 s at most, for 99 of each 100. With 12 GiB it filled up, and in the worst hour they waited up to 31 s. Write less
+    if the machine has other models.
 
     Weights: [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4), tested with its version `b5e5f103`.
 
