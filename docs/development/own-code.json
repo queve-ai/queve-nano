@@ -211,7 +211,6 @@
   "Rules of the repository": {
     "code": [
       "scripts/check_content.py",
-      "scripts/check_docs.py",
       "scripts/check_english.py",
       "scripts/check_openspec_change.py",
       "scripts/check_own_code.py",
@@ -220,7 +219,6 @@
     ],
     "tests": [
       "tests/unit/test_check_content.py",
-      "tests/unit/test_check_docs.py",
       "tests/unit/test_check_english.py",
       "tests/unit/test_check_openspec_change.py",
       "tests/unit/test_check_own_code.py",

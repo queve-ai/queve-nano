@@ -63,10 +63,6 @@
         },
         {
           "type": "generic",
-          "path": "README.md"
-        },
-        {
-          "type": "generic",
           "path": "queve-nano"
         },
         {

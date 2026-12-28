@@ -1,7 +1,7 @@
 # Development documentation
 
 This is for the people and agents who develop queve-nano. To use it or deploy it, see the
-documentation of the latest release, in the [README](https://github.com/queve-ai/queve-nano/blob/main/README.md).
+documentation of the last release, in <https://queve-ai.github.io/queve-nano/>.
 
 | Page | Content |
 |---|---|

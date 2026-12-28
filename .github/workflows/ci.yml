@@ -131,7 +131,6 @@ jobs:
         with:
           version: 0.14.0
       - run: uv run --only-group docs zensical build --strict
-      - run: python3 scripts/check_docs.py
       - run: python3 scripts/check_own_code.py
       - run: npx --yes markdownlint-cli2@0.25.0 "**/*.md"
       - if: always()

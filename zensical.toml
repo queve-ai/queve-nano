@@ -2,6 +2,8 @@
 [project]
 site_name = "queve-nano"
 site_description = "A local AI platform, that shares the compute of your GPUs among many users"
+# Where the last release is published: see docs/development/releases.md.
+site_url = "https://queve-ai.github.io/queve-nano/"
 repo_url = "https://github.com/queve-ai/queve-nano"
 repo_name = "queve-ai/queve-nano"
 docs_dir = "docs"

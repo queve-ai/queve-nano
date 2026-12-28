@@ -89,43 +89,44 @@ technical knowledge: neither keys, nor programs. For now there is one:
 
 ## Documentation
 
-<!-- x-release-please-start-version -->
-
-**[Documentation of the latest release, 0.8.0][docs]**. Go directly to what you need:
+**[The documentation][docs]** explains the last release. Go directly to what you need:
 
 | For | Pages |
 |---|---|
-| **Administrators: start** | [The editions][editions] · [Install][install] · [First steps][first-steps] |
-| **Administrators: models and GPUs** | [Models][models] · [Engines][engines] · [Tested models][tested-models] · [Nodes][nodes] · [Batches][batches] |
-| **Administrators: users and projects** | [Projects, users and budgets][projects] |
+| **Administrators: start** | [The editions][editions] · [Install][install] · [Configuration][configuration] · [First steps][first-steps] |
+| **Administrators: models and GPUs** | [How it works][how-models-work] · [Nodes][nodes] · [Look after the nodes][look-after-nodes] · [Models][models] · [Images, audio and video][images-and-audio] · [Tested models][tested-models] · [Batches][batches] · [Engines][engines] |
+| **Administrators: users and projects** | [In LiteLLM][projects-in-litellm] · [In queve-nano][projects] |
 | **Administrators: operation** | [Copies and upgrades][operate] · [Dashboards][dashboards] · [Alerts][alerts] · [Logs][logs] · [The services][services] · [Troubleshooting][troubleshooting] |
 | **Users** | [What you can do][users] · [The API][api] · [Projects and keys][keys] · [Manage a project][manage-a-project] · [The web chat][chat] |
 | **Owners of a node** | [Lend a machine][node-owners] |
 
-[docs]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product
-[editions]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/editions.md
-[install]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/install.md
-[first-steps]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/first-steps.md
-[models]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/models.md
-[engines]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/engines.md
-[tested-models]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/tested-models.md
-[nodes]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/nodes.md
-[batches]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/batches.md
-[projects]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/projects.md
-[operate]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/operate.md
-[dashboards]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/dashboards.md
-[alerts]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/alerts.md
-[logs]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/logs.md
-[services]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/services.md
-[troubleshooting]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/administrators/troubleshooting.md
-[users]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/users/README.md
-[api]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/users/api.md
-[keys]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/users/projects.md
-[manage-a-project]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/users/manage-a-project.md
-[chat]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/users/chat.md
-[node-owners]: https://github.com/queve-ai/queve-nano/tree/v0.8.0/docs/product/node-owners/README.md
-
-<!-- x-release-please-end -->
+[docs]: https://queve-ai.github.io/queve-nano/
+[editions]: https://queve-ai.github.io/queve-nano/product/administrators/editions/
+[install]: https://queve-ai.github.io/queve-nano/product/administrators/install/
+[configuration]: https://queve-ai.github.io/queve-nano/product/administrators/configuration/
+[first-steps]: https://queve-ai.github.io/queve-nano/product/administrators/first-steps/
+[how-models-work]: https://queve-ai.github.io/queve-nano/product/administrators/how-models-work/
+[look-after-nodes]: https://queve-ai.github.io/queve-nano/product/administrators/look-after-nodes/
+[images-and-audio]: https://queve-ai.github.io/queve-nano/product/administrators/images-and-audio/
+[models]: https://queve-ai.github.io/queve-nano/product/administrators/models/
+[engines]: https://queve-ai.github.io/queve-nano/product/administrators/engines/
+[tested-models]: https://queve-ai.github.io/queve-nano/product/administrators/tested-models/
+[nodes]: https://queve-ai.github.io/queve-nano/product/administrators/nodes/
+[batches]: https://queve-ai.github.io/queve-nano/product/administrators/batches/
+[projects-in-litellm]: https://queve-ai.github.io/queve-nano/product/administrators/projects-in-litellm/
+[projects]: https://queve-ai.github.io/queve-nano/product/administrators/projects/
+[operate]: https://queve-ai.github.io/queve-nano/product/administrators/operate/
+[dashboards]: https://queve-ai.github.io/queve-nano/product/administrators/dashboards/
+[alerts]: https://queve-ai.github.io/queve-nano/product/administrators/alerts/
+[logs]: https://queve-ai.github.io/queve-nano/product/administrators/logs/
+[services]: https://queve-ai.github.io/queve-nano/product/administrators/services/
+[troubleshooting]: https://queve-ai.github.io/queve-nano/product/administrators/troubleshooting/
+[users]: https://queve-ai.github.io/queve-nano/product/users/
+[api]: https://queve-ai.github.io/queve-nano/product/users/api/
+[keys]: https://queve-ai.github.io/queve-nano/product/users/projects/
+[manage-a-project]: https://queve-ai.github.io/queve-nano/product/users/manage-a-project/
+[chat]: https://queve-ai.github.io/queve-nano/product/users/chat/
+[node-owners]: https://queve-ai.github.io/queve-nano/product/node-owners/
 
 About the project:
 

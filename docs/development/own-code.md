@@ -53,9 +53,9 @@ None of this is in what people install.
 |---|---|---|---|
 | The components that are only configured | 0 | 485 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
 | The environment of the tests | 0 | 325 | There are no integration tests |
-| Rules of the repository | 270 | 260 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
+| Rules of the repository | 245 | 225 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
 | Publishing a version | 45 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **315** | **1070** | |
+| **Total** | **290** | **1035** | |
 
 Which files are in each row is in [`own-code.json`](own-code.json). The Compose files, the configuration of
 the components and the workflows of GitHub are not counted.
@@ -291,5 +291,5 @@ come from the groups of the organization, or if LiteLLM is replaced.
 | `scripts/complete_release.sh` | The script and the links in each GitHub release | **release-please** only writes the changes |
 | `scripts/docs.sh` | It shows the documentation while it is written | **Zensical** does everything: it is only its command, with its version and only in this machine |
 | `scripts/check_content.py` | Looks for the terms of a private list | **gitleaks** can look for them, but shows what it finds, and its rules would be in the repository |
-| `scripts/check_english.py`, `scripts/check_docs.py`, `scripts/check_own_code.py` | Rules of this project: language, documentation of the release and this page | There is no tool for rules that are only ours |
+| `scripts/check_english.py`, `scripts/check_own_code.py` | Rules of this project: language, and this page | There is no tool for rules that are only ours |
 | `scripts/check_openspec_change.py`, `scripts/classify_changes.py`, `scripts/check_pr_title.py` | A change of code brings its specification, documentation skips the slow tests, and the title follows the convention | **OpenSpec** validates the files, but not that they are there. The GitHub Actions of other authors for the rest would need more permissions than a few lines of Python |

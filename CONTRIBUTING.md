@@ -100,8 +100,8 @@ another product, link it to the web page of that product.
   what is in `main`, so a change updates it in the same pull request. Each release tag keeps the
   documentation of that version.
 - `docs/development` is for the people who develop it.
-- The README is stable: the main features and a link to the documentation of the latest
-  release, which release-please updates. `scripts/check_docs.py` checks it.
+- The README is stable: the main features and links to the [site of the
+  documentation](https://queve-ai.github.io/queve-nano/), that each release publishes.
 
 ## Delivery
 

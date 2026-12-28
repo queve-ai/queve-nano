@@ -4,7 +4,7 @@ Merging to `main` publishes the `queveai/queve-nano:edge` image on Docker Hub,
 unless only documentation changed. release-please keeps a pull request open with
 the next version and its changelog; merging it creates the tag, the GitHub release
 and the `:X.Y.Z` and `:latest` images, and adds to the release the script `queve-nano` and the
-link to its documentation.
+link to its documentation. At the end, it publishes the [site of the documentation](#the-site-of-the-documentation).
 
 ## Two branches
 
@@ -26,13 +26,24 @@ receives nothing more: delete it.
 - If `main` only has fixes, its pull request proposes a version such as 0.7.1. It is not published: that number is for the
   branch.
 
+## The site of the documentation
+
+<https://queve-ai.github.io/queve-nano/> has the documentation of **the last release**, and not the one of `main`, so what it explains can
+always be installed. Each release publishes it again, also the patches. The documentation of an older version is in its tag, in GitHub.
+
+It needs two settings of the repository, that an administrator of GitHub changes once:
+
+- *Settings*, *Pages*: the source is *GitHub Actions*.
+- *Settings*, *Environments*, `github-pages`: the branches that can deploy are `main` and `*.x`. Without the second one, the patches
+  cannot publish it.
+
 ## Publish a version with something new
 
 Before merging its pull request:
 
 1. Follow `docs/product/administrators/first-steps.md` and the installation as they are written,
    with `QUEVE_NANO_VERSION=edge` and the script of `main`. Update the features of the README only if a main one
-   is new. release-please changes the version in its link to the documentation.
+   is new.
 2. If a page has changed for people, take again its image in `docs/product/images`: in English, with the
    people of `example.org`, and without real keys.
 3. Read the generated notes. A change that needs an action to upgrade must be under
