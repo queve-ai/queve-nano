@@ -545,24 +545,8 @@ Choose the model, and copy its command:
 
 ### GPUs of 32 GB, Volta
 
-V100S, from 2019. The official images of [vLLM](https://vllm.ai) and [SGLang](https://www.sglang.io) do not support them. There are two other engines:
-
-- **llama.cpp**, as in any other GPU. There is nothing to prepare.
-- **[1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM) 1.6.1**, which is made from vLLM. The owner of the machine has to build its image first.
-
-These commands build it. **The owner runs them on the machine of the node**, once. It needs some 30 GB of free disk:
-
-```bash
-curl -fL https://github.com/1CatAI/1Cat-vLLM/releases/download/v1.6.1/1cat-vllm-1.6.1-docker.tar.gz | tar xz
-docker build -t 1cat-vllm:1.6.1 \
-  --build-arg APT_MIRROR=http://archive.ubuntu.com/ubuntu \
-  --build-arg PIP_INDEX_URL=https://pypi.org/simple \
-  1cat-vllm-1.6.1-docker
-```
-
-> [!NOTE]
-> Its version 1.6.1 has the license Apache 2.0. From the 2.0 on, it is another engine, 1CatRT, that is not tested here, and its license is not
-> open source: it excludes some companies.
+V100S, from 2019. The official images of [vLLM](https://vllm.ai) and [SGLang](https://www.sglang.io) do not support them, so some models need another
+engine: their command says it.
 
 | Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
@@ -588,6 +572,8 @@ Choose the model, and copy its command:
     Weights: [unsloth/gemma-4-12b-it-GGUF](https://huggingface.co/unsloth/gemma-4-12b-it-GGUF), tested with its version `fc034cff`.
 
 === "Gemma 4 26B"
+
+    **First, the owner of the machine has to [build the image of 1Cat-vLLM](#build-the-image-of-1cat-vllm)**, once. Then:
 
     ```bash
     ./queve-nano node engine lab-1 vllm \
@@ -623,6 +609,8 @@ Choose the model, and copy its command:
 
 === "Qwen3.5 9B"
 
+    **First, the owner of the machine has to [build the image of 1Cat-vLLM](#build-the-image-of-1cat-vllm)**, once. Then:
+
     ```bash
     ./queve-nano node engine lab-1 vllm \
       --model Qwen/Qwen3.5-9B --name qwen3.5-9b \
@@ -637,6 +625,8 @@ Choose the model, and copy its command:
 
 === "Qwen3.6 35B"
 
+    **First, the owner of the machine has to [build the image of 1Cat-vLLM](#build-the-image-of-1cat-vllm)**, once. Then:
+
     ```bash
     ./queve-nano node engine lab-1 vllm \
       --model nvidia/Qwen3.6-35B-A3B-NVFP4 --name qwen3.6-35b \
@@ -650,6 +640,8 @@ Choose the model, and copy its command:
     Weights: [nvidia/Qwen3.6-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen3.6-35B-A3B-NVFP4), tested with its version `1355db6a`.
 
 === "Qwen3.8 27B"
+
+    **First, the owner of the machine has to [build the image of 1Cat-vLLM](#build-the-image-of-1cat-vllm)**, once. Then:
 
     ```bash
     ./queve-nano node engine lab-1 vllm \
@@ -667,6 +659,8 @@ Choose the model, and copy its command:
 
 === "Qwen4 35B"
 
+    **First, the owner of the machine has to [build the image of 1Cat-vLLM](#build-the-image-of-1cat-vllm)**, once. Then:
+
     ```bash
     ./queve-nano node engine lab-1 vllm \
       --model RadixArk/Qwen4-35B-A3B-NVFP4 --name qwen4-35b \
@@ -680,6 +674,22 @@ Choose the model, and copy its command:
     ```
 
     Weights: [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4), tested with its version `b5e5f103`.
+
+## Build the image of 1Cat-vLLM
+
+[1Cat-vLLM](https://github.com/1CatAI/1Cat-vLLM) is an engine made from vLLM for the GPUs of the Volta generation. Its authors do not publish its image, so
+**the owner builds it on the machine of the node**, once. It needs some 30 GB of free disk:
+
+```bash
+curl -fL https://github.com/1CatAI/1Cat-vLLM/releases/download/v1.6.1/1cat-vllm-1.6.1-docker.tar.gz | tar xz
+docker build -t 1cat-vllm:1.6.1 \
+  --build-arg APT_MIRROR=http://archive.ubuntu.com/ubuntu \
+  --build-arg PIP_INDEX_URL=https://pypi.org/simple \
+  1cat-vllm-1.6.1-docker
+```
+
+Use this version. It has the license Apache 2.0. From the 2.0 on, it is another engine, 1CatRT, that is not tested here, and its license is not
+open source: it excludes some companies.
 
 ## Known problems
 
