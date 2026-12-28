@@ -25,20 +25,50 @@ To search in the logs of every service, see [Logs](logs.md).
 
 ## Administration
 
-It only listens on the machine itself. From another one, open a tunnel with `ssh -L`. All the [editions](editions.md) have it,
-except Keycloak, that is from *Web admin*.
+Most of the work is done with the commands of above, and in the web pages of some services. All of them come already configured.
 
-| Service | Address | User and password | Documentation |
+**All these pages, except Grafana, only listen on the machine of the platform.** To open them from your computer, make a tunnel first, and then use the same addresses:
+
+```bash
+ssh -L 4000:127.0.0.1:4000 -L 8081:127.0.0.1:8081 you@ai.example.org
+```
+
+### The ones that you will use
+
+| Page | For | Address | User and password, in `.env` |
 |---|---|---|---|
-| [LiteLLM](https://www.litellm.ai): models, keys, budgets and spend | <http://127.0.0.1:4000/ui> | `admin`, `LITELLM_MASTER_KEY` | [Admin UI](https://docs.litellm.ai/docs/proxy/ui) |
-| Keycloak: users and roles | <http://127.0.0.1:8081/auth/admin> | `admin`, `KEYCLOAK_ADMIN_PASSWORD` | [Administration guide](https://www.keycloak.org/docs/latest/server_admin/) |
-| [Komodo](https://komo.do): engines of the [managed nodes](nodes.md#managed-from-the-platform) | <http://127.0.0.1:9120> | `admin`, `KOMODO_ADMIN_PASSWORD` | [Komodo](https://komo.do/docs/intro) |
-| [Prometheus](https://prometheus.io): metrics of the gateway and the engines | <http://127.0.0.1:9090> | None | [Querying](https://prometheus.io/docs/prometheus/latest/querying/basics/) |
+| [LiteLLM](https://www.litellm.ai) | Models, projects, keys, budgets and spend | <http://127.0.0.1:4000/ui> | `admin`, `LITELLM_MASTER_KEY` |
+| [Keycloak](https://www.keycloak.org), from *Web admin* | Users, and who is an administrator | <http://127.0.0.1:8081/auth/admin> | `admin`, `KEYCLOAK_ADMIN_PASSWORD` |
+| [Grafana](https://grafana.com/oss/grafana/) | How the platform is, and how it has been | `/grafana`, in the address of the platform | [Your account](dashboards.md) |
+| [VictoriaLogs](https://victoriametrics.com/products/victorialogs/) | [Searching in the logs](logs.md) of every service | <http://127.0.0.1:9428/select/vmui> | None |
 
-The [dashboards](dashboards.md) draw the metrics, for whoever has the role, and the [alerts](alerts.md) say when
-something fails.
+**LiteLLM** has the models and what is spent. What you do there is explained in [Manage the models](models.md), and in the projects [in LiteLLM](projects-in-litellm.md)
+or [in queve-nano](projects.md):
 
-The metrics are kept for 30 days: change it with `METRICS_RETENTION`. They have neither
+![The models of LiteLLM, with the name and the price of each one](../images/litellm-models.png)
+
+**Keycloak** has the users, in the realm *queve-nano*. You only need it to [create or disable one](projects.md#users), or to [let them see the
+dashboards](dashboards.md#who-sees-them):
+
+![A user in Keycloak, with the switch to disable them](../images/keycloak-user.png)
+
+**Grafana** is where to look if something is slow. [Dashboards](dashboards.md) explains it, and the [alerts](alerts.md) say when something fails, without
+looking:
+
+![The dashboard of the platform, with the requests, the tokens and the time of each answer](../images/dashboards.png)
+
+### The ones that you do not need
+
+They work for the others. You would only open them to investigate a problem:
+
+| Page | What it does for the platform | Use instead | Address | User and password, in `.env` |
+|---|---|---|---|---|
+| [Komodo](https://komo.do) | Starts the engines of the [managed nodes](nodes.md#managed-from-the-platform) | `./queve-nano node` | <http://127.0.0.1:9120> | `admin`, `KOMODO_ADMIN_PASSWORD` |
+| [Prometheus](https://prometheus.io) | Stores the metrics | Grafana | <http://127.0.0.1:9090> | None |
+
+**Do not change anything in Komodo**: the platform does not know what is done there, and the next `node engine` writes over it.
+
+Prometheus keeps the metrics for 30 days: change it with `METRICS_RETENTION`. They have neither
 content nor users, keys or projects. The ones of
 engines on other machines, that are not [nodes](look-after-nodes.md#their-state-and-their-metrics), have to be
 [added](engines.md#its-metrics).
