@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.0](https://github.com/queve-ai/queve-nano/compare/v0.7.0...v0.8.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* a deployment of 0.7 or before cannot be upgraded. Install this version in another directory, and create the projects and the keys again. `upgrade` says so, and changes nothing. In production, the monitoring and the nodes are turned off by default: choose them with `MONITORING=yes` and `NODES=yes`.
+
+### Features
+
+* editions and modules, for whoever installs it ([#229](https://github.com/queve-ai/queve-nano/issues/229)) ([1215547](https://github.com/queve-ai/queve-nano/commit/121554731f128b65a8d5c23b5f5c2fe700be0522))
+* three layers that can be installed on their own ([#225](https://github.com/queve-ai/queve-nano/issues/225)) ([987bcb2](https://github.com/queve-ai/queve-nano/commit/987bcb2fbc17ee65754be34112f809fef57023e0))
+* what is left to a key ([#223](https://github.com/queve-ai/queve-nano/issues/223)) ([581b642](https://github.com/queve-ai/queve-nano/commit/581b6425c8a1130b5b909e8cd472596569f96c48))
+
+
+### Bug fixes
+
+* the credit of a key says that the gateway is busy ([#230](https://github.com/queve-ai/queve-nano/issues/230)) ([5f80712](https://github.com/queve-ai/queve-nano/commit/5f80712dc803b2a42ef6a8dd5eb6012fb35fd728))
+
 ## [0.7.0](https://github.com/queve-ai/queve-nano/compare/v0.6.0...v0.7.0) (2026-12-27)
 
 
