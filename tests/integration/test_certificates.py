@@ -73,6 +73,7 @@ def test_a_public_certificate() -> None:
     fetch = "wget -qO- --no-check-certificate https://pebble:15000/roots/0"
     root = run("docker", "exec", f"{NAME}-caddy", "sh", "-c", fetch)
     context = ssl.create_default_context(cadata=root)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     deadline = time.monotonic() + 60
     while True:
         try:
