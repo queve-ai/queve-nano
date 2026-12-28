@@ -199,14 +199,14 @@ async def create_key(request: Request) -> Response:
     project = request.path_params["project"]
     settings = request.app.state.settings
     try:
-        secret = await keys.create(settings, person["id"], project, name, int(days))
+        created = await keys.create(settings, person["id"], project, name, int(days))
     except httpx2.HTTPStatusError as problem:
         raise rejection(problem) from problem
     log.info("Person %s: key created in the project %s", person["id"], project)
     # Not a redirection: the key is only in this answer, and is not kept anywhere.
     values: dict[str, Any] = {
         "created": name,
-        "secret": secret,
+        "secret": created["key"],
         "periods": keys.PERIODS,
         "name_size": keys.NAME,
     }

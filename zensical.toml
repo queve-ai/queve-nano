@@ -43,6 +43,7 @@ nav = [
     { "Users and projects" = [
       { "In LiteLLM" = "product/administrators/projects-in-litellm.md" },
       { "In queve-nano" = "product/administrators/projects.md" },
+      { "Applications" = "product/administrators/applications.md" },
     ] },
     { "Operation" = [
       { "Operate and upgrade" = "product/administrators/operate.md" },

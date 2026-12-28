@@ -3,7 +3,7 @@
 from nano.part import Command, Part
 from starlette.routing import Route
 
-from nano_web import pages, people, projects
+from nano_web import applications, pages, people, projects, register
 from nano_web.settings import Settings
 
 MIGRATIONS = (
@@ -18,16 +18,30 @@ MIGRATIONS = (
     CREATE INDEX ON invitations (email);
     """,
     "ALTER TABLE invitations ADD owner boolean NOT NULL DEFAULT false;",
+    """
+    -- `projects` has identifiers, `personal` or `all`.
+    CREATE TABLE applications (name text PRIMARY KEY, url text NOT NULL, projects text[] NOT NULL);
+    -- The projects that each one has received, to tell it when they are deleted.
+    CREATE TABLE application_projects (
+        application text NOT NULL REFERENCES applications ON DELETE CASCADE,
+        uid text NOT NULL,
+        project text NOT NULL,
+        PRIMARY KEY (application, uid)
+    );
+    """,
 )
 
 PART = Part(
     settings=Settings,
-    routes=(Route("/internal/sign-in", people.sign_in), *pages.ROUTES),
+    routes=(Route("/internal/sign-in", people.sign_in), *applications.ROUTES, *pages.ROUTES),
     tasks=(people.repeat,),
     migrations=MIGRATIONS,
     commands={
         "projects": Command("create projects", projects.add_arguments, projects.run),
         "people": Command("check the people", projects.add_people_arguments, projects.run),
+        "applications": Command(
+            "applications that spend in the name of people", register.add_arguments, register.run
+        ),
         "examples": Command(
             "create the example projects of a trial", projects.add_example_arguments, projects.run
         ),

@@ -6,6 +6,7 @@ models. Only about the key of who calls, so nobody sees another one.
 
 import hashlib
 import os
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -34,6 +35,20 @@ def limits(key: dict[str, Any], project: dict[str, Any]) -> list[tuple[float, fl
     ]
 
 
+def identity(info: dict[str, Any], person: str | None) -> dict[str, Any]:
+    """The project of a key. `uid` is another one if it is deleted and created again."""
+    created = datetime.fromisoformat(info["created_at"]).timestamp()
+    metadata = info["metadata"] or {}
+    return {
+        "id": info["team_id"],
+        "uid": hashlib.sha256(f"{info['team_id']} {created}".encode()).hexdigest()[:32],
+        "name": info["team_alias"] or info["team_id"],
+        "personal": bool(metadata.get("personal")),
+        "owner": person in metadata.get("owners", []),
+        "trusted_nodes": bool(metadata.get("trusted_nodes")),
+    }
+
+
 @app.get("/api/v1/key")
 async def credit(request: Request) -> JSONResponse:
     own = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
@@ -59,7 +74,8 @@ async def credit(request: Request) -> JSONResponse:
     # The one that is going to be exhausted first.
     remaining, limit, reset = min(left, key=lambda item: item[0], default=(None, None, None))
     data = {"label": key["key_alias"], "usage": key["spend"], "limit": limit}
-    data["project"] = project["team_info"]["team_alias"] if project else None
+    data["person"] = {"id": key["user_id"]} if key["user_id"] else None
+    data["project"] = identity(project["team_info"], key["user_id"]) if project else None
     return JSONResponse({"data": {**data, "limit_remaining": remaining, "limit_reset": reset}})
 
 

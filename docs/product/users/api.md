@@ -45,7 +45,24 @@ curl https://ai.example.org/api/v1/key -H "Authorization: Bearer $KEY"
 ```
 
 ```json
-{"data": {"label": "my-key", "project": "Physics lab", "usage": 1.5, "limit": 20, "limit_remaining": 12.25, "limit_reset": "2027-01-04T00:00:00Z"}}
+{
+  "data": {
+    "label": "my-key",
+    "usage": 1.5,
+    "limit": 20,
+    "limit_remaining": 12.25,
+    "limit_reset": "2027-01-04T00:00:00Z",
+    "person": {"id": "9a3f7c52-1f0e-4c0b-9d57-0c1f3d0a4e11"},
+    "project": {
+      "id": "physics-lab",
+      "uid": "4f0c1d6be2a94e0b8c1d5a7f3e9b2c60",
+      "name": "Physics lab",
+      "personal": false,
+      "owner": true,
+      "trusted_nodes": false
+    }
+  }
+}
 ```
 
 A request spends from the key, from what you can use in the project, and from the project. `limit`, `limit_remaining` and
@@ -54,8 +71,8 @@ A request spends from the key, from what you can use in the project, and from th
 use in asking more often. An error 503 means that the platform is busy: try later.
 
 The format is the one of
-[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date, and `project`, which it does not
-have.
+[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date, and `person` and `project`,
+which it does not have. `uid` is another one if a project is deleted and created again with the same name.
 
 ## Service classes
 

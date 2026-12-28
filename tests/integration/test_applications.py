@@ -1,0 +1,264 @@
+"""An application of the organization, that spends in the name of who has signed in to it."""
+
+import re
+import subprocess
+from collections.abc import Callable, Iterator
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+
+import httpx2
+import pytest
+
+from .browser import Browser
+from .conftest import MODEL, Keycloak, Stack, chat
+
+URL = "https://notes.example.org"
+CALLBACK = f"{URL}/sign-in/callback/"
+VERIFIER, CHALLENGE = (
+    "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+    "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+)
+Nano = Callable[..., str]
+
+
+class Application:
+    def __init__(self, stack: Stack, nano: Nano, name: str, *options: str) -> None:
+        self.stack, self.nano, self.name = stack, nano, name
+        output = self.register(*options)
+        found = re.search(r"(?m)^client_secret: (\S+)$", output)
+        assert found, output
+        self.secret = found[1]
+        self.http = httpx2.Client(base_url=stack.url("web", 8000), timeout=60)
+        self.http.auth = (name, self.secret)
+
+    def register(self, *options: str) -> str:
+        password = self.stack.secrets["KEYCLOAK_ADMIN_PASSWORD"]
+        return self.nano(
+            "applications", "add", self.name, "--url", URL, *options,
+            KEYCLOAK_ADMIN_PASSWORD=password,
+        )  # fmt: skip
+
+    def remove(self) -> None:
+        password = self.stack.secrets["KEYCLOAK_ADMIN_PASSWORD"]
+        self.nano("applications", "remove", self.name, KEYCLOAK_ADMIN_PASSWORD=password)
+
+    def sign_in(self, username: str, scope: str = "openid profile email") -> httpx2.Response:
+        """What the application does when somebody enters. Return the answer with the tokens."""
+        issuer = f"{self.stack.base_url}/auth/realms/nano/protocol/openid-connect"
+        options = {
+            "client_id": self.name, "response_type": "code", "scope": scope,
+            "redirect_uri": CALLBACK, "code_challenge": CHALLENGE, "code_challenge_method": "S256",
+        }  # fmt: skip
+        with Browser(self.stack, username) as browser:
+            arrival = browser.open(f"{issuer}/auth", CALLBACK, options)
+            query = parse_qs(urlsplit(arrival).query)
+            assert "code" in query, query
+            return browser.http.post(
+                f"{issuer}/token",
+                data={
+                    "grant_type": "authorization_code", "client_id": self.name,
+                    "client_secret": self.secret, "code": query["code"][0],
+                    "code_verifier": VERIFIER, "redirect_uri": CALLBACK,
+                },
+            )  # fmt: skip
+
+    def sign_in_error(self, username: str, scope: str) -> str:
+        with pytest.raises(AssertionError) as error:
+            self.sign_in(username, scope)
+        found = re.search(r"'error': \['(\w+)'\]", str(error.value))
+        assert found, error.value
+        return found[1]
+
+    def token(self, username: str) -> str:
+        return str(self.sign_in(username).raise_for_status().json()["access_token"])
+
+    def projects(self, token: str) -> dict[str, dict[str, Any]]:
+        answer = self.http.get("/applications/projects", headers={"X-Person-Token": token})
+        found = answer.raise_for_status().json()["projects"]
+        return {project["id"]: project for project in found}
+
+    def key(self, token: str, project: str) -> httpx2.Response:
+        path = f"/applications/projects/{project}/key"
+        return self.http.put(path, headers={"X-Person-Token": token})
+
+
+@pytest.fixture
+def register(stack: Stack, nano: Nano) -> Iterator[Callable[..., Application]]:
+    created: list[Application] = []
+
+    def create(name: str, *options: str) -> Application:
+        created.append(Application(stack, nano, name, *options))
+        return created[-1]
+
+    yield create
+    for application in created:
+        application.remove()
+        application.http.close()
+
+
+def problem(answer: httpx2.Response) -> tuple[int, str]:
+    return answer.status_code, answer.json()["error"]["type"]
+
+
+def test_it_spends_as_the_person(  # noqa: PLR0913, PLR0917
+    stack: Stack, public: httpx2.Client, admin: httpx2.Client, nano: Nano,
+    register: Callable[..., Application], name: str,
+) -> None:  # fmt: skip
+    nano("projects", "create", name, "--name", "Notes lab", "--budget", "20", "--model", MODEL,
+         "--trusted-nodes", "--owner", "alice@example.org")  # fmt: skip
+    application = register(f"notes-{name}", "--projects", f"personal,{name}")
+    token = application.token("alice")
+
+    found = application.projects(token)
+    personal = next(project for project in found.values() if project["personal"])
+    assert set(found) == {name, personal["id"]}  # and not the others of alice
+    project = found[name]
+    assert project == {
+        "id": name, "uid": project["uid"], "name": "Notes lab", "personal": False, "owner": True,
+        "trusted_nodes": True, "models": [MODEL], "limit": 20, "limit_remaining": 20,
+        "limit_reset": project["limit_reset"],
+    }  # fmt: skip
+    assert personal["models"] is None
+
+    first = application.key(token, name).raise_for_status().json()
+    assert first["expires"]
+    assert chat(public, first["key"], "Hello").status_code == 200
+    info = admin.get("/key/info", params={"key": first["key"]}).json()["info"]
+    assert info["team_id"] == name
+    assert info["metadata"]["application"] == application.name
+
+    # The key says by itself of whom it is, with the same identifier.
+    headers = {"Authorization": f"Bearer {first['key']}"}
+    own = public.get("/api/v1/key", headers=headers).json()["data"]
+    assert own["person"] == {"id": info["user_id"]}
+    assert own["project"] == {
+        field: project[field]
+        for field in ("id", "uid", "name", "personal", "owner", "trusted_nodes")
+    }
+
+    # Another one replaces it, and the first one goes on for some minutes.
+    second = application.key(token, name).raise_for_status().json()
+    assert second["key"] != first["key"]
+    assert chat(public, first["key"], "Hello").status_code == 200
+    ends = {key: admin.get("/key/info", params={"key": key}).json()["info"]["expires"]
+            for key in (first["key"], second["key"])}  # fmt: skip
+    assert ends[first["key"]] < ends[second["key"]]
+
+    path = f"/applications/projects/{name}/key"
+    assert application.http.delete(path, headers={"X-Person-Token": token}).status_code == 204
+    assert chat(public, second["key"], "Hello").status_code == 401
+    assert "sk-" not in stack.compose("logs", "web")
+
+
+def test_only_where_it_is_allowed(
+    nano: Nano, register: Callable[..., Application], name: str, public: httpx2.Client
+) -> None:
+    nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+    application = register(f"one-{name}", "--projects", name)
+    alice, bob = application.token("alice"), application.token("bob")
+    assert set(application.projects(alice)) == {name}
+    assert application.projects(bob) == {}  # allowed, but he is not a member
+    assert problem(application.key(bob, name)) == (404, "project_not_found")
+    assert problem(application.key(alice, "nothing")) == (404, "project_not_found")
+
+    secret = application.key(alice, name).json()["key"]
+    application.register("--projects", "all")
+    assert chat(public, secret, "Hello").status_code == 401  # what is allowed has changed
+    assert len(application.projects(alice)) > 1
+    assert public.get("/applications/projects").status_code != 401  # the entry does not have it
+
+
+def test_who_arrives_by_the_application(
+    stack: Stack, keycloak: Keycloak, nano: Nano, register: Callable[..., Application], name: str
+) -> None:
+    """They have never opened the platform, and somebody has invited them to a project."""
+    password = {"type": "password", "value": stack.secrets["DEV_USER_PASSWORD"]}
+    body = {"username": name, "email": f"{name}@example.org", "firstName": "Ann", "lastName": "New"}
+    users = f"{keycloak.url}/admin/realms/organization/users"
+    answer = keycloak.admin.post(users, json={**body, "enabled": True, "credentials": [password]})
+    answer.raise_for_status()
+    nano("projects", "create", name, "--budget", "20", "--owner", f"{name}@example.org")
+    application = register(f"new-{name}", "--projects", "all")
+    found = application.projects(application.token(name))
+    assert len(found) == 2
+    assert found[name]["owner"]
+    assert any(project["personal"] for project in found.values())
+
+
+def test_who_is_who(
+    stack: Stack, keycloak: Keycloak, register: Callable[..., Application], name: str
+) -> None:
+    application = register(f"a-{name}", "--projects", "personal")
+    other = register(f"b-{name}", "--projects", "personal")
+    token = application.token("bob")
+    person = {"X-Person-Token": token}
+    path = "/applications/projects"
+    url = stack.url("web", 8000) + path
+
+    assert problem(other.http.get(path, headers=person)) == (401, "invalid_person")
+    assert problem(application.http.get(path)) == (401, "invalid_person")
+    changed = {"X-Person-Token": token[:-8] + "AAAAAAAA"}
+    assert problem(application.http.get(path, headers=changed)) == (401, "invalid_person")
+    for auth in ((application.name, "wrong"), ("chat", stack.secrets["CHAT_CLIENT_SECRET"])):
+        answer = httpx2.get(url, headers=person, auth=auth)
+        assert problem(answer) == (401, "invalid_application")
+    assert problem(httpx2.get(url, headers=person)) == (401, "invalid_application")
+
+    (bob,) = keycloak.admin.get("users", params={"username": "bob", "exact": True}).json()
+    keycloak.enable(bob["id"], enabled=False)
+    try:
+        assert problem(application.http.get(path, headers=person)) == (401, "invalid_person")
+    finally:
+        keycloak.enable(bob["id"], enabled=True)
+
+
+def test_work_without_the_person(register: Callable[..., Application], name: str) -> None:
+    scope = "openid profile email offline_access"
+    application = register(f"now-{name}", "--projects", "personal")
+    assert application.sign_in_error("alice", scope) == "invalid_scope"
+    # It can be changed later, in both directions.
+    application.register("--projects", "personal", "--offline")
+    later = application
+    answer = later.sign_in("alice", scope).raise_for_status().json()
+    assert answer["refresh_expires_in"] == 0 or "offline_access" in answer["scope"]
+    assert later.projects(answer["access_token"])
+    application.register("--projects", "personal")
+    assert application.sign_in_error("alice", scope) == "invalid_scope"
+
+
+def test_a_project_that_was_deleted(
+    admin: httpx2.Client, nano: Nano, register: Callable[..., Application], name: str
+) -> None:
+    create = ("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+    nano(*create)
+    application = register(f"docs-{name}", "--projects", "all")
+    token = application.token("alice")
+    uid = application.projects(token)[name]["uid"]
+
+    def deleted() -> list[str]:
+        body = {"uids": [uid, "unknown"]}
+        answer = application.http.post("/applications/projects/check", json=body)
+        found: list[str] = answer.raise_for_status().json()["deleted"]
+        return found
+
+    admin.post("/team/update", json={"team_id": name, "max_budget": 30}).raise_for_status()
+    assert application.projects(token)[name]["uid"] == uid
+    assert deleted() == []
+    admin.post("/team/delete", json={"team_ids": [name]}).raise_for_status()
+    assert deleted() == [uid]
+    nano(*create)
+    assert application.projects(token)[name]["uid"] != uid
+    assert deleted() == [uid]
+
+
+def test_mistakes(stack: Stack, nano: Nano, name: str) -> None:
+    password = {"KEYCLOAK_ADMIN_PASSWORD": stack.secrets["KEYCLOAK_ADMIN_PASSWORD"]}
+    for application, projects, expected in (
+        ("chat", "all", "already exists"),
+        (f"x-{name}", "nothing", "does not exist"),
+    ):
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            nano("applications", "add", application, "--url", URL, "--projects", projects,
+                 **password)  # fmt: skip
+        assert expected in error.value.stderr
+    assert name not in nano("applications", "list")
