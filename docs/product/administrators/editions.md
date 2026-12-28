@@ -2,11 +2,13 @@
 
 queve-nano has **three editions, and each one has everything that the previous one has**. You install the one that you need, and
 nothing of the larger ones runs: neither their services, nor their databases, nor their passwords. Everything that your
-edition has is on from the beginning.
+edition has is on from the beginning. Each edition needs the one below:
 
 ```mermaid
-flowchart BT
-    models["<b>Models API</b><br>The API, with budgets<br>Batches, nodes and monitoring"] --> web["<b>Web admin</b><br>Sign-in, and page of projects"] --> services["<b>AI services</b><br>Web chat"]
+%%{init: {"flowchart": {"wrappingWidth": 700, "rankSpacing": 30, "padding": 10}}}%%
+flowchart TB
+    services["<b>AI services</b>: the web chat"] --> web["<b>Web admin</b>: sign-in, and the page of the projects"]
+    web --> models["<b>Models API</b>: the API with budgets, batches, nodes and monitoring"]
 ```
 
 ## Which one do I need?

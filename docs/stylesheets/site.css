@@ -4,3 +4,9 @@ article.md-typeset img,
   border: 1px solid #c4c7cc;
   border-radius: 6px;
 }
+
+/* The diagrams, in the centre. */
+.md-typeset .mermaid {
+  display: flex;
+  justify-content: center;
+}
