@@ -29,7 +29,7 @@ example people and projects.
 
 ## 2. The API
 
-**With any edition.** The trial has an example project with a key, `DEMO_KEY`, and a small model, `demo-model`, whose answers are
+The trial has an example project with a key, `DEMO_KEY`, and a small model, `demo-model`, whose answers are
 simple:
 
 ```bash
@@ -82,7 +82,7 @@ With *Models API*, you have finished: there is no page for users, and <https://1
 
 ## 5. The monitoring
 
-**With any edition.** Open <https://127.0.0.1:8443/grafana>. From *Web admin*, the person needs
+Open <https://127.0.0.1:8443/grafana>. From *Web admin*, the person needs
 [a role](dashboards.md#who-sees-them). With *Models API*, sign in as `admin`, with the password that `echo $GRAFANA_ADMIN_PASSWORD` shows.
 
 ![The dashboard of the platform, with the requests, the tokens and the time of each answer](../images/dashboards.png)
