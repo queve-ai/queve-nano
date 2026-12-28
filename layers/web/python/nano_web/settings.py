@@ -4,7 +4,7 @@ import os
 from dataclasses import dataclass, field
 
 from nano import settings
-from nano.settings import number, with_profile
+from nano.settings import number
 
 
 @dataclass(frozen=True)
@@ -21,8 +21,8 @@ class Settings(settings.Settings):
     personal_period: str = field(
         default_factory=lambda: os.environ.get("PERSONAL_BUDGET_PERIOD") or "7d"
     )
-    # Empty without the chat: then nobody has a key for it.
-    chat_secret: str = field(default_factory=lambda: with_profile("chat", "CHAT_PERSON_SECRET"))
+    # The layer of the chat adds it. Empty: nobody has a key for it.
+    chat_secret: str = field(default_factory=lambda: os.environ.get("CHAT_PERSON_SECRET", ""))
     # Empty: all of them.
     email_domains: tuple[str, ...] = field(
         default_factory=lambda: tuple(
