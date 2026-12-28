@@ -4,7 +4,7 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../../README.md) links to the documentation of the latest release.
 
-**It needs `MONITORING=yes`** in `.env`: see [the layers](layers.md).
+**It needs `MONITORING=yes`** in `.env`: see [the modules](editions.md#the-optional-modules).
 
 The platform writes to you when something fails, and again when it is solved. They come from
 [Grafana](dashboards.md), where they are also in **Alerting**.

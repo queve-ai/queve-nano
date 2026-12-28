@@ -4,16 +4,17 @@
 > In the `main` branch, this page may describe changes that are not released yet. The
 > [README](../../README.md) links to the documentation of the latest release.
 
-**Not every platform has the same.** Whoever installs it chooses its layers, one on top of the other:
+**Not every platform has the same.** Whoever installs it chooses one of three editions, and each one has what the previous one
+has:
 
-| Layer | What people have |
+| Edition | What people have |
 |---|---|
-| **Models** | Only the API, with a key that the administrator gives them |
-| **Web** | Also a page where they enter with the account of the organization, see their projects and create their keys |
-| **Chat** | Also a chat in the browser |
+| **Models API** | Only the API, with a key that the administrator gives them |
+| **Web admin** | Also a page where they enter with the account of the organization, see their projects and create their keys |
+| **AI services** | Also a chat in the browser, and other services later |
 
-The batches, the machines of other people and the monitoring are optional too. Each page says what it needs, and
-[The layers](administrators/layers.md) compares them.
+Each edition has optional modules, such as the batches, the machines of other people, the monitoring or the chat. Each page says what it needs, and
+[The editions](administrators/editions.md) compares them.
 
 Choose what you do with the platform:
 

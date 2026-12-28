@@ -3,7 +3,7 @@
   "any": [
     "BATCHES",
     "NODES",
-    "WEB"
+    "web-admin"
   ],
   "secrets": {
     "NANO_DB_PASSWORD": "",

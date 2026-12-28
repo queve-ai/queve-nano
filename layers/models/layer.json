@@ -1,5 +1,7 @@
 {
   "order": 0,
+  "edition": "models-api",
+  "about": "only the API, with keys that you give",
   "secrets": {
     "LITELLM_MASTER_KEY": "sk-",
     "LITELLM_SALT_KEY": "sk-",
