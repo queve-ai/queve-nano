@@ -6,15 +6,15 @@ for, with its name in `./queve-nano status` and in `./queve-nano logs <name>`.
 This is the way of a request, from the top to the bottom:
 
 ```mermaid
-%%{init: {"flowchart": {"rankSpacing": 40, "nodeSpacing": 25, "padding": 10}}}%%
+%%{init: {"flowchart": {"rankSpacing": 40, "nodeSpacing": 12, "padding": 6}}}%%
 flowchart TB
     people(["Users and programs"]) --> caddy["<b>caddy</b><br>the entry"]
     caddy --> keycloak["<b>keycloak</b><br>sign-in"]
     caddy --> web["<b>web</b><br>projects"]
+    caddy --> litellm["<b>litellm</b><br>keys and budgets"]
     caddy --> chat["<b>chat</b><br>LibreChat"]
     caddy --> batches["<b>batches</b><br>can wait"]
-    caddy --> litellm
-    web --> litellm["<b>litellm</b><br>keys and budgets"]
+    web --> litellm
     chat --> litellm
     batches --> litellm
     litellm --> engine["An engine on<br>this machine"]

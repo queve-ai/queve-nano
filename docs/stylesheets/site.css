@@ -5,10 +5,24 @@ article.md-typeset img,
   border-radius: 6px;
 }
 
-/* The diagrams, in the centre. */
+/* The diagrams, in the centre, and with letters as large as the ones of the text. Theirs always have 16px, and the ones of the
+   text 15px, or 16.5px and 18px on wide screens. */
 .md-typeset .mermaid {
   display: flex;
   justify-content: center;
+  zoom: 0.9375;
+}
+
+@media screen and (min-width: 100em) {
+  .md-typeset .mermaid {
+    zoom: 1.03125;
+  }
+}
+
+@media screen and (min-width: 125em) {
+  .md-typeset .mermaid {
+    zoom: 1.125;
+  }
 }
 
 /* The name of an option, in one line. */
