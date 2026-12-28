@@ -1,0 +1,6 @@
+/* Most of the images are screenshots with a white background: without a border, they do not have an end. */
+article.md-typeset img,
+.glightbox-container .gslide-image img {
+  border: 1px solid #c4c7cc;
+  border-radius: 6px;
+}

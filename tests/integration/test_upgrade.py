@@ -29,6 +29,7 @@ class People:
         key = httpx2.post(url, headers=admin, json={}, timeout=60).raise_for_status().json()["key"]
         self.key = {"Authorization": f"Bearer {key}"}
         self.cuts: dict[str, float] = {}
+        self.failures: list[str] = []
         self.long = ""
         self.stop = threading.Event()
         parts = ("/", "/healthz", "/auth/realms/nano", "/v1/models", "/v1/chat/completions")
@@ -51,10 +52,13 @@ class People:
                         answer = client.post(path, headers=self.key, json=self.body(max_tokens=2))
                     else:
                         answer = client.get(path, headers=self.key)
-                    works = answer.status_code == 200
-                except httpx2.HTTPError:
-                    works = False
-                if not works:
+                    problem = (
+                        "" if answer.status_code == 200 else f"{answer.status_code} {answer.text}"
+                    )
+                except httpx2.HTTPError as error:
+                    problem = repr(error)
+                if problem:
+                    self.failures.append(f"{path}: {problem[:200]}")
                     failing = failing or asked
                     self.cuts[path] = max(self.cuts[path], time.monotonic() - failing)
                 else:
@@ -125,7 +129,7 @@ def test_upgrade(tmp_path: Path) -> None:
         with People(deployment, long=True) as people:
             time.sleep(3)
             deployment.script("start")
-        assert not any(people.cuts.values()), people.cuts
+        assert not people.failures
         assert people.long == "data: [DONE]"
         after = containers()
         assert {name for name in after if after[name] != before[name]} == {

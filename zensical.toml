@@ -5,6 +5,7 @@ site_description = "A local AI platform, that shares the compute of your GPUs am
 repo_url = "https://github.com/queve-ai/queve-nano"
 repo_name = "queve-ai/queve-nano"
 docs_dir = "docs"
+extra_css = ["stylesheets/site.css"]
 
 # As in a book: each page leads to the next one.
 nav = [
@@ -104,3 +105,5 @@ pymdownx.quotes.callouts = true
 pymdownx.superfences.custom_fences = [
   { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
 ]
+# An image opens larger with a click.
+zensical.extensions.glightbox = {}
