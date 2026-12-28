@@ -45,7 +45,8 @@ The authors of each engine document them all:
 
 - These pages are of the last version of each engine. Yours can be older, and not have a new option: then it does not
   start, and `node logs`, or `docker compose logs`, says which one it rejects.
-- **Do not write the ones that the platform already gives**: the model, its name, the address, the port, the key and the priorities.
+- **Do not repeat the options that the platform already gives to the engine.** In vLLM they are `--model`, `--served-model-name`, `--host`, `--port`, `--api-key` and
+  `--scheduling-policy`, and the others have similar ones. If you write another value, the platform may not find the engine, or the chat may wait for the batches.
 - The tested [language models](language-models.md), and the ones of [images, audio and video](images-and-audio.md), are complete examples.
 
 ### Options for the size of the GPU
