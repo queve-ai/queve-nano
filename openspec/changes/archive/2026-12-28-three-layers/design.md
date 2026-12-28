@@ -58,6 +58,19 @@ If avoiding a repetition makes the code complicated, it is repeated, and a test 
 So it does not know the layers, and removing an upper directory leaves something that installs. It is the piece with the
 highest risk of growing: if it does, repeating something is better.
 
+What a directory declares is in its `layer.json`: its option, the ones that it needs, its secrets, which databases are copied
+and what an upgrade replaces. The checks of some options, such as the identity provider, stay in the installer.
+
+### One process for each part, with its routes and its work
+
+The base has one program that starts the part that it is asked for. Each package declares its routes, periodic work, tables and
+commands in `part.py`. Before, one process received the batches and another one sent them, and shared a disk.
+
+### The development environment is the same layers
+
+It was a Compose file of 626 lines, next to another one of 860 for the release, and a test compared their images. Now it is the
+files of the layers, and one with the differences.
+
 ### One image and one version
 
 The image of the own code has a package for each layer. Several images would only save disk, and somebody would have to know
@@ -98,4 +111,5 @@ While the versions are 0.x, a migration costs more than it gives.
 - The minimum has 4 containers, takes about 1 GB, and runs less than 200 lines of own code.
 - Without `layers/web/` and `layers/services/`, the project installs and passes its unit tests. The integration tests and the
   development environment start everything: a fork removes the lines of its layers from `compose.yaml`.
-- The total of own code does not grow.
+- The total of own code does not grow. **It has grown** from 5,900 to 6,050 lines: 40 of the credit, and the rest, what each part
+  declares. There are some 350 lines less of Compose files, which are not counted there.

@@ -3,7 +3,7 @@
 ## Why
 
 Whoever has a key only knows that its budget is exhausted when a request is rejected. The page of the projects says how much
-is left, but in the first of the [three layers](../../three-layers/proposal.md) there is no page, and a program cannot read it.
+is left, but in the first of the [three layers](../2026-12-28-three-layers/proposal.md) there is no page, and a program cannot read it.
 
 ## What Changes
 

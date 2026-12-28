@@ -16,6 +16,17 @@ the one below, and SHALL NOT need the ones above.
 - **WHEN** somebody removes the directories of the web and the services from the project
 - **THEN** what is left is built and installed, and its unit tests pass
 
+#### Scenario: A layer is added or removed later
+
+- **WHEN** an administrator changes the option of a layer, and starts the platform again
+- **THEN** its services start or stop, and the others go on
+- **AND** its data is kept, for when it is chosen again
+
+#### Scenario: A layer without the one below
+
+- **WHEN** an administrator chooses the chat without the web
+- **THEN** nothing changes, and the error says what is missing
+
 ### Requirement: Installation of another architecture
 
 An upgrade from a version without layers SHALL stop before changing anything, and say that it has to be installed again.
