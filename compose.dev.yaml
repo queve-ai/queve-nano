@@ -30,6 +30,8 @@ services:
       --metrics
     volumes:
       - models:/models:ro
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     healthcheck:
       test: [CMD, curl, --fail, --silent, "http://127.0.0.1:8080/health"]
       interval: 10s
@@ -49,6 +51,8 @@ services:
     volumes:
       - ./editions/models-api/llama-cpp:/config:ro
       - models:/models
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
 
   # The alias of the trial.
   chat-key:
