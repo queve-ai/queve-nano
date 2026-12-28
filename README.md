@@ -22,16 +22,25 @@ editions][editions] compares them in detail.
 
 ## Install it
 
-**It only works on Linux.** You need [Docker](https://docs.docker.com/engine/install/) with Compose 2.24 or newer, and 15 GB of disk. A trial
-with everything needs about 4 GB of free memory.
+**It only works on Linux.** You need [Docker](https://docs.docker.com/engine/install/) with Compose 2.24 or newer, and 15 GB
+of disk.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | sh
 ```
 
-It asks what it needs, and leaves everything in the directory `queve-nano`. A trial has example users and projects, and
-only listens on your machine. The first start takes several minutes. The [first steps][first-steps] say what to do then,
-and [Install][install], how to do it for production or step by step.
+It leaves everything in the directory `queve-nano`, and the first thing that it asks is which of these two you want:
+
+| | Trial | Production |
+|---|---|---|
+| **For** | Seeing how it works, on your own computer | Real use, by the users of your organization |
+| **Models** | A small one, included. **It does not need a GPU** | The ones that you choose, on your GPUs or from a provider |
+| **Users and projects** | Examples, already created | Yours |
+| **Who can enter** | Only you, from the same machine | Whoever reaches the address that you give it, such as `https://ai.example.org` |
+| **Memory** | About 4 GB, with everything | The one of the edition, and the one of your models |
+
+A trial cannot become a production deployment later: install that one apart. The [first steps][first-steps] show what to do
+with a trial, and [Install][install] explains the options of production.
 
 ## Features
 

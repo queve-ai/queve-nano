@@ -160,8 +160,10 @@ ask() {
 interview() {
   local answer
   answers=()
-  echo "A trial has examples and only listens on this machine."
-  case $(ask "Install a trial? (y/n)" y) in
+  echo "Trial: to see how it works. It has example users and projects and a small model, does not need"
+  echo "a GPU, and only listens on this machine."
+  echo "Production: for real use, with your address, your users and your models."
+  case $(ask "Install a trial? If not, it is for production (y/n)" y) in
     [Yy]*) answers+=(--deployment trial) ;;
     *) answers+=(--deployment production) ;;
   esac
