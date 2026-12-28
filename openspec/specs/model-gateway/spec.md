@@ -136,12 +136,37 @@ be exhausted first, what is left of it and when it is renewed. The answer SHALL 
 - **WHEN** the budget of the key is exhausted
 - **THEN** the answer says that nothing is left
 
+#### Scenario: Key that can only use the models
+
+- **WHEN** a key that was created in the page of LiteLLM, which only lets it use the models, asks for its credit
+- **THEN** it receives it as any other
+
 #### Scenario: Wrong key
 
-- **WHEN** the key does not exist
+- **WHEN** the key does not exist, or is blocked
 - **THEN** the answer is 401
 
 #### Scenario: Busy gateway
 
 - **WHEN** the gateway is too busy to answer
 - **THEN** the answer is 503, and says when to try again
+
+### Requirement: Page of help
+
+Every edition SHALL have a public page that says what a user has in it, the address for the programs and whom to ask, and that lets them check a key: if it works, its
+project, what is left and its models. The key MUST only be sent to the platform. In the edition that only has the API, it SHALL be the first page.
+
+#### Scenario: Only the API
+
+- **WHEN** somebody opens the address of a platform that only has the API
+- **THEN** they see that they need a key, who gives it, and the address for their programs
+
+#### Scenario: Check a key
+
+- **WHEN** a user writes their key in the page
+- **THEN** they see its project, the credits that are left and the models that it can use
+
+#### Scenario: Check a wrong key
+
+- **WHEN** the key is wrong or is blocked
+- **THEN** the page says that it does not work

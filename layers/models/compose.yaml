@@ -24,9 +24,16 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS}
       TLS: ${TLS:-internal}
+      EDITION: ${EDITION:-ai-services}
+      CHAT: ${CHAT:-yes}
+      CONTACT: ${CONTACT:-}
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
+      - source: help
+        target: /srv/help.html
+      - source: help-es
+        target: /srv/help/es.json
     volumes:
       - caddy:/data
       # The one of the organization, if it has one.
@@ -133,6 +140,10 @@ volumes:
 configs:
   caddyfile:
     file: layers/models/caddy/Caddyfile
+  help:
+    file: layers/models/caddy/help.html
+  help-es:
+    file: layers/models/caddy/locale/es.json
   create-database:
     file: layers/models/database/create-database.sh
   credit:

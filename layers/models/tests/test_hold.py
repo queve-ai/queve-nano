@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Any
 
 import pytest
-from nano.hold import busy, dates, engines, parse, within
+from nano.hold import busy, dates, engines, most, ordered, parse, within
 
 HOURS = "mon-fri 9-20, sat 10-14"
 
@@ -57,3 +57,17 @@ def test_a_model_is_busy_when_all_its_engines_have_a_queue() -> None:
     assert busy(found, {"one": 1, "two": 3}) == {"a"}
     # Without the metrics of an engine, nothing is held because of it.
     assert busy(found, {"one": 1}) == set()
+
+
+def test_what_the_administrator_says_of_each_model() -> None:
+    def engine(name: str, **parameters: Any) -> dict[str, Any]:
+        return {"model_name": name, "model_info": {}, "litellm_params": parameters}
+
+    deployments = [
+        engine("a", model="hosted_vllm/a", max_parallel_requests=16),
+        engine("a", model="a", custom_llm_provider="hosted_vllm", max_parallel_requests=8),
+        engine("b", model="hosted_vllm/b", max_parallel_requests=16),
+        engine("b", model="openai/b"),
+    ]
+    assert ordered(deployments) == {"a"}
+    assert most(deployments) == {"a": 24}

@@ -1,9 +1,5 @@
 # The API
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
-
 The API is compatible with OpenAI's. Its base URL is the address of the platform
 followed by `/v1`, and every request carries a key. [Create yours](projects.md#create-a-key) in the
 project that pays for it or, if your platform [does not have that page](README.md), ask the administrator for one:
@@ -37,18 +33,19 @@ model would mean calculating them all again.
 ## What there is
 
 The available paths are `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`,
-`/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`, which answer 404 if your platform does not
-have them. And `/api/v1/key`, which says
+`/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`. And `/api/v1/key`, which says
 [what is left](#what-is-left).
 
 ## What is left
+
+The page `/help` of the platform shows it, if you write your key there. From a program:
 
 ```bash
 curl https://ai.example.org/api/v1/key -H "Authorization: Bearer $KEY"
 ```
 
 ```json
-{"data": {"label": "my-key", "usage": 1.5, "limit": 20, "limit_remaining": 12.25, "limit_reset": "2027-01-04T00:00:00Z"}}
+{"data": {"label": "my-key", "project": "Physics lab", "usage": 1.5, "limit": 20, "limit_remaining": 12.25, "limit_reset": "2027-01-04T00:00:00Z"}}
 ```
 
 A request spends from the key, from what you can use in the project, and from the project. `limit`, `limit_remaining` and
@@ -57,12 +54,13 @@ A request spends from the key, from what you can use in the project, and from th
 use in asking more often. An error 503 means that the platform is busy: try later.
 
 The format is the one of
-[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date.
+[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date, and `project`, which it does not
+have.
 
 ## Service classes
 
 If your application can wait, ask for the flexible class. It costs half of the normal price,
-unless the administrator has changed it, and it gives way to the requests of other people:
+unless the administrator has changed it, and it gives way to the requests of other users:
 
 ```python
 answer = client.with_options(timeout=900, max_retries=5).chat.completions.create(
@@ -106,7 +104,7 @@ if batch.output_file_id:
   file, `error_file_id`.
 - `completion_window` is from `24h` to `7d`. When it ends, the batch ends as `expired`, with
   the results that it has. You only pay for what was done, also if you cancel it.
-- It can stay some hours without progress, because it gives way to the people who are waiting for an answer.
+- It can stay some hours without progress, because it gives way to the users who are waiting for an answer.
 - If the budget of the key is exhausted, the batch waits until it is renewed. If the key is
   revoked, the batch ends.
 - A file can have 50,000 requests and 100 MB, unless the administrator has changed it. The
@@ -170,7 +168,7 @@ ones that it can do:
 ```
 
 To **make a song**, use `/v1/audio/speech` with a model of music. `input` is its style, and the lyrics go in `options`,
-with the names that the engine gives to each one. These are the ones of ACE-Step:
+with the names that the engine gives to each one. These are the ones of [ACE-Step](https://github.com/ace-step/ACE-Step-1.5):
 
 ```json
 {"custom_id": "one", "method": "POST", "url": "/v1/audio/speech", "body": {"model": "a-music-model", "input": "acoustic pop, warm voice, 100 bpm", "language": "en", "options": {"lyrics": "[verse]\nThe sun rises over the sea\n[chorus]\nFly, fly, wind of the south", "duration_seconds": "60"}}}

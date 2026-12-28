@@ -10,7 +10,6 @@
       "layers/models/python/nano/settings.py",
       "layers/models/python/nano/web.py",
       "layers/models/database/create-database.sh",
-      "layers/web/tls/create-certificate.sh",
       "layers/models/llama-cpp/download-model.sh",
       "layers/models/python/nano/part.py",
       "layers/models/python/nano/metrics.py"
@@ -23,6 +22,7 @@
   },
   "Installation, copies and upgrades": {
     "code": [
+      "install.sh",
       "queve-nano",
       "install/python/nano_install/init.py",
       "install/python/nano_install/part.py"
@@ -32,7 +32,8 @@
       "tests/integration/test_production.py",
       "tests/integration/test_upgrade.py",
       "layers/services/chat/tests/test_installer.py",
-      "tests/unit/test_script.py"
+      "tests/unit/test_script.py",
+      "tests/unit/test_install.py"
     ]
   },
   "The chat, joined to the gateway": {
@@ -43,6 +44,12 @@
     "tests": [
       "tests/integration/test_chat.py"
     ]
+  },
+  "The sign-in, joined to the platform": {
+    "code": [
+      "layers/web/tls/create-certificate.sh"
+    ],
+    "tests": []
   },
   "Personal quota, and blocking who leaves": {
     "code": [
@@ -58,6 +65,14 @@
     ],
     "tests": [
       "tests/integration/test_credit.py"
+    ]
+  },
+  "The page of help": {
+    "code": [
+      "layers/models/caddy/help.html"
+    ],
+    "tests": [
+      "layers/models/tests/test_help.py"
     ]
   },
   "Flexible and batch prices": {
@@ -209,7 +224,6 @@
   "Rules of the repository": {
     "code": [
       "scripts/check_content.py",
-      "scripts/check_docs.py",
       "scripts/check_english.py",
       "scripts/check_openspec_change.py",
       "scripts/check_own_code.py",
@@ -218,7 +232,6 @@
     ],
     "tests": [
       "tests/unit/test_check_content.py",
-      "tests/unit/test_check_docs.py",
       "tests/unit/test_check_english.py",
       "tests/unit/test_check_openspec_change.py",
       "tests/unit/test_check_own_code.py",
@@ -229,7 +242,8 @@
   "Publishing a version": {
     "code": [
       "scripts/embed_configs.py",
-      "scripts/complete_release.sh"
+      "scripts/complete_release.sh",
+      "scripts/docs.sh"
     ],
     "tests": []
   }

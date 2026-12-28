@@ -1,7 +1,7 @@
 # Instructions for coding agents
 
-queve-nano is an AI gateway with budgets for a whole community, built from
-open-source components with the minimum amount of own code. Read
+queve-nano is a local AI platform, that shares the compute of the GPUs of an organization among many
+people, built from open-source components with the minimum amount of own code. Read
 [docs/development/requirements.md](docs/development/requirements.md) before proposing a change: it is the
 only source of the requirements. The process is in
 [CONTRIBUTING.md](CONTRIBUTING.md) and applies to agents too.
@@ -23,7 +23,7 @@ only source of the requirements. The process is in
 
 - Configure before coding. Look for the feature in a component's configuration;
   own code only glues components together, in small modules. Write in
-  `docs/development/own-code.md` why a component is not used directly.
+  `docs/development/code-overview.md` why a component is not used directly.
 - Write the failing test first, and see it fail for the right reason.
 - Write for who has not read your conversation with the maintainer. The reasons, the measures and what was
   discarded go in the OpenSpec change, and the issue links to it.
@@ -51,5 +51,5 @@ What developers call a **layer** is an **edition** for whoever installs it: *Mod
 | `tests/unit/`, `tests/integration/` | Tests; the integration ones need Docker |
 | `scripts/` | Checks used by continuous integration and pre-commit |
 | `openspec/` | Specifications (`specs/`) and changes (`changes/`) |
-| `docs/product/` | Documentation of the product, in one part for each reader: `users/`, `administrators/` and `node-owners/` |
+| `docs/product/` | Documentation of the product, in one part for each reader: `users/`, also those who lend their GPU, and `administrators/` |
 | `docs/development/` | Requirements, development environment and releases |

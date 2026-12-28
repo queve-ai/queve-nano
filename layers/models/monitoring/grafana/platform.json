@@ -540,7 +540,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 24,
         "x": 0,
         "y": 31
       },
@@ -573,6 +573,65 @@
       "description": "Of the one that the engine has reserved. When it is full, the requests wait. llama.cpp does not say it."
     },
     {
+      "id": 20,
+      "title": "Batches",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 39
+      }
+    },
+    {
+      "id": 19,
+      "title": "Requests of batches at the same time",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "nano_batch_requests_running",
+          "legendFormat": "{{model}}, running"
+        },
+        {
+          "refId": "B",
+          "expr": "nano_batch_requests_allowed",
+          "legendFormat": "{{model}}, allowed"
+        }
+      ],
+      "interval": "5s"
+    },
+    {
       "id": 16,
       "title": "Requests of batches that wait",
       "type": "timeseries",
@@ -584,7 +643,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 31
+        "y": 40
       },
       "fieldConfig": {
         "defaults": {
@@ -622,7 +681,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 39
+        "y": 48
       }
     },
     {
@@ -637,7 +696,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 40
+        "y": 49
       },
       "fieldConfig": {
         "defaults": {

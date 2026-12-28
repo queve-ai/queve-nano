@@ -90,13 +90,18 @@ when only documentation changes. `ci-ok` sums up all of them.
 
 ## Documentation
 
+It is a site made with [Zensical](https://zensical.org), from the Markdown of `docs`. To see it while you write, run
+`scripts/docs.sh` and open <http://127.0.0.1:8000>: each change that you save appears at once. The menu and the order of the
+pages are in `zensical.toml`, where a new page has to be added. From a page, link to what is outside `docs` with its address in GitHub. The first time that a page names
+another product, link it to the web page of that product.
+
 - `docs/product` is for the people who use or deploy queve-nano, in one part for each reader:
-  `users`, `administrators` and `node-owners`. In `main` it describes
-  what is in `main`, so a change updates it in the same pull request, and every page
-  starts with a notice. Each release tag keeps the documentation of that version.
+  `users`, also those who lend their GPU, and `administrators`. In `main` it describes
+  what is in `main`, so a change updates it in the same pull request. Each release tag keeps the
+  documentation of that version.
 - `docs/development` is for the people who develop it.
-- The README is stable: the main features and a link to the documentation of the latest
-  release, which release-please updates. `scripts/check_docs.py` checks it.
+- The README is stable: the main features and links to the [site of the
+  documentation](https://queve-ai.github.io/queve-nano/), that each release publishes.
 
 ## Delivery
 
@@ -105,7 +110,7 @@ See [Releases](docs/development/releases.md).
 ## Principles
 
 - **Configure before coding.** A change that adds own code explains in
-  [Own code, and why](docs/development/own-code.md) why an existing component is not
+  [the code overview](docs/development/code-overview.md) why an existing component is not
   used directly. Continuous integration checks that no file is missing.
 - **Open source only**, on any infrastructure and any hardware.
 - **English only**, except the translations of the user interface, with no reference to a specific organization or deployment.

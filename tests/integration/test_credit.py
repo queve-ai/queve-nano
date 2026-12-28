@@ -28,6 +28,7 @@ def test_the_credit_that_is_left(public: httpx2.Client, admin: httpx2.Client) ->
     free = create(admin, "/key/generate", key_alias=names[2])["key"]
     assert credit(public, own) == {
         "label": names[0], "usage": 0, "limit": 2, "limit_remaining": 2, "limit_reset": None,
+        "project": credit(public, small)["project"],
     }  # fmt: skip
     assert credit(public, small)["limit"] == 1
     assert credit(public, free)["limit_remaining"] is None
@@ -40,8 +41,19 @@ def test_the_credit_that_is_left(public: httpx2.Client, admin: httpx2.Client) ->
     found = credit(public, own)
     assert found["limit_remaining"] == pytest.approx(2 - found["usage"])
 
-    answer = public.get("/api/v1/key", headers={"Authorization": "Bearer sk-wrong"})
-    assert answer.status_code == 401
+    create(admin, "/key/block", key=free)
+    for wrong in ("sk-wrong", free, "none"):
+        answer = public.get("/api/v1/key", headers={"Authorization": f"Bearer {wrong}"})
+        assert answer.status_code == 401
+
+
+def test_the_credit_of_a_key_of_the_page_of_litellm(
+    public: httpx2.Client, admin: httpx2.Client
+) -> None:
+    """The ones that it creates can only use the models."""
+    options = {"allowed_routes": ["llm_api_routes"], "max_budget": 3}
+    key = create(admin, "/key/generate", key_alias=f"key-{uuid.uuid4()}", **options)["key"]
+    assert credit(public, key)["limit"] == 3
 
 
 def test_the_credit_of_a_key_without_any(public: httpx2.Client, admin: httpx2.Client) -> None:

@@ -38,3 +38,39 @@ def test_the_version_of_docker_compose(tmp_path: Path, version: str, *, accepted
     # Nothing has been started, nor written.
     assert log.exists() == accepted
     assert not (tmp_path / ".env").exists()
+
+
+def run_with_a_terminal(directory: Path, answers: str = "") -> tuple[str, str]:
+    """What `install` says, and what it asks Docker for."""
+    shutil.copy(ROOT / "queve-nano", directory)
+    docker = directory / "bin" / "docker"
+    docker.parent.mkdir()
+    docker.write_text(DOCKER.format(version="2.24.0"), encoding="utf-8")
+    docker.chmod(0o755)
+    log = directory / "log"
+    environment = {**os.environ, "PATH": f"{docker.parent}:{os.environ['PATH']}", "LOG": str(log)}
+    done = subprocess.run(
+        ["/usr/bin/script", "-qec", f"{directory}/queve-nano install", "/dev/null"],
+        input=answers, env=environment, capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    return done.stdout, log.read_text(encoding="utf-8") if log.exists() else ""
+
+
+def test_a_trial_also_asks_for_the_edition(tmp_path: Path) -> None:
+    _, asked = run_with_a_terminal(tmp_path, "y\nmodels-api\n")
+    assert "--deployment trial --edition models-api" in asked
+
+
+def test_with_a_configuration_it_does_not_ask(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("DEPLOYMENT=trial\nEDITION=models-api\n", encoding="utf-8")
+    said, asked = run_with_a_terminal(tmp_path)
+    assert "Install a trial?" not in said
+    assert asked.strip().endswith(" init")
+
+
+def test_it_does_not_install_twice(tmp_path: Path) -> None:
+    for name in (".env", "compose.yaml"):
+        (tmp_path / name).touch()
+    said, asked = run_with_a_terminal(tmp_path)
+    assert "already installed" in said
+    assert not asked

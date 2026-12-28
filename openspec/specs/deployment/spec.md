@@ -75,6 +75,16 @@ platform of that version, with only Docker and without any file of the repositor
 - **WHEN** a person removes the platform without asking to delete the data
 - **THEN** starting it again brings back the same data
 
+#### Scenario: One command
+
+- **WHEN** a person runs the command of the README in a terminal
+- **THEN** the latest version is downloaded in a new directory, it asks what it needs, and it says how to enter when it ends
+
+#### Scenario: One command over an installation
+
+- **WHEN** a person runs that command where the platform is already installed
+- **THEN** nothing changes, and the message says how to upgrade
+
 ### Requirement: Documentation of each release
 
 Every GitHub release SHALL link to the documentation of its version, whose commands install
@@ -88,7 +98,7 @@ that same version.
 ### Requirement: Trial with examples
 
 A trial SHALL have, from the first start and without any other step, example people, example
-projects, and a model that answers. It MUST only listen on the machine itself.
+projects, a model that answers, and a key of a project to use it. It MUST only listen on the machine itself.
 
 #### Scenario: First minutes
 
@@ -100,6 +110,16 @@ projects, and a model that answers. It MUST only listen on the machine itself.
 
 - **WHEN** a trial is installed on a machine whose GPU can be used from Docker
 - **THEN** the model runs on it
+
+#### Scenario: First request
+
+- **WHEN** a person installs a trial of any edition and runs the command that the installation shows at the end
+- **THEN** the model answers, without having created anything
+
+#### Scenario: Dashboards of a trial
+
+- **WHEN** a person opens the dashboards of a trial with accounts
+- **THEN** the example administrator enters, and the example users do not
 
 ### Requirement: Production without examples
 
@@ -152,6 +172,11 @@ Everything that the installation asks SHALL also be a parameter.
 
 - **WHEN** a program installs a production deployment with parameters, and without a terminal
 - **THEN** it ends without asking anything, or fails naming the option that is missing
+
+#### Scenario: Options that are already written
+
+- **WHEN** a person installs in a directory that has a `.env` and no platform
+- **THEN** its options are used without asking anything, and what is missing is generated, or the message names it
 
 ### Requirement: Safe upgrades
 
@@ -268,14 +293,24 @@ only if it changes.
 ### Requirement: Layers
 
 An administrator SHALL choose one edition: only the API of the models, also the web pages, or also the services for people. Each
-one has what the previous one has, and SHALL NOT need the larger ones. The optional modules of each edition SHALL be turned on
-and off one by one.
+one has what the previous one has, and SHALL NOT need the larger ones. Everything that an edition has SHALL be on by default, in a
+trial and in production, and an administrator SHALL be able to turn off each optional module.
 
 #### Scenario: Only the models
 
 - **WHEN** an administrator installs the edition `models-api`
 - **THEN** neither the single sign-on, nor the web pages, nor the chat run
 - **AND** they create projects and keys in LiteLLM, and people use the API with them
+
+#### Scenario: Everything is on
+
+- **WHEN** an administrator installs an edition for production, and does not turn off anything
+- **THEN** it has the same modules as a trial of that edition
+
+#### Scenario: A module is turned off
+
+- **WHEN** an administrator turns off a module
+- **THEN** neither it nor what depends on it runs, without changing any other option
 
 #### Scenario: A copy of the project without the upper layers
 

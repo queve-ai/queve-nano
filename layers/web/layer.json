@@ -36,6 +36,7 @@
     "keycloak-database",
     "keycloak",
     "identity",
+    "console",
     "web"
   ]
 }

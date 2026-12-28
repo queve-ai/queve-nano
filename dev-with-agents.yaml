@@ -1,0 +1,31 @@
+# The practices of https://github.com/micaelgallego/dev-with-agents that this project follows.
+# They are explained in docs/development/process.md.
+version: 0.1.0
+
+practices:
+  bot-account: { merge: automatic }
+  agent-session: { machine: dedicated, autonomy: batches }
+  decision-log: { place: private-repository }
+  issue-to-merge: { merge: squash, issue: always }
+  specifications: { tool: openspec, scope: behaviour }
+  checks-instead-of-review: { tests: whole-system }
+  public-and-private: { check: private-list }
+  documentation-by-reader: { versions: site }
+  little-own-code: { record: checked }
+  compose-with-a-script: { script: bash }
+  configuration: { place: env-file }
+  safe-containers: { listening: loopback }
+  development-and-release: { files: one-with-overrides }
+  trial-and-production: { deployments: one-with-options }
+  optional-modules: { mechanism: profiles }
+  releases: { notes: release-please, approval: new-features }
+  backup-and-way-back: { copies: local }
+  upgrade-without-interruptions: { machines: one }
+  alerts-and-logs: { alerts: grafana, logs: victorialogs }
+  dependency-lanes: { tool: renovate, runs: own-actions, patches: without-review }
+  unattended-review: { payment: subscription, commands: docker }
+  maintenance-branch: { supported: last }
+
+different:
+  safe-containers: Some services still have privileges that they do not need (issue 216).
+  trial-and-production: A real production deployment has not been tested yet (issue 233).

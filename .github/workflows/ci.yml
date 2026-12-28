@@ -91,7 +91,7 @@ jobs:
       - run: uv run ruff check --output-format=github
       - run: uv run ruff format --check
       - run: uv run mypy
-      - run: shellcheck queve-nano scripts/*.sh
+      - run: shellcheck install.sh queve-nano scripts/*.sh
 
   workflows:
     name: Workflows
@@ -127,7 +127,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: python3 scripts/check_docs.py
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+      - run: uv run --only-group docs zensical build --strict
       - run: python3 scripts/check_own_code.py
       - run: npx --yes markdownlint-cli2@0.25.0 "**/*.md"
       - if: always()

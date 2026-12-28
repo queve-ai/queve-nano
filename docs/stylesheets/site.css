@@ -1,0 +1,81 @@
+/* Most of the images are screenshots with a white background: without a border, they do not have an end. */
+article.md-typeset img,
+.glightbox-container .gslide-image img {
+  border: 1px solid #c4c7cc;
+  border-radius: 6px;
+}
+
+/* The diagrams, in the centre, and with letters as large as the ones of the text. Theirs always have 16px, and the ones of the
+   text 15px, or 16.5px and 18px on wide screens. */
+.md-typeset .mermaid {
+  display: flex;
+  justify-content: center;
+  zoom: 0.9375;
+}
+
+@media screen and (min-width: 100em) {
+  .md-typeset .mermaid {
+    zoom: 1.03125;
+  }
+}
+
+@media screen and (min-width: 125em) {
+  .md-typeset .mermaid {
+    zoom: 1.125;
+  }
+}
+
+/* The name of an option, in one line. */
+.md-typeset table:not([class]) td:first-child code {
+  white-space: nowrap;
+}
+
+/* Three short cards, in one row. */
+.md-typeset .grid.three {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+/* The editions, one on another: each layer is wider than the one that it supports. */
+.md-typeset .layers {
+  margin: 1.5em 0;
+}
+
+.md-typeset .layers > p {
+  box-sizing: border-box;
+  margin: 0 auto 6px;
+  padding: 0.9em 1.2em;
+  border-radius: 8px;
+  color: #fff;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.md-typeset .layers > p:nth-child(1) {
+  width: 70%;
+  background: #cb0017;
+}
+
+.md-typeset .layers > p:nth-child(2) {
+  width: 85%;
+  background: #8f1426;
+}
+
+.md-typeset .layers > p:nth-child(3) {
+  background: #3c3f45;
+}
+
+.md-typeset .layers a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+@media screen and (max-width: 45em) {
+  .md-typeset .layers > p:nth-child(n) {
+    width: 100%;
+  }
+}
+
+.md-typeset .layers code {
+  background: rgb(255 255 255 / 15%);
+  color: inherit;
+}

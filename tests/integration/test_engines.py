@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import uuid
 from collections.abc import Iterator
@@ -100,7 +101,18 @@ def test_llama_cpp_behind_the_gateway(
     assert float(answer.headers["x-litellm-response-cost"]) > 0
 
 
-def test_every_recipe_is_in_the_guide() -> None:
+def test_every_recipe_is_in_the_guides() -> None:
+    guide = (ROOT / "docs/product/administrators/engines.md").read_text(encoding="utf-8")
+    development = (ROOT / "docs/development/environment.md").read_text(encoding="utf-8")
+    for recipe in ENGINES.glob("*/compose.yaml"):
+        assert f"`{recipe.parent.name}`" in guide
+        assert Path("engines", recipe.parent.name, "compose.yaml").as_posix() in development
+
+
+def test_the_guide_has_the_options_of_each_recipe() -> None:
     guide = (ROOT / "docs/product/administrators/engines.md").read_text(encoding="utf-8")
     for recipe in ENGINES.glob("*/compose.yaml"):
-        assert Path("engines", recipe.parent.name, "compose.yaml").as_posix() in guide
+        (row,) = re.findall(rf"(?m)^\| `{recipe.parent.name}` \| (`--.*) \|$", guide)
+        given = set(re.findall(r"(?m)^ +(--[a-z-]+)", recipe.read_text(encoding="utf-8")))
+        # A person can change this one.
+        assert given - {"--parallel"} <= set(re.findall(r"`(--[a-z-]+)`", row))

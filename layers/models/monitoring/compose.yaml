@@ -155,8 +155,9 @@ configs:
   batches-yes:
     content: |
       scrape_configs:
-        # How many requests wait.
+        # How many requests wait, and how many run: the platform changes it every 5 seconds.
         - job_name: batches
+          scrape_interval: 5s
           metrics_path: /internal/metrics
           static_configs:
             - targets: [batches:8000]

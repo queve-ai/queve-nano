@@ -30,7 +30,11 @@
 
 	handle /healthz {
 		rewrite * /health/liveliness
-		reverse_proxy litellm:4000
+		reverse_proxy litellm:4000 {
+			# While it is replaced, the one that leaves says that it does not work.
+			lb_try_duration 5s
+			lb_retry_match expression `{rp.status_code} == 503`
+		}
 	}
 
 	# What the modules add to the API.
@@ -43,6 +47,18 @@
 
 	import api
 
+	# What a user has here, and if their key works. It is the same page in all the editions.
+	@help path /help /help/es.json
+	handle @help {
+		root /srv
+		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'"
+		header Referrer-Policy no-referrer
+		header X-Content-Type-Options nosniff
+		rewrite /help /help.html
+		templates
+		file_server
+	}
+
 	# The rest of the gateway is private.
 	@private path /v1 /v1/* /api/v1 /api/v1/*
 	handle @private {
@@ -53,6 +69,7 @@
 	import site/*.caddy
 
 	handle {
+		redir / /help
 		respond 404
 	}
 }

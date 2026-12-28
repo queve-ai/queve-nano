@@ -1,7 +1,7 @@
 [project]
 name = "nano"
 version = "0.8.0"
-description = "Glue code of queve-nano, an AI gateway with budgets for a whole community"
+description = "Glue code of queve-nano, a local AI platform that shares GPUs among many people"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "Apache-2.0"
@@ -39,6 +39,9 @@ dev = [
   "openai==3.76.1",
   "pytest==9.2.0",
   "ruff==0.17.8",
+]
+docs = [
+  "zensical==0.1.8",
 ]
 
 [tool.ruff]

@@ -10,14 +10,12 @@ grep -q "QUEVE_NANO_VERSION:-$version}" queve-nano  # The script installs its ow
 notes=$(gh release view "v$version" --json body --jq .body)
 gh release upload "v$version" queve-nano --clobber
 gh release edit "v$version" --notes-file - <<NOTES
-**[Documentation of $version]($repository/tree/v$version/docs/product)**
+**[Documentation of $version]($repository/tree/v$version/docs)**
 
-To install this version, in an empty directory:
+To install this version:
 
 \`\`\`bash
-curl -fLO $repository/releases/download/v$version/queve-nano
-chmod +x queve-nano
-./queve-nano install
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=$version sh
 \`\`\`
 
 $notes

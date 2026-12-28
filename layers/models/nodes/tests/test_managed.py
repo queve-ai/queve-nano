@@ -1,5 +1,7 @@
+import argparse
 import json
 import re
+import shlex
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -16,6 +18,7 @@ from nano_nodes.managed import (
     restarts,
     stack,
 )
+from nano_nodes.nodes import add_arguments
 from nano_nodes.settings import Settings
 
 ROOT = Path(__file__).parents[4]
@@ -214,3 +217,18 @@ def test_the_variables_of_an_engine(
 def test_only_one_line() -> None:
     with pytest.raises(ValueError, match="several lines"):
         quote("a\nPRIVILEGED=yes")
+
+
+@pytest.mark.parametrize("page", ["language-models", "images-and-audio"])
+def test_the_commands_of_the_guide(page: str) -> None:
+    """Whoever copies them does not have to correct anything."""
+    guide = (ROOT / f"docs/product/administrators/{page}.md").read_text(encoding="utf-8")
+    commands = re.findall(r"(?m)^ *\./queve-nano node (engine .*)", guide.replace("\\\n", ""))
+    assert len(commands) > 8
+    parser = argparse.ArgumentParser()
+    add_arguments(parser)
+    for text in commands:
+        choice = parser.parse_args(shlex.split(text))
+        for option in shlex.split(choice.args):
+            if option.startswith("{"):
+                json.loads(option)

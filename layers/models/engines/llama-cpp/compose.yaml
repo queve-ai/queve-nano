@@ -3,7 +3,7 @@
 name: llama-cpp
 
 # It has no priorities: it answers in order of arrival. With more requests at the same time
-# (ENGINE_PARALLEL) than the ones of the batches (BATCH_PARALLEL, in the platform), a batch
+# (ENGINE_PARALLEL) than the ones of the batches, which are 4 for an engine like this, a batch
 # never fills it.
 services:
   llama-cpp:

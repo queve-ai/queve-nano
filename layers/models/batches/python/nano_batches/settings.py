@@ -10,7 +10,6 @@ from nano.settings import number
 @dataclass(frozen=True)
 class Settings(settings.Settings):
     batch_token: str = field(default_factory=lambda: os.environ["NANO_BATCH_TOKEN"])
-    parallel: int = field(default_factory=lambda: number("BATCH_PARALLEL", 4))
     batch_pause_hours: str = field(default_factory=lambda: os.environ.get("BATCH_PAUSE_HOURS", ""))
     metrics_url: str = "http://prometheus:9090"
     max_requests: int = field(default_factory=lambda: number("BATCH_MAX_REQUESTS", 50_000))

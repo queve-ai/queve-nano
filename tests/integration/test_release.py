@@ -20,6 +20,7 @@ import pytest
 
 from .browser import Chat
 from .conftest import ROOT, Stack
+from .test_dashboards import enter as enter_dashboards
 from .test_pages import enter
 
 IMAGE = "queveai/queve-nano:test"
@@ -42,7 +43,7 @@ class Release(Stack):
     """The directory of a deployment, which starts with only the script."""
 
     realm = "nano"
-    model = "granite-4.0-350m"
+    model = "demo-model"
 
     def __init__(self, directory: Path) -> None:
         super().__init__(directory / ".env")
@@ -108,6 +109,22 @@ def test_trial_has_examples(release: Release) -> None:
             )
             members = f"{release.base_url}/portal/projects/{own}/members"
             assert browser.http.get(members).status_code == 200
+
+
+def test_the_dashboards_of_a_trial_are_for_its_administrator(release: Release) -> None:
+    for person, status in {"admin": 200, "alice": 401}.items():
+        with enter_dashboards(release, person) as browser:
+            assert browser.http.get("/grafana/api/user").status_code == status
+
+
+def test_trial_has_a_key(release: Release) -> None:
+    key = {"Authorization": f"Bearer {release.secrets['DEMO_KEY']}"}
+    body = {"model": release.model, "messages": [{"role": "user", "content": "Hello"}]}
+    with release.client() as client:
+        answer = client.post("/v1/chat/completions", headers=key, json={**body, "max_tokens": 5})
+        assert answer.status_code == 200, answer.text
+        credit = client.get("/api/v1/key", headers=key).json()["data"]
+    assert (credit["label"], credit["limit"]) == ("demo", 20)
 
 
 def test_configuration_and_data_persist(release: Release) -> None:
@@ -245,9 +262,6 @@ def test_new_container_that_does_not_work(release: Release) -> None:
 
 
 def test_logs_in_one_place(release: Release) -> None:
-    release.change("LOGS", "yes")
-    release.script("start")
-
     def found(text: str) -> str:
         url = f"http://{release.compose('port', 'logs', '9428').strip()}/select/logsql/query"
         query = {"query": f'app_name:"web" "{text}"'}

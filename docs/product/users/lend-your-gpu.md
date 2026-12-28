@@ -1,13 +1,7 @@
-# For owners of a node
+# Lend your GPU
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
-
-A **node** is a computer that lends its GPU to the platform, to run models for other people. If you have
-been asked to lend yours, this page says what you give, what you do, and how to leave.
-
-The platform has to accept nodes, which its administrator chooses when installing it.
+If you have a computer with a GPU, you can share it with the other users of the platform, that runs models on it. This page says what you give, what you do, and how
+to leave. That computer is then a **node** of the platform, and you are its **owner**.
 
 It does not matter where the computer is. It connects to the platform by HTTPS, as a browser does, and
 **does not open any port**.
@@ -35,7 +29,7 @@ In both:
 If you leave it to the platform, also disk: an engine takes from 10 to 50 GB, and a model from 1 to
 some tens.
 
-The requests of people pass through your computer, and you could read them. Treat them as private.
+The requests of the users pass through your computer, and you could read them. Treat them as private.
 
 Your computer can be only for your project: ask the administrator for it.
 
@@ -86,7 +80,7 @@ version of the filter. Nobody can do that for you.
 
 ### Models that you already have
 
-If you leave it to the platform and the models are already in the cache of Hugging Face, you can lend that
+If you leave it to the platform and the models are already in the cache of [Hugging Face](https://huggingface.co), you can lend that
 directory, so that they are not downloaded again. The engines only read it, and the platform cannot change nor
 delete it:
 
@@ -157,12 +151,12 @@ You can leave when you want.
    the engine as you started it. If you left it to the platform, it deletes the agent and the filter.
 3. The models that the platform downloaded are still on your disk. To see them and delete them:
 
-   ```bash
-   docker volume ls --filter name=queve-nano-
-   docker volume rm <the ones that you want to delete>
-   ```
+    ```bash
+    docker volume ls --filter name=queve-nano-
+    docker volume rm <the ones that you want to delete>
+    ```
 
-   The images of the engines take the most: `docker images` lists them, and `docker rmi` deletes them.
+    The images of the engines take the most: `docker images` lists them, and `docker rmi` deletes them.
 
 ## If it does not work
 

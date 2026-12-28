@@ -27,6 +27,21 @@ def add_model(admin: httpx2.Client, name: str, provider: str = "hosted_vllm") ->
     return identifier
 
 
+def add_model_as_the_page(admin: httpx2.Client, name: str, provider: str) -> str:
+    """The form of LiteLLM writes the provider apart, and not before the name."""
+    parameters = {
+        "model": name,
+        "custom_llm_provider": provider,
+        "api_base": "http://fake-engine:9000/v1",
+        "api_key": "none",
+        "input_cost_per_token": PRICE,
+        "output_cost_per_token": PRICE,
+    }
+    model = {"model_name": name, "litellm_params": parameters, "model_info": {}}
+    identifier: str = admin.post("/model/new", json=model).raise_for_status().json()["model_id"]
+    return identifier
+
+
 def set_alias(admin: httpx2.Client, model: str | None) -> None:
     settings = {"model_group_alias": {**TRIAL, **({"use": model} if model else {})}}
     admin.post("/config/update", json={"router_settings": settings}).raise_for_status()
@@ -121,6 +136,22 @@ def test_an_external_provider_does_not_receive_the_priority(
     assert "priority" not in body
     # Like llama.cpp, it answers in order of arrival: it does not give way, so it is not cheaper.
     assert cost(answer) == pytest.approx(20 * PRICE)
+
+
+@pytest.mark.parametrize(
+    ("provider", "priority", "part"), [("hosted_vllm", 10, 0.5), ("openai", None, 1)]
+)
+def test_a_model_added_in_the_page(
+    public: httpx2.Client, admin: httpx2.Client, provider: str, priority: int | None, part: float
+) -> None:
+    name = f"model-{uuid.uuid4().hex[:8]}"
+    identifier = add_model_as_the_page(admin, name, provider)
+    key = admin.post("/key/generate", json={}).raise_for_status().json()["key"]
+    normal = ask(public, {"key": key}, name)
+    flexible = ask(public, {"key": key}, name, service_tier="flex")
+    admin.post("/model/delete", json={"id": identifier})
+    assert received(flexible).get("priority") == priority
+    assert cost(flexible) == pytest.approx(cost(normal) * part)
 
 
 def test_flexible_requests_go_to_the_engines_with_priorities(

@@ -52,8 +52,6 @@ class Layer(NamedTuple):
     about: str = ""  # what that edition has
     option: str = ""  # the one that chooses it; without it, it goes with its edition
     help: str = ""
-    trial: str = ""
-    production: str = ""
     needs: tuple[str, ...] = ()  # options of other layers, or editions
     any: tuple[str, ...] = ()  # it is there if one of these is chosen
     options: Mapping[str, Mapping[str, Any]] = MappingProxyType({})
@@ -87,7 +85,7 @@ def options_of(found: list[Layer]) -> dict[str, Option]:
     options = {"DEPLOYMENT": BASE_OPTIONS["DEPLOYMENT"], "EDITION": edition, **BASE_OPTIONS}
     for layer in found:
         if layer.option:
-            options[layer.option] = Option(layer.help, ("yes", "no"))
+            options[layer.option] = Option(layer.help, ("yes", "no"), "yes")
         for name, option in layer.options.items():
             values = tuple(option.get("values", ()))
             options[name] = Option(option["help"], values, option.get("default", ""))
@@ -120,6 +118,7 @@ BASE_OPTIONS = {
         "internal",
     ),
     "CERTIFICATE_EMAIL": Option("email for Let's Encrypt"),
+    "CONTACT": Option("email or address where users can ask for help; they see it in /help"),
     "ENGINE": Option(
         "engine on this machine; with none, add the ones of other machines in LiteLLM",
         ("none", "llama-cpp", "vllm", "sglang"),
@@ -143,8 +142,8 @@ PRIVATE = {
 
 # Small, open-source and fast enough: with a GPU, and without it.
 TRIAL_MODELS = {
-    "yes": ("unsloth/granite-4.0-micro-GGUF:Q4_K_M", "granite-4.0-micro"),
-    "no": ("unsloth/granite-4.0-350m-GGUF:Q4_K_M", "granite-4.0-350m"),
+    "yes": "unsloth/granite-4.0-micro-GGUF:Q4_K_M",
+    "no": "unsloth/granite-4.0-350m-GGUF:Q4_K_M",
 }
 
 # The chat encrypts with AES-256-CBC, whose initialization vector has 16 bytes.
@@ -244,14 +243,11 @@ def choose(args: argparse.Namespace, saved: dict[str, str], found: list[Layer]) 
         sys.exit("Missing: --deployment trial, or --deployment production.")
     trial = chosen["DEPLOYMENT"] == "trial"
     defaults = {name: option.default for name, option in known.items()}
-    for layer in found:
-        if layer.option:
-            defaults[layer.option] = layer.trial if trial else layer.production
     defaults |= {"BIND_ADDRESS": LOOPBACK if trial else "0.0.0.0"}  # noqa: S104 - its default
     if trial:
-        model, name = TRIAL_MODELS[chosen.get("ENGINE_GPU", "no")]
+        model = TRIAL_MODELS[chosen.get("ENGINE_GPU", "no")]
         defaults |= {"BASE_URL": LOCAL_URL, "ENGINE": "llama-cpp", "ENGINE_GPU": "no"}
-        defaults |= {"MODEL": model, "MODEL_NAME": name}
+        defaults |= {"MODEL": model, "MODEL_NAME": "demo-model"}
     if "IDP_ISSUER" in given and "SIGN_IN" in known:
         defaults["SIGN_IN"] = "organization"
     if "CERTIFICATE_EMAIL" in given:
@@ -281,10 +277,6 @@ def validate(options: dict[str, str], directory: Path, found: list[Layer]) -> No
     for name, option in options_of(found).items():
         if option.values and options[name] not in option.values:
             sys.exit(f"{name} must be one of: {', '.join(option.values)}.")
-    for layer in found:
-        for name in layer.profiles:
-            if options[name] == "yes" and options[layer.option] != "yes":
-                sys.exit(f"{name} needs {layer.option}=yes.")
     needs(options, "BASE_URL", "BIND_ADDRESS")
     url = urlsplit(options["BASE_URL"])
     if url.scheme != "https" or not url.hostname or url.path or url.query:
@@ -526,18 +518,18 @@ def run(args: argparse.Namespace) -> None:
     validate(options, args.directory, found)
     chosen = chosen_layers(found, options)
     calculated = calculate(options, saved, args.directory, chosen)
-    write_release(args.directory, chosen, options["ENGINE"], logs=options.get("LOGS") == "yes")
+    logs = "logs" in calculated["COMPOSE_PROFILES"].split(",")
+    write_release(args.directory, chosen, options["ENGINE"], logs=logs)
     new = missing(chosen, saved)
     values = saved | options | new | calculated
     paths = [args.directory / file_of(layer) for layer in chosen]
     calculated["CONFIG_HASH"] = config_hash(paths, values)
     # Apart, because people notice when these are created again.
-    calculated["CADDY_HASH"] = config_hash(paths, values, r"caddyfile|[\w-]+-(routes|sites)")
+    entry = r"caddyfile|help(-es)?|[\w-]+-(routes|sites)"
+    calculated["CADDY_HASH"] = config_hash(paths, values, entry)
     calculated["CHAT_HASH"] = config_hash(paths, values, "librechat")
     write_env(path, options | new | calculated, options, found)
     print("The configuration is ready, in .env.")
-    if options["DEPLOYMENT"] == "trial" and "DEV_USER_PASSWORD" in new:
-        print("Sign in as alice or bob, with the password DEV_USER_PASSWORD of .env")
 
 
 def missing(chosen: list[Layer], saved: dict[str, str]) -> dict[str, str]:

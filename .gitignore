@@ -24,3 +24,7 @@ node_modules/
 .vscode/
 .DS_Store
 .test-stack/
+
+# The site of the documentation
+/site/
+/.cache/

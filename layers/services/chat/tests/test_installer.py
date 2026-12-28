@@ -61,6 +61,7 @@ BY_EMAIL = (
     *TRIAL, "--alerts-to", "a@example.org",
     "--smtp-host", "smtp.example.org:587", "--smtp-from", "ai@example.org",
 )  # fmt: skip
+SMALL = ("--nodes", "no", "--monitoring", "no")
 OF_ORGANIZATION = (*PRODUCTION, "--idp-issuer", ISSUER, "--idp-client-id", "platform")
 
 
@@ -95,7 +96,7 @@ def test_trial(tmp_path, capsys):
     assert values["BIND_ADDRESS"] == "127.0.0.1"
     assert values["SIGN_IN"] == "keycloak"
     assert values["TLS"] == "internal"
-    assert values["COMPOSE_PROFILES"] == ""
+    assert values["COMPOSE_PROFILES"] == "managed-nodes,logs"
     files = (
         "models-database",
         "models-batches",
@@ -106,8 +107,9 @@ def test_trial(tmp_path, capsys):
     )
     layers = ":".join(f"layers/{name}.yaml" for name in (*files, "services-chat"))
     assert values["COMPOSE_FILE"] == f"compose.yaml:{layers}:engine.yaml"
-    assert values["DATABASES"] == "postgres,documentdb"
-    assert values["MODEL_NAME"] == "granite-4.0-350m"
+    assert values["DATABASES"] == "postgres,komodo-database,documentdb"
+    assert values["MODEL"] == "unsloth/granite-4.0-350m-GGUF:Q4_K_M"
+    assert values["MODEL_NAME"] == "demo-model"
     assert values["ENGINE_RUNTIME"] == "runc"
     assert stat.S_IMODE((tmp_path / ".env").stat().st_mode) == 0o600
     assert (tmp_path / "compose.yaml").exists()
@@ -117,7 +119,7 @@ def test_trial(tmp_path, capsys):
 
 
 def test_production_with_people_in_keycloak(tmp_path):
-    values = init(tmp_path, *PRODUCTION, "--chat", "no")
+    values = init(tmp_path, *PRODUCTION, *SMALL, "--chat", "no")
     assert values["BASE_URL"] == values["SITE_ADDRESS"] == "https://ai.example.org"
     assert values["HTTPS_PORT"] == "443"
     assert values["BIND_ADDRESS"] == "0.0.0.0"
@@ -126,6 +128,15 @@ def test_production_with_people_in_keycloak(tmp_path):
         "compose.yaml:layers/models-database.yaml:layers/models-batches.yaml:layers/web.yaml"
     )
     assert not {name for name in values if name.startswith("CHAT_")} - {"CHAT_HASH"}
+
+
+def test_everything_of_the_edition_is_on(tmp_path):
+    for name in "ab":
+        (tmp_path / name).mkdir()
+    trial, production = init(tmp_path / "a", *TRIAL), init(tmp_path / "b", *PRODUCTION)
+    for name in ("COMPOSE_PROFILES", "DATABASES", "REPLACE"):
+        assert production[name] == trial[name]
+    assert f"{production['COMPOSE_FILE']}:engine.yaml" == trial["COMPOSE_FILE"]
 
 
 def test_production_with_the_provider_of_the_organization(tmp_path, asked):
@@ -153,7 +164,7 @@ def test_the_options_are_first_and_explained(tmp_path):
 def test_changes_of_the_options_are_applied(tmp_path, asked):
     before = init(tmp_path, *PRODUCTION)
     path = tmp_path / ".env"
-    path.write_text(f"# My notes\n{path.read_text(encoding='utf-8')}BATCH_PARALLEL=2", "utf-8")
+    path.write_text(f"# My notes\n{path.read_text(encoding='utf-8')}BATCH_PRICE=0.5", "utf-8")
     for name, value in {
         "BASE_URL": "https://new.example.org:444",
         "CHAT": "no",
@@ -168,7 +179,7 @@ def test_changes_of_the_options_are_applied(tmp_path, asked):
     assert "chat" not in after["COMPOSE_FILE"]
     assert after["IDP_JWKS_URL"] == f"{ISSUER}/keys"
     assert after["IDP_CLIENT_SECRET"] == r"with \1 and $"
-    assert after["BATCH_PARALLEL"] == "2"
+    assert after["BATCH_PRICE"] == "0.5"
     assert after["LITELLM_SALT_KEY"] == before["LITELLM_SALT_KEY"]
     assert path.read_text(encoding="utf-8").startswith("# My notes\n")
     assert len(asked) == 1
@@ -230,7 +241,7 @@ def test_a_parameter_does_not_replace_a_saved_value(tmp_path):
         ([*PRODUCTION, "--personal-budget", "many"], "PERSONAL_BUDGET"),
         ([*TRIAL, "--bind-address", "0.0.0.0"], "BIND_ADDRESS"),
         ([*TRIAL, "--idp-issuer", ISSUER], "SIGN_IN"),
-        ([*PRODUCTION, "--alerts-to", "a@example.org"], "MONITORING"),
+        ([*PRODUCTION, *SMALL, "--alerts-to", "a@example.org"], "MONITORING"),
         ([*TRIAL, "--alerts-to", "a@example.org"], "--smtp-host"),
         ([*TRIAL, "--alerts", "slack", "--alerts-to", "a@example.org"], "ALERTS_TO"),
         ([*BY_EMAIL, "--smtp-user", "platform"], "SMTP_PASSWORD"),
@@ -254,7 +265,8 @@ def test_a_wrong_change_changes_nothing(tmp_path):
 
 def test_trial_with_a_gpu(tmp_path):
     values = init(tmp_path, *TRIAL, "--engine-gpu", "yes")
-    assert values["MODEL_NAME"] == "granite-4.0-micro"
+    assert values["MODEL"] == "unsloth/granite-4.0-micro-GGUF:Q4_K_M"
+    assert values["MODEL_NAME"] == "demo-model"
     assert values["ENGINE_RUNTIME"] == "nvidia"
     assert ":server-cuda-" in values["ENGINE_IMAGE"]
 
@@ -283,7 +295,7 @@ def test_logs_in_one_place(tmp_path, share):
     recipe.write_text(
         (ROOT / "layers/models/engines/llama-cpp/compose.yaml").read_text(encoding="utf-8")
     )
-    init(tmp_path, *TRIAL)
+    init(tmp_path, *TRIAL, "--logs", "no", "--nodes", "no")
     before = [
         (tmp_path / name).read_text() for name in ("compose.yaml", "engine.yaml", "layers/web.yaml")
     ]
@@ -307,18 +319,21 @@ def test_alerts(tmp_path, monkeypatch):
     assert init(tmp_path)["ALERTS"] == "webhook"
 
 
-def test_managed_nodes(tmp_path):
-    options = (*PRODUCTION, "--managed-nodes", "yes", "--chat", "no")
-    with pytest.raises(SystemExit, match="MANAGED_NODES needs NODES=yes"):
-        init(tmp_path, *options)
-    values = init(tmp_path, *options, "--nodes", "yes")
+def test_a_module_turns_off_what_it_has(tmp_path):
+    values = init(tmp_path, *PRODUCTION, "--monitoring", "no", "--chat", "no")
     assert values["COMPOSE_PROFILES"] == "managed-nodes"
     assert values["DATABASES"] == "postgres,komodo-database"
+    assert values["LOGS"] == "yes"
+    assert "driver: syslog" not in (tmp_path / "compose.yaml").read_text(encoding="utf-8")
+    change(tmp_path, "NODES", "no")
+    values = init(tmp_path)
+    assert values["COMPOSE_PROFILES"] == ""
+    assert values["DATABASES"] == "postgres"
 
 
 def test_only_the_models(tmp_path):
     """Nothing of the upper layers: neither services, nor secrets, nor what they need."""
-    values = init(tmp_path, *PRODUCTION, "--edition", "models-api", "--batches", "no")
+    values = init(tmp_path, *PRODUCTION, *SMALL, "--edition", "models-api", "--batches", "no")
     assert values["CHAT"] == "yes"  # for when the edition has it
     assert values["COMPOSE_FILE"] == "compose.yaml"
     assert values["REPLACE"] == "litellm"

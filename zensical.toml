@@ -1,0 +1,118 @@
+# The site of the documentation. To see it while it is written: scripts/docs.sh
+[project]
+site_name = "queve-nano"
+site_description = "A local AI platform, that shares the compute of your GPUs among many users"
+# Where the last release is published: see docs/development/releases.md.
+site_url = "https://queve-ai.github.io/queve-nano/"
+repo_url = "https://github.com/queve-ai/queve-nano"
+repo_name = "queve-ai/queve-nano"
+docs_dir = "docs"
+extra_css = ["stylesheets/site.css"]
+
+# As in a book: each page leads to the next one.
+nav = [
+  { "Home" = "README.md" },
+  { "Try it" = [
+    { "First steps" = "product/administrators/first-steps.md" },
+  ] },
+  { "Users" = [
+    "product/users/README.md",
+    { "The web chat" = "product/users/chat.md" },
+    { "Projects and keys" = "product/users/projects.md" },
+    { "Manage a project" = "product/users/manage-a-project.md" },
+    { "The API" = "product/users/api.md" },
+    { "Lend your GPU" = "product/users/lend-your-gpu.md" },
+  ] },
+  { "Administrators" = [
+    "product/administrators/README.md",
+    { "Get started" = [
+      { "The editions" = "product/administrators/editions.md" },
+      { "Install" = "product/administrators/install.md" },
+      { "Configuration" = "product/administrators/configuration.md" },
+    ] },
+    { "Models and GPUs" = [
+      { "How it works" = "product/administrators/how-models-work.md" },
+      { "Nodes" = "product/administrators/nodes.md" },
+      { "Look after the nodes" = "product/administrators/look-after-nodes.md" },
+      { "Language models" = "product/administrators/language-models.md" },
+      { "Images, audio and video" = "product/administrators/images-and-audio.md" },
+      { "Manage the models" = "product/administrators/models.md" },
+      { "Batches" = "product/administrators/batches.md" },
+      { "Engines" = "product/administrators/engines.md" },
+    ] },
+    { "Users and projects" = [
+      { "In LiteLLM" = "product/administrators/projects-in-litellm.md" },
+      { "In queve-nano" = "product/administrators/projects.md" },
+    ] },
+    { "Operation" = [
+      { "Operate and upgrade" = "product/administrators/operate.md" },
+      { "The services" = "product/administrators/services.md" },
+      { "Dashboards" = "product/administrators/dashboards.md" },
+      { "Alerts" = "product/administrators/alerts.md" },
+      { "Logs" = "product/administrators/logs.md" },
+      { "Troubleshooting" = "product/administrators/troubleshooting.md" },
+    ] },
+  ] },
+  { "Development" = [
+    "development/README.md",
+    { "How it is developed" = "development/process.md" },
+    { "Requirements" = "development/requirements.md" },
+    { "Code overview" = "development/code-overview.md" },
+    { "Environment" = "development/environment.md" },
+    { "Automatic dependency updates" = "development/dependencies.md" },
+    { "Releases" = "development/releases.md" },
+    { "Study of the nodes" = "development/nodes-study.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+# Only to open in another tab what is not of this site.
+[project.plugins.privacy]
+assets = false
+links_attr_map = { target = "_blank" }
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+# The notes as GitHub writes them, so that the pages are also right there.
+pymdownx.quotes.callouts = true
+pymdownx.tabbed.alternate_style = true
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+# An image opens larger with a click.
+zensical.extensions.glightbox = {}

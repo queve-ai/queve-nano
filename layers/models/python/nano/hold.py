@@ -63,3 +63,23 @@ def engines(deployments: list[dict[str, Any]]) -> dict[str, set[str]]:
 
 def busy(models: dict[str, set[str]], queues: dict[str, float]) -> set[str]:
     return {model for model, names in models.items() if all(queues.get(name) for name in names)}
+
+
+def ordered(deployments: list[dict[str, Any]]) -> set[str]:
+    """The models whose engines all attend the interactive requests before the ones of batches."""
+    found = {item["model_name"] for item in deployments}
+    for item in deployments:
+        parameters = item["litellm_params"]
+        provider = parameters.get("custom_llm_provider") or parameters["model"].partition("/")[0]
+        if provider != "hosted_vllm":
+            found.discard(item["model_name"])
+    return found
+
+
+def most(deployments: list[dict[str, Any]]) -> dict[str, int]:
+    """The requests at the same time that each model allows, if all its engines have a limit."""
+    found: dict[str, list[int]] = {}
+    for item in deployments:
+        allowed = item["litellm_params"].get("max_parallel_requests") or 0
+        found.setdefault(item["model_name"], []).append(allowed)
+    return {model: sum(each) for model, each in found.items() if all(each)}

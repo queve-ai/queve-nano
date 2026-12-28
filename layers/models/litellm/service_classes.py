@@ -24,7 +24,7 @@ PRICES = "_cost_per_"
 # Their engines, or vLLM for these requests, do not have priorities.
 MEDIA = ("aimage_generation", "aimage_edit", "aspeech", "atranscription", "avideo_generation")
 # The other providers reject a request with a field that they do not know.
-ENGINES = ("hosted_vllm/",)
+ENGINE = "hosted_vllm"
 # What LiteLLM does not pass to an engine of speech. Not the fields that name a file or an address.
 SPEECH_OPTIONS = ("language", "options", "seed")
 # Seconds that a batch waits for an answer, with the queue of the engine: nobody waits for it with
@@ -78,7 +78,7 @@ class ServiceClasses(CustomLogger):
             extra.pop(field, None)
 
         media = getattr(call_type, "value", call_type) in MEDIA
-        engine = str(kwargs.get("model")).startswith(ENGINES)
+        engine = provider(kwargs) == ENGINE
         tier = kwargs.get("service_tier")
         if engine and not media and tier not in PRIORITY and is_owner(kwargs):
             extra["priority"] = OWNER
@@ -126,11 +126,16 @@ class ServiceClasses(CustomLogger):
         return response
 
 
+def provider(parameters: dict[str, Any]) -> str:
+    """It is before the name of the model, or apart if it was added in the page of LiteLLM."""
+    return str(parameters.get("custom_llm_provider") or str(parameters.get("model")).split("/")[0])
+
+
 def in_order(parameters: dict[str, Any]) -> bool:
     """An engine without priorities, such as llama.cpp: nobody gives way there. A provider has no
     address of its own here.
     """
-    return str(parameters.get("model")).startswith("openai/") and bool(parameters.get("api_base"))
+    return provider(parameters) == "openai" and bool(parameters.get("api_base"))
 
 
 def is_owner(request: dict[str, Any]) -> bool:
@@ -147,7 +152,7 @@ def speech(request: dict[str, Any]) -> None:
     if request.get("output_cost_per_second") is not None:
         request.pop("response_format", None)  # only in WAV its seconds can be counted
     options = {name: request[name] for name in SPEECH_OPTIONS if request.get(name) is not None}
-    if options and str(request.get("model")).startswith(ENGINES):
+    if options and provider(request) == ENGINE:
         client = AsyncOpenAI(
             base_url=request["api_base"],
             api_key=request.get("api_key") or "none",

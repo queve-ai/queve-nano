@@ -2,8 +2,6 @@
   "order": 3,
   "option": "NODES",
   "help": "use the engines of other machines, through a tunnel",
-  "trial": "yes",
-  "production": "no",
   "options": {
     "MANAGED_NODES": {
       "help": "start engines on those machines from here, with Komodo",
@@ -11,7 +9,7 @@
         "yes",
         "no"
       ],
-      "default": "no"
+      "default": "yes"
     }
   },
   "profiles": {

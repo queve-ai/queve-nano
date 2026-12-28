@@ -160,16 +160,20 @@ ask() {
 interview() {
   local answer
   answers=()
-  echo "A trial has examples and only listens on this machine."
-  case $(ask "Install a trial? (y/n)" y) in
+  echo "Trial: to see how it works. It has example users and projects and a small model, does not need"
+  echo "a GPU, and only listens on this machine."
+  echo "Production: for real use, with your address, your users and your models."
+  case $(ask "Install a trial? If not, it is for production (y/n)" y) in
     [Yy]*) answers+=(--deployment trial) ;;
-    *)
-      answers+=(--deployment production)
+    *) answers+=(--deployment production) ;;
+  esac
+  echo "Edition: models-api (the API, with projects and keys that you manage in LiteLLM), web-admin"
+  echo "(also a page where people manage them, with single sign-on), or ai-services (also the chat)."
+  answers+=(--edition "$(ask "Edition" ai-services)")
+  case ${answers[1]} in
+    production)
       answers+=(--base-url "$(ask "Address of the platform, such as https://ai.example.org")")
       answers+=(--bind-address "$(ask "IP address where it listens (0.0.0.0 is all of them)" 0.0.0.0)")
-      echo "Edition: models-api (the API, with projects and keys that you manage in LiteLLM), web-admin"
-      echo "(also a page where people manage them, with single sign-on), or ai-services (also the chat)."
-      answers+=(--edition "$(ask "Edition" ai-services)")
       echo "Certificate: internal (its own, which browsers do not know), letsencrypt, or files"
       echo "(certificates/tls.crt and certificates/tls.key, in this directory)."
       answers+=(--certificate "$(ask "Certificate" letsencrypt)")
@@ -194,10 +198,6 @@ interview() {
     fi
   fi
   [ "${answers[1]}" = production ] || return 0
-  case $(ask "Include metrics, dashboards and alerts? They take some 300 MB of memory (y/n)" n) in
-    [Yy]*) answers+=(--monitoring yes) ;;
-    *) return 0 ;;
-  esac
   echo "Alerts, if something fails: email, webhook, slack, teams, discord, googlechat, or none."
   answer=$(ask "Send them by" none)
   [ "$answer" != none ] || return 0
@@ -208,21 +208,59 @@ interview() {
   answers+=(--smtp-user "$(ask "User of that server, if it asks for one")")
 }
 
+# A project with a key, to use the API of a trial at once.
+demo() {
+  local key
+  key=$(compose exec -T litellm python3 - <<'PYTHON'
+import json, os, urllib.request
+
+def post(path, **body):
+    headers = {"Authorization": "Bearer " + os.environ["LITELLM_MASTER_KEY"], "Content-Type": "application/json"}
+    request = urllib.request.Request("http://127.0.0.1:4000" + path, json.dumps(body).encode(), headers)
+    return json.load(urllib.request.urlopen(request, timeout=60))
+
+team = post("/team/new", team_alias="Demo project", max_budget=20, budget_duration="7d")
+print(post("/key/generate", team_id=team["team_id"], key_alias="demo")["key"])
+PYTHON
+  )
+  echo "DEMO_KEY=$key" >> "$directory/.env"
+  cat <<TEXT
+
+Try the API, with the key of an example project:
+
+  cd $directory && . ./.env
+  curl http://$(compose port caddy 80)/v1/chat/completions \\
+    -H "Authorization: Bearer \$DEMO_KEY" -H "Content-Type: application/json" \\
+    -d '{"model": "$(option MODEL_NAME)", "messages": [{"role": "user", "content": "Hello"}]}'
+
+TEXT
+}
+
 install() {
   case " $* " in *" --help "*) init "$version" --help; return ;; esac
-  [ ! -f "$directory/.env" ] || fail "It is already installed. Use start or upgrade."
-  if [ $# -eq 0 ] && [ -t 0 ]; then
+  [ ! -f "$directory/compose.yaml" ] || fail "It is already installed. Use start or upgrade."
+  # The .env of another installation, or only with some options: it has the answers.
+  if [ -f "$directory/.env" ]; then
+    sed -i '/^DEMO_KEY=/d' "$directory/.env"
+  elif [ $# -eq 0 ] && [ -t 0 ]; then
     interview
     set -- ${answers[@]+"${answers[@]}"}
   fi
   # A trial takes a better model if it can.
-  case " $* " in
+  [ -f "$directory/.env" ] || case " $* " in
     *" --engine-gpu"* | *" --deployment production "* | *" --deployment=production "*) ;;
     *) ! has_gpu || set -- "$@" --engine-gpu yes ;;
   esac
   init "$version" "$@"
   start
-  [ "$(option DEPLOYMENT)" != trial ] || [ "$(option EDITION)" = models-api ] || compose exec -T web nano examples
+  [ "$(option DEPLOYMENT)" = trial ] || return 0
+  [ "$(option EDITION)" = models-api ] || compose exec -T web nano examples
+  demo
+  if [ "$(option EDITION)" = models-api ]; then
+    echo "Administer it in http://$(compose port caddy 4000)/ui as admin, with the LITELLM_MASTER_KEY of $directory/.env"
+  else
+    echo "Sign in as alice or bob, who are users, or as admin, with the DEV_USER_PASSWORD of $directory/.env"
+  fi
 }
 
 # Copy the databases, and what is needed to go back to this version. The copies have the files
@@ -302,7 +340,9 @@ uninstall() {
     docker volume ls --quiet --filter \
       "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-$(option COMPOSE_PROJECT_NAME)}" \
       | xargs --no-run-if-empty docker volume rm > /dev/null
+    rm "$directory/compose.yaml"
     echo "Deleted. The configuration is still in $directory/.env"
+    echo "To install it again with the same options: ./queve-nano install"
   elif [ $# -eq 0 ]; then
     compose --profile '*' down --remove-orphans
     echo "Removed. The data stays in Docker, and it needs $directory/.env"

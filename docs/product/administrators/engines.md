@@ -1,103 +1,81 @@
 # Engines
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
+An [engine](how-models-work.md#three-words) is the program that runs a model. This page is to look things up: which engines there are, their options, and
+how to start one by hand. To start your first model, go to [From a GPU to a model for users](how-models-work.md).
 
-An engine runs a model. queve-nano works with any engine that has the API of OpenAI, and has
-a recipe for these ones:
+**The platform can start these five engines, and no other.** It has a recipe for each one, which is a file that starts the engine in a container with the
+options that the platform needs. If you want to use a different one, [you start it](#an-engine-that-is-not-in-the-list), and the platform uses it:
 
 | Engine | For | Priorities | Tested |
 |---|---|---|---|
-| [vLLM](../../../layers/models/engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
-| [SGLang](../../../layers/models/engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
-| [vLLM-Omni](../../../layers/models/engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | With 2 models on a GPU |
-| [audio.cpp](../../../layers/models/engines/audio-cpp/compose.yaml) | Music, on NVIDIA GPUs | **No** | On CPU, and with 3 models on 2 GPUs |
-| [llama.cpp](../../../layers/models/engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
+| [vLLM](https://vllm.ai) | NVIDIA GPUs | ✅ | On CPU, and with 13 models on GPUs |
+| [SGLang](https://www.sglang.io) | NVIDIA GPUs | ✅ | On CPU, and with 1 model on a GPU |
+| [vLLM-Omni](https://docs.vllm.ai/projects/vllm-omni/en/latest/) | [Images, speech and video](images-and-audio.md), on NVIDIA GPUs | ❌ | With 3 models on 2 GPUs |
+| [audio.cpp](https://github.com/0xShug0/audio.cpp) | [Music](images-and-audio.md#music), on NVIDIA GPUs | ❌ | On CPU, and with 3 models on 2 GPUs |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | Machines without a GPU, or with a small one | ❌ | On CPU, and with 4 models on GPUs |
 
-The [tested models](tested-models.md) have the options of each one for several GPUs. They were tested in
+The pages of the [language models](language-models.md) and of [images, audio and video](images-and-audio.md) have the options of each one for
+several GPUs. They were tested in
 managed nodes, that use these same recipes.
 
 With **priorities**, when the engine is full the interactive requests go first, then the
 [flexible ones](../users/api.md#service-classes) and then the [batches](../users/api.md#batches). llama.cpp
 answers in order of arrival, so there the flexible requests cost the same as the others.
 
-## Images and audio
+## The options of each engine
 
-vLLM-Omni has the endpoints that the [batches of images and speech](../users/api.md#images-and-audio) need. It does not
-have priorities, and does not need them: people can only use these models in batches. On a
-[managed node](nodes.md#managed-from-the-platform):
+Each engine has its own options, such as how much memory it takes or how it reads the calls to tools. queve-nano passes them to the
+engine as you write them, and where you write them depends on where the engine runs:
 
-```bash
-./queve-nano node engine lab-1 vllm-omni --model black-forest-labs/FLUX.2-klein-4B --name flux2-klein \
-  --image-price 0.01
-```
+| Where it runs | Where its options go |
+|---|---|
+| A managed node | `--args`, in [`node engine`](nodes.md#managed-from-the-platform) |
+| The machine of the platform | `ENGINE_ARGS`, in the `.env` of the platform |
+| Another machine, by hand | `ENGINE_ARGS`, in the `.env` next to the recipe |
 
-Tested on a GB10, with four requests at the same time:
+The authors of each engine document them all:
 
-| Model | For | What it did | What the request needs |
+| Engine | All its options | It also helps |
+|---|---|---|
+| `vllm` | [vllm serve](https://docs.vllm.ai/en/stable/cli/serve/) | [Recipes by model](https://recipes.vllm.ai/), [saving memory](https://docs.vllm.ai/en/stable/configuration/conserving_memory/), [tools](https://docs.vllm.ai/en/stable/features/tool_calling/), [reasoning](https://docs.vllm.ai/en/stable/features/reasoning_outputs/) and [variables](https://docs.vllm.ai/en/stable/configuration/env_vars/), for `--env` |
+| `sglang` | [Server arguments](https://docs.sglang.io/docs/advanced_features/server_arguments) | [Its documentation](https://docs.sglang.io/) |
+| `vllm-omni` | [vllm serve --omni](https://docs.vllm.ai/projects/vllm-omni/en/latest/cli/serve/) | [The stages of a model](https://docs.vllm.ai/projects/vllm-omni/en/latest/configuration/stage_configs/), for `--deploy-config` and `--stage-overrides` |
+| `audio-cpp` | [The server of audio.cpp](https://github.com/0xShug0/audio.cpp/blob/HEAD/app/server/README.md) | [Its documentation](https://github.com/0xShug0/audio.cpp) |
+| `llama-cpp` | [The server of llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) | [Its documentation](https://github.com/ggml-org/llama.cpp) |
+
+- These pages are of the last version of each engine. Yours can be older, and not have a new option: then it does not
+  start, and `node logs`, or `docker compose logs`, says which one it rejects.
+- The tested [language models](language-models.md), and the ones of [images, audio and video](images-and-audio.md), are complete examples.
+
+### Options that you should not write
+
+The commands of the tested models are already right: this is only if you add options of your own. The platform gives these ones to the engine, or needs their default
+value. With another one it may not find the engine, or the chat may wait for the batches:
+
+| Engine | Do not write |
+|---|---|
+| `vllm` | `--model`, `--served-model-name`, `--host`, `--port`, `--api-key`, `--scheduling-policy` |
+| `sglang` | `--model-path`, `--served-model-name`, `--host`, `--port`, `--api-key`, `--enable-metrics`, `--enable-priority-scheduling`, `--schedule-low-priority-values-first`, `--default-priority-value` |
+| `vllm-omni` | `--model`, `--served-model-name`, `--host`, `--port`, `--api-key`, `--omni` |
+| `audio-cpp` | `--model`, `--model-id`, `--family`, `--task`, `--host`, `--port`, `--no-ui`, `--busy-timeout-ms` |
+| `llama-cpp` | `--hf-repo`, `--alias`, `--host`, `--port`, `--api-key`, `--metrics`, `--no-slots` |
+
+The model and its name are the `--model` and the `--name` of `node engine`.
+
+### Options for the size of the GPU
+
+These are the ones that you will need most, because they depend on the size of the GPU:
+
+| | vLLM | SGLang | llama.cpp |
 |---|---|---|---|
-| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Images, and changing them | 24 of 1024x1024 in 58 seconds | `"num_inference_steps": 4, "guidance_scale": 1.0` |
-| [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | Speech | 16 sentences of 67 characters in 20 seconds | `"voice": "vivian"` |
+| Divide the model among GPUs | `--tensor-parallel-size` | `--tp-size` | It does it alone |
+| Longest context | `--max-model-len` | `--context-length` | `--ctx-size` |
+| Requests at the same time | `--max-num-seqs` | `--max-running-requests` | `ENGINE_PARALLEL` |
 
-- **Tell people the steps and the guidance of each model.** With the default ones it can take many times longer.
-- The recipe uses `--name` as the name of the model in the engine. `--args` are the options of the
-  [vLLM-Omni][omni] command line.
-- Qwen3-TTS also needs, in `--args`, `--trust-remote-code` and
-  `--deploy-config /usr/local/lib/python3.12/dist-packages/vllm_omni/deploy/qwen3_tts.yaml`, which is in the image. Its two
-  stages share the GPU: `--stage-overrides '{"0": {"gpu_memory_utilization": 0.1}, "1": {"gpu_memory_utilization": 0.1}}'`
-  says how much each one takes.
-- It needs a GPU of the Turing generation or later.
+## On a managed node
 
-**To transcribe**, use `vllm` with a model of transcription, and its price for an hour of audio, `--audio-price`. vLLM does not
-order these requests by priority, so a batch waits only [while the engine has a queue](batches.md#when-they-wait). Tested on the
-same machine, with the image that its authors recommend:
-
-```bash
-./queve-nano node engine lab-1 vllm --model CohereLabs/cohere-transcribe-2.0-vllm --name cohere-transcribe \
-  --audio-price 0.1 --image vllm/vllm-openai:cohere-asr-v2 --env VLLM_USE_V2_MODEL_RUNNER=1 \
-  --args "--trust-remote-code --gpu-memory-utilization 0.15"
-```
-
-For recordings of more than 10 minutes, it also needs `--env VLLM_MAX_AUDIO_DECODE_DURATION_S=4000`. It wrote one of 9 minutes
-in 4 seconds. With the same few sentences again and again it leaves text out: do not test it with a loop.
-
-**For video**, use `vllm-omni` with its price for a minute of video, `--video-price`. Tested on an H100 with
-[Wan 2.2][wan], which makes 5 seconds of video of 832x480 in 5 minutes:
-
-```bash
-./queve-nano node engine lab-1 vllm-omni --model intel-ai/Wan2.2-T2V-A14B-Diffusers-NVFP4-AutoRound --name wan-video \
-  --video-price 1 --env PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True --args "--enforce-eager --vae-use-tiling"
-```
-
-- People have to ask for `"num_frames": 81, "fps": 16, "num_inference_steps": 40, "guidance_scale": 4.0,
-  "guidance_scale_2": 3.0, "boundary_ratio": 0.875, "flow_shift": 5.0`.
-- **Give it a GPU of its own.** It works on a video for minutes, and nothing else can go before.
-- There is another model, with `I2V` in its name, that starts from an image.
-
-**For music**, use `audio-cpp` with its price for a minute of music, `--music-price`:
-
-```bash
-./queve-nano node engine lab-1 audio-cpp --model ace_step_turbo_q8_0 --name songs --music-price 0.1
-```
-
-- `--model` is the name of a package of [audio.cpp][audio-cpp], and not one of Hugging Face: `ace_step_turbo_q8_0`
-  ([ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5), MIT, 6 GB) or `heartmula_q8_0`
-  ([HeartMuLa](https://github.com/HeartMuLa/heartlib), Apache 2.0, 8 GB). **Look at the license of any other**: some do
-  not let you offer the music as a service.
-- `ace_step_xl_turbo_q8dit` is the large ACE-Step, 10 GB. With 10 songs in Spanish, their lyrics were understood
-  as well with any of the three.
-- HeartMuLa needs the style also in `tags`, in the `options` of the request.
-- **On an NVIDIA V100**, ACE-Step fails with `found no finite logits`, unless you add
-  `--args "--session-option ace_step.planner_weight_type=f32"`. HeartMuLa does not need anything.
-- On an NVIDIA H100, a song of a minute takes some 4 seconds with ACE-Step and 10 with HeartMuLa, that can end
-  before the length you ask for. On a V100, 9 with ACE-Step, 12 with the large one and 30 with HeartMuLa. On
-  that V100 they used up to 17 GB of its memory with ACE-Step, and 9 with HeartMuLa. On an NVIDIA RTX PRO 4000, of
-  24 GB, 23 seconds and 8.4 GB with HeartMuLa. Without a GPU, 20 seconds of a song take 2 minutes, with 8
-  processors and 8 GB of memory.
-- It makes one song at a time, and the others wait. A batch waits up to 6 hours for each one, with the queue.
-- It has no key. On a managed node only the platform reaches it. On another machine, leave its port only in a private
-  network.
+The platform starts the engine, with [`node engine`](nodes.md#managed-from-the-platform), and there is nothing to install or to
+download by hand. [Its options](#the-options-of-each-engine) go in `--args`.
 
 ## On the machine of the platform
 
@@ -108,12 +86,21 @@ of `.env`, except the key, the address and the image for the GPU, which are auto
 
 ## On another machine
 
-If the platform cannot reach that machine, or you prefer not to open a port in it, use
-`ENGINE_BIND=127.0.0.1` in this recipe and then add it as a [node](nodes.md).
+This is to start one of the five by hand, in a machine that the platform does not manage.
 
-It needs Docker, and for a GPU also the [NVIDIA Container Toolkit][toolkit]. Copy the
-`compose.yaml` of the recipe to an empty directory, and write the options next to it, in a file
-`.env`. For example, for vLLM:
+It needs Docker, and for a GPU also the [NVIDIA Container Toolkit][toolkit]. Download
+the recipe in an empty directory. This is the one of vLLM. For the others, change `vllm` for `sglang`, `vllm-omni`, `audio-cpp` or
+`llama-cpp`:
+
+<!-- x-release-please-start-version -->
+
+```bash
+curl -fLO https://raw.githubusercontent.com/queve-ai/queve-nano/v0.8.0/layers/models/engines/vllm/compose.yaml
+```
+
+<!-- x-release-please-end -->
+
+Write the options next to it, in a file `.env`. For example:
 
 ```bash
 MODEL=Qwen/Qwen3-8B
@@ -127,7 +114,7 @@ Then run `docker compose up --detach --wait`. The first time it downloads the mo
 > [!WARNING]
 > `ENGINE_BIND` is the address where it listens. Use one of a private network, that only the
 > platform can reach: some paths of the engines do not ask for the key, and Docker publishes
-> the port even if the firewall closes it.
+> the port even if the firewall closes it. If you are going to connect it as a node, use `127.0.0.1`.
 
 | Option | What it is |
 |---|---|
@@ -136,33 +123,29 @@ Then run `docker compose up --detach --wait`. The first time it downloads the mo
 | `ENGINE_API_KEY` | A long random text, for example from `openssl rand -hex 32` |
 | `ENGINE_BIND`, `ENGINE_PORT` | Where it listens. The port is 8000 by default |
 | `ENGINE_GPUS` | Which GPUs it uses, such as `0,1`. All of them by default |
-| `ENGINE_ARGS` | Any other option of the engine, as in its command line |
+| `ENGINE_ARGS` | [The options of the engine](#the-options-of-each-engine), as in its command line |
 | `ENGINE_IMAGE`, `ENGINE_RUNTIME` | Another image, or `runc` to run without a GPU |
 | `ENGINE_PARALLEL` | Only llama.cpp: requests at the same time, 8 by default |
 | `HF_TOKEN` | For the models of Hugging Face that ask for permission |
 
-What depends on the size of the GPU goes in `ENGINE_ARGS`, with the names of each engine:
-
-| | [vLLM][vllm] | [SGLang][sglang] | [llama.cpp][llama] |
-|---|---|---|---|
-| Divide the model among GPUs | `--tensor-parallel-size` | `--tp-size` | It does it alone |
-| Longest context | `--max-model-len` | `--context-length` | `--ctx-size` |
-| Requests at the same time | `--max-num-seqs` | `--max-running-requests` | `ENGINE_PARALLEL` |
-
 To use llama.cpp with an NVIDIA GPU, add `ENGINE_RUNTIME=nvidia` and
 `ENGINE_IMAGE=ghcr.io/ggml-org/llama.cpp:server-cuda-b13642`.
 
-## Add it to the platform
+### Connect it to the platform
 
-See [Add a model](models.md#add-a-model). In `model`, use `hosted_vllm/` before the name for
-vLLM and SGLang, and `openai/` for llama.cpp.
+When it is running, the platform does not know it yet. There are two ways:
 
-With llama.cpp, keep `ENGINE_PARALLEL` larger than [`BATCH_PARALLEL`](batches.md).
+- **As a node**, if the platform cannot reach that machine, or you do not want to open a port: [With the engine of its
+  owner](nodes.md#with-the-engine-of-its-owner). It is the simplest one, because its metrics and its state are already in the platform.
+- **By its address**, if the platform reaches it: [add its model](models.md#add-a-model) in LiteLLM. The provider is *Hosted vLLM*, except for
+  llama.cpp, which is *OpenAI-Compatible Endpoints*. Then add [its metrics](#its-metrics).
+
+With llama.cpp, keep `ENGINE_PARALLEL` larger than 4, which are the [requests of batches](batches.md#how-many-requests-at-the-same-time) that it receives.
 If not, a batch can fill the engine, and the chat waits for it.
 
 ### Its metrics
 
-The engine of the machine of the platform and the ones of the [nodes](nodes.md) are already in Prometheus. For
+The engine of the machine of the platform and the ones of the [nodes](nodes.md) are already in [Prometheus](https://prometheus.io). For
 the others, write this in `compose.override.yaml`, next to `.env`, with the key and the addresses
 of your engines, and run `./queve-nano start`:
 
@@ -182,17 +165,25 @@ If there is also an engine on the machine of the platform, write `engines-engine
 `engines-external`, and add another job for it, with the `MODEL_ADDRESS` and the `ENGINE_API_KEY`
 of `.env`.
 
-## Another engine
+## An engine that is not in the list
 
-Any engine with the API of OpenAI works, with `openai/`. To use its priorities, with
-`hosted_vllm/`, it has to accept `priority` in the request, where the lowest number goes
-first and **a request without it counts as 0**. SGLang, for example, needs
-`--default-priority-value 0`: without it, the interactive requests would be the last ones.
+Any engine with the API of OpenAI works, but **you start it and look after it**: `ENGINE` and `node engine` do not have it. Start it as its authors say, and
+[connect it](#connect-it-to-the-platform) as any other that you start by hand.
+
+The platform does not know what engine it is, so it treats it as one without priorities: requests are attended in order of arrival, the flexible ones cost the
+normal price, and batches only have 4 at the same time.
+
+**If it orders the requests by priority**, as vLLM does, connect it by its address with the provider *Hosted vLLM*. It has to accept `priority` in the request, where
+the lowest number goes first and **a request without it counts as 0**.
+
+### A variant of one in the list
+
+If it is made from one of the five, and starts in the same way, the platform can start it: use the recipe of the original with another image, with
+`--image` in `node engine` or `ENGINE_IMAGE` in `.env`. This is how [1Cat-vLLM](language-models.md#build-the-image-of-1cat-vllm) runs, with the recipe of vLLM.
+
+### Add one to the list
+
+It is a change in the code of queve-nano, and not an option: a new recipe, and its name in the commands. If you think that others would use it, propose
+it in the [repository](https://github.com/queve-ai/queve-nano/issues).
 
 [toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
-[vllm]: https://docs.vllm.ai/en/stable/cli/serve.html
-[audio-cpp]: https://github.com/0xShug0/audio.cpp
-[omni]: https://docs.vllm.ai/projects/vllm-omni/en/latest/
-[wan]: https://huggingface.co/intel-ai/Wan2.2-T2V-A14B-Diffusers-NVFP4-AutoRound
-[sglang]: https://docs.sglang.io/
-[llama]: https://github.com/ggml-org/llama.cpp/tree/master/tools/server

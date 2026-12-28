@@ -34,6 +34,11 @@ engine where it does not give way to the others.
 - **WHEN** the model is on engines with priorities and without them
 - **THEN** the flexible requests only go to the ones with priorities
 
+#### Scenario: Model added in the page of LiteLLM
+
+- **WHEN** an administrator adds the model in the page of LiteLLM, that saves the provider apart from the name
+- **THEN** its flexible requests have the same priority and the same price as with a model added with the API
+
 ### Requirement: The priority depends only on the class
 
 A request MUST NOT be able to choose its priority or its price in any other way.

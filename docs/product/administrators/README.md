@@ -1,19 +1,16 @@
 # For administrators
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
+Administrators install the platform and look after it: this guide is for them, and here *you* are one. The people who use the models are
+the [users](../users/README.md), and they have their own guide. Almost everything is done with the script `./queve-nano`, in the
+directory of the installation, and the rest in the administration of [LiteLLM](https://www.litellm.ai) and, with the web, of [Keycloak](https://www.keycloak.org).
 
-You install the platform and look after it. Almost everything is done with the script `./queve-nano`, in the
-directory of the installation, and the rest in the administration of LiteLLM and, with the web, of Keycloak.
-
-**You choose which services there are.** The platform has three [editions](editions.md): *Models API*, *Web admin*
-and *AI services*, and each one has what the previous one has. They have optional modules. The last column says from which
-edition a task is possible, or with which module. Without anything there, it always is.
+**An administrator chooses which services there are.** The platform has three [editions](editions.md): *Models API*, *Web admin*
+and *AI services*, and each one has what the previous one has. The last column says from which
+edition a task is possible. Without anything there, it always is.
 
 ## Start here
 
-1. [The editions](editions.md): what there is, what each one adds, and which one you need.
+1. [The editions](editions.md): what each one adds, and which one you need.
 2. [Install](install.md): a trial on your computer, or a deployment for real use.
 3. [First steps](first-steps.md): what to do after it, with each edition.
 
@@ -21,26 +18,28 @@ edition a task is possible, or with which module. Without anything there, it alw
 
 | To | Do | More | It needs |
 |---|---|---|---|
-| Try it on your computer | `./queve-nano install --deployment trial` | [First steps](first-steps.md) | |
-| Install it for your organization | `./queve-nano install` | [Install](install.md) | |
-| Go to another edition | `EDITION`, in `.env` | [The editions](editions.md#change-the-edition-or-the-modules) | |
-| Turn a module on or off, such as the chat | `BATCHES`, `NODES`, `MONITORING` or `CHAT`, in `.env` | [The modules](editions.md#the-optional-modules) | |
-| Let a person in | Nothing, with the provider of your organization. If not, create them in Keycloak | [People](projects.md#people) | Web admin |
-| Give a person more budget | Change their team in LiteLLM | [The personal budget](projects.md#the-personal-budget) | Web admin |
-| Block a person | Disable them in Keycloak, and `./queve-nano people check` | [People](projects.md#people) | Web admin |
-| Create a project | `./queve-nano project create` | [Projects](projects.md#create-a-project) | Web admin. If not, a [team](install.md#only-the-api) in LiteLLM |
+| Try it on your computer | One command | [First steps](first-steps.md) | |
+| Install it for your organization | One command | [Install](install.md) | |
+| Go to another edition | `EDITION`, in `.env` | [Change the edition](configuration.md#change-the-edition) | |
+| Turn off what you do not use | Its option, in `.env` | [Configuration](configuration.md#turn-off-what-you-do-not-use) | |
+| Let a user in | Nothing, with the provider of your organization. If not, create them in Keycloak | [Users](projects.md#users) | Web admin |
+| Give a user more budget | Change their team in LiteLLM | [The personal budget](projects.md#the-personal-budget) | Web admin |
+| Block a user | Disable them in Keycloak, and `./queve-nano people check` | [Users](projects.md#users) | Web admin |
+| Create a project | `./queve-nano project create` | [Projects](projects.md#create-a-project) | Web admin. If not, [in LiteLLM](projects-in-litellm.md) |
 | Change a project | Its team, in LiteLLM | [Change or delete a project](projects.md#change-or-delete-a-project) | |
 | See what is spent | *Usage*, in LiteLLM | [See the spend](projects.md#see-the-spend) | |
-| Publish a model | *Models*, in LiteLLM | [Models](models.md#add-a-model) | |
+| Publish a model that is not in a node | *Model Management*, in LiteLLM | [Add a model](models.md#add-a-model) | |
 | Replace a model without anybody noticing | Its alias, in LiteLLM | [Replace a model](models.md#replace-and-retire-a-model) | |
-| Start an engine | `ENGINE` in `.env`, or its recipe on another machine | [Engines](engines.md) | |
-| Choose a model for a GPU | Its options, from the ones that work | [Tested models](tested-models.md) | |
-| Add the machine of somebody | `./queve-nano node add` | [Nodes](nodes.md) | `NODES=yes` |
-| Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](nodes.md#turn-off-a-machine-or-use-it-for-something-else) | `NODES=yes` |
-| Give way to the chat, or let batches go faster | `BATCH_PARALLEL`, in `.env` | [Batches](batches.md) | `BATCHES=yes` |
-| Search in the logs | `LOGS=yes`, in `.env` | [Logs](logs.md) | `MONITORING=yes` |
-| Receive an alert if something fails | `ALERTS_TO`, in `.env` | [Alerts](alerts.md) | `MONITORING=yes` |
-| See how loaded it is | `/grafana`, with the role `admin` or `viewer` | [Dashboards](dashboards.md) | `MONITORING=yes` |
+| Start a model on a GPU | It depends on where the GPU is | [How it works](how-models-work.md) | |
+| Offer images, speech, music or video | `./queve-nano node engine`, with its price | [Images, audio and video](images-and-audio.md) | |
+| Choose a language model for a GPU | `./queve-nano node engine`, with the options that work | [Language models](language-models.md) | |
+| Add the machine of somebody | `./queve-nano node add` | [Nodes](nodes.md) | |
+| Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](look-after-nodes.md#turn-off-a-machine-or-use-it-for-something-else) | |
+| Keep the batches from slowing the chat | `--parallel`, in `node engine`: the most requests of a model | [How many at the same time](batches.md#how-many-requests-at-the-same-time) | |
+| Keep the GPU for the interactive use at some hours | `BATCH_PAUSE_HOURS`, in `.env`: when the batches wait | [When they wait](batches.md#when-they-wait) | |
+| Search in the logs | Open [VictoriaLogs](https://victoriametrics.com/products/victorialogs/), on the machine itself | [Logs](logs.md) | |
+| Receive an alert if something fails | `ALERTS_TO`, in `.env` | [Alerts](alerts.md) | |
+| See how loaded it is | `/grafana` | [Dashboards](dashboards.md) | |
 | Copy the data | `./queve-nano backup` | [Operate](operate.md) | |
 | Upgrade | `./queve-nano upgrade` | [Upgrade](operate.md#upgrade) | |
 | Find out what fails | `docker compose ps --all` | [Troubleshooting](troubleshooting.md) | |
@@ -57,7 +56,6 @@ edition a task is possible, or with which module. Without anything there, it alw
 
 ## What to send to the others
 
-- To the people: the address of the platform, and the [guide for users](../users/README.md).
+- To the users: the address of the platform, and the [guide for users](../users/README.md).
 - To the owners of a project: [Manage a project](../users/manage-a-project.md).
-- To the owner of a machine, with the command of `node add`: the [guide for owners of a
-  node](../node-owners/README.md).
+- To the owner of a machine, with the command of `node add`: [Lend your GPU](../users/lend-your-gpu.md).

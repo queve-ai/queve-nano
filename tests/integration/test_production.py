@@ -28,6 +28,8 @@ def test_production(tmp_path: Path) -> None:
         "--edition": "models-api",
         "--chat": "no",
         "--batches": "no",
+        "--nodes": "no",
+        "--monitoring": "no",
         "--engine": "none",
     }
     try:
@@ -78,7 +80,12 @@ def only_the_models(deployment: Release) -> None:
             credit = client.get("/api/v1/key", headers={"Authorization": f"Bearer {key}"})
             assert credit.json()["data"]["limit"] == 5
             assert client.get("/healthz").status_code == 200
-            for path in ("/", "/portal", "/v1/batches", "/key/info", "/grafana"):
+            # Without a page of any edition, the first one says what there is.
+            assert client.get("/").headers["location"] == "/help"
+            page = client.get("/help").text
+            assert "Models API" in page
+            assert 'href="/portal"' not in page
+            for path in ("/portal", "/v1/batches", "/key/info", "/grafana"):
                 assert client.get(path).status_code == 404, path
         admin.post("/model/delete", json={"id": identifier}).raise_for_status()
 
@@ -141,7 +148,6 @@ def engine_and_chat(deployment: Release) -> None:
 def managed_nodes(deployment: Release) -> None:
     """What Komodo knows of the nodes is also in the copies."""
     deployment.change("NODES", "yes")
-    deployment.change("MANAGED_NODES", "yes")
     deployment.script("start")
     assert "PERIPHERY_ONBOARDING_KEY" in deployment.script("node", "add", "lab", "--managed")
     deployment.script("backup")
@@ -170,3 +176,9 @@ def smaller_edition(deployment: Release) -> None:
     assert "documentdb" in run(*volumes)
     deployment.script("uninstall", "--delete-data", answer="delete\n")
     assert not run(*volumes)
+
+    # Again, from nothing, with the options that are in .env.
+    deployment.script("install")
+    running = set(deployment.compose("ps", "--services").split())
+    assert "litellm" in running
+    assert not {"chat", "keycloak", "web"} & running

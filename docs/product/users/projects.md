@@ -1,11 +1,7 @@
 # Projects and keys
 
-> [!NOTE]
-> In the `main` branch, this page may describe changes that are not released yet. The
-> [README](../../../README.md) links to the documentation of the latest release.
-
-**Only some platforms have this page.** Without it, the administrator gives you the key, and you see
-[what is left](api.md#what-is-left) with the API.
+**The Web admin edition and the AI services edition have this page.** With the [Models API edition](README.md#with-the-models-api-edition), the administrator gives you the key, and you see
+what is left of it in [the page of help](README.md#start-here).
 
 Your projects are in `/portal`, after the address of the platform. For example,
 `https://ai.example.org/portal`.

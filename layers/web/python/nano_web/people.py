@@ -38,7 +38,11 @@ class Person:
 
 def allowed(person: Person, domains: tuple[str, ...]) -> bool:
     """Whether they can use the platform."""
-    return person.enabled and (not domains or person.email.rpartition("@")[2] in domains)
+    return person.enabled and in_domains(person.email, domains)
+
+
+def in_domains(email: str, domains: tuple[str, ...]) -> bool:
+    return not domains or email.rpartition("@")[2] in domains
 
 
 async def read_people(settings: Settings, **search: str) -> dict[str, Person]:
@@ -151,15 +155,33 @@ async def join(gateway: Gateway, project: str, person: str) -> None:
     await gateway.post("/team/member_add", {"team_id": project, "member": member}, allow=allow)
 
 
+async def own(gateway: Gateway, project: str, person: str) -> None:
+    answer = await gateway.client.get("/team/info", params={"team_id": project})
+    if answer.status_code == HTTPStatus.NOT_FOUND:  # it was deleted
+        return
+    metadata = answer.raise_for_status().json()["team_info"]["metadata"] or {}
+    owners = sorted({*metadata.get("owners", []), person})
+    await gateway.post(
+        "/team/update", {"team_id": project, "metadata": {**metadata, "owners": owners}}
+    )
+
+
 async def accept(gateway: Gateway, pool: Pool, person: Person) -> None:
     """Put a person who has signed in in the projects to which they are invited."""
     email = person.email.lower()
     async with pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT project FROM invitations WHERE email = %s AND expires_at > now()", (email,)
+            "SELECT project, owner FROM invitations WHERE email = %s AND expires_at > now()",
+            (email,),
         )
-        for project in [row["project"] async for row in rows]:
+        for project, owner in [(row["project"], row["owner"]) async for row in rows]:
             await join(gateway, project, person.id)
+            if owner:
+                async with connection.transaction():
+                    # Two owners who sign in at the same time change the same list.
+                    lock = "SELECT pg_advisory_xact_lock(hashtext(%s))"
+                    await connection.execute(lock, (project,))
+                    await own(gateway, project, person.id)
             await connection.execute(
                 "DELETE FROM invitations WHERE project = %s AND email = %s", (project, email)
             )
