@@ -18,7 +18,14 @@ ssh -L 9428:127.0.0.1:9428 you@ai.example.org
 It has no users: whoever reaches its port reads everything. **Do not publish it.** The logs have names, emails and
 addresses of users, and never what they ask or receive.
 
-Some [searches](https://docs.victoriametrics.com/victorialogs/logsql/), with the time chosen at the top of the page:
+Write what you look for in *Query*, choose the time at the top, and press *Execute*. This is the search of the errors of every service: above, when there were more, and
+below, each one:
+
+![The search of the errors in VictoriaLogs, with how many there are at each moment and their text](../images/logs-errors.png)
+
+Open a line with its arrow to see which service wrote it, in `app_name`.
+
+Some [searches](https://docs.victoriametrics.com/victorialogs/logsql/) that are useful:
 
 | To see | Write |
 |---|---|
@@ -27,6 +34,10 @@ Some [searches](https://docs.victoriametrics.com/victorialogs/logsql/), with the
 | Its errors | `app_name:"litellm" error` |
 | What they say of a user | `"alice@example.org"` |
 | Which service writes more | `* \| stats by (app_name) count()` |
+
+The last one says how many lines each service has written, with the [names](services.md) that you can use in the others:
+
+![How many lines each service has written](../images/logs-services.png)
 
 ## How long they are kept
 
