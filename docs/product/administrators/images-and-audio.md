@@ -53,13 +53,13 @@ If you do not want to compare, start with these ones. They are the ones that did
 
 | | RTX PRO 4000, 24 GB | H100 NVL, 94 GB | GB10, 128 GB | V100S, 32 GB |
 |---|---|---|---|---|
-| [Images](#images) | Yes | Yes | Yes | No |
-| [Speech](#speech) | Yes | Yes | Yes | No |
-| [Transcription](#transcription) | Yes | Yes | Yes | No |
-| [Video](#video) | No | Yes | — | No |
-| [Music](#music) | Yes | Yes | — | Yes |
+| [Images](#images) | ✅ | ✅ | ✅ | ❌ |
+| [Speech](#speech) | ✅ | ✅ | ✅ | ❌ |
+| [Transcription](#transcription) | ✅ | ✅ | ✅ | ❌ |
+| [Video](#video) | ❌ | ✅ | ❓ | ❌ |
+| [Music](#music) | ✅ | ✅ | ❓ | ✅ |
 
-A dash is what we have not tested.
+✅ it works, ❌ it does not, ❓ we have not tested it.
 
 ## Tested models
 
@@ -248,8 +248,8 @@ to make a song of a minute, and the most memory of the GPU that they take:
 
 | Model | RTX PRO 4000 | H100 NVL | V100S | Memory |
 |---|---|---|---|---|
-| ACE-Step 1.5 | — | 4 | 9 | 17 GB |
-| ACE-Step 1.5, the large one | — | 4 | 12 | 18 GB |
+| ACE-Step 1.5 | ❓ | 4 | 9 | 17 GB |
+| ACE-Step 1.5, the large one | ❓ | 4 | 12 | 18 GB |
 | HeartMuLa | 23 | 10 | 30 | 9 GB |
 
 Choose the model, and copy its command:

@@ -40,22 +40,22 @@ If you do not want to compare, start with these ones. They are the ones that did
 
 | GPU | For a chat with many users | For agents, that do long tasks by themselves |
 |---|---|---|
-| [24 GB, Blackwell](#one-gpu-of-24-gb-blackwell) | Gemma 4 26B | Qwen4 35B |
-| [94 GB, Hopper](#one-gpu-of-94-gb-hopper) | Qwen4 35B | Qwen4 35B: one model is enough for both |
-| [GB10](#one-gb10-with-128-gb-shared-with-the-processor) | Qwen3.6 35B | Qwen4 35B |
-| [32 GB, Volta](#gpus-of-32-gb-volta) | Qwen3.6 35B, on one GPU | Qwen4 35B, on two GPUs |
+| [RTX PRO 4000](#rtx-pro-4000-24-gb) | Gemma 4 26B | Qwen4 35B |
+| [H100 NVL](#h100-nvl-94-gb) | Qwen4 35B | Qwen4 35B: one model is enough for both |
+| [GB10](#gb10-128-gb) | Qwen3.6 35B | Qwen4 35B |
+| [V100S](#v100s-32-gb) | Qwen3.6 35B, on one GPU | Qwen4 35B, on two GPUs |
 
 - **For a chat, almost all answer well.** In questions of knowledge, reasoning and code, Qwen3.6, Gemma 4 26B and Qwen4 were very close. So the best one is the
   one that attends more users at the same time.
 - **For agents, the model matters much more.** On a GB10, with 36 real programming and document tasks and four at a time, Qwen4 solved 32, and Qwen3.6 23. Gemma 4 26B,
-  on the GPU of 24 GB, solved 7.
+  on an RTX PRO 4000, solved 7.
 - **With several GPUs**, use a different model for each thing, in different [nodes](nodes.md#several-models-on-one-machine): the agents take most of the engine, and the chat waits.
 - **Qwen4 sometimes leaves a word in Chinese** in its answers, above all if they are not in English: see the [known problems](#known-problems).
-- On the GPU of 94 GB, Mistral 5 Nano and Muse Glimmer 1.5 solved more tasks of agents than Qwen4 with eight at a time, but they answered worse the questions of people.
+- On the H100 NVL, Mistral 5 Nano and Muse Glimmer 1.5 solved more tasks of agents than Qwen4 with eight at a time, but they answered worse the questions of people.
 
 ## Tested models
 
-They were tested in managed nodes, in December 2026, except [almost all the ones of the GB10](#one-gb10-with-128-gb-shared-with-the-processor). With each one: a chat, its reasoning, tools, an answer with a JSON schema, an image, a long
+They were tested in managed nodes, in December 2026, except [almost all the ones of the GB10](#gb10-128-gb). With each one: a chat, its reasoning, tools, an answer with a JSON schema, an image, a long
 text, 16 requests at once, and a user who asks while 40 [flexible requests](../users/api.md#service-classes) wait. All of them passed
 the chat, the reasoning apart from the answer, and the tools, and the JSON schema except where it is said below.
 
@@ -63,7 +63,7 @@ the chat, the reasoning apart from the answer, and the tools, and the JSON schem
 
 - **The speeds are of one test**, to choose and to notice that something is wrong. They change with the length of
   the texts and of the answers.
-- **Images: No** is also for the models that can see but have the images off in these options, to leave
+- **Images: ❌** is also for the models that can see but have the images off in these options, to leave
   memory for the conversations.
 - **Text read** is the length of the test, not the limit of the model.
 - **A user waits** is what an interactive request takes when the engine is full of flexible ones. With
@@ -72,21 +72,21 @@ the chat, the reasoning apart from the answer, and the tools, and the JSON schem
 - **The tests of llama.cpp were with its version b13099**, compiled for each GPU. The commands use the one of the platform, which is newer and downloads
   by itself the files to see images and to go faster.
 
-### One GPU of 24 GB, Blackwell
+### RTX PRO 4000, 24 GB
 
-An RTX PRO 4000. The speeds of Gemma 4 26B are with weights that are ours, and are not published. Its command uses other ones, that are public and can also see images. They were tested
+It is of the Blackwell generation. The speeds of Gemma 4 26B are with weights that are ours, and are not published. Its command uses other ones, that are public and can also see images. They were tested
 only with their engine: 24 users at the same time, with images.
 
 | Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
-| Gemma 4 12B | Yes | 174 | 795 | 49,000 | Less than 1 s |
-| Gemma 4 26B | No | 122 | 849 | 49,000 | Less than 1 s |
-| gpt-oss 20B | No | 113 | 760 | 55,000 | Less than 1 s |
-| MiniCPM5 15B | No | 184 | 1,200 | 38,000 | Less than 1 s |
-| Nemotron 3.5 Lightning 30B | No | 169 | 590 | **None** | 7 s |
-| Qwen3.5 9B | Yes | 46 | 586 | 49,000 | Less than 1 s |
-| Qwen3.6 35B | No | 150 | 633 | 26,000 | 6 s |
-| Qwen4 35B | No | 139 | 183 | 29,000 | 114 s |
+| Gemma 4 12B | ✅ | 174 | 795 | 49,000 | Less than 1 s |
+| Gemma 4 26B | ❌ | 122 | 849 | 49,000 | Less than 1 s |
+| gpt-oss 20B | ❌ | 113 | 760 | 55,000 | Less than 1 s |
+| MiniCPM5 15B | ❌ | 184 | 1,200 | 38,000 | Less than 1 s |
+| Nemotron 3.5 Lightning 30B | ❌ | 169 | 590 | **None** | 7 s |
+| Qwen3.5 9B | ✅ | 46 | 586 | 49,000 | Less than 1 s |
+| Qwen3.6 35B | ❌ | 150 | 633 | 26,000 | 6 s |
+| Qwen4 35B | ❌ | 139 | 183 | 29,000 | 114 s |
 
 Choose the model, and copy its command:
 
@@ -192,25 +192,25 @@ Choose the model, and copy its command:
 
     Weights: [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), tested with its version `252c8a4e`.
 
-### One GPU of 94 GB, Hopper
+### H100 NVL, 94 GB
 
-An H100 NVL.
+It is of the Hopper generation.
 
 | Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
-| Gemma 4 12B | Yes | 98 | 1,300 | 106,000 | Less than 1 s |
-| Gemma 4 26B | Yes | 182 | 1,600 | 106,000 | Less than 1 s |
-| gpt-oss 120B | No | 186 | 1,300 | 55,000 | Less than 1 s |
-| gpt-oss 20B | No | 269 | 2,100 | 55,000 | Less than 1 s |
-| Inkling 2 Mini | No | 156 | 753 | 55,000 | Less than 1 s |
-| MiniCPM5 15B | No | 274 | 1,800 | 82,000 | Less than 1 s |
-| Mistral 5 Nano | Yes | 217 | 1,200 | 55,000 | Less than 1 s |
-| Muse Glimmer 1.5 30B | Yes | 78 | 1,100 | 55,000 | Less than 1 s |
-| Nemotron 3.5 Super VL 120B | No | 130 | 743 | 26,000 | Less than 1 s |
-| Qwen3.5 9B | Yes | 201 | 2,000 | 106,000 | Less than 1 s |
-| Qwen3.6 35B | Yes | 424 | 2,300 | 106,000 | Less than 1 s |
-| Qwen3.8 27B | No | 83 | 971 | 106,000 | Less than 1 s |
-| Qwen4 35B | Yes | 489 | 1,900 | 106,000 | Less than 1 s |
+| Gemma 4 12B | ✅ | 98 | 1,300 | 106,000 | Less than 1 s |
+| Gemma 4 26B | ✅ | 182 | 1,600 | 106,000 | Less than 1 s |
+| gpt-oss 120B | ❌ | 186 | 1,300 | 55,000 | Less than 1 s |
+| gpt-oss 20B | ❌ | 269 | 2,100 | 55,000 | Less than 1 s |
+| Inkling 2 Mini | ❌ | 156 | 753 | 55,000 | Less than 1 s |
+| MiniCPM5 15B | ❌ | 274 | 1,800 | 82,000 | Less than 1 s |
+| Mistral 5 Nano | ✅ | 217 | 1,200 | 55,000 | Less than 1 s |
+| Muse Glimmer 1.5 30B | ✅ | 78 | 1,100 | 55,000 | Less than 1 s |
+| Nemotron 3.5 Super VL 120B | ❌ | 130 | 743 | 26,000 | Less than 1 s |
+| Qwen3.5 9B | ✅ | 201 | 2,000 | 106,000 | Less than 1 s |
+| Qwen3.6 35B | ✅ | 424 | 2,300 | 106,000 | Less than 1 s |
+| Qwen3.8 27B | ❌ | 83 | 971 | 106,000 | Less than 1 s |
+| Qwen4 35B | ✅ | 489 | 1,900 | 106,000 | Less than 1 s |
 
 Choose the model, and copy its command:
 
@@ -381,27 +381,27 @@ Choose the model, and copy its command:
 
     Weights: [Qwen/Qwen4-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8), tested with its version `96ea0a85`.
 
-### One GB10, with 128 GB shared with the processor
+### GB10, 128 GB
 
-It is arm64. It has a lot of memory, but it is slow to read: that is why the models that use few of their weights for each word, such as Qwen3.6 35B,
+It is arm64, and shares its memory with the processor. It is a lot of memory, but slow to read: that is why the models that use few of their weights for each word, such as Qwen3.6 35B,
 go much better than the dense or the very large ones. The commands leave a part of the memory for the machine.
 
 *Users at once* is how many requests at the same time still receive 20 tokens a second each one:
 
 | Model | Images | Tokens a second, for one user | Users at once |
 |---|---|---|---|
-| Gemma 4 12B | Yes | 23 | 16 |
-| Gemma 4 26B | No | 42 | 4 |
-| gpt-oss 120B | No | 34 | 4 |
-| gpt-oss 20B | No | 46 | 16 |
-| Inkling 2 Mini | No | 37 | 4 |
-| MiniCPM5 15B | No | 38 | 4 |
-| Nemotron 3.5 Lightning 30B | No | 114 | 32 |
-| Nemotron 3.5 Super VL 120B | Yes | 21 | 1 |
-| Qwen3.5 9B | Yes | 35 | 32 |
-| Qwen3.6 35B | Yes | 118 | 32 |
-| Qwen3.8 27B | No | 21 | 1 |
-| Qwen4 35B | Yes | 62 | 16 |
+| Gemma 4 12B | ✅ | 23 | 16 |
+| Gemma 4 26B | ❌ | 42 | 4 |
+| gpt-oss 120B | ❌ | 34 | 4 |
+| gpt-oss 20B | ❌ | 46 | 16 |
+| Inkling 2 Mini | ❌ | 37 | 4 |
+| MiniCPM5 15B | ❌ | 38 | 4 |
+| Nemotron 3.5 Lightning 30B | ❌ | 114 | 32 |
+| Nemotron 3.5 Super VL 120B | ✅ | 21 | 1 |
+| Qwen3.5 9B | ✅ | 35 | 32 |
+| Qwen3.6 35B | ✅ | 118 | 32 |
+| Qwen3.8 27B | ❌ | 21 | 1 |
+| Qwen4 35B | ✅ | 62 | 16 |
 
 Qwen4 35B was tested through queve-nano, and there a user waits 25 s if the engine is full of flexible requests. The others were tested only with
 their engine, with these same options.
@@ -576,21 +576,21 @@ Choose the model, and copy its command:
 
     Weights: [RadixArk/Qwen4-35B-A3B-NVFP4](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4), tested with its version `b5e5f103`.
 
-### GPUs of 32 GB, Volta
+### V100S, 32 GB
 
-V100S, from 2019. The official images of [vLLM](https://vllm.ai) and [SGLang](https://www.sglang.io) do not support them, so some models need another
+It is of the Volta generation, of 2019. The official images of [vLLM](https://vllm.ai) and [SGLang](https://www.sglang.io) do not support them, so some models need another
 engine: their command says it.
 
 | Model | Images | Tokens a second, for one user | With 16 requests at once | Longest text read, in tokens | A user waits |
 |---|---|---|---|---|---|
-| Gemma 4 12B | Yes | 50 | 151 | 49,000 | 128 s |
-| Gemma 4 26B | Yes | 64 | 469 | 24,000 | 1 s |
-| Gemma 4 26B, GGUF | Yes | 106 | 238 | 49,000 | 77 s |
-| Nemotron 3.5 Super VL 120B, on 4 GPUs | Yes | 50 | 73 | 24,000 | 265 s |
-| Qwen3.5 9B | Yes | 49 | 436 | 49,000 | Less than 1 s |
-| Qwen3.6 35B | No | 103 | 586 | 82,000 | 2 s |
-| Qwen3.8 27B, on 2 GPUs | No | 137 | 222 | 82,000 | 2 s |
-| Qwen4 35B, on 2 GPUs | Yes | 265 | 328 | 106,000 | 18 s |
+| Gemma 4 12B | ✅ | 50 | 151 | 49,000 | 128 s |
+| Gemma 4 26B | ✅ | 64 | 469 | 24,000 | 1 s |
+| Gemma 4 26B, GGUF | ✅ | 106 | 238 | 49,000 | 77 s |
+| Nemotron 3.5 Super VL 120B, on 4 GPUs | ✅ | 50 | 73 | 24,000 | 265 s |
+| Qwen3.5 9B | ✅ | 49 | 436 | 49,000 | Less than 1 s |
+| Qwen3.6 35B | ❌ | 103 | 586 | 82,000 | 2 s |
+| Qwen3.8 27B, on 2 GPUs | ❌ | 137 | 222 | 82,000 | 2 s |
+| Qwen4 35B, on 2 GPUs | ✅ | 265 | 328 | 106,000 | 18 s |
 
 Choose the model, and copy its command:
 
@@ -737,15 +737,15 @@ open source: it excludes some companies.
 - **Muse Glimmer 1.5 ignores the JSON schema**, without an error, in the image of these tests. It only answers in
   JSON if the message also asks for it.
 - **Nemotron 3.5 Lightning** did not find a sentence in a long text: it reasoned until its limit, and did not answer.
-- **Gemma 4 26B on Volta is only for short texts**: it takes more than three minutes to read 24,000 tokens, and did not end one of 80,000 in 16 minutes. `node stop --now` cuts it.
-- **On Volta, long texts are slow**: from one to four minutes to read 80,000 tokens.
+- **Gemma 4 26B on the V100S is only for short texts**: it takes more than three minutes to read 24,000 tokens, and did not end one of 80,000 in 16 minutes. `node stop --now` cuts it.
+- **On the V100S, long texts are slow**: from one to four minutes to read 80,000 tokens.
 - **Qwen3.5 9B on 1Cat-vLLM** needs the `--env` of its command: without it, the engine turns on options that make it hang.
 
 ## What does not fit
 
 | GPU | Models |
 |---|---|
-| 24 GB | gpt-oss 120B, Nemotron 3.5 Super VL, Qwen3.8 27B, Inkling 2 Mini, Mistral 5 Nano |
-| 32 GB, Volta | gpt-oss, MiniCPM5, Inkling 2 Mini, Mistral 5 Nano and Muse Glimmer: not tested |
+| RTX PRO 4000 | gpt-oss 120B, Nemotron 3.5 Super VL, Qwen3.8 27B, Inkling 2 Mini, Mistral 5 Nano |
+| V100S | gpt-oss, MiniCPM5, Inkling 2 Mini, Mistral 5 Nano and Muse Glimmer: not tested |
 
 When a model does not fit, `node list` says `starting` for ever, and `node logs` has the [reason](nodes.md#if-it-does-not-start).

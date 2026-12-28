@@ -8,11 +8,11 @@ engine in a container, with the options that the platform needs:
 
 | Engine | For | Priorities | Tested |
 |---|---|---|---|
-| [vLLM](https://vllm.ai) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
-| [SGLang](https://www.sglang.io) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
-| [vLLM-Omni](https://docs.vllm.ai/projects/vllm-omni/en/latest/) | [Images, speech and video](images-and-audio.md), on NVIDIA GPUs | **No** | With 3 models on 2 GPUs |
-| [audio.cpp](https://github.com/0xShug0/audio.cpp) | [Music](images-and-audio.md#music), on NVIDIA GPUs | **No** | On CPU, and with 3 models on 2 GPUs |
-| [llama.cpp](https://github.com/ggml-org/llama.cpp) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
+| [vLLM](https://vllm.ai) | NVIDIA GPUs | ✅ | On CPU, and with 13 models on GPUs |
+| [SGLang](https://www.sglang.io) | NVIDIA GPUs | ✅ | On CPU, and with 1 model on a GPU |
+| [vLLM-Omni](https://docs.vllm.ai/projects/vllm-omni/en/latest/) | [Images, speech and video](images-and-audio.md), on NVIDIA GPUs | ❌ | With 3 models on 2 GPUs |
+| [audio.cpp](https://github.com/0xShug0/audio.cpp) | [Music](images-and-audio.md#music), on NVIDIA GPUs | ❌ | On CPU, and with 3 models on 2 GPUs |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | Machines without a GPU, or with a small one | ❌ | On CPU, and with 4 models on GPUs |
 
 The pages of the [language models](language-models.md) and of [images, audio and video](images-and-audio.md) have the options of each one for
 several GPUs. They were tested in
