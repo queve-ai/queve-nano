@@ -99,7 +99,7 @@ even if the firewall of the machine closes it.
 #### Engine
 
 With a GPU on this machine, add `--engine vllm --model Qwen/Qwen3-8B --model-name qwen3-8b` to the command, and the engine
-starts together with the platform: see [Engines](engines.md) for its options, which go in `.env`.
+starts together with the platform: see [the options of each engine](engines.md#the-options-of-each-engine), which go in `ENGINE_ARGS`, in `.env`.
 Without `--engine`, add the models of other machines or of a provider in the
 [administration](models.md#add-a-model).
 

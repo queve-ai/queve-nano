@@ -29,6 +29,7 @@ The model, the image and the options go in [`node engine`](nodes.md#managed-from
 
 - **Without the two parsers** the model also starts, but the reasoning comes mixed with the answer, and the
   tools do not work. Each model has its own.
+- [The options of each engine](engines.md#the-options-of-each-engine) says where its authors explain all the ones of `--args`.
 - A file inside `--args`, such as a draft model or an `mmproj`, is written here with the name of its repository. The
   engine needs its path in the machine, below `/root/.cache/huggingface/hub`.
 - The first start of an engine can take ten minutes more than the next ones: it compiles for that GPU.

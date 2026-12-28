@@ -91,7 +91,7 @@ The owner of the machine runs one command, once. The administrator does everythi
   while the node still serves, and then it waits until the answers in progress end. Until the new
   model is loaded, the node serves nothing.
 - The models of [images, audio and video](images-and-audio.md) need another engine, or another price.
-- `--args` are the options of the engine, as in [its recipe](engines.md#on-another-machine). If it is only one
+- `--args` are [the options of the engine](engines.md#the-options-of-each-engine), as its authors document them. If it is only one
   option, write `--args=--option`, with an equals sign.
   `--image` uses another image, for the models that need a special one. `--hf-token` asks for a
   token, for the models that need permission.
@@ -143,7 +143,7 @@ The list says `starting` for too long. Look at what the engine says:
 A large model can take ten minutes, and more if the machine has to download it: while it loads, the
 messages change. If the same ones appear again and again, the engine ends and starts again.
 
-The usual reasons are an option that this version of the engine does not have, or a model that does not
+The usual reasons are [an option](engines.md#the-options-of-each-engine) that this version of the engine does not have, or a model that does not
 fit in the memory of the GPU. Correct it with another `node engine`.
 
 > [!NOTE]

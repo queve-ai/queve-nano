@@ -43,7 +43,7 @@ These two are tested on a GB10, with four requests at the same time:
 | [Qwen3-TTS 0.6B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) | Speech | 16 sentences of 67 characters in 20 seconds | `"voice": "vivian"` |
 
 - **Tell users the steps and the guidance of each model.** With the default ones it can take many times longer.
-- `--args` are the options of the [vLLM-Omni][omni] command line.
+- `--args` are [the options of vLLM-Omni](engines.md#the-options-of-each-engine).
 - Qwen3-TTS also needs, in `--args`, `--trust-remote-code` and
   `--deploy-config /usr/local/lib/python3.12/dist-packages/vllm_omni/deploy/qwen3_tts.yaml`, which is in the image. Its two
   stages share the GPU: `--stage-overrides '{"0": {"gpu_memory_utilization": 0.1}, "1": {"gpu_memory_utilization": 0.1}}'`

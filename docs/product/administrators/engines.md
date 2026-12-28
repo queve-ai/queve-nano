@@ -21,11 +21,46 @@ With **priorities**, when the engine is full the interactive requests go first, 
 [flexible ones](../users/api.md#service-classes) and then the [batches](../users/api.md#batches). llama.cpp
 answers in order of arrival, so there the flexible requests cost the same as the others.
 
+## The options of each engine
+
+Each engine has its own options, such as how much memory it takes or how it reads the calls to tools. queve-nano passes them to the
+engine as you write them, and where you write them depends on where the engine runs:
+
+| Where it runs | Where its options go |
+|---|---|
+| A managed node | `--args`, in [`node engine`](nodes.md#managed-from-the-platform) |
+| The machine of the platform | `ENGINE_ARGS`, in the `.env` of the platform |
+| Another machine, by hand | `ENGINE_ARGS`, in the `.env` next to the recipe |
+
+The authors of each engine document them all:
+
+| Engine | All its options | It also helps |
+|---|---|---|
+| `vllm` | [vllm serve](https://docs.vllm.ai/en/stable/cli/serve/) | [Recipes by model](https://recipes.vllm.ai/), [saving memory](https://docs.vllm.ai/en/stable/configuration/conserving_memory/), [tools](https://docs.vllm.ai/en/stable/features/tool_calling/), [reasoning](https://docs.vllm.ai/en/stable/features/reasoning_outputs/) and [variables](https://docs.vllm.ai/en/stable/configuration/env_vars/), for `--env` |
+| `sglang` | [Server arguments](https://docs.sglang.io/docs/advanced_features/server_arguments) | [Its documentation](https://docs.sglang.io/) |
+| `vllm-omni` | [vllm serve --omni](https://docs.vllm.ai/projects/vllm-omni/en/latest/cli/serve/) | [The stages of a model](https://docs.vllm.ai/projects/vllm-omni/en/latest/configuration/stage_configs/), for `--deploy-config` and `--stage-overrides` |
+| `audio-cpp` | [The server of audio.cpp](https://github.com/0xShug0/audio.cpp/blob/HEAD/app/server/README.md) | [Its documentation](https://github.com/0xShug0/audio.cpp) |
+| `llama-cpp` | [The server of llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) | [Its documentation](https://github.com/ggml-org/llama.cpp) |
+
+- These pages are of the last version of each engine. Yours can be older, and not have a new option: then it does not
+  start, and `node logs`, or `docker compose logs`, says which one it rejects.
+- **Do not write the ones that the platform already gives**: the model, its name, the address, the port, the key and the priorities.
+- The [tested models](tested-models.md) have complete examples, for several GPUs.
+
+### Options for the size of the GPU
+
+These are the ones that you will need most, because they depend on the size of the GPU:
+
+| | vLLM | SGLang | llama.cpp |
+|---|---|---|---|
+| Divide the model among GPUs | `--tensor-parallel-size` | `--tp-size` | It does it alone |
+| Longest context | `--max-model-len` | `--context-length` | `--ctx-size` |
+| Requests at the same time | `--max-num-seqs` | `--max-running-requests` | `ENGINE_PARALLEL` |
+
 ## On a managed node
 
 The platform starts the engine, with [`node engine`](nodes.md#managed-from-the-platform), and there is nothing to install or to
-download by hand. The options of each engine, such as [the ones of the size of the GPU](#options-for-the-size-of-the-gpu), go in
-`--args`.
+download by hand. [Its options](#the-options-of-each-engine) go in `--args`.
 
 ## On the machine of the platform
 
@@ -76,20 +111,10 @@ Then run `docker compose up --detach --wait`. The first time it downloads the mo
 | `ENGINE_API_KEY` | A long random text, for example from `openssl rand -hex 32` |
 | `ENGINE_BIND`, `ENGINE_PORT` | Where it listens. The port is 8000 by default |
 | `ENGINE_GPUS` | Which GPUs it uses, such as `0,1`. All of them by default |
-| `ENGINE_ARGS` | Any other option of the engine, as in its command line |
+| `ENGINE_ARGS` | [The options of the engine](#the-options-of-each-engine), as in its command line |
 | `ENGINE_IMAGE`, `ENGINE_RUNTIME` | Another image, or `runc` to run without a GPU |
 | `ENGINE_PARALLEL` | Only llama.cpp: requests at the same time, 8 by default |
 | `HF_TOKEN` | For the models of Hugging Face that ask for permission |
-
-### Options for the size of the GPU
-
-They go in `ENGINE_ARGS`, or in `--args` for a managed node, with the names of each engine:
-
-| | [vLLM][vllm] | [SGLang][sglang] | [llama.cpp][llama] |
-|---|---|---|---|
-| Divide the model among GPUs | `--tensor-parallel-size` | `--tp-size` | It does it alone |
-| Longest context | `--max-model-len` | `--context-length` | `--ctx-size` |
-| Requests at the same time | `--max-num-seqs` | `--max-running-requests` | `ENGINE_PARALLEL` |
 
 To use llama.cpp with an NVIDIA GPU, add `ENGINE_RUNTIME=nvidia` and
 `ENGINE_IMAGE=ghcr.io/ggml-org/llama.cpp:server-cuda-b13642`.
@@ -132,6 +157,3 @@ first and **a request without it counts as 0**. SGLang, for example, needs
 `--default-priority-value 0`: without it, the interactive requests would be the last ones.
 
 [toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
-[vllm]: https://docs.vllm.ai/en/stable/cli/serve.html
-[sglang]: https://docs.sglang.io/
-[llama]: https://github.com/ggml-org/llama.cpp/tree/master/tools/server

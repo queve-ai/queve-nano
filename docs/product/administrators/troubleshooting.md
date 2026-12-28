@@ -84,7 +84,7 @@ Add `--insecure` to the last one if the certificate is the internal one.
 | `Model is blocked` | `./queve-nano node list` | The [nodes](nodes.md) with that model are paused or away |
 | 429 | [Prometheus](https://prometheus.io), and `litellm` | Too many requests for the limit of the key, or for the engine |
 | The answers are slow | The engine, and Prometheus | It is full, or does not use the GPU: `nvidia-smi` has to show it |
-| The engine restarts | The engine | The model does not fit in the GPU: lower its context, with `ENGINE_ARGS` |
+| The engine restarts | The engine | The model does not fit in the GPU: lower its context, with [`ENGINE_ARGS`](engines.md#options-for-the-size-of-the-gpu) |
 | The answers start late when many users ask | `litellm`, and `docker stats` | It uses a whole processor: give it [more processes](operate.md#many-users-at-the-same-time) |
 | A batch does not advance | `batches` | It waits for the budget to be renewed, or for the engine to have room |
 | A node does not connect | `tunnel`, and [its page](nodes.md#if-it-does-not-connect) | An old password, or a proxy without WebSocket |
