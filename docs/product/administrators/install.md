@@ -25,9 +25,9 @@
 | Users, from *Web admin* | `alice` and `bob`, and `admin` for the dashboards | From your organization, or created by you |
 | Projects | Examples, one of them with a key to try the API | None |
 
-## The script
+## How it is installed
 
-One command downloads this version in the directory `queve-nano`, and installs it:
+One command downloads this version in the directory `queve-nano`, inside the one where you are, and installs it. It asks what it needs:
 
 <!-- x-release-please-start-version -->
 
@@ -37,46 +37,22 @@ curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh
 
 <!-- x-release-please-end -->
 
-It asks what it needs. The first start takes several minutes, to download the images.
+The commands of the next sections are the same one, with the answers already written. The first start takes several minutes, to
+download the images.
 
-Everything is done afterwards with the script `queve-nano` of that directory, next to the configuration. The rest of this guide
-runs it there.
-
-### Step by step
-
-To read the script before running it:
-
-<!-- x-release-please-start-version -->
-
-```bash
-mkdir queve-nano && cd queve-nano
-curl -fLO https://github.com/queve-ai/queve-nano/releases/download/v0.8.0/queve-nano
-chmod +x queve-nano
-./queve-nano install
-```
-
-<!-- x-release-please-end -->
-
-To try what is in development, run `QUEVE_NANO_VERSION=edge ./queve-nano install`.
-
-### Without questions
-
-Each question is also a parameter, for scripts: `./queve-nano install --help` lists them. If
-one is missing, the installation fails and names it. The command of one line also takes them:
-
-<!-- x-release-please-start-version -->
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.8.0 sh -s -- --deployment trial
-```
-
-<!-- x-release-please-end -->
+Afterwards, everything is done with the script `queve-nano` of that directory, next to the configuration: see
+[Operate](operate.md).
 
 ## Install a trial
 
+<!-- x-release-please-start-version -->
+
 ```bash
-./queve-nano install --deployment trial
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh \
+  | QUEVE_NANO_VERSION=0.8.0 sh -s -- --deployment trial
 ```
+
+<!-- x-release-please-end -->
 
 It is the edition *AI services*, and needs about 5 GB of memory. For a smaller one, add `--edition models-api` or
 `--edition web-admin`. Then follow the [first steps](first-steps.md), that have a part for each edition. The model is small, so its answers are simple. If Docker can
@@ -97,10 +73,17 @@ Read the part of your edition **and the ones before it**: each one only says wha
 
 ### Models API Edition
 
+Change the address and the email for yours:
+
+<!-- x-release-please-start-version -->
+
 ```bash
-./queve-nano install --deployment production --edition models-api \
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh \
+  | QUEVE_NANO_VERSION=0.8.0 sh -s -- --deployment production --edition models-api \
   --base-url https://ai.example.org --certificate-email admin@example.org
 ```
+
+<!-- x-release-please-end -->
 
 The platform listens on port 443 of all the addresses of the machine, or only on the one of `--bind-address`. Docker publishes it
 even if the firewall of the machine closes it.
@@ -110,13 +93,13 @@ even if the firewall of the machine closes it.
 - **`--certificate letsencrypt`**, or only `--certificate-email`: the name must point to the machine, and port 443 must be
   reachable from the Internet.
 - **`--certificate files`**: put `tls.crt`, with its intermediate certificates, and `tls.key` in
-  the directory `certificates`. To renew it, replace them and run `./queve-nano start`.
+  the directory `queve-nano/certificates`, that you create before installing. To renew it, replace them and run `./queve-nano start`.
 - **`--certificate internal`**: its own, which browsers do not know.
 
 #### Engine
 
-With a GPU on this machine, `--engine vllm --model Qwen/Qwen3-8B --model-name qwen3-8b` starts it
-together with the platform: see [Engines](engines.md) for its options, which go in `.env`.
+With a GPU on this machine, add `--engine vllm --model Qwen/Qwen3-8B --model-name qwen3-8b` to the command, and the engine
+starts together with the platform: see [Engines](engines.md) for its options, which go in `.env`.
 Without `--engine`, add the models of other machines or of a provider in the
 [administration](models.md#add-a-model).
 
@@ -136,11 +119,16 @@ queve-nano for the projects, and users have neither accounts nor pages: they onl
 
 It adds the sign-in and the page of the projects, so it needs to know who the users are:
 
+<!-- x-release-please-start-version -->
+
 ```bash
-./queve-nano install --deployment production --edition web-admin \
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh \
+  | QUEVE_NANO_VERSION=0.8.0 sh -s -- --deployment production --edition web-admin \
   --base-url https://ai.example.org --certificate-email admin@example.org \
   --idp-issuer https://login.example.org/realms/people --idp-client-id queve-nano
 ```
+
+<!-- x-release-please-end -->
 
 #### Users
 
@@ -165,11 +153,16 @@ the owners of each one manage its members.
 
 It adds the web chat, and is what is installed if you do not choose an edition. It does not need any other option:
 
+<!-- x-release-please-start-version -->
+
 ```bash
-./queve-nano install --deployment production --edition ai-services \
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh \
+  | QUEVE_NANO_VERSION=0.8.0 sh -s -- --deployment production --edition ai-services \
   --base-url https://ai.example.org --certificate-email admin@example.org \
   --idp-issuer https://login.example.org/realms/people --idp-client-id queve-nano
 ```
+
+<!-- x-release-please-end -->
 
 The address of the platform opens the chat, and the page of the projects is in `/portal`. Users sign in in both with the
 same account.
@@ -178,3 +171,23 @@ same account.
 
 With any edition, ask for `https://ai.example.org/healthz` to check that the platform answers, and keep [a copy of `.env`](configuration.md) in a safe place: it has the passwords, and
 without it the data cannot be read.
+
+## Other ways to install it
+
+**To read the script before running it**, download it and run it by yourself:
+
+<!-- x-release-please-start-version -->
+
+```bash
+mkdir queve-nano && cd queve-nano
+curl -fLO https://github.com/queve-ai/queve-nano/releases/download/v0.8.0/queve-nano
+chmod +x queve-nano
+./queve-nano install
+```
+
+<!-- x-release-please-end -->
+
+**From a program**, write all the answers as parameters, and it does not ask anything. If one is missing, it fails and
+names it. `./queve-nano install --help` lists them.
+
+**To try what is in development**, run `QUEVE_NANO_VERSION=edge ./queve-nano install` with the script that you have downloaded.

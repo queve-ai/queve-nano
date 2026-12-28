@@ -18,8 +18,8 @@ edition a task is possible. Without anything there, it always is.
 
 | To | Do | More | It needs |
 |---|---|---|---|
-| Try it on your computer | `./queve-nano install --deployment trial` | [First steps](first-steps.md) | |
-| Install it for your organization | `./queve-nano install` | [Install](install.md) | |
+| Try it on your computer | One command | [First steps](first-steps.md) | |
+| Install it for your organization | One command | [Install](install.md) | |
 | Go to another edition | `EDITION`, in `.env` | [Change the edition](configuration.md#change-the-edition) | |
 | Turn off what you do not use | Its option, in `.env` | [Configuration](configuration.md#turn-off-what-you-do-not-use) | |
 | Let a user in | Nothing, with the provider of your organization. If not, create them in Keycloak | [Users](projects.md#users) | Web admin |
