@@ -10,3 +10,8 @@ article.md-typeset img,
   display: flex;
   justify-content: center;
 }
+
+/* The name of an option, in one line. */
+.md-typeset table:not([class]) td:first-child code {
+  white-space: nowrap;
+}

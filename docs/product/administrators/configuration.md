@@ -25,17 +25,17 @@ on, except for some seconds without an answer, because the entry changes.
 **Everything that an edition has is on**, and the rest of this documentation supposes it. You do not need to change anything. If you
 want to save memory, or to have fewer services to look after, write `no` in one of these options, and run `./queve-nano start`:
 
-| Option | What you lose | Memory that you save, about |
+| Option | What stops working | Memory that you save, about |
 |---|---|---|
 | `BATCHES` | The [batches](batches.md): requests that can wait, and images, speech, music, transcription and video | 50 MB |
-| `NODES` | The [nodes](nodes.md): the GPUs of other machines, through a tunnel | 190 MB |
-| `MANAGED_NODES` | Only the nodes that are [managed from the platform](nodes.md#managed-from-the-platform), with Komodo | 140 MB |
-| `MONITORING` | The metrics, the [dashboards](dashboards.md), the [alerts](alerts.md) and the search in the [logs](logs.md) | 310 MB |
-| `LOGS` | Only the search in the [logs](logs.md) of every service | 20 MB |
+| `NODES` | **All the [nodes](nodes.md)**: the platform cannot use the GPUs of other machines | 190 MB |
+| `MANAGED_NODES` | **Only one of the two kinds of node**: the machines where an administrator chooses and starts the engine [from the platform](nodes.md#managed-from-the-platform). The ones where [their owner starts it](nodes.md#with-the-engine-of-its-owner) go on working | 140 MB, already in the ones of `NODES` |
+| `MONITORING` | **All the monitoring**: the metrics, the [dashboards](dashboards.md), the [alerts](alerts.md) and the search in the [logs](logs.md) | 310 MB |
+| `LOGS` | **Only the search in the [logs](logs.md)** of every service. The rest of the monitoring goes on | 20 MB, already in the ones of `MONITORING` |
 | `CHAT` | The [web chat](../users/chat.md) | 710 MB |
 
-`NODES=no` also turns off the managed ones, and `MONITORING=no`, the search in the logs. The data is kept, and comes back if you write
-`yes` again.
+`MANAGED_NODES` is a part of `NODES`, and `LOGS`, of `MONITORING`: turning off the whole also turns off its part. The data is kept, and
+comes back if you write `yes` again.
 
 When installing, they are also parameters, such as `--nodes no`.
 
