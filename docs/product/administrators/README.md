@@ -1,5 +1,9 @@
 # For administrators
 
+> [!NOTE]
+> In the `main` branch, this page may describe changes that are not released yet. The
+> [README](../../../README.md) links to the documentation of the latest release.
+
 You install the platform and look after it. Almost everything is done with the script `./queve-nano`, in the
 directory of the installation, and the rest in the administration of LiteLLM and, with the web, of Keycloak.
 
@@ -33,7 +37,8 @@ edition a task is possible, or with which module. Without anything there, it alw
 | Choose a model for a GPU | Its options, from the ones that work | [Tested models](tested-models.md) | |
 | Add the machine of somebody | `./queve-nano node add` | [Nodes](nodes.md) | `NODES=yes` |
 | Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](nodes.md#turn-off-a-machine-or-use-it-for-something-else) | `NODES=yes` |
-| Give way to the chat, or let batches go faster | `BATCH_PARALLEL`, in `.env` | [Batches](batches.md) | `BATCHES=yes` |
+| Finish the batches sooner, if the GPU is almost idle | Raise `BATCH_PARALLEL`, in `.env`: how many requests of batches run at the same time | [Batches](batches.md) | `BATCHES=yes` |
+| Keep the GPU for the interactive use at some hours | `BATCH_PAUSE_HOURS`, in `.env`: when the batches wait | [When they wait](batches.md#when-they-wait) | `BATCHES=yes` |
 | Search in the logs | `LOGS=yes`, in `.env` | [Logs](logs.md) | `MONITORING=yes` |
 | Receive an alert if something fails | `ALERTS_TO`, in `.env` | [Alerts](alerts.md) | `MONITORING=yes` |
 | See how loaded it is | `/grafana`, with the role `admin` or `viewer` | [Dashboards](dashboards.md) | `MONITORING=yes` |
