@@ -3,8 +3,8 @@
 An [engine](how-models-work.md#three-words) is the program that runs a model. This page is to look things up: which engines there are, their options, and
 how to start one by hand. To start your first model, go to [From a GPU to a model for users](how-models-work.md).
 
-queve-nano works with any engine that has the API of OpenAI, and has a recipe for these ones. A recipe is a file that starts the
-engine in a container, with the options that the platform needs:
+**The platform can start these five engines, and no other.** It has a recipe for each one, which is a file that starts the engine in a container with the
+options that the platform needs. If you want to use a different one, [you start it](#an-engine-that-is-not-in-the-list), and the platform uses it:
 
 | Engine | For | Priorities | Tested |
 |---|---|---|---|
@@ -72,10 +72,7 @@ of `.env`, except the key, the address and the image for the GPU, which are auto
 
 ## On another machine
 
-This is to start an engine by hand, in a machine that the platform does not manage.
-
-If the platform cannot reach that machine, or you prefer not to open a port in it, use
-`ENGINE_BIND=127.0.0.1` in this recipe and then add it as a [node](nodes.md).
+This is to start one of the five by hand, in a machine that the platform does not manage.
 
 It needs Docker, and for a GPU also the [NVIDIA Container Toolkit][toolkit]. Download
 the recipe in an empty directory. This is the one of vLLM. For the others, change `vllm` for `sglang`, `vllm-omni`, `audio-cpp` or
@@ -103,7 +100,7 @@ Then run `docker compose up --detach --wait`. The first time it downloads the mo
 > [!WARNING]
 > `ENGINE_BIND` is the address where it listens. Use one of a private network, that only the
 > platform can reach: some paths of the engines do not ask for the key, and Docker publishes
-> the port even if the firewall closes it.
+> the port even if the firewall closes it. If you are going to connect it as a node, use `127.0.0.1`.
 
 | Option | What it is |
 |---|---|
@@ -120,10 +117,14 @@ Then run `docker compose up --detach --wait`. The first time it downloads the mo
 To use llama.cpp with an NVIDIA GPU, add `ENGINE_RUNTIME=nvidia` and
 `ENGINE_IMAGE=ghcr.io/ggml-org/llama.cpp:server-cuda-b13642`.
 
-## Add it to the platform
+### Connect it to the platform
 
-See [Add a model](models.md#add-a-model). The provider is *Hosted vLLM* for vLLM and SGLang, and *OpenAI-Compatible
-Endpoints* for llama.cpp.
+When it is running, the platform does not know it yet. There are two ways:
+
+- **As a node**, if the platform cannot reach that machine, or you do not want to open a port: [With the engine of its
+  owner](nodes.md#with-the-engine-of-its-owner). It is the simplest one, because its metrics and its state are already in the platform.
+- **By its address**, if the platform reaches it: [add its model](models.md#add-a-model) in LiteLLM. The provider is *Hosted vLLM*, except for
+  llama.cpp, which is *OpenAI-Compatible Endpoints*. Then add [its metrics](#its-metrics).
 
 With llama.cpp, keep `ENGINE_PARALLEL` larger than 4, which are the [requests of batches](batches.md#how-many-requests-at-the-same-time) that it receives.
 If not, a batch can fill the engine, and the chat waits for it.
@@ -150,11 +151,25 @@ If there is also an engine on the machine of the platform, write `engines-engine
 `engines-external`, and add another job for it, with the `MODEL_ADDRESS` and the `ENGINE_API_KEY`
 of `.env`.
 
-## Another engine
+## An engine that is not in the list
 
-Any engine with the API of OpenAI works, with `openai/`. To use its priorities, with
-`hosted_vllm/`, it has to accept `priority` in the request, where the lowest number goes
-first and **a request without it counts as 0**. SGLang, for example, needs
-`--default-priority-value 0`: without it, the interactive requests would be the last ones.
+Any engine with the API of OpenAI works, but **you start it and look after it**: `ENGINE` and `node engine` do not have it. Start it as its authors say, and
+[connect it](#connect-it-to-the-platform) as any other that you start by hand.
+
+The platform does not know what engine it is, so it treats it as one without priorities: requests are attended in order of arrival, the flexible ones cost the
+normal price, and batches only have 4 at the same time.
+
+**If it orders the requests by priority**, as vLLM does, connect it by its address with the provider *Hosted vLLM*. It has to accept `priority` in the request, where
+the lowest number goes first and **a request without it counts as 0**.
+
+### A variant of one in the list
+
+If it is made from one of the five, and starts in the same way, the platform can start it: use the recipe of the original with another image, with
+`--image` in `node engine` or `ENGINE_IMAGE` in `.env`. This is how [1Cat-vLLM](language-models.md#build-the-image-of-1cat-vllm) runs, with the recipe of vLLM.
+
+### Add one to the list
+
+It is a change in the code of queve-nano, and not an option: a new recipe, and its name in the commands. If you think that others would use it, propose
+it in the [repository](https://github.com/queve-ai/queve-nano/issues).
 
 [toolkit]: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
