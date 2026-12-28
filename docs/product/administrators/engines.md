@@ -9,11 +9,11 @@ a recipe for these ones:
 
 | Engine | For | Priorities | Tested |
 |---|---|---|---|
-| [vLLM](../../../models/engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
-| [SGLang](../../../models/engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
-| [vLLM-Omni](../../../models/engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | With 2 models on a GPU |
-| [audio.cpp](../../../models/engines/audio-cpp/compose.yaml) | Music, on NVIDIA GPUs | **No** | On CPU, and with 3 models on 2 GPUs |
-| [llama.cpp](../../../models/engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
+| [vLLM](../../../layers/models/engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
+| [SGLang](../../../layers/models/engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
+| [vLLM-Omni](../../../layers/models/engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | With 2 models on a GPU |
+| [audio.cpp](../../../layers/models/engines/audio-cpp/compose.yaml) | Music, on NVIDIA GPUs | **No** | On CPU, and with 3 models on 2 GPUs |
+| [llama.cpp](../../../layers/models/engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
 
 The [tested models](tested-models.md) have the options of each one for several GPUs. They were tested in
 managed nodes, that use these same recipes.

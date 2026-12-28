@@ -1,0 +1,90 @@
+# Each expression is 1 when there is something to say.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: platform
+    folder: Platform
+    interval: 1m
+    rules:
+      - uid: service
+        title: A service does not answer
+        condition: A
+        for: 5m
+        noDataState: Alerting
+        execErrState: Alerting
+        annotations: { summary: "{{ $labels.instance }} does not answer. See the logs of its service." }
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 60, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                (1 - probe_success) or (1 - up{job=~"entry|machine|litellm|batches|nodes-state|web|engines"})
+      - uid: disk
+        title: The disk is almost full
+        condition: A
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        annotations: { summary: "Less than 10 % of the disk of Docker is free." }
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 60, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                min(node_filesystem_avail_bytes / node_filesystem_size_bytes) < bool 0.1
+      # The one of its own lasts hours, and Caddy renews it several times a day.
+      - uid: certificate
+        title: The certificate expires soon
+        condition: A
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        annotations: { summary: "It expires in less than a week, and nothing has renewed it." }
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 60, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                max((probe_ssl_earliest_cert_expiry - time() < bool 604800) * (probe_ssl_earliest_cert_expiry == bool probe_ssl_earliest_cert_expiry offset 1d))
+      - uid: errors
+        title: Many requests fail
+        condition: A
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        annotations: { summary: "More than 10 % of the requests of the last 10 minutes failed, and not because of who asked." }
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 60, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                (sum(increase(litellm_proxy_failed_requests_metric_total{exception_status=~"5.."}[10m])) > bool 10) * (sum(increase(litellm_proxy_failed_requests_metric_total{exception_status=~"5.."}[10m])) / sum(increase(litellm_proxy_total_requests_metric_total[10m])) > bool 0.1)
+      # Not the ones that have never been ready.
+      - uid: node
+        title: A node has gone away
+        condition: A
+        for: 10m
+        noDataState: OK
+        execErrState: OK
+        annotations: { summary: "{{ $labels.node }} cannot be used, and nobody has paused it." }
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 60, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                (1 - nano_node_ready) * (1 - nano_node_paused) * max_over_time(nano_node_ready[7d])

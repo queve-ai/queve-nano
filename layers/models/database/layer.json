@@ -1,0 +1,15 @@
+{
+  "order": 1,
+  "any": [
+    "BATCHES",
+    "NODES",
+    "WEB"
+  ],
+  "secrets": {
+    "NANO_DB_PASSWORD": "",
+    "NANO_ENCRYPTION_KEY": ""
+  },
+  "replace": [
+    "nano-database"
+  ]
+}

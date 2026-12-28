@@ -148,7 +148,7 @@ rejects:
 
 It is one more barrier, and not a guarantee: a failure in Sockguard, in Docker or in the kernel of
 the machine could open it. The list is in
-[`managed-node.yaml`](../../../models/nodes/sockguard/managed-node.yaml).
+[`managed-node.yaml`](../../../layers/models/nodes/sockguard/managed-node.yaml).
 
 **The owner of the machine runs one command, once.** What it leaves there does not name any model or
 engine:

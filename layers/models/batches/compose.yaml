@@ -1,0 +1,52 @@
+# Module of the models: the API of the batches.
+#
+# The configuration is in the .env file that `nano init` creates.
+x-logging: &logging { driver: local }
+
+services:
+  # The files and the batches, and what sends their requests to the gateway.
+  batches:
+    restart: unless-stopped
+    logging: *logging
+    image: queveai/queve-nano:edge
+    command: [serve, batches, --host, 0.0.0.0]
+    environment:
+      DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
+      NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?create the configuration with nano init, see the README}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      GATEWAY_WORKERS: ${GATEWAY_WORKERS:-1}
+      TIMEZONE: ${TIMEZONE:-UTC}
+      HOLIDAYS: ${HOLIDAYS:-}
+      NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN:?create the configuration with nano init, see the README}
+      BATCH_MAX_MEGABYTES: ${BATCH_MAX_MEGABYTES:-100}
+      BATCH_MAX_REQUESTS: ${BATCH_MAX_REQUESTS:-50000}
+      BATCH_PARALLEL: ${BATCH_PARALLEL:-4}
+      BATCH_PAUSE_HOURS: ${BATCH_PAUSE_HOURS:-}
+      BATCH_RETENTION_DAYS: ${BATCH_RETENTION_DAYS:-7}
+    volumes:
+      - media:/media
+    read_only: true
+    # Where a file waits while it is received.
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      nano-database:
+        condition: service_completed_successfully
+      litellm:
+        condition: service_healthy
+
+  caddy:
+    configs:
+      - source: batches-routes
+        target: /etc/caddy/api/batches.caddy
+    depends_on:
+      batches:
+        condition: service_healthy
+
+volumes:
+  media:
+
+configs:
+  batches-routes:
+    file: layers/models/batches/routes.caddy

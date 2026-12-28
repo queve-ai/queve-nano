@@ -1,0 +1,204 @@
+# The second layer: single sign-on, and the page of projects and keys. It needs the models.
+#
+# The configuration is in the .env file that `nano init` creates.
+x-logging: &logging { driver: local }
+
+services:
+  # The user and the database of keycloak. It runs at every start, so a layer can be added later.
+  keycloak-database:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    labels: { nano.config: "${CONFIG_HASH}" }
+    entrypoint: [sh, /config/create-database.sh]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      NAME: keycloak
+      PASSWORD: ${KEYCLOAK_DB_PASSWORD:?create the configuration with nano init, see the README}
+    configs:
+      - source: create-database
+        target: /config/create-database.sh
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  certificate:
+    image: &config-cli adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe0823820981c5d33d0e7682a27a817f4a178ab6933387a5c2fca366f92f2 # it has openssl
+    user: "0"
+    labels: { nano.config: "${CONFIG_HASH}" }
+    entrypoint: [sh, /config/create-certificate.sh]
+    configs:
+      - source: create-certificate
+        target: /config/create-certificate.sh
+    volumes:
+      - ca:/ca
+      - tls:/tls
+
+  keycloak:
+    restart: unless-stopped
+    logging: *logging
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    command: [start, --import-realm]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?create the configuration with nano init, see the README}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?create the configuration with nano init, see the README}
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HTTP_ENABLED: "true"
+      KC_HTTPS_CERTIFICATE_FILE: /tls/keycloak.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /tls/keycloak.key
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME: ${BASE_URL:?create the configuration with nano init, see the README}/auth
+      KC_HOSTNAME_ADMIN: http://127.0.0.1:${KEYCLOAK_PORT:-8081}/auth
+      # The other containers reach it by its internal name.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      # If not, the new one of an upgrade receives people some seconds before it is ready.
+      KC_SERVER_ASYNC_BOOTSTRAP: "false"
+      KC_HTTP_MANAGEMENT_SCHEME: http
+    configs:
+      - source: realm
+        target: /opt/keycloak/data/import/nano-realm.json
+    volumes:
+      - tls:/tls:ro
+    healthcheck:
+      # The image has no HTTP client.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /auth/health/ready HTTP/1.0\r\n\r\n' >&3 &&
+          read -r _ status _ <&3 && [[ $$status == 200 ]]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 180s
+      start_interval: 2s
+    depends_on:
+      certificate:
+        condition: service_completed_successfully
+      keycloak-database:
+        condition: service_completed_successfully
+
+  # What Keycloak has to know of the configuration: the clients and how people sign in. The
+  # realm cannot have it, because Keycloak only imports it once. It writes only when these
+  # files or the options change, and does not touch anything else of the realm.
+  identity:
+    image: *config-cli
+    labels: { nano.config: "${CONFIG_HASH}" }
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080/auth
+      KEYCLOAK_USER: admin
+      KEYCLOAK_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?create the configuration with nano init, see the README}
+      IMPORT_FILES_LOCATIONS: "/config/*"
+      IMPORT_VARSUBSTITUTION_ENABLED: "true"
+      IMPORT_MANAGED_CLIENT: no-delete
+      IMPORT_MANAGED_ROLE: no-delete
+      IMPORT_MANAGED_CLIENTSCOPE: no-delete
+      IMPORT_MANAGED_CLIENTSCOPEMAPPING: no-delete
+      IMPORT_MANAGED_SCOPEMAPPING: no-delete
+      IMPORT_MANAGED_GROUP: no-delete
+      IMPORT_MANAGED_IDENTITYPROVIDER: no-delete
+      IMPORT_MANAGED_IDENTITYPROVIDERMAPPER: no-delete
+      IMPORT_MANAGED_AUTHENTICATIONFLOW: no-delete
+      IMPORT_MANAGED_REQUIREDACTION: no-delete
+      IMPORT_MANAGED_COMPONENT: no-delete
+      IMPORT_MANAGED_SUBCOMPONENT: no-delete
+      BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
+      NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      IDP_ISSUER: ${IDP_ISSUER}
+      IDP_AUTHORIZATION_URL: ${IDP_AUTHORIZATION_URL}
+      IDP_LOGOUT_URL: ${IDP_LOGOUT_URL}
+      IDP_TOKEN_URL: ${IDP_TOKEN_URL}
+      IDP_JWKS_URL: ${IDP_JWKS_URL}
+      IDP_CLIENT_ID: ${IDP_CLIENT_ID}
+      IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET}
+      DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?create the configuration with nano init, see the README}
+    configs:
+      - source: identity-clients
+        target: /config/1-clients.json
+      - source: identity-sign-in-${SIGN_IN:-keycloak}
+        target: /config/2-sign-in.json
+      - source: identity-people-${SETUP:-external}
+        target: /config/3-people.json
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  # The pages, and what follows the people of Keycloak.
+  web:
+    restart: unless-stopped
+    logging: *logging
+    image: queveai/queve-nano:edge
+    command: [serve, web, --host, 0.0.0.0]
+    environment:
+      DATABASE_URL: postgresql://nano:${NANO_DB_PASSWORD}@postgres:5432/nano
+      NANO_ENCRYPTION_KEY: ${NANO_ENCRYPTION_KEY:?create the configuration with nano init, see the README}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      GATEWAY_WORKERS: ${GATEWAY_WORKERS:-1}
+      BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
+      NANO_CLIENT_SECRET: ${NANO_CLIENT_SECRET:?create the configuration with nano init, see the README}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
+      PERSONAL_BUDGET: ${PERSONAL_BUDGET:-5}
+      PERSONAL_BUDGET_PERIOD: ${PERSONAL_BUDGET_PERIOD:-7d}
+      PEOPLE_CHECK_SECONDS: ${PEOPLE_CHECK_SECONDS:-300}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      identity:
+        condition: service_completed_successfully
+      nano-database:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+      litellm:
+        condition: service_healthy
+
+  caddy:
+    ports:
+      - host_ip: 127.0.0.1
+        published: ${KEYCLOAK_PORT:-8081}
+        target: 8081
+    configs:
+      - source: web-routes
+        target: /etc/caddy/site/20-web.caddy
+      - source: web-sites
+        target: /etc/caddy/sites/web.caddy
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
+volumes:
+  ca:
+  tls:
+
+configs:
+  create-certificate:
+    file: layers/web/tls/create-certificate.sh
+  identity-clients:
+    file: layers/web/identity/clients.json
+  identity-people-external:
+    content: |
+      { "realm": "nano" }
+  identity-people-trial:
+    file: layers/web/identity/people-trial.json
+  identity-sign-in-keycloak:
+    file: layers/web/identity/sign-in-keycloak.json
+  identity-sign-in-organization:
+    file: layers/web/identity/sign-in-organization.json
+  realm:
+    file: layers/web/keycloak/nano-realm.json
+  web-routes:
+    file: layers/web/routes.caddy
+  web-sites:
+    file: layers/web/sites.caddy

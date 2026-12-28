@@ -1,0 +1,76 @@
+{
+	admin off
+	# Browsers do not send the name of the server when it is an IP address.
+	default_sni 127.0.0.1
+	skip_install_trust
+	# Port 80 has its own site.
+	auto_https disable_redirects
+}
+
+(api) {
+	# Only the paths that use a model. Others under /v1 administer LiteLLM or store
+	# content (files, memory, conversations, traces).
+	@models path /v1/chat/completions /v1/completions /v1/embeddings /v1/models /v1/models/* /v1/audio/transcriptions /api/v1/key
+	# Only a short recording: a long one goes in a batch.
+	@recording path /v1/audio/transcriptions
+	request_body @recording {
+		max_size 25MB
+	}
+	handle @models {
+		# Whose the spend is depends only on the key. This header has priority over the
+		# field `user` of the body, which could be anybody.
+		request_header -x-litellm-*
+		reverse_proxy litellm:4000 {
+			header_up x-litellm-customer-id api
+			# The internal address of the engine.
+			header_down -x-litellm-model-api-base
+			flush_interval -1
+		}
+	}
+
+	handle /healthz {
+		rewrite * /health/liveliness
+		reverse_proxy litellm:4000
+	}
+
+	# What the modules add to the API.
+	import api/*.caddy
+}
+
+{$SITE_ADDRESS:https://127.0.0.1} {
+	# `internal` for a certificate of its own, or an email to get one from Let's Encrypt.
+	tls {$TLS:internal}
+
+	import api
+
+	# The rest of the gateway is private.
+	@private path /v1 /v1/* /api/v1 /api/v1/*
+	handle @private {
+		respond 404
+	}
+
+	# What each layer adds. If several have a first page, the one of the first file wins.
+	import site/*.caddy
+
+	handle {
+		respond 404
+	}
+}
+
+# Without TLS, only for programs on the same machine.
+:80 {
+	import api
+
+	handle {
+		respond 404
+	}
+}
+
+# The administration, that is only published on the machine itself.
+:4000 {
+	reverse_proxy litellm:4000 {
+		flush_interval -1
+	}
+}
+
+import sites/*.caddy

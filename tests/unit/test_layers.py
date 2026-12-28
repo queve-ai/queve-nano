@@ -1,12 +1,10 @@
 """Each part can be used without the others, so it only imports the base and itself."""
 
 import ast
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
-BASE = ROOT / "models/python/nano"
-# These modules of the base join the parts.
-JOIN = {"__main__", "metrics", "web"}
 
 
 def imported(path: Path) -> set[str]:
@@ -21,13 +19,28 @@ def imported(path: Path) -> set[str]:
 
 
 def test_no_part_needs_another_one() -> None:
-    modules = [path for top in ("models", "web", "install") for path in ROOT.glob(f"{top}/**/*.py")]
-    parts = {path.parent.name for path in modules if path.parent.name.startswith("nano_")}
-    assert parts == {"nano_batches", "nano_install", "nano_nodes", "nano_web"}
+    modules = [
+        path for top in ("layers", "install") for path in ROOT.glob(f"{top}/**/python/*/*.py")
+    ]
+    assert modules
     wrong = [
         f"{path.relative_to(ROOT)} imports {name}"
         for path in modules
-        if path.parent != BASE or path.stem not in JOIN
         for name in sorted(imported(path) - {"nano", path.parent.name})
+    ]
+    assert not wrong, wrong
+
+
+def test_a_layer_does_not_mention_the_upper_ones() -> None:
+    """What an upper one needs, it adds itself."""
+    services = r"librechat|ferretdb/ferretdb.*chat|layers/services|CHAT_API|chat:3080"
+    upper = {"models": rf"keycloak|layers/web|web:8000|{services}", "web": services}
+    files = {".caddy", ".json", ".py", ".sh", ".yaml", ""}
+    wrong = [
+        f"{path.relative_to(ROOT)}: {found[0]}"
+        for layer, words in upper.items()
+        for path in (ROOT / "layers" / layer).rglob("*")
+        if path.is_file() and path.suffix in files
+        if (found := re.search(words, path.read_text(encoding="utf-8"), re.IGNORECASE))
     ]
     assert not wrong, wrong

@@ -1,0 +1,50 @@
+{
+  "order": 4,
+  "option": "MONITORING",
+  "help": "metrics, dashboards and alerts",
+  "trial": "yes",
+  "production": "no",
+  "options": {
+    "LOGS": {
+      "help": "keep the logs of every service in one place, to search in them",
+      "values": [
+        "yes",
+        "no"
+      ],
+      "default": "no"
+    },
+    "ALERTS": {
+      "help": "how to send the alerts",
+      "values": [
+        "email",
+        "webhook",
+        "slack",
+        "teams",
+        "discord",
+        "googlechat"
+      ],
+      "default": "email"
+    },
+    "ALERTS_TO": {
+      "help": "who receives them, an email or the address of a webhook; empty is nobody"
+    },
+    "SMTP_HOST": {
+      "help": "server that sends the emails, such as smtp.example.org:587"
+    },
+    "SMTP_FROM": {
+      "help": "sender of the emails"
+    },
+    "SMTP_USER": {
+      "help": "user of that server, if it asks for one"
+    },
+    "SMTP_PASSWORD": {
+      "help": "password of that user"
+    }
+  },
+  "profiles": {
+    "LOGS": "logs"
+  },
+  "secrets": {
+    "GRAFANA_ADMIN_PASSWORD": ""
+  }
+}

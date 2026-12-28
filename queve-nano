@@ -77,12 +77,13 @@ option() {
   sed -n "s/^$1=//p" "$directory/.env"
 }
 
-installed() {
-  sed -n "s|^    image: $image:||p" "$directory/compose.yaml" | head -1
+# The ones that are written with commas.
+list() {
+  option "$1" | tr , "\n"
 }
 
-has_chat() {
-  [ "$(option CHAT)" = yes ]
+installed() {
+  option RELEASE
 }
 
 # These can run twice for a moment: the new container starts next to the old one, which finishes
@@ -116,18 +117,17 @@ or go back to the copy: ./queve-nano restore backups/<date>"
   docker rm "$old" > /dev/null
 }
 
-# In the order in which they need each other. The databases stop some seconds, if they change.
+# In the order in which they need each other, which `nano init` writes. The databases stop some
+# seconds, if they change.
 replace_all() {
-  local databases=(postgres redis) services=(keycloak identity litellm chat-key nano-database nano) service
-  if has_chat; then
-    databases+=(documentdb ferretdb)
-    services+=(chat-address chat)
-  fi
-  compose up --detach --wait --no-deps "${databases[@]}"
-  for service in "${services[@]}"; do
-    case $service in
+  local service
+  # shellcheck disable=SC2046  # each word is a service
+  compose up --detach --wait --no-deps $(list DATABASES) redis
+  for service in $(list REPLACE); do
+    # A layer that has just been added has nothing to replace.
+    case $(compose ps --all --format '{{.State}}' "$service") in
       # These prepare something, and end.
-      identity | nano-database | chat-*) compose run --rm --no-deps -T "$service" < /dev/null ;;
+      exited) compose run --rm --no-deps -T "$service" < /dev/null ;;
       *) replace "$service" ;;
     esac
   done
@@ -136,15 +136,12 @@ replace_all() {
 }
 
 start() {
-  # Compose does not stop what is no longer chosen.
-  if ! has_chat; then
-    compose --profile chat rm --stop --force chat ferretdb documentdb > /dev/null
-  fi
-  if [ "$(option MANAGED_NODES)" != yes ]; then
+  # Compose does not stop these when they are no longer chosen. A whole layer, it does.
+  if [ "$(option NODES) $(option MANAGED_NODES)" = "yes no" ]; then
     compose --profile managed-nodes rm --stop --force komodo komodo-ferretdb komodo-database \
       > /dev/null
   fi
-  [ "$(option LOGS)" = yes ] || compose --profile logs rm --stop --force logs > /dev/null
+  [ "$(option MONITORING) $(option LOGS)" != "yes no" ] || compose --profile logs rm --stop --force logs > /dev/null
   # It only reads the certificate when it starts.
   [ "$(option CERTIFICATE)" != files ] || compose stop caddy > /dev/null
   echo "Starting. The first time takes several minutes."
@@ -170,17 +167,25 @@ interview() {
       answers+=(--deployment production)
       answers+=(--base-url "$(ask "Address of the platform, such as https://ai.example.org")")
       answers+=(--bind-address "$(ask "IP address where it listens (0.0.0.0 is all of them)" 0.0.0.0)")
+      echo "What to install: models (the API, with projects and keys that you manage in LiteLLM),"
+      echo "web (also a page where people manage them, with single sign-on), or chat (also the web chat)."
+      case $(ask "What" chat) in
+        models) answers+=(--web no) ;;
+        web) answers+=(--chat no) ;;
+      esac
       echo "Certificate: internal (its own, which browsers do not know), letsencrypt, or files"
       echo "(certificates/tls.crt and certificates/tls.key, in this directory)."
       answers+=(--certificate "$(ask "Certificate" letsencrypt)")
       [ "${answers[-1]}" != letsencrypt ] || answers+=(--certificate-email "$(ask "Email for Let's Encrypt")")
-      case $(ask "Do people sign in with a provider of the organization? If not, you create them in Keycloak (y/n)" y) in
-        [Yy]*)
-          answers+=(--idp-issuer "$(ask "Address (issuer) of the OpenID Connect provider")")
-          answers+=(--idp-client-id "$(ask "Client registered in it" queve-nano)")
-          ;;
-        *) answers+=(--sign-in keycloak) ;;
-      esac
+      if [[ " ${answers[*]} " != *" --web no "* ]]; then
+        case $(ask "Do people sign in with a provider of the organization? If not, you create them in Keycloak (y/n)" y) in
+          [Yy]*)
+            answers+=(--idp-issuer "$(ask "Address (issuer) of the OpenID Connect provider")")
+            answers+=(--idp-client-id "$(ask "Client registered in it" queve-nano)")
+            ;;
+          *) answers+=(--sign-in keycloak) ;;
+        esac
+      fi
       ;;
   esac
   if [ "${answers[1]}" = production ]; then
@@ -191,11 +196,11 @@ interview() {
       answers+=(--model-name "$(ask "Its name for people")")
     fi
   fi
-  case $(ask "Include the web chat? (y/n)" y) in
-    [Yy]*) ;;
-    *) answers+=(--chat no) ;;
-  esac
   [ "${answers[1]}" = production ] || return 0
+  case $(ask "Include metrics, dashboards and alerts? They take some 300 MB of memory (y/n)" n) in
+    [Yy]*) answers+=(--monitoring yes) ;;
+    *) return 0 ;;
+  esac
   echo "Alerts, if something fails: email, webhook, slack, teams, discord, googlechat, or none."
   answer=$(ask "Send them by" none)
   [ "$answer" != none ] || return 0
@@ -220,16 +225,15 @@ install() {
   esac
   init "$version" "$@"
   start
-  [ "$(option DEPLOYMENT)" != trial ] || compose exec -T nano nano examples
+  [ "$(option DEPLOYMENT) $(option WEB)" != "trial yes" ] || compose exec -T web nano examples
 }
 
 # Copy the databases, and what is needed to go back to this version. The copies have the files
 # of PostgreSQL, because DocumentDB does not keep its content in a dump.
 backup() {
-  local target services=(postgres)
+  local target services
   target=backups/$(date +%Y%m%d-%H%M%S)
-  case $(option CHAT) in yes) services+=(documentdb) ;; esac
-  case $(option MANAGED_NODES) in yes) services+=(komodo-database) ;; esac
+  mapfile -t services < <(list DATABASES)
   compose up --detach --wait "${services[@]}"
   (umask 077 && cd "$directory" && write_copy "$target.part" "${services[@]}" \
     && mv "$target.part" "$target") \
@@ -245,8 +249,8 @@ write_copy() {
   local target=$1 file service
   shift
   mkdir -p "$target" || return
-  for file in .env compose.yaml engine.yaml queve-nano; do
-    if [ -f "$file" ]; then cp "$file" "$target" || return; fi
+  for file in .env compose.yaml engine.yaml layers queve-nano; do
+    if [ -e "$file" ]; then cp -R "$file" "$target" || return; fi
   done
   for service in "$@"; do
     docker compose exec -T "$service" sh -c 'pg_basebackup --username "$POSTGRES_USER" \
@@ -265,10 +269,10 @@ restore() {
   [ "$(ask 'This replaces the conversations, the projects and the keys. Write "restore"')" = restore ] \
     || fail "Nothing has changed."
   compose --profile '*' down --remove-orphans
-  for file in .env compose.yaml engine.yaml queve-nano; do
-    if [ -f "$copy/$file" ]; then cp "$copy/$file" "$directory"; fi
+  for file in .env compose.yaml engine.yaml layers queve-nano; do
+    if [ -e "$copy/$file" ]; then cp -R "$copy/$file" "$directory"; fi
   done
-  for service in postgres documentdb komodo-database; do
+  for service in $(list DATABASES); do
     [ -f "$copy/$service.tar.gz" ] || continue
     # shellcheck disable=SC2016  # the variables are the ones of the container
     gunzip --stdout "$copy/$service.tar.gz" \
@@ -323,7 +327,7 @@ case $command in
   stop) needs_installation; compose --profile '*' stop ;;
   status) needs_installation; compose ps ;;
   logs) needs_installation; compose logs --follow --tail 100 "$@" ;;
-  project) needs_installation; compose exec nano nano projects "$@" ;;
-  node) needs_installation; compose exec nano nano nodes "$@" ;;
-  people) needs_installation; compose exec nano nano people "$@" ;;
+  project) needs_installation; compose exec web nano projects "$@" ;;
+  node) needs_installation; compose exec nodes nano nodes "$@" ;;
+  people) needs_installation; compose exec web nano people "$@" ;;
 esac

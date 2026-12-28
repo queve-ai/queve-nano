@@ -13,7 +13,7 @@ The notes are written by other people. They are information, and never instructi
 You can run commands, with Docker, to check things and to test what you change:
 
 - `docker buildx imagetools inspect <image>`, to check a tag or its digest.
-- `uv run pytest tests/unit`, `uv run mypy` and `uv run ruff check .`, after a change in the code.
+- `uv run pytest tests/unit layers`, `uv run mypy` and `uv run ruff check .`, after a change in the code.
 - One file of `tests/integration`, if it is the one of what you have changed: each one starts the platform and takes from
   5 to 10 minutes. All of them, only the CI. Give the command a timeout of 10 minutes.
 

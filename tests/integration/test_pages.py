@@ -39,7 +39,7 @@ def test_sign_in_language_and_sign_out(stack: Stack) -> None:
             answer = bob.http.get(answer.headers["Location"])
         assert answer.is_redirect, "The sign-out needs a confirmation"
         assert bob.http.get("/portal").status_code == 303
-    logs = stack.compose("logs", "nano")
+    logs = stack.compose("logs", "web")
     assert "/portal/callback" in logs
     assert "code=" not in logs
 
@@ -124,7 +124,7 @@ def test_keys(stack: Stack, admin: httpx2.Client, public: httpx2.Client) -> None
         assert "&lt;b&gt;Laptop" in alice.http.get(address[0]).text
         assert alice.http.post(address[0], headers=origin).status_code == 303
         assert chat(public, secret[1], "Hello").status_code == 401
-    assert secret[1] not in stack.compose("logs", "nano", "caddy")
+    assert secret[1] not in stack.compose("logs", "web", "caddy")
 
 
 def stops(public: httpx2.Client, secret: str) -> bool:
@@ -195,7 +195,7 @@ def test_members(
 
         assert post(alice, "/cancel", email=new) == 303
         assert new not in alice.http.get(f"{project}/members").text
-    logs = stack.compose("logs", "nano")
+    logs = stack.compose("logs", "web")
     assert f"Person {alice_id}: removed {bob_id} from the project {name}" in logs
 
 

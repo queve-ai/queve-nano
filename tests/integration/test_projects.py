@@ -165,7 +165,7 @@ def test_without_chat(  # noqa: PLR0913, PLR0917
     """The personal project does not need the chat, which can also be added later."""
     keycloak.person(f"ann-{name}")
     nano("projects", "create", name, "--budget", "20", "--owner", f"ann-{name}@example.org",
-         PROFILES="")  # fmt: skip
+         CHAT_PERSON_SECRET="")  # fmt: skip
     (ann,) = members(admin, name)
     chat_key = f"sk-{stack.secrets['CHAT_PERSON_SECRET']}-{ann}"
     assert works(public, key(admin, ann, f"personal-{ann}"))
@@ -210,7 +210,7 @@ def test_worker_checks_the_people(
     admin.post("/user/new", json={"user_id": ann, "auto_create_key": False}).raise_for_status()
     secret = admin.post("/key/generate", json={"user_id": ann}).json()["key"]
     keycloak.enable(ann, enabled=False)
-    stack.compose("restart", "batch")  # it checks at the start, and then periodically
+    stack.compose("restart", "web")  # it checks at the start, and then periodically
     deadline = time.monotonic() + 30
     while works(public, secret):
         assert time.monotonic() < deadline

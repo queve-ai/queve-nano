@@ -15,8 +15,30 @@ There are two deployments:
 | Models | A small one, on this machine | The ones that you add, on this machine or on others |
 | Listens | Only on this machine | Where you choose |
 
-You need Linux, Docker with Compose 2.24 or newer, about 4 GB of free memory and 15 GB of
-disk (8 GB without the chat). Nothing else is installed on the machine.
+## Choose the layers
+
+The platform has three layers, and each one needs the one below. Install only what you are going to use:
+
+| Layer | What people have | What you do | Memory, about, without models |
+|---|---|---|---|
+| **Models** | The API, with a key that you give them | You create the projects and the keys, in LiteLLM | 1 GB |
+| **Web** | Also a page, where they create their keys and manage their projects, with the account of the organization | You only create the projects | 2 GB |
+| **Chat** | Also the web chat | | 2.5 GB |
+
+And the models have three optional modules:
+
+| Module | What it adds | By default, in production |
+|---|---|---|
+| `BATCHES` | The API of the [batches](batches.md), also of images, audio and video | Yes |
+| `NODES` | The engines of [other machines](nodes.md), through a tunnel | No |
+| `MONITORING` | Metrics, [dashboards](dashboards.md), [alerts](alerts.md) and, if you want, [logs](logs.md) | No |
+
+A trial has everything. They are options of `.env`: `WEB`, `CHAT`, `BATCHES`, `NODES` and `MONITORING`. To add or remove one
+later, change it to `yes` or `no` and run `./queve-nano start`. **Removing a layer does not delete its data**: if you choose
+it again, everything comes back.
+
+You need Linux, Docker with Compose 2.24 or newer, the memory of the table and, for a whole trial, about 4 GB in total and
+15 GB of disk. Nothing else is installed on the machine.
 
 ## The script
 
@@ -96,6 +118,23 @@ together with the platform: see [Engines](engines.md) for its options, which go 
 Without `--engine`, add the models of other machines or of a provider in the
 [administration](models.md#add-a-model).
 
+### Only the models
+
+```bash
+./queve-nano install --deployment production --base-url https://ai.example.org \
+  --certificate-email admin@example.org --web no
+```
+
+There are neither accounts nor pages, and the address of the platform only answers the API. In the
+[administration](operate.md#administration) of LiteLLM, which only listens on the machine itself:
+
+1. [Add a model](models.md#add-a-model).
+2. In *Teams*, create a team for each project, with its budget.
+3. In *Virtual Keys*, create a key for each person or program, in its team, and send it to them.
+
+With it, they use [the API](../users/api.md) and see [what is left](../users/api.md#what-is-left). If you are several
+administrators, create in *Internal Users* one for each, with the role *Proxy Admin* and a password.
+
 ### Without the web chat
 
 With `--chat no`, the address of the platform opens the page of the projects, and neither the
@@ -103,7 +142,8 @@ chat nor its databases run.
 
 ## After it
 
-1. Sign in with your own account in the address of the platform, to check it.
+1. Sign in with your own account in the address of the platform, to check it. Without the web, ask for
+   `https://ai.example.org/healthz`.
 2. Keep [a copy of `.env`](operate.md#change-the-configuration) in a safe place.
 3. [Add a model](models.md#add-a-model), if you have not chosen an engine.
-4. [Create the first project](projects.md#create-a-project).
+4. [Create the first project](projects.md#create-a-project), or its [team](#only-the-models) without the web.

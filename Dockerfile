@@ -6,19 +6,17 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_PROJECT
 WORKDIR /src
 COPY pyproject.toml uv.lock README.md LICENSE ./
 RUN uv sync --frozen --no-dev --no-install-project
-COPY models ./models
-COPY web ./web
-COPY services ./services
+COPY layers ./layers
 COPY install ./install
 RUN uv sync --frozen --no-dev --no-editable
-# The Compose file and the script of this version, which `nano init` writes.
-COPY queve-nano compose.release.yaml ./
-COPY models/engines /opt/nano/share/queve-nano/engines
-COPY models/nodes/sockguard /opt/nano/share/queve-nano/sockguard
+# The Compose files and the script of this version, which `nano init` writes.
+COPY queve-nano ./
+COPY layers/models/engines /opt/nano/share/queve-nano/engines
+COPY layers/models/nodes/sockguard /opt/nano/share/queve-nano/sockguard
 COPY scripts/embed_configs.py ./scripts/
 ARG RELEASE=edge
 RUN mkdir -p /opt/nano/share/queve-nano \
-  && python scripts/embed_configs.py "$RELEASE" > /opt/nano/share/queve-nano/compose.yaml \
+  && python scripts/embed_configs.py "$RELEASE" /opt/nano/share/queve-nano/layers \
   && install --mode 755 queve-nano /opt/nano/share/queve-nano/
 
 FROM python:3.15-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
@@ -30,6 +28,6 @@ ENV PATH=/opt/nano/bin:$PATH PYTHONUNBUFFERED=1 NANO_RELEASE=$RELEASE
 USER 10001
 ENTRYPOINT ["nano"]
 EXPOSE 8000
-CMD ["serve", "--host", "0.0.0.0"]
+CMD ["--help"]
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --start-interval=1s \
   CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]

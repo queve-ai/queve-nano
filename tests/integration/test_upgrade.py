@@ -5,7 +5,6 @@ import time
 from pathlib import Path
 
 import httpx2
-import pytest
 
 from .browser import Chat
 from .conftest import ROOT, Keycloak
@@ -13,7 +12,8 @@ from .test_pages import enter
 from .test_release import IMAGE, Release, free_port, run
 
 # The first one of the previous minor version, and the last one that is published.
-OLDEST = "0.6.0"
+# The ones before cannot be upgraded. Afterwards, the first one of the previous minor version.
+FIRST_WITH_LAYERS = (0, 8, 0)
 LATEST = "https://github.com/queve-ai/queve-nano/releases/latest"
 # Seconds without an answer: what the entry takes to be created again, if it changes.
 CUT = 10
@@ -81,13 +81,15 @@ class People:
             thread.join()
 
 
-@pytest.mark.parametrize("previous", [OLDEST, "latest"])
-def test_upgrade(tmp_path: Path, previous: str) -> None:
-    if previous == "latest":
-        previous = httpx2.get(LATEST).headers["location"].rpartition("/v")[2]
-        if previous == OLDEST:
-            pytest.skip("It is the same one")
+def latest() -> str:
+    """The latest release, or this same version while there is none with layers."""
+    found = httpx2.get(LATEST).headers["location"].rpartition("/v")[2]
+    return found if tuple(map(int, found.split("."))) >= FIRST_WITH_LAYERS else "test"
+
+
+def test_upgrade(tmp_path: Path) -> None:
     run("docker", "build", "--build-arg", "RELEASE=test", "--tag", IMAGE, ".", cwd=ROOT)
+    previous = latest()
     deployment = Release(tmp_path)
     deployment.environment["COMPOSE_PROJECT_NAME"] = "nano-upgrade-test"
     deployment.environment["QUEVE_NANO_VERSION"] = previous
@@ -99,7 +101,7 @@ def test_upgrade(tmp_path: Path, previous: str) -> None:
     run("docker", "run", "--rm", "--user", user, *volume, image, "init", *options)
     try:
         deployment.script("start")
-        deployment.compose("exec", "-T", "nano", "nano", "examples")
+        deployment.compose("exec", "-T", "web", "nano", "examples")
         with_data(deployment)
         assert version(deployment) == previous
 
@@ -112,19 +114,25 @@ def test_upgrade(tmp_path: Path, previous: str) -> None:
 
         # The entry does not change now, so an answer in progress arrives complete.
         def containers() -> dict[str, str]:
-            replaced = ("caddy", "keycloak", "litellm", "nano")
+            replaced = ("batches", "caddy", "keycloak", "litellm", "nodes", "web")
             return {name: deployment.compose("ps", "--quiet", name) for name in replaced}
 
         before = containers()
         with deployment.env_file.open("a", encoding="utf-8") as file:
-            file.write("FLEX_PRICE=0.4\nPEOPLE_CHECK_SECONDS=200\n")
+            # One of the gateway, one of the web, and one of the batches and the nodes.
+            file.write("FLEX_PRICE=0.4\nPEOPLE_CHECK_SECONDS=200\nTIMEZONE=Europe/Madrid\n")
         with People(deployment, long=True) as people:
             time.sleep(3)
             deployment.script("start")
         assert not any(people.cuts.values()), people.cuts
         assert people.long == "data: [DONE]"
         after = containers()
-        assert {name for name in after if after[name] != before[name]} == {"litellm", "nano"}
+        assert {name for name in after if after[name] != before[name]} == {
+            "batches",
+            "litellm",
+            "nodes",
+            "web",
+        }
         assert all(len(found.split()) == 1 for found in after.values())
 
         check(deployment)
@@ -133,7 +141,8 @@ def test_upgrade(tmp_path: Path, previous: str) -> None:
 
 
 def version(deployment: Release) -> str:
-    return deployment.compose("exec", "-T", "nano", "nano", "--version").split()[-1]
+    """The one of the image. The code says its own, which is not `test`."""
+    return deployment.compose("ps", "--format", "{{.Image}}", "web").strip().rpartition(":")[2]
 
 
 def with_data(deployment: Release) -> None:
@@ -148,7 +157,7 @@ def with_data(deployment: Release) -> None:
 
 
 def check(deployment: Release) -> None:
-    images = deployment.compose("ps", "--format", "{{.Image}}", "nano")
+    images = deployment.compose("ps", "--format", "{{.Image}}", "web")
     assert images.strip() == IMAGE
     person = Chat(deployment, "alice")
     assert len(person.http.get("/api/convos").json()["conversations"]) == 1

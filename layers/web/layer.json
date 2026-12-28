@@ -1,0 +1,43 @@
+{
+  "order": 5,
+  "option": "WEB",
+  "help": "the page where people see their projects and create their keys, with single sign-on",
+  "trial": "yes",
+  "production": "yes",
+  "options": {
+    "SIGN_IN": {
+      "help": "accounts that you create in Keycloak, or the single sign-on of the organization",
+      "values": [
+        "keycloak",
+        "organization"
+      ],
+      "default": "keycloak"
+    },
+    "IDP_ISSUER": {
+      "help": "address (issuer) of the OpenID Connect provider of the organization"
+    },
+    "IDP_CLIENT_ID": {
+      "help": "client registered in that provider",
+      "default": "queve-nano"
+    },
+    "IDP_CLIENT_SECRET": {
+      "help": "secret of that client"
+    },
+    "PERSONAL_BUDGET": {
+      "help": "credits of each person for a week",
+      "default": "5"
+    }
+  },
+  "secrets": {
+    "DEV_USER_PASSWORD": "",
+    "KEYCLOAK_ADMIN_PASSWORD": "",
+    "KEYCLOAK_DB_PASSWORD": "",
+    "NANO_CLIENT_SECRET": ""
+  },
+  "replace": [
+    "keycloak-database",
+    "keycloak",
+    "identity",
+    "web"
+  ]
+}

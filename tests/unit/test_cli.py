@@ -14,5 +14,7 @@ def test_version(capsys):
 def test_serve(monkeypatch):
     calls = []
     monkeypatch.setattr("uvicorn.run", lambda app, **options: calls.append((app, options)))
-    main(["serve", "--port", "9000"])
-    assert calls == [("nano.web:app", {"host": "127.0.0.1", "port": 9000})]
+    main(["serve", "batches", "--port", "9000"])
+    ((app, options),) = calls
+    assert "/v1/batches" in {route.path for route in app.routes}
+    assert options == {"host": "127.0.0.1", "port": 9000}

@@ -2,7 +2,7 @@
 
 ## Why
 
-Second step of [three layers](../../three-layers/proposal.md): to take a layer to another project, or to leave one out, its files
+Second step of [three layers](../2026-12-28-three-layers/proposal.md): to take a layer to another project, or to leave one out, its files
 have to be together. They were by component, in `config`, `engines` and `src`.
 
 ## What Changes

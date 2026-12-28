@@ -103,8 +103,12 @@ not stop the platform: repair what fails and run `./queve-nano start`, or [go ba
 
 The same happens with `./queve-nano start`, after a change in `.env`.
 
-A release can be upgraded from any one with the same second number, or the previous one: to 0.7.2, from any 0.6 or 0.7.
-From an older one, go through each second number: `./queve-nano upgrade 0.6.0`, and then the next one.
+A release can be upgraded from any one with the same second number, or the previous one: to 0.9.2, from any 0.8 or 0.9.
+From an older one, go through each second number: `./queve-nano upgrade 0.9.0`, and then the next one.
+
+> [!IMPORTANT]
+> **0.7 and the ones before cannot be upgraded to 0.8**, which has another structure: `upgrade` says so, and changes
+> nothing. Install 0.8 in another directory, and create the projects and the keys again.
 
 In Keycloak, a release only changes its own client, `nano`. It does it as `admin`, with
 `KEYCLOAK_ADMIN_PASSWORD` of `.env`: if you change that password in Keycloak, change it there

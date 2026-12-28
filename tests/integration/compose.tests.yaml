@@ -4,10 +4,10 @@ services:
   caddy:
     environment:
       SITE_ADDRESS: https://127.0.0.1, https://caddy
-  nano:
+  nodes:
     environment:
       NODES_URL: https://caddy
-  batch:
+  batches:
     environment:
       BATCH_BUDGET_WAIT: "2"
   fake-engine:
@@ -20,8 +20,7 @@ services:
   postgres:
     command: [postgres, -c, fsync=off, -c, synchronous_commit=off, -c, full_page_writes=off]
     tmpfs: [/var/lib/postgresql]
-    volumes: !override
-      - ./models/postgres:/docker-entrypoint-initdb.d:ro
+    volumes: !reset []
   documentdb:
     command: [postgres, -c, log_min_messages=fatal, -c, log_min_error_statement=panic, -c, fsync=off, -c, synchronous_commit=off, -c, full_page_writes=off]
     tmpfs: [/var/lib/postgresql/data]

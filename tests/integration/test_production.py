@@ -7,7 +7,7 @@ import httpx2
 import pytest
 
 from .browser import Chat
-from .conftest import ROOT, Keycloak
+from .conftest import ROOT, Keycloak, chat
 from .test_pages import enter
 from .test_release import IMAGE, Release, free_port, run
 
@@ -25,7 +25,8 @@ def test_production(tmp_path: Path) -> None:
         "--base-url": f"https://127.0.0.1:{free_port()}",
         "--certificate": "files",
         "--sign-in": "keycloak",
-        "--chat": "no",
+        "--web": "no",
+        "--batches": "no",
         "--engine": "none",
     }
     try:
@@ -36,6 +37,10 @@ def test_production(tmp_path: Path) -> None:
         assert not deployment.env_file.exists()
 
         deployment.script("install", *words)
+        only_the_models(deployment)
+        deployment.change("WEB", "yes")
+        deployment.script("start")
+        del deployment.secrets  # to read the new ones
         nothing_else(deployment)
         person(deployment)
         engine_and_chat(deployment)
@@ -53,10 +58,33 @@ def certificate(deployment: Release) -> None:
     deployment.certificate = folder / "tls.crt"
 
 
+def only_the_models(deployment: Release) -> None:
+    """Four services, and what an administrator does without the upper layers."""
+    running = set(deployment.compose("ps", "--services").split())
+    assert running == {"caddy", "litellm", "postgres", "redis"}
+    headers = {"Authorization": f"Bearer {deployment.secrets['LITELLM_MASTER_KEY']}"}
+    model = {"model": "openai/none", "api_key": "none", "mock_response": "Hello"}
+    with httpx2.Client(
+        base_url=deployment.url("litellm", 4000), headers=headers, timeout=60
+    ) as admin:
+        added = admin.post("/model/new", json={"model_name": "fake", "litellm_params": model})
+        identifier = added.raise_for_status().json()["model_id"]
+        team = admin.post("/team/new", json={"max_budget": 5}).raise_for_status().json()["team_id"]
+        key = admin.post("/key/generate", json={"team_id": team}).raise_for_status().json()["key"]
+        with deployment.client() as client:
+            assert chat(client, key, "Hello", "fake").status_code == 200
+            credit = client.get("/api/v1/key", headers={"Authorization": f"Bearer {key}"})
+            assert credit.json()["data"]["limit"] == 5
+            assert client.get("/healthz").status_code == 200
+            for path in ("/", "/portal", "/v1/batches", "/key/info", "/grafana"):
+                assert client.get(path).status_code == 404, path
+        admin.post("/model/delete", json={"id": identifier}).raise_for_status()
+
+
 def nothing_else(deployment: Release) -> None:
     """Neither examples nor services that this configuration does not need."""
     running = set(deployment.compose("ps", "--services").split())
-    assert "nano" in running
+    assert "web" in running
     assert not {"chat", "ferretdb", "documentdb", "llama-cpp", "vllm", "sglang"} & running
     assert Keycloak(deployment).admin.get("users").json() == []
     assert models(deployment) == []
@@ -109,6 +137,7 @@ def engine_and_chat(deployment: Release) -> None:
 
 def managed_nodes(deployment: Release) -> None:
     """What Komodo knows of the nodes is also in the copies."""
+    deployment.change("NODES", "yes")
     deployment.change("MANAGED_NODES", "yes")
     deployment.script("start")
     assert "PERIPHERY_ONBOARDING_KEY" in deployment.script("node", "add", "lab", "--managed")
@@ -122,4 +151,6 @@ def managed_nodes(deployment: Release) -> None:
 
     deployment.change("MANAGED_NODES", "no")
     deployment.script("start")
-    assert not [name for name in deployment.compose("ps", "--services").split() if "komodo" in name]
+    running = deployment.compose("ps", "--services").split()
+    assert "nodes" in running
+    assert not [name for name in running if "komodo" in name]

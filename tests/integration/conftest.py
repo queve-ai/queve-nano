@@ -5,6 +5,7 @@ With KEEP_STACK=1 it is not removed, and the next run uses it again.
 
 import json
 import os
+import re
 import socket
 import ssl
 import subprocess
@@ -40,8 +41,12 @@ class Stack:
         return dict(line.split("=", 1) for line in lines if line and line[0] != "#")
 
     def compose(self, *args: str) -> str:
-        files = ["--file", "compose.yaml", "--file", "tests/integration/compose.tests.yaml"]
-        project = ["--project-name", "nano-test", "--env-file", str(self.env_file), *files]
+        # An included file cannot be changed by another one, so they are given one by one.
+        included = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+        names = re.findall(r"(?m)^      - (\S+)$", included)
+        files = [f"--file={name}" for name in (*names, "tests/integration/compose.tests.yaml")]
+        variables = ["--env-file", str(self.env_file), "--env-file", "compose.dev.env"]
+        project = ["--project-directory", ".", "--project-name", "nano-test", *variables, *files]
         return subprocess.run(
             ["docker", "compose", *project, *args],  # noqa: S607
             cwd=ROOT,
@@ -60,6 +65,9 @@ class Stack:
         ).stdout
 
     def url(self, service: str, port: int) -> str:
+        """The administration of these is behind the entry."""
+        behind = {"litellm": 4000, "keycloak": 8081}
+        service, port = ("caddy", behind[service]) if service in behind else (service, port)
         return f"http://{self.compose('port', service, str(port)).strip()}"
 
     @property
@@ -148,8 +156,9 @@ def name() -> str:
 @pytest.fixture
 def nano(stack: Stack) -> Callable[..., str]:
     def run(*args: str, **options: str) -> str:
+        service = "nodes" if args[0] == "nodes" else "web"
         variables = [word for key, value in options.items() for word in ("-e", f"{key}={value}")]
-        return stack.compose("exec", "-T", *variables, "nano", "nano", *args)
+        return stack.compose("exec", "-T", *variables, service, "nano", *args)
 
     return run
 
