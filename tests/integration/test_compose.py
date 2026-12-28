@@ -33,6 +33,20 @@ def test_third_party_images_are_pinned_by_digest(configured: Stack) -> None:
     assert [image for image in images if "@sha256:" not in image] == []
 
 
+def test_no_container_has_more_privileges_than_it_needs(configured: Stack) -> None:
+    services = configured.config()["services"]
+    del services["fake-engine"]  # only of the tests
+    extra = {name: service.get("cap_add", []) for name, service in services.items()}
+    # Port 443, and the private key of the organization, that can belong to anybody.
+    assert set(extra.pop("caddy")) == {"DAC_OVERRIDE", "NET_BIND_SERVICE"}
+    assert extra.pop("certificate") == ["CHOWN"]
+    assert not any(extra.values()), extra
+    for name, service in services.items():
+        assert service.get("cap_drop") == ["ALL"], name
+        assert service.get("security_opt") == ["no-new-privileges:true"], name
+        assert not service.get("privileged"), name
+
+
 def test_no_database_without_an_open_source_licence(configured: Stack) -> None:
     images = [service.get("image", "") for service in configured.config()["services"].values()]
     assert any("ferretdb" in image for image in images)

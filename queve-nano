@@ -312,12 +312,11 @@ restore() {
     [ -f "$copy/$service.tar.gz" ] || continue
     # shellcheck disable=SC2016  # the variables are the ones of the container
     gunzip --stdout "$copy/$service.tar.gz" \
-      | compose run --rm --no-deps -T --user root --entrypoint sh "$service" -c '
-        mkdir -p "$PGDATA" && rm -rf "${PGDATA:?}"/* && tar x -C "$PGDATA" \
-          && chown postgres "$PGDATA" && chmod 700 "$PGDATA"'
+      | compose run --rm --no-deps -T --user postgres --entrypoint sh "$service" -c '
+        mkdir -p "$PGDATA" && rm -rf "${PGDATA:?}"/* && tar x -C "$PGDATA" && chmod 700 "$PGDATA"'
   done
   # The spend that the gateway remembers is the one of before.
-  compose run --rm --no-deps -T --user root --entrypoint sh redis -c 'rm -rf /data/*'
+  compose run --rm --no-deps -T --user redis --entrypoint sh redis -c 'rm -rf /data/*'
   # Not with "start": the copy already has what it calculates.
   cd "$directory"
   exec docker compose up --detach --wait --remove-orphans

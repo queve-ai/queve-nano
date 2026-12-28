@@ -27,5 +27,4 @@ practices:
   maintenance-branch: { supported: last }
 
 different:
-  safe-containers: Some services still have privileges that they do not need (issue 216).
   trial-and-production: A real production deployment has not been tested yet (issue 233).

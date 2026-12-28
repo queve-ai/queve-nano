@@ -33,6 +33,9 @@ services:
     volumes:
       - ca:/ca
       - tls:/tls
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    security_opt: [no-new-privileges:true]
 
   keycloak:
     restart: unless-stopped
@@ -64,6 +67,8 @@ services:
         target: /opt/keycloak/data/import/nano-realm.json
     volumes:
       - tls:/tls:ro
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     healthcheck:
       # The image has no HTTP client.
       test:
