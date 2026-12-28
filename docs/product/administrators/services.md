@@ -1,6 +1,6 @@
 # The services
 
-queve-nano is a set of open-source services that Docker Compose starts together. This is what each one is
+queve-nano is a set of open-source services that [Docker Compose](https://docs.docker.com/compose/) starts together. This is what each one is
 for, with its name in `./queve-nano status` and in `./queve-nano logs <name>`.
 
 ```mermaid
@@ -27,7 +27,7 @@ The gateway, which is in every edition:
 | Service | What it is | What it is used for |
 |---|---|---|
 | `caddy` | [Caddy](https://caddyserver.com), a web server | The only entry: HTTPS, its certificate, and which paths are public |
-| `litellm` | [LiteLLM](https://docs.litellm.ai), a gateway of models | The API. It checks the keys, applies budgets and limits, sends each request to an engine, and records the spend |
+| `litellm` | [LiteLLM](https://www.litellm.ai), a gateway of models | The API. It checks the keys, applies budgets and limits, sends each request to an engine, and records the spend |
 | `postgres` | [PostgreSQL](https://www.postgresql.org), a database | The data of LiteLLM, and of the rest except the chat: projects, keys, spend, users and batches |
 | `redis` | [Redis](https://redis.io), a database in memory | The counters of LiteLLM, what is spent and how many requests there are at this moment, and the answers that the chat is writing |
 
@@ -44,7 +44,7 @@ The [nodes](nodes.md):
 | `nodes` | Own code of queve-nano | It looks after the [nodes](nodes.md): which ones answer, their hours and their models |
 | `tunnel` | [Chisel](https://github.com/jpillora/chisel), a tunnel | Their connections, so that they do not open any port |
 | `komodo` | [Komodo](https://komo.do), which manages Docker on many machines | It starts on each node the engine that you choose |
-| `komodo-ferretdb`, `komodo-database` | FerretDB and its PostgreSQL | The data of Komodo, which also needs MongoDB. They are not those of the chat, that is only in *AI services* |
+| `komodo-ferretdb`, `komodo-database` | [FerretDB](https://github.com/FerretDB/FerretDB) and its PostgreSQL | The data of Komodo, which also needs MongoDB. They are not those of the chat, that is only in *AI services* |
 
 On the machine of each node that is managed from the platform there are also the agent of Komodo, [Sockguard](https://getsockguard.com), which
 filters what the agent asks Docker for, and Chisel, next to the engine.
@@ -57,7 +57,7 @@ The monitoring:
 | `grafana` | [Grafana](https://grafana.com/oss/grafana/), which draws metrics | The [dashboards](dashboards.md), and the [alerts](alerts.md), with what `prometheus` has. It keeps nothing |
 | `probes` | [blackbox_exporter](https://github.com/prometheus/blackbox_exporter), which asks for pages | If the services answer, and when the certificate expires |
 | `machine` | [node_exporter](https://github.com/prometheus/node_exporter), which measures a machine | How much disk is free. It does not see the files of the machine |
-| `logs` | [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/), a store of logs | To [search in the logs](logs.md) of every service |
+| `logs` | [VictoriaLogs](https://victoriametrics.com/products/victorialogs/), a store of logs | To [search in the logs](logs.md) of every service |
 
 ## Web admin
 
@@ -76,7 +76,7 @@ The ones of *Web admin*, and:
 |---|---|---|
 | `chat` | [LibreChat](https://www.librechat.ai) | The web chat |
 | `ferretdb` | [FerretDB](https://github.com/FerretDB/FerretDB) | LibreChat only knows how to talk to MongoDB, which is not open source. FerretDB understands the same language, and stores in PostgreSQL |
-| `documentdb` | PostgreSQL with the [DocumentDB](https://github.com/documentdb/documentdb) extension | Where FerretDB stores: the conversations. It is another PostgreSQL because it needs that extension |
+| `documentdb` | PostgreSQL with the [DocumentDB](https://documentdb.io) extension | Where FerretDB stores: the conversations. It is another PostgreSQL because it needs that extension |
 
 ## Others
 

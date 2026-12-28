@@ -42,3 +42,16 @@ start: after changing their files, start again with `docker compose down --volum
 
 The browser warns about the certificate of the first address, because Caddy issues it
 itself. The addresses only listen on `127.0.0.1`. On a remote machine, use an SSH tunnel.
+
+## The recipes of the engines
+
+Each engine is a Compose file, that the platform, the managed nodes and whoever starts it by hand share. The
+[guide of the engines](../product/administrators/engines.md) explains how they are used:
+
+| Engine | Recipe |
+|---|---|
+| vLLM | [`engines/vllm/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/vllm/compose.yaml) |
+| SGLang | [`engines/sglang/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/sglang/compose.yaml) |
+| vLLM-Omni | [`engines/vllm-omni/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/vllm-omni/compose.yaml) |
+| audio.cpp | [`engines/audio-cpp/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/audio-cpp/compose.yaml) |
+| llama.cpp | [`engines/llama-cpp/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/llama-cpp/compose.yaml) |

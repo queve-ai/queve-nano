@@ -1,6 +1,6 @@
 # Logs
 
-[VictoriaLogs](https://docs.victoriametrics.com/victorialogs/) keeps the logs of every service in one place, to search in them. To
+[VictoriaLogs](https://victoriametrics.com/products/victorialogs/) keeps the logs of every service in one place, to search in them. To
 follow only one, `./queve-nano logs <service>`.
 
 ## Search

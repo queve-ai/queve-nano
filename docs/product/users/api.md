@@ -165,7 +165,7 @@ ones that it can do:
 ```
 
 To **make a song**, use `/v1/audio/speech` with a model of music. `input` is its style, and the lyrics go in `options`,
-with the names that the engine gives to each one. These are the ones of ACE-Step:
+with the names that the engine gives to each one. These are the ones of [ACE-Step](https://github.com/ace-step/ACE-Step-1.5):
 
 ```json
 {"custom_id": "one", "method": "POST", "url": "/v1/audio/speech", "body": {"model": "a-music-model", "input": "acoustic pop, warm voice, 100 bpm", "language": "en", "options": {"lyrics": "[verse]\nThe sun rises over the sea\n[chorus]\nFly, fly, wind of the south", "duration_seconds": "60"}}}

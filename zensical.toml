@@ -79,6 +79,11 @@ features = [
   "toc.follow",
 ]
 
+# Only to open in another tab what is not of this site.
+[project.plugins.privacy]
+assets = false
+links_attr_map = { target = "_blank" }
+
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"

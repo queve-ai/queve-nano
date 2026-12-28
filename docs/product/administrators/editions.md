@@ -27,7 +27,7 @@ If you doubt, start with a smaller one: [changing it later](configuration.md#cha
 |---|---|---|---|
 | **What users have** | The API, also for [batches](batches.md) | The API and a page, `/portal` | The API, the page and the [chat](../users/chat.md) |
 | **How users enter** | With a key | With the account of the organization, or one that an administrator creates | The same |
-| **Who creates the projects** | Administrators, as teams of LiteLLM | Administrators, with a command | The same |
+| **Who creates the projects** | Administrators, as teams of [LiteLLM](https://www.litellm.ai) | Administrators, with a command | The same |
 | **Who creates the keys** | Administrators | Each user, in the page | The same. The chat does not need any |
 | **Who adds members and limits what they spend** | Administrators | The owners of each project | The same |
 | **Personal budget** | No | Each user has one | The chat spends from it |
@@ -35,7 +35,7 @@ If you doubt, start with a smaller one: [changing it later](configuration.md#cha
 | **How users know what is left** | [With the API](../users/api.md#what-is-left) | Also in the page | The same |
 | **What the address of the platform opens** | Nothing: only the API answers | The page of the projects | The chat |
 | **Who sees the [dashboards](dashboards.md)** | Administrators, with a password | The users with a role, with their account | The same |
-| **Where the platform is administered** | LiteLLM | LiteLLM and Keycloak | The same |
+| **Where the platform is administered** | LiteLLM | LiteLLM and [Keycloak](https://www.keycloak.org) | The same |
 | **Services that run** | 15 | 17 | 20 |
 | **Memory, without models** | 1.5 GB | 2.3 GB | 3.0 GB |
 

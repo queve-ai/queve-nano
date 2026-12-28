@@ -15,7 +15,7 @@ the chat, the reasoning apart from the answer, and the tools, and the JSON schem
   memory for the conversations.
 - **Text read** is the length of the test, not the limit of the model.
 - **A user waits** is what an interactive request takes when the engine is full of flexible ones. With
-  llama.cpp it is minutes, because [it does not have priorities](engines.md).
+  [llama.cpp](https://github.com/ggml-org/llama.cpp) it is minutes, because [it does not have priorities](engines.md).
 
 ## Use one of them
 
@@ -50,7 +50,7 @@ An RTX PRO 4000.
 
 | Model | Weights | Engine | `--args` |
 |---|---|---|---|
-| Gemma 4 12B | [RedHatAI/gemma-4-12B-it-NVFP4](https://huggingface.co/RedHatAI/gemma-4-12B-it-NVFP4) `604bb740` | vLLM 0.34.0 | `--max-model-len 65536 --gpu-memory-utilization 0.80 --reasoning-parser gemma4 --enable-auto-tool-choice --tool-call-parser gemma4 --speculative-config '{"method":"mtp","model":"google/gemma-4-12B-it-assistant","num_speculative_tokens":4}'` |
+| Gemma 4 12B | [RedHatAI/gemma-4-12B-it-NVFP4](https://huggingface.co/RedHatAI/gemma-4-12B-it-NVFP4) `604bb740` | [vLLM](https://vllm.ai) 0.34.0 | `--max-model-len 65536 --gpu-memory-utilization 0.80 --reasoning-parser gemma4 --enable-auto-tool-choice --tool-call-parser gemma4 --speculative-config '{"method":"mtp","model":"google/gemma-4-12B-it-assistant","num_speculative_tokens":4}'` |
 | Gemma 4 26B | Ours, in NVFP4, not published | vLLM 0.34.0 | `--max-model-len 131072 --gpu-memory-utilization 0.93 --reasoning-parser gemma4 --enable-auto-tool-choice --tool-call-parser gemma4 --limit-mm-per-prompt '{"image":0,"video":0,"audio":0}'` |
 | gpt-oss 20B | [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) `6cee5e81` | vLLM 0.34.0 | `--max-model-len 131072 --reasoning-parser openai_gptoss --enable-auto-tool-choice --tool-call-parser openai` |
 | MiniCPM5 15B | [openbmb/MiniCPM5-15B-A2.5B-GPTQ](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GPTQ) `5b973234` | vLLM 0.35.0 | `--max-model-len 65536 --gpu-memory-utilization 0.65 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser minicpm5` |
@@ -85,7 +85,7 @@ An H100 NVL.
 | Gemma 4 26B | [RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic](https://huggingface.co/RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic) `24225d6f` | vLLM 0.35.0 | `--max-model-len 131072 --reasoning-parser gemma4 --enable-auto-tool-choice --tool-call-parser gemma4` |
 | gpt-oss 120B | [openai/gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b) `b5c939de` | vLLM 0.35.0 | `--max-model-len 131072 --reasoning-parser openai_gptoss --enable-auto-tool-choice --tool-call-parser openai` |
 | gpt-oss 20B | [openai/gpt-oss-20b](https://huggingface.co/openai/gpt-oss-20b) `6cee5e81` | vLLM 0.35.0 | `--max-model-len 131072 --reasoning-parser openai_gptoss --enable-auto-tool-choice --tool-call-parser openai` |
-| Inkling 2 Mini | [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) `5703cc20` | SGLang, tag `inkling-2-mini` | `--context-length 131072 --mem-fraction-static 0.85 --reasoning-parser inkling --tool-call-parser inkling2` |
+| Inkling 2 Mini | [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) `5703cc20` | [SGLang](https://www.sglang.io), tag `inkling-2-mini` | `--context-length 131072 --mem-fraction-static 0.85 --reasoning-parser inkling --tool-call-parser inkling2` |
 | MiniCPM5 15B | [openbmb/MiniCPM5-15B-A2.5B](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B) `7fb38b9e` | vLLM 0.35.0 | `--max-model-len 131072 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser minicpm5` |
 | Mistral 5 Nano | [mistralai/NemoChonk-Nano-95B-A7B-Preview](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview) `001e8a39` | vLLM, nightly `fc695559` | `--max-model-len 131072 --tokenizer-mode mistral --config-format mistral --load-format mistral --reasoning-parser mistral --enable-auto-tool-choice --tool-call-parser mistral --speculative-config '{"method":"mtp","num_speculative_tokens":3}'` |
 | Muse Glimmer 1.5 30B | [meta-models/Muse-Glimmer-1.5-30B](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B) `4bc2b405` | vLLM, tag `muse-glimmer-15` | `--max-model-len 131072 --reasoning-parser muse_glimmer --enable-auto-tool-choice --tool-call-parser muse_glimmer --quantization fp8_per_channel --max-num-seqs 64` |

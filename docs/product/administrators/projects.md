@@ -3,7 +3,7 @@
 **This page is from the [edition](editions.md) *Web admin*.** With *Models API*, administrators create the
 [projects and the keys in LiteLLM](projects-in-litellm.md).
 
-Users sign in with Keycloak. Everything that they spend is in LiteLLM, in projects. There are two kinds:
+Users sign in with [Keycloak](https://www.keycloak.org). Everything that they spend is in [LiteLLM](https://www.litellm.ai), in projects. There are two kinds:
 
 | | Personal project | Shared project |
 |---|---|---|
@@ -58,7 +58,7 @@ neither the questions nor the answers.
 The credits are the unit in which administrators write the [prices of the models](models.md#add-a-model). LiteLLM shows
 them as dollars. A model without a price does not spend any budget.
 
-Prometheus has the other view: how loaded the gateway and the engines are, without users or
+[Prometheus](https://prometheus.io) has the other view: how loaded the gateway and the engines are, without users or
 projects.
 
 ## Options

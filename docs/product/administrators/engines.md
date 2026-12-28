@@ -5,11 +5,11 @@ a recipe for these ones:
 
 | Engine | For | Priorities | Tested |
 |---|---|---|---|
-| [vLLM](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/vllm/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
-| [SGLang](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/sglang/compose.yaml) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
-| [vLLM-Omni](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/vllm-omni/compose.yaml) | Images and speech, on NVIDIA GPUs | **No** | With 2 models on a GPU |
-| [audio.cpp](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/audio-cpp/compose.yaml) | Music, on NVIDIA GPUs | **No** | On CPU, and with 3 models on 2 GPUs |
-| [llama.cpp](https://github.com/queve-ai/queve-nano/blob/main/layers/models/engines/llama-cpp/compose.yaml) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
+| [vLLM](https://vllm.ai) | NVIDIA GPUs | Yes | On CPU, and with 13 models on GPUs |
+| [SGLang](https://www.sglang.io) | NVIDIA GPUs | Yes | On CPU, and with 1 model on a GPU |
+| [vLLM-Omni](https://docs.vllm.ai/projects/vllm-omni/en/latest/) | Images and speech, on NVIDIA GPUs | **No** | With 2 models on a GPU |
+| [audio.cpp](https://github.com/0xShug0/audio.cpp) | Music, on NVIDIA GPUs | **No** | On CPU, and with 3 models on 2 GPUs |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | Machines without a GPU, or with a small one | **No** | On CPU, and with 4 models on GPUs |
 
 The [tested models](tested-models.md) have the options of each one for several GPUs. They were tested in
 managed nodes, that use these same recipes.
@@ -77,11 +77,11 @@ in 4 seconds. With the same few sentences again and again it leaves text out: do
 ./queve-nano node engine lab-1 audio-cpp --model ace_step_turbo_q8_0 --name songs --music-price 0.1
 ```
 
-- `--model` is the name of a package of [audio.cpp][audio-cpp], and not one of Hugging Face: `ace_step_turbo_q8_0`
+- `--model` is the name of a package of [audio.cpp][audio-cpp], and not one of [Hugging Face](https://huggingface.co): `ace_step_turbo_q8_0`
   ([ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5), MIT, 6 GB) or `heartmula_q8_0`
   ([HeartMuLa](https://github.com/HeartMuLa/heartlib), Apache 2.0, 8 GB). **Look at the license of any other**: some do
   not let you offer the music as a service.
-- `ace_step_xl_turbo_q8dit` is the large ACE-Step, 10 GB. With 10 songs in Spanish, their lyrics were understood
+- `ace_step_xl_turbo_q8dit` is the large [ACE-Step](https://github.com/ace-step/ACE-Step-1.5), 10 GB. With 10 songs in Spanish, their lyrics were understood
   as well with any of the three.
 - HeartMuLa needs the style also in `tags`, in the `options` of the request.
 - **On an NVIDIA V100**, ACE-Step fails with `found no finite logits`, unless you add
@@ -107,9 +107,19 @@ of `.env`, except the key, the address and the image for the GPU, which are auto
 If the platform cannot reach that machine, or you prefer not to open a port in it, use
 `ENGINE_BIND=127.0.0.1` in this recipe and then add it as a [node](nodes.md).
 
-It needs Docker, and for a GPU also the [NVIDIA Container Toolkit][toolkit]. Copy the
-`compose.yaml` of the recipe to an empty directory, and write the options next to it, in a file
-`.env`. For example, for vLLM:
+It needs Docker, and for a GPU also the [NVIDIA Container Toolkit][toolkit]. Download
+the recipe in an empty directory. This is the one of vLLM. For the others, change `vllm` for `sglang`, `vllm-omni`, `audio-cpp` or
+`llama-cpp`:
+
+<!-- x-release-please-start-version -->
+
+```bash
+curl -fLO https://raw.githubusercontent.com/queve-ai/queve-nano/v0.8.0/layers/models/engines/vllm/compose.yaml
+```
+
+<!-- x-release-please-end -->
+
+Write the options next to it, in a file `.env`. For example:
 
 ```bash
 MODEL=Qwen/Qwen3-8B
@@ -158,7 +168,7 @@ If not, a batch can fill the engine, and the chat waits for it.
 
 ### Its metrics
 
-The engine of the machine of the platform and the ones of the [nodes](nodes.md) are already in Prometheus. For
+The engine of the machine of the platform and the ones of the [nodes](nodes.md) are already in [Prometheus](https://prometheus.io). For
 the others, write this in `compose.override.yaml`, next to `.env`, with the key and the addresses
 of your engines, and run `./queve-nano start`:
 

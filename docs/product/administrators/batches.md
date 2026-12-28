@@ -14,8 +14,8 @@ Users can send [batches](../users/api.md#batches) through the API. These options
 | `BATCH_RETENTION_DAYS` | 7 | Days until the files and the results are deleted |
 
 The default is for the trial. A GPU attends many requests at a time, and with only 4 a batch leaves it
-almost idle: with one of 24 GB and vLLM, a batch did 3 requests per second with 4, and 13 with 32. vLLM
-and SGLang give way to the chat also with a large number.
+almost idle: with one of 24 GB and [vLLM](https://vllm.ai), a batch did 3 requests per second with 4, and 13 with 32. vLLM
+and [SGLang](https://www.sglang.io) give way to the chat also with a large number.
 
 ## When they wait
 
@@ -23,7 +23,7 @@ A batch stays in progress and sends nothing new:
 
 - **At the hours of `BATCH_PAUSE_HOURS`.** From 9 to 20 is until 19:59. For a night, write two periods:
   `mon-sun 0-7, mon-sun 22-24`.
-- **While every engine of its model has a queue**, as its metrics say. It matters most with llama.cpp, which does
+- **While every engine of its model has a queue**, as its metrics say. It matters most with [llama.cpp](https://github.com/ggml-org/llama.cpp), which does
   not give way to the chat. It notices it in some seconds, and what it had already sent goes on. An engine whose
   metrics are not in [Prometheus](operate.md#administration) never makes it wait.
 - **While no [node](nodes.md) can serve its model.**
@@ -33,7 +33,7 @@ expire. `./queve-nano logs batch` says when the batches of a model start and sto
 
 ## Where they are
 
-The files and the results are in PostgreSQL, and **their content is not encrypted**. Only the
+The files and the results are in [PostgreSQL](https://www.postgresql.org), and **their content is not encrypted**. Only the
 keys of the batches that are running are encrypted. Leave free disk for them: several times
 the size of the files that users send in a week.
 

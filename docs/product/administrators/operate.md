@@ -15,10 +15,10 @@ Every command is written in the directory of the installation.
 | `./queve-nano upgrade [version]` | [Upgrades it](#upgrade) |
 | `./queve-nano project create` | [Creates a project](projects.md#create-a-project), from *Web admin* |
 | `./queve-nano node add` | [Adds another machine](nodes.md), and the other commands of the nodes |
-| `./queve-nano people check` | Blocks now the keys of whoever is disabled in Keycloak, from *Web admin* |
+| `./queve-nano people check` | Blocks now the keys of whoever is disabled in [Keycloak](https://www.keycloak.org), from *Web admin* |
 | `./queve-nano uninstall` | [Removes it](#remove) |
 
-The script only calls Docker Compose, so `docker compose` also works in that directory. If something
+The script only calls [Docker Compose](https://docs.docker.com/compose/), so `docker compose` also works in that directory. If something
 fails, see [Troubleshooting](troubleshooting.md).
 
 To search in the logs of every service, see [Logs](logs.md).
@@ -30,10 +30,10 @@ except Keycloak, that is from *Web admin*.
 
 | Service | Address | User and password | Documentation |
 |---|---|---|---|
-| LiteLLM: models, keys, budgets and spend | <http://127.0.0.1:4000/ui> | `admin`, `LITELLM_MASTER_KEY` | [Admin UI](https://docs.litellm.ai/docs/proxy/ui) |
+| [LiteLLM](https://www.litellm.ai): models, keys, budgets and spend | <http://127.0.0.1:4000/ui> | `admin`, `LITELLM_MASTER_KEY` | [Admin UI](https://docs.litellm.ai/docs/proxy/ui) |
 | Keycloak: users and roles | <http://127.0.0.1:8081/auth/admin> | `admin`, `KEYCLOAK_ADMIN_PASSWORD` | [Administration guide](https://www.keycloak.org/docs/latest/server_admin/) |
-| Komodo: engines of the [managed nodes](nodes.md#managed-from-the-platform) | <http://127.0.0.1:9120> | `admin`, `KOMODO_ADMIN_PASSWORD` | [Komodo](https://komo.do/docs/intro) |
-| Prometheus: metrics of the gateway and the engines | <http://127.0.0.1:9090> | None | [Querying](https://prometheus.io/docs/prometheus/latest/querying/basics/) |
+| [Komodo](https://komo.do): engines of the [managed nodes](nodes.md#managed-from-the-platform) | <http://127.0.0.1:9120> | `admin`, `KOMODO_ADMIN_PASSWORD` | [Komodo](https://komo.do/docs/intro) |
+| [Prometheus](https://prometheus.io): metrics of the gateway and the engines | <http://127.0.0.1:9090> | None | [Querying](https://prometheus.io/docs/prometheus/latest/querying/basics/) |
 
 The [dashboards](dashboards.md) draw the metrics, for whoever has the role, and the [alerts](alerts.md) say when
 something fails.

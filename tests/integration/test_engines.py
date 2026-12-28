@@ -100,7 +100,9 @@ def test_llama_cpp_behind_the_gateway(
     assert float(answer.headers["x-litellm-response-cost"]) > 0
 
 
-def test_every_recipe_is_in_the_guide() -> None:
+def test_every_recipe_is_in_the_guides() -> None:
     guide = (ROOT / "docs/product/administrators/engines.md").read_text(encoding="utf-8")
+    development = (ROOT / "docs/development/environment.md").read_text(encoding="utf-8")
     for recipe in ENGINES.glob("*/compose.yaml"):
-        assert Path("engines", recipe.parent.name, "compose.yaml").as_posix() in guide
+        assert f"`{recipe.parent.name}`" in guide
+        assert Path("engines", recipe.parent.name, "compose.yaml").as_posix() in development

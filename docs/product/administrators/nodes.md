@@ -122,7 +122,7 @@ The usage that was charged stays in the projects. A name can be used again, and 
   requests are shared among them. Check that it is really the same model.
 - `--model` chooses one, if the node has several. `--parallel` is the number of requests that it
   receives at the same time.
-- An approved model is one more [model](models.md) of LiteLLM, where you can give access to it or
+- An approved model is one more [model](models.md) of [LiteLLM](https://www.litellm.ai), where you can give access to it or
   change its price.
 
 ## Managed from the platform
@@ -214,9 +214,9 @@ to each node, and then they do not disturb each other.
 
 On the same GPU, the platform does not share out the memory: you decide it with `--args`.
 
-- In vLLM, `--gpu-memory-utilization` is the part of the **whole** GPU for that engine; in SGLang,
+- In [vLLM](https://vllm.ai), `--gpu-memory-utilization` is the part of the **whole** GPU for that engine; in [SGLang](https://www.sglang.io),
   `--mem-fraction-static`. Set it in all of them, and leave at least a tenth free.
-- llama.cpp takes what its context, its requests and its layers need, and does not have a limit.
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) takes what its context, its requests and its layers need, and does not have a limit.
   Start it first.
 - Start them one at a time, and wait until each one is `ready`. If two start together, each one counts
   as free the memory that the other is about to take.
@@ -373,7 +373,7 @@ Look at `docker logs queve-nano-physics-1` on the machine:
 They are in [Prometheus](operate.md#administration), without doing anything: a node appears some seconds after
 it is added. Each one has its name in the label `node`.
 
-| In Prometheus | What it is |
+| In [Prometheus](https://prometheus.io) | What it is |
 |---|---|
 | `nano_node_ready` | 1 if users can use it, and 0 if it is away or paused |
 | `nano_node_paused` | 1 if it is not used on purpose: paused, out of its hours, or taken by its owner |

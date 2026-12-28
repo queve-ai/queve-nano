@@ -2,7 +2,7 @@
 
 Administrators install the platform and look after it: this guide is for them, and here *you* are one. The people who use the models are
 the [users](../users/README.md), and they have their own guide. Almost everything is done with the script `./queve-nano`, in the
-directory of the installation, and the rest in the administration of LiteLLM and, with the web, of Keycloak.
+directory of the installation, and the rest in the administration of [LiteLLM](https://www.litellm.ai) and, with the web, of [Keycloak](https://www.keycloak.org).
 
 **An administrator chooses which services there are.** The platform has three [editions](editions.md): *Models API*, *Web admin*
 and *AI services*, and each one has what the previous one has. The last column says from which
@@ -36,7 +36,7 @@ edition a task is possible. Without anything there, it always is.
 | Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](nodes.md#turn-off-a-machine-or-use-it-for-something-else) | |
 | Finish the batches sooner, if the GPU is almost idle | Raise `BATCH_PARALLEL`, in `.env`: how many requests of batches run at the same time | [Batches](batches.md) | |
 | Keep the GPU for the interactive use at some hours | `BATCH_PAUSE_HOURS`, in `.env`: when the batches wait | [When they wait](batches.md#when-they-wait) | |
-| Search in the logs | Open VictoriaLogs, on the machine itself | [Logs](logs.md) | |
+| Search in the logs | Open [VictoriaLogs](https://victoriametrics.com/products/victorialogs/), on the machine itself | [Logs](logs.md) | |
 | Receive an alert if something fails | `ALERTS_TO`, in `.env` | [Alerts](alerts.md) | |
 | See how loaded it is | `/grafana` | [Dashboards](dashboards.md) | |
 | Copy the data | `./queve-nano backup` | [Operate](operate.md) | |

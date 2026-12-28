@@ -79,7 +79,7 @@ The key has a budget of 20 credits, that is renewed each week. Such a short ques
 }
 ```
 
-The **administrator** manages all this in LiteLLM. Open <http://127.0.0.1:4000/ui>, and sign in as `admin`, with the password that
+The **administrator** manages all this in [LiteLLM](https://www.litellm.ai). Open <http://127.0.0.1:4000/ui>, and sign in as `admin`, with the password that
 `echo $LITELLM_MASTER_KEY` shows. *Demo project* is in *Teams*, and there the administrator
 [creates other projects and keys](projects-in-litellm.md), and [adds models](models.md#add-a-model).
 

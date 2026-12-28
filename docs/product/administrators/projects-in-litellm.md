@@ -1,6 +1,6 @@
 # Projects and keys in LiteLLM
 
-In the [Models API Edition](install.md#models-api-edition), administrators manage everything in the web page of LiteLLM. Users have
+In the [Models API Edition](install.md#models-api-edition), administrators manage everything in the web page of [LiteLLM](https://www.litellm.ai). Users have
 neither accounts nor pages: they only receive a key.
 
 With *Web admin* or *AI services*, users create their own keys in the page of queve-nano: see

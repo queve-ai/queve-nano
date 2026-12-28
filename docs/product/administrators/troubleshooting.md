@@ -82,7 +82,7 @@ Add `--insecure` to the last one if the certificate is the internal one.
 | The chat does not answer, and shows *Budget* | [The spend](projects.md#see-the-spend) | The personal budget of that user is exhausted |
 | The chat does not show a model | `litellm` | The model does not exist, or the project of the user does not have access |
 | `Model is blocked` | `./queve-nano node list` | The [nodes](nodes.md) with that model are paused or away |
-| 429 | Prometheus, and `litellm` | Too many requests for the limit of the key, or for the engine |
+| 429 | [Prometheus](https://prometheus.io), and `litellm` | Too many requests for the limit of the key, or for the engine |
 | The answers are slow | The engine, and Prometheus | It is full, or does not use the GPU: `nvidia-smi` has to show it |
 | The engine restarts | The engine | The model does not fit in the GPU: lower its context, with `ENGINE_ARGS` |
 | The answers start late when many users ask | `litellm`, and `docker stats` | It uses a whole processor: give it [more processes](operate.md#many-users-at-the-same-time) |

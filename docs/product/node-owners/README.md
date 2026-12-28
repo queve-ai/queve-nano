@@ -80,7 +80,7 @@ version of the filter. Nobody can do that for you.
 
 ### Models that you already have
 
-If you leave it to the platform and the models are already in the cache of Hugging Face, you can lend that
+If you leave it to the platform and the models are already in the cache of [Hugging Face](https://huggingface.co), you can lend that
 directory, so that they are not downloaded again. The engines only read it, and the platform cannot change nor
 delete it:
 

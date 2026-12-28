@@ -1,6 +1,6 @@
 # Models
 
-Models are managed in LiteLLM, which only listens on the machine itself: in its
+Models are managed in [LiteLLM](https://www.litellm.ai), which only listens on the machine itself: in its
 [interface](operate.md#administration) or with its [administration API][api], as in
 these examples. Changes take effect at once, without a restart.
 
@@ -28,8 +28,8 @@ litellm /model/new '{
 }'
 ```
 
-- `hosted_vllm/` is for your own engines that order the requests by priority: vLLM and
-  SGLang, started as in the [recipes](engines.md). For other engines, and for external
+- `hosted_vllm/` is for your own engines that order the requests by priority: [vLLM](https://vllm.ai) and
+  [SGLang](https://www.sglang.io), started as in the [recipes](engines.md). For other engines, and for external
   providers, see the [list of LiteLLM][providers].
 - **The price** is in credits for each token. A model without a price does not spend any
   budget.
@@ -81,7 +81,7 @@ the other requests and is cheaper. `FLEX_PRICE`, in `.env`, is the part of the n
 that it costs: `0.5` by default, for every model. For the [batches](../users/api.md#batches) it is
 `BATCH_PRICE`, `0.25` by default.
 
-An engine without priorities, such as llama.cpp, answers in order of arrival, so nobody gives way there: a
+An engine without priorities, such as [llama.cpp](https://github.com/ggml-org/llama.cpp), answers in order of arrival, so nobody gives way there: a
 flexible request costs the normal price. If the model is also on vLLM or SGLang, the flexible requests only go to
 those. See [Engines](engines.md).
 

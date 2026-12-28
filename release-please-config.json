@@ -76,6 +76,10 @@
         {
           "type": "generic",
           "path": "docs/product/administrators/first-steps.md"
+        },
+        {
+          "type": "generic",
+          "path": "docs/product/administrators/engines.md"
         }
       ]
     }

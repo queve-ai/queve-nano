@@ -20,7 +20,7 @@
 |---|---|---|
 | For | Seeing how it works | Real use |
 | Models | A small one, on this machine. It does not need a GPU | The ones that you add, on this machine or on others |
-| Certificate | Its own, which browsers do not know | Yours, or one from Let's Encrypt |
+| Certificate | Its own, which browsers do not know | Yours, or one from [Let's Encrypt](https://letsencrypt.org) |
 | Listens | Only on this machine | Where you choose |
 | Users, from *Web admin* | `alice` and `bob`, and `admin` for the dashboards | From your organization, or created by you |
 | Projects | Examples, one of them with a key to try the API | None |
@@ -110,7 +110,7 @@ options. Without it, nobody does.
 
 #### Projects and keys
 
-In the Models API Edition, administrators manage the projects, their budgets and the keys in the web page of LiteLLM. There is no page of
+In the Models API Edition, administrators manage the projects, their budgets and the keys in the web page of [LiteLLM](https://www.litellm.ai). There is no page of
 queve-nano for the projects, and users have neither accounts nor pages: they only receive a key.
 
 [Projects and keys in LiteLLM](projects-in-litellm.md) explains how to do it.
@@ -137,7 +137,7 @@ curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh
   `https://ai.example.org/auth/realms/nano/broker/organization/endpoint`. The secret of the
   client is asked for, or read from the variable `IDP_CLIENT_SECRET`.
 - **Created by you**, with `--sign-in keycloak` in place of the two options of the provider. In the
-  [administration](operate.md#administration) of Keycloak, choose the realm `nano`, and in *Users* create each one, with their
+  [administration](operate.md#administration) of [Keycloak](https://www.keycloak.org), choose the realm `nano`, and in *Users* create each one, with their
   email and a password. Nobody can register by themselves.
 
 Each user has a personal budget of 5 credits a week. To change it, add `--personal-budget`.
