@@ -1,6 +1,6 @@
 # Projects and keys
 
-**The editions *Web admin* and *AI services* have this page.** With [*Models API*](README.md#with-models-api), the administrator gives you the key, and you see
+**The Web admin edition and the AI services edition have this page.** With the [Models API edition](README.md#with-the-models-api-edition), the administrator gives you the key, and you see
 what is left of it in [the page of help](README.md#start-here).
 
 Your projects are in `/portal`, after the address of the platform. For example,

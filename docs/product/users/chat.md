@@ -1,6 +1,6 @@
 # The web chat
 
-**Only the edition *AI services* has a chat.** If you do not know which one you have, open [the page of help](README.md#start-here).
+**Only the AI services edition has a chat.** If you do not know which one you have, open [the page of help](README.md#start-here).
 
 Open the address of the platform and sign in with the account of your organization. Choose a model at
 the top, and write.

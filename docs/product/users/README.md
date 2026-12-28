@@ -15,10 +15,10 @@ address.
 
 ## What you can do
 
-queve-nano gives you AI models that run on the machines that your organization has chosen. There are three editions, and your organization has installed one of them. You can
+queve-nano gives you AI models that run on the machines that your organization has chosen. There are three editions, *Models API*, *Web admin* and *AI services*, and your organization has installed one of them. You can
 do more or fewer things depending on which one it is. Each edition has everything that the previous one has, and `/help` tells you which one is yours.
 
-### With Models API
+### With the Models API edition
 
 You use the models **from a program**: one that you write, or a tool that lets you choose the address of its AI service, such as a code editor. There is no page where you sign in. The
 administrator creates your project, decides its budget, and gives you a key.
@@ -29,7 +29,7 @@ With that key, you can:
 - [Send many requests at once](api.md#batches), and collect the answers later. It is also how you make images, audio and video.
 - [Know how much you can still spend](api.md#what-is-left).
 
-### With Web admin
+### With the Web admin edition
 
 You still use the models from a program, but **you manage your projects and your keys yourself**, in a web page. You sign in with the account of your organization, and do not have to
 ask the administrator for each key.
@@ -40,7 +40,7 @@ In that page, you can also:
 - [Create and revoke keys](projects.md#create-a-key), as many as you need: for example, one for each program.
 - [Add users to a project](manage-a-project.md), if you are its owner, and limit how much each one can spend.
 
-### With AI services
+### With the AI services edition
 
 You can also use the models **without programming**, in a [web chat](chat.md): you sign in with the same account, choose a model and write. It does not need a key, and what you ask is
 paid by your personal project.
