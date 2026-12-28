@@ -240,7 +240,7 @@ Choose the model, and copy its command:
 
     Weights: [RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic](https://huggingface.co/RedHatAI/gemma-4-26B-A4B-it-FP8-dynamic), tested with its version `24225d6f`.
 
-    It can read longer texts, but [it does not answer well about them](#known-problems) in vLLM. That is why the command has a limit of 32,768 tokens for each conversation.
+    The command has a limit of 32,768 tokens for each conversation as a precaution: with longer texts, [it did not answer well](#known-problems) on the RTX PRO 4000. On this GPU it has not been checked.
 
 === "gpt-oss 120B"
 
@@ -438,7 +438,7 @@ Choose the model, and copy its command:
 
     Weights: [google/gemma-4-26B-A4B-it](https://huggingface.co/google/gemma-4-26B-A4B-it), tested with its version `4d7ae498`.
 
-    It can read longer texts, but [it does not answer well about them](#known-problems) in vLLM. That is why the command has a limit of 32,768 tokens for each conversation.
+    The command has a limit of 32,768 tokens for each conversation as a precaution: with longer texts, [it did not answer well](#known-problems) on the RTX PRO 4000. On this GPU it has not been checked.
 
 === "gpt-oss 120B"
 
@@ -740,9 +740,9 @@ open source: it excludes some companies.
   command of Qwen4.
 - **Qwen4 35B mixes languages.** In Spanish, from 30 to 69 of each 100 answers had some word in another one, almost always a single one in Chinese. In English, some 4. The
   rest of the answer is right.
-- **Gemma 4 26B does not answer well about long texts in vLLM.** From some 64,000 tokens on, its reasoning repeats itself or changes to another language, and it finds fewer things. On the RTX PRO 4000, of
-  38 questions about legal documents, it answered 27 well with 32,000 tokens, 19 with 64,000 and 20 with 128,000. With llama.cpp it does not happen, from 27 to 30, but it reads three times more slowly.
-  On the other GPUs only the speed with long texts was measured. **For long documents, use Qwen4**, that answered 31 well with 64,000 tokens, and 34 with 128,000.
+- **Gemma 4 26B does not answer well about long texts in vLLM.** From some 64,000 tokens on, its reasoning repeats itself or changes to another language, and it finds fewer things. On the RTX PRO 4000, with vLLM 0.34.0, of
+  38 questions about legal documents, it answered 27 well with 32,000 tokens, 19 with 64,000 and 20 with 128,000. With llama.cpp it does not happen, from 27 to 29, but it reads three times more slowly.
+  On the H100 NVL and the GB10 it has not been checked, and their commands have the same limit as a precaution. **For long documents, use Qwen4**, that answered 31 well with 64,000 tokens, and 34 with 128,000.
 - **Muse Glimmer 1.5 ignores the JSON schema**, without an error, in the image of these tests. It only answers in
   JSON if the message also asks for it.
 - **Nemotron 3.5 Lightning** did not find a sentence in a long text: it reasoned until its limit, and did not answer.
