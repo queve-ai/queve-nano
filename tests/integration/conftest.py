@@ -92,7 +92,7 @@ class Stack:
 
 def chat(client: httpx2.Client, key: str, text: str, model: str = MODEL) -> httpx2.Response:
     return client.post(
-        "/v1/chat/completions",
+        "/api/openai/v1/chat/completions",
         headers={"Authorization": f"Bearer {key}"},
         json={
             "model": model,

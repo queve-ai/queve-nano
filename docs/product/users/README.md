@@ -1,7 +1,6 @@
 # For users
 
-Users are the people who use the models of the platform: this guide is for them, and here *you* are one. Who installs it and manages it
-is an [administrator](../administrators/README.md), of your organization.
+This guide is for you if your organization has this platform, and you want to use its AI models. If you have to install it or look after it, go to [the guide for administrators](../administrators/README.md).
 
 **[Start here](start.md)**: a page of your platform says what you can do with it.
 
@@ -54,9 +53,9 @@ With that key, you can:
 
 - [Use an application that already exists](use-in-apps.md), such as a code editor. You do not have to program.
 - [Write your own program](../developers/README.md). It has its own guide, for developers.
-- [Know how much you can still spend](../developers/api.md#what-is-left).
+- [Know how much you can still spend](../developers/api.md#budget).
 
-What you can ask for [depends on the models](../developers/api.md#what-you-can-do) that your administrator has chosen.
+What you can ask for [depends on the models](../developers/api.md#what-there-is) that your administrator has chosen.
 
 ### With the Web admin edition
 
@@ -76,7 +75,7 @@ paid by your personal project.
 
 ## Lend your GPU
 
-If you have a computer with a GPU, you can [share it with the other users](lend-your-gpu.md), with any of the three editions. You agree on it with the administrator, your own programs go first, and
+If you have a computer with Linux and a GPU, you can [share it with the other users](lend-your-gpu.md), with any of the three editions. You agree on it with the administrator, your own programs go first, and
 you can leave when you want.
 
 ## What is kept about you

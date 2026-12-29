@@ -2,55 +2,59 @@
 
 This page is for who writes a program. If you only want to use the platform from an application that already exists, go to [Use it from an application](../users/use-in-apps.md).
 
-It is an API over HTTP, and **its format is the one of OpenAI**, so what is written for OpenAI works with another address and another key. The examples of this page are for a terminal and work with any language. For Python, see
-[With the library of OpenAI](python.md).
+The platform has an API over HTTP. The examples are for a terminal and work with any language. For Python, see [With the library of OpenAI](python.md).
 
-Every request has the address of your platform and a key. [Create the key](../users/projects.md#create-a-key) in the project that pays for it or, if your platform [does not have that page](../users/README.md#what-you-can-do), ask the administrator for one:
+## Two parts
+
+| It starts with | What it is |
+|---|---|
+| **`/api/openai/v1`** | What OpenAI also has, **with its same format**. What is written for OpenAI works here with this address and another key |
+| **`/api/queve/v1`** | What OpenAI does not have: ordering a search, what each model is for, what is left of your budget, and [the users of your application](user-budgets.md) |
+
+Both use the same key. [Create it](../users/projects.md#create-a-key) in the project that pays for it or, if your platform [does not have that page](../users/README.md#what-you-can-do), ask the administrator for one. Each request carries it, after the address of your platform:
 
 ```bash
 export KEY=sk-...
-curl https://ai.example.org/v1/chat/completions \
+curl https://ai.example.org/api/openai/v1/chat/completions \
   -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   -d '{"model": "llm-chat", "messages": [{"role": "user", "content": "Hello"}]}'
 ```
 
-## What you can do
+## What there is
 
 > [!IMPORTANT]
-> **Each thing needs a model of its type**, and your platform only has the ones that its administrator has chosen. If there is none of the type `classification`, for example, nobody can classify texts. [See which ones you have](#see-which-models-you-have).
+> **Each thing needs a model of its type**, and your platform only has the ones that its administrator has chosen. If there is none of the type `classification`, for example, nobody can classify texts. [See which ones you have](#models).
 
-| To | Path | Type of model | In OpenAI too | When it answers |
-|---|---|---|---|---|
-| [Chat](#chat) | `/v1/chat/completions` | `chat` | ✅ | At once, or in a batch |
-| Continue a text | `/v1/completions` | `chat` | ✅ | At once, or in a batch |
-| [Search by meaning](#embeddings) | `/v1/embeddings` | `embedding` | ✅ | At once, or in a batch |
-| [Order what a search finds](#order-what-a-search-finds) | `/v1/rerank` | `rerank` | ❌ | At once |
-| [Classify a text](#classify-a-text) | `/v1/decisions` | `classification` | ✅ | At once |
-| [Transcribe a recording](#transcribe-a-recording) | `/v1/audio/transcriptions` | `transcription` | ✅ | At once, up to 25 MB, or in a batch |
-| [Speech](#speech) | `/v1/audio/speech` | `speech` | ✅ | At once, or in a batch |
-| [Music](batches.md#music) | `/v1/audio/speech` | `music` | ❌ | At once, or in a batch |
-| [Images](#images) | `/v1/images/generations`, `/v1/images/edits` | `image` | ✅ | At once, or in a batch |
-| [Video](batches.md#video) | `/v1/videos` | `video` | ✅ | Only in a batch |
+| Type of model | What it does | Of OpenAI | When it answers |
+|---|---|---|---|
+| [`chat`](#chat) | It talks, and writes text or code | ✅ | At once, or in a batch |
+| [`embedding`](#embedding) | It turns a text into numbers, to search by meaning | ✅ | At once, or in a batch |
+| [`rerank`](#rerank) | It puts in order what a search finds | ❌ | At once, or in a batch |
+| [`classification`](#classification) | It chooses a class for a text | ✅ | At once, or in a batch |
+| [`transcription`](#transcription) | It turns a recording into text | ✅ | At once up to 25 MB, or in a batch |
+| [`speech`](#speech) | It reads a text aloud | ✅ | At once, or in a batch |
+| [`music`](#music) | It makes songs | ❌ | At once, or in a batch |
+| [`image`](#image) | It makes images, or changes them | ✅ | At once, or in a batch |
+| [`video`](#video) | It makes videos | ✅ | Only in a batch |
 
 **The administrator can leave a model only for [batches](batches.md)**, for example if it is slow and many people share its machine. Its `only_batches` is then `true`, and a request at once is answered with an error 400.
 
 And these ones do not need any model:
 
-| To | Path | In OpenAI too |
-|---|---|---|
-| See the names of the models | `/v1/models` | ✅ |
-| [See what each model is for, and what it costs](#see-which-models-you-have) | `/api/v1/models` | ❌ |
-| [See what is left of the budget](#what-is-left) | `/api/v1/key` | ❌ |
-| [Send many requests that can wait](batches.md) | `/v1/files`, `/v1/batches` | ✅ |
+| To | Address |
+|---|---|
+| [See the models](#models) | `/api/openai/v1/models`, only the names, and `/api/queve/v1/models`, with what each one is for and what it costs |
+| [See what is left of the budget](#budget) | `/api/queve/v1/key` |
+| [Send many requests that can wait](batches.md) | `/api/openai/v1/files` and `/api/openai/v1/batches` |
 
 **The rest of the API of OpenAI is not here**, and answers 404: for example Responses, Conversations, Assistants, Realtime, Moderations, Vector stores and Fine-tuning.
 
-## See which models you have
+## Models
 
 [The start page](../users/start.md#what-you-can-do-with-your-key) of your platform shows what you can do with your key. From a program:
 
 ```bash
-curl https://ai.example.org/api/v1/models -H "Authorization: Bearer $KEY"
+curl https://ai.example.org/api/queve/v1/models -H "Authorization: Bearer $KEY"
 ```
 
 ```json
@@ -86,7 +90,7 @@ curl https://ai.example.org/api/v1/models -H "Authorization: Bearer $KEY"
 | `architecture` | What it receives and what it makes. With `image` in `input_modalities`, it sees images |
 | `reasoning`, `tools` | If it can reason before the answer, and use tools |
 | `pricing` | The credits that it costs, `per` how many units. `cached_input` is the text that the engine had already read, if it has another price. It is empty if nobody has written a price |
-| `service_classes` | The part of the price of each [service class](#service-classes). `flex` is 1 if the model does not give way, and `null` if it is only for [batches](batches.md). `batch` is `null` if it cannot go in a batch |
+| `service_classes` | The part of the price of each [service class](#service-classes). `flex` is 1 if the model does not give way, and `null` if it is only for [batches](batches.md) |
 | `only_batches` | If it can only be used in [batches](batches.md) |
 
 - If the model runs on several machines, it is what all of the ones that your project can use have, and the highest price.
@@ -95,17 +99,29 @@ curl https://ai.example.org/api/v1/models -H "Authorization: Bearer $KEY"
 
 Some names are of a **use**, such as `llm-chat`, and not of an exact model. Prefer them: when the administrator changes the model behind, your program goes on without changes.
 
+`/api/openai/v1/models` gives only the names, as OpenAI.
+
 ## Chat
 
-It needs a model of the type `chat`. It is the request [of the start](#the-api), with the same fields as [the one of OpenAI](https://platform.openai.com/docs/api-reference/chat), such as `stream` to receive the answer little by little. To send images or use tools, the model
-[has to be able to](#see-which-models-you-have).
+| Type of model | Address | Of OpenAI | When it answers | In Python |
+|---|---|---|---|---|
+| `chat` | `POST /api/openai/v1/chat/completions` | ✅ | At once, or in a [batch](batches.md) | `client.chat.completions.create` |
 
-## Embeddings
+It answers a conversation. It is the request [of the start](#two-parts), with the same fields as [the one of OpenAI](https://platform.openai.com/docs/api-reference/chat), such as `stream` to receive the answer little by little. To send images or use tools, the model
+[has to be able to](#models).
 
-It needs a model of the type `embedding`. It turns each text into a list of numbers, and two texts that say something similar have similar lists:
+`POST /api/openai/v1/completions`, that only continues a text, also works with these models. It is an old one of OpenAI: use the other.
+
+## Embedding
+
+| Type of model | Address | Of OpenAI | When it answers | In Python |
+|---|---|---|---|---|
+| `embedding` | `POST /api/openai/v1/embeddings` | ✅ | At once, or in a [batch](batches.md) | `client.embeddings.create` |
+
+It turns each text into a list of numbers. Two texts that say something similar have similar lists, so you can **search by meaning**:
 
 ```bash
-curl https://ai.example.org/v1/embeddings -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{
+curl https://ai.example.org/api/openai/v1/embeddings -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{
   "model": "an-embedding-model",
   "input": ["The library opens at nine.", "Books are lent for two weeks."]
 }'
@@ -113,12 +129,16 @@ curl https://ai.example.org/v1/embeddings -H "Authorization: Bearer $KEY" -H "Co
 
 Write the exact name of the model. The lists of two models cannot be compared, so if it changes you have to calculate them all again.
 
-## Order what a search finds
+## Rerank
 
-It needs a model of the type `rerank`, which says which texts answer a question best. Search first with embeddings, and give it the best ones:
+| Type of model | Address | Of OpenAI | When it answers | In Python |
+|---|---|---|---|---|
+| `rerank` | `POST /api/queve/v1/rerank` | ❌ | At once, or in a [batch](batches.md) | [`client.post`](python.md#what-the-library-does-not-have) |
+
+It says which texts answer a question best, to **put in order what a search finds**. Search first with embeddings, and give it the best ones:
 
 ```bash
-curl https://ai.example.org/v1/rerank -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{
+curl https://ai.example.org/api/queve/v1/rerank -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{
   "model": "a-rerank-model",
   "query": "When does the library close?",
   "documents": ["The library opens at nine.", "It closes at eight in the evening.", "Books are lent for two weeks."],
@@ -128,12 +148,16 @@ curl https://ai.example.org/v1/rerank -H "Authorization: Bearer $KEY" -H "Conten
 
 `results` has the best ones first, each one with its `index` in your list and its `relevance_score`, that only orders them: with some models it is negative. The format is the one of [Cohere](https://docs.cohere.com/reference/rerank), because OpenAI has none.
 
-## Classify a text
+## Classification
 
-It needs a model of the type `classification`. It answers questions about a text with probabilities, and does not write anything, so its answer is always one of yours:
+| Type of model | Address | Of OpenAI | When it answers | In Python |
+|---|---|---|---|---|
+| `classification` | `POST /api/openai/v1/decisions` | ✅ | At once, or in a [batch](batches.md) | [`client.decisions.create`](python.md#classify-a-text) |
+
+It answers questions about a text with probabilities, and does not write anything, so its answer is always one of yours:
 
 ```bash
-curl https://ai.example.org/v1/decisions -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{
+curl https://ai.example.org/api/openai/v1/decisions -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{
   "model": "a-classification-model",
   "input": "The heating of the room does not work.",
   "questions": [
@@ -153,48 +177,79 @@ curl https://ai.example.org/v1/decisions -H "Authorization: Bearer $KEY" -H "Con
 
 Without a model of this type, a model of the type `chat` can also classify: ask it to answer only with the name of the class.
 
-## Transcribe a recording
+## Transcription
 
-It needs a model of the type `transcription`. Up to 25 MB, the text comes in the answer:
+| Type of model | Address | Of OpenAI | When it answers | In Python |
+|---|---|---|---|---|
+| `transcription` | `POST /api/openai/v1/audio/transcriptions` | ✅ | At once up to 25 MB, or in a [batch](batches.md#transcribe-a-long-recording) | [`client.audio.transcriptions.create`](python.md#transcribe-a-recording) |
+
+It turns a recording into text:
 
 ```bash
-curl https://ai.example.org/v1/audio/transcriptions -H "Authorization: Bearer $KEY" \
+curl https://ai.example.org/api/openai/v1/audio/transcriptions -H "Authorization: Bearer $KEY" \
   -F model=a-transcription-model -F language=en -F file=@question.wav
 ```
 
-A longer one goes [in a batch](batches.md#transcribe-a-long-recording).
-
 ## Speech
 
-It needs a model of the type `speech`. The answer is the audio itself:
+| Type of model | Address | Of OpenAI | When it answers | In Python |
+|---|---|---|---|---|
+| `speech` | `POST /api/openai/v1/audio/speech` | ✅ | At once, or in a [batch](batches.md#speech) | `client.audio.speech.create` |
+
+It reads a text aloud. The answer is the audio itself:
 
 ```bash
-curl https://ai.example.org/v1/audio/speech -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+curl https://ai.example.org/api/openai/v1/audio/speech -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   -d '{"model": "a-speech-model", "input": "Good morning.", "voice": "one-of-its-voices"}' -o morning.wav
 ```
 
-## Images
+## Music
 
-It needs a model of the type `image`. It takes some seconds, and more if other users are asking for images. The image comes in `data`, in base64:
+| Type of model | Address | Of OpenAI | When it answers | In Python |
+|---|---|---|---|---|
+| `music` | `POST /api/openai/v1/audio/speech` | ❌ Only the address: OpenAI does not make music | At once, or in a [batch](batches.md#music) | `client.audio.speech.create` |
+
+It makes a song, with the address of the speech. `input` is its style, and [the batches](batches.md#music) explain the lyrics and the other options, which are the same here:
 
 ```bash
-curl https://ai.example.org/v1/images/generations -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+curl https://ai.example.org/api/openai/v1/audio/speech -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"model": "a-music-model", "input": "acoustic pop, warm voice, 100 bpm", "voice": "", "options": {"duration_seconds": "60"}}' -o song.wav
+```
+
+## Image
+
+| Type of model | Address | Of OpenAI | When it answers | In Python |
+|---|---|---|---|---|
+| `image` | `POST /api/openai/v1/images/generations`, `POST /api/openai/v1/images/edits` | ✅ | At once, or in a [batch](batches.md#images) | `client.images.generate`, `client.images.edit` |
+
+It makes an image from a text. It takes some seconds, and more if other users are asking for images. The image comes in `data`, in base64:
+
+```bash
+curl https://ai.example.org/api/openai/v1/images/generations -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   -d '{"model": "an-image-model", "prompt": "A lighthouse at night", "size": "1024x1024"}'
 ```
 
-To change an image, of up to 25 MB, with a model that can:
+It can have up to 2048x2048 pixels. To change an image, of up to 25 MB, with a model that can:
 
 ```bash
-curl https://ai.example.org/v1/images/edits -H "Authorization: Bearer $KEY" \
+curl https://ai.example.org/api/openai/v1/images/edits -H "Authorization: Bearer $KEY" \
   -F model=an-image-model -F prompt="Make it a winter day" -F image=@lighthouse.png
 ```
 
-## What is left
+## Video
 
-[The start page](../users/start.md#what-you-can-do-with-your-key) of your platform shows it. From a program:
+| Type of model | Address | Of OpenAI | When it answers | In Python |
+|---|---|---|---|---|
+| `video` | `/v1/videos`, inside a batch | ✅ | Only in a [batch](batches.md#video) | [`client.batches`](python.md#batches) |
+
+It takes minutes, so it is only made [in a batch](batches.md#video), also when it is only one.
+
+## Budget
+
+The credits that are left are also in [the start page](../users/start.md#what-you-can-do-with-your-key) of your platform. From a program:
 
 ```bash
-curl https://ai.example.org/api/v1/key -H "Authorization: Bearer $KEY"
+curl https://ai.example.org/api/queve/v1/key -H "Authorization: Bearer $KEY"
 ```
 
 ```json
@@ -232,12 +287,12 @@ which it does not have. `uid` is another one if a project is deleted and created
 If your program can wait, ask for the flexible class, with `"service_tier": "flex"` in the request. It costs half of the normal price, unless the administrator has changed it, and it gives way to the requests of other users:
 
 ```bash
-curl https://ai.example.org/v1/chat/completions --max-time 900 \
+curl https://ai.example.org/api/openai/v1/chat/completions --max-time 900 \
   -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
   -d '{"model": "llm-chat", "service_tier": "flex", "messages": [{"role": "user", "content": "Hello"}]}'
 ```
 
-It takes longer, and it may receive a 429 when the engine has no room, so wait more and try again more times. Some models have no flexible class: they answer as always, at the normal price.
+It takes longer, and it may receive a 429 when the engine has no room, so wait more and try again more times. The models that do not give way answer as always, at the normal price: `flex` is then 1 in [what the model costs](#models).
 For what can wait hours, [a batch](batches.md) costs less.
 
 ## Errors
@@ -245,6 +300,6 @@ For what can wait hours, [a batch](batches.md) costs less.
 | Status | Meaning | What to do |
 |---|---|---|
 | 401 | The key is missing, wrong or expired | Check the key |
-| 422, type `budget_exceeded` | The budget of the key or of its project is exhausted | Wait until [it is renewed](#what-is-left); trying again does not help |
+| 422, type `budget_exceeded` | The budget of the key or of its project is exhausted | Wait until [it is renewed](#budget); trying again does not help |
 | 403, `Model is blocked` | The machines that have this model are paused or off | Use another model, or try later |
 | 429 | Too many requests or tokens per minute | Try again after the seconds in `Retry-After` |

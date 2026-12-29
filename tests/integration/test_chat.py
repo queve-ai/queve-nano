@@ -108,7 +108,7 @@ def test_the_sign_in_hook_is_private(public: httpx2.Client) -> None:
 
 def test_the_key_of_the_chat_only_lists_models(stack: Stack, public: httpx2.Client) -> None:
     key = stack.secrets["CHAT_API_KEY"]
-    models = public.get("/v1/models", headers={"Authorization": f"Bearer {key}"})
+    models = public.get("/api/openai/v1/models", headers={"Authorization": f"Bearer {key}"})
     assert models.status_code == 200
     assert chat(public, key, "Hello").status_code in {401, 403}
 
@@ -132,7 +132,7 @@ def test_a_key_cannot_spend_in_the_name_of_another_person(
         "metadata": {"user_id": victim},
         "litellm_metadata": {"user": victim},
     }
-    response = public.post("/v1/chat/completions", headers=headers, json=request)
+    response = public.post("/api/openai/v1/chat/completions", headers=headers, json=request)
     assert response.status_code == 200
 
     rows = wait_for(lambda: usage(admin, "user", user))

@@ -82,7 +82,7 @@ def ask(
     messages = [{"role": "user", "content": fields.pop("text", "Hello")}]
     body = {"model": model, "messages": messages, **fields}
     headers = {"Authorization": f"Bearer {team['key']}"}
-    return public.post("/v1/chat/completions", headers=headers, json=body)
+    return public.post("/api/openai/v1/chat/completions", headers=headers, json=body)
 
 
 def received(answer: httpx2.Response) -> dict[str, Any]:
@@ -111,7 +111,7 @@ def test_rerank(public: httpx2.Client, team: dict[str, str]) -> None:
     headers = {"Authorization": f"Bearer {team['key']}"}
 
     def rerank(**fields: Any) -> httpx2.Response:
-        return public.post("/v1/rerank", headers=headers, json={**body, **fields})
+        return public.post("/api/queve/v1/rerank", headers=headers, json={**body, **fields})
 
     answer = rerank()
     assert answer.status_code == 200, answer.text
@@ -121,7 +121,7 @@ def test_rerank(public: httpx2.Client, team: dict[str, str]) -> None:
     assert cost(rerank(service_tier="flex")) == pytest.approx(20 * PRICE)
     assert rerank(service_tier="batch").status_code == 400
     assert rerank(model="unknown").status_code in {400, 401, 403}
-    assert public.post("/v1/rerank", json=body).status_code == 401
+    assert public.post("/api/queve/v1/rerank", json=body).status_code == 401
     for path in ("/rerank", "/v2/rerank"):  # they do not arrive at the gateway
         assert "results" not in public.post(path, headers=headers, json=body).text
 
@@ -130,16 +130,18 @@ def test_classify(public: httpx2.Client, team: dict[str, str]) -> None:
     question = {"type": "choice", "instructions": "What is it?", "criteria": {"a": None, "b": None}}
     body = {"model": "use", "state": "A text", "questions": {"kind": question}}
     headers = {"Authorization": f"Bearer {team['key']}"}
-    answer = public.post("/v1/systemone", headers=headers, json=body)
+    answer = public.post("/api/queve/v1/systemone", headers=headers, json=body)
     assert answer.status_code == 200, answer.text
     assert answer.json()["answers"]["kind"]["choice"] == "a"
     assert cost(answer) == pytest.approx(20 * PRICE)
-    assert public.post("/v1/systemone", json=body).status_code == 401
-    flexible = public.post("/v1/systemone", headers=headers, json={**body, "service_tier": "flex"})
+    assert public.post("/api/queve/v1/systemone", json=body).status_code == 401
+    flexible = public.post(
+        "/api/queve/v1/systemone", headers=headers, json={**body, "service_tier": "flex"}
+    )
     assert cost(flexible) == pytest.approx(20 * PRICE)
 
     # The same engine, as OpenAI asks for it.
-    url = str(public.base_url.join("/v1"))
+    url = str(public.base_url.join("/api/openai/v1"))
     client = openai.OpenAI(base_url=url, api_key=team["key"], http_client=public, max_retries=0)
     choices: Any = [{"value": "a"}, {"value": "b"}]
     decision = client.decisions.create(

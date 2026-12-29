@@ -267,5 +267,13 @@
       "scripts/docs.sh"
     ],
     "tests": []
+  },
+  "Check of a computer that is lent": {
+    "code": [
+      "check-gpu.sh"
+    ],
+    "tests": [
+      "tests/unit/test_check_gpu.py"
+    ]
   }
 }

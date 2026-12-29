@@ -10,7 +10,7 @@ from .test_limits import SMALL_BUDGET, SPEND_WRITE_SECONDS, create, first_reject
 
 
 def credit(client: httpx2.Client, key: str) -> dict[str, Any]:
-    answer = client.get("/api/v1/key", headers={"Authorization": f"Bearer {key}"})
+    answer = client.get("/api/queve/v1/key", headers={"Authorization": f"Bearer {key}"})
     assert answer.status_code == 200, answer.text
     data: dict[str, Any] = answer.json()["data"]
     return data
@@ -43,11 +43,11 @@ def test_the_credit_that_is_left(public: httpx2.Client, admin: httpx2.Client) ->
 
     create(admin, "/key/block", key=free)
     for wrong in ("sk-wrong", free, "none"):
-        answer = public.get("/api/v1/key", headers={"Authorization": f"Bearer {wrong}"})
+        answer = public.get("/api/queve/v1/key", headers={"Authorization": f"Bearer {wrong}"})
         assert answer.status_code == 401
 
 
-@pytest.mark.parametrize("path", ["/api/v1/key", "/api/v1/models"])
+@pytest.mark.parametrize("path", ["/api/queve/v1/key", "/api/queve/v1/models"])
 def test_a_key_that_has_ended(public: httpx2.Client, admin: httpx2.Client, path: str) -> None:
     """LiteLLM still answers about the ones that were deleted, or have expired."""
     deleted = create(admin, "/key/generate")["key"]
@@ -62,7 +62,7 @@ def test_a_key_that_has_ended(public: httpx2.Client, admin: httpx2.Client, path:
         assert "data" not in answer.json()
 
 
-@pytest.mark.parametrize("path", ["/api/v1/key", "/api/v1/models"])
+@pytest.mark.parametrize("path", ["/api/queve/v1/key", "/api/queve/v1/models"])
 def test_a_key_of_a_project_that_does_not_exist(
     public: httpx2.Client, admin: httpx2.Client, path: str
 ) -> None:

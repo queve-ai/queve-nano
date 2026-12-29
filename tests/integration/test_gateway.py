@@ -17,7 +17,7 @@ def key(admin: httpx2.Client) -> dict[str, Any]:
 
 
 def test_a_key_is_needed(public: httpx2.Client) -> None:
-    assert public.get("/v1/models").status_code == 401
+    assert public.get("/api/openai/v1/models").status_code == 401
     assert chat(public, "sk-wrong", "Hello").status_code == 401
 
 
@@ -49,6 +49,26 @@ def test_only_the_use_of_models_is_public(
     response = public.get(path, headers={"Authorization": admin.headers["Authorization"]})
     # The chat answers with its page to any address that it does not know.
     assert response.status_code == 404 or "<title>LibreChat</title>" in response.text
+
+
+def test_the_addresses_say_what_is_of_openai(public: httpx2.Client, key: dict[str, Any]) -> None:
+    headers = {"Authorization": f"Bearer {key['key']}"}
+
+    def ask(path: str) -> int:
+        return public.get(path, headers=headers).status_code
+
+    names = public.get("/api/openai/v1/models", headers=headers).json()["data"]
+    about = public.get("/api/queve/v1/models", headers=headers).json()["data"]
+    assert {model["id"] for model in names} == {model["id"] for model in about}
+    assert ask("/api/queve/v1/key") == 200
+    assert ask("/api/openai/v1/batches?limit=1") == 200
+    for path in (
+        "/api/openai/v1/rerank", "/api/openai/v1/key", "/api/queve/v1/chat/completions",
+        "/api/openai/key/list", "/api/openai/v1/../../key/list", "/api/queve/v1/team/list",
+        "/api/openai",
+        "/api/queve/",
+    ):  # fmt: skip
+        assert ask(path) == 404, path
 
 
 def test_the_start_page(public: httpx2.Client) -> None:

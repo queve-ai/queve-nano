@@ -8,7 +8,7 @@ part says which one it is.
 
 ## 1. Install it
 
-1. Install the trial, in the directory `queve-nano`. It is the AI Services Edition, that has everything. It needs about 5 GB of
+1. Install the trial, in the directory `queve-nano`. It is the AI Services Edition, that has everything. **It only works on Linux**, with Docker. It needs about 5 GB of
     free memory, and the first time takes several minutes:
 
     <!-- x-release-please-start-version -->
@@ -36,7 +36,7 @@ The trial has an example project with a key, `DEMO_KEY`, and a small model, `dem
 simple:
 
 ```bash
-curl http://127.0.0.1:8080/v1/chat/completions \
+curl http://127.0.0.1:8080/api/openai/v1/chat/completions \
   -H "Authorization: Bearer $DEMO_KEY" -H "Content-Type: application/json" \
   -d '{"model": "demo-model", "messages": [{"role": "user", "content": "Hello"}]}'
 ```
@@ -62,7 +62,7 @@ It answers in a single line. This is the main part of it, with more space:
 This is what a **user** does from a program. The user can also ask how much is left to the key:
 
 ```bash
-curl http://127.0.0.1:8080/api/v1/key -H "Authorization: Bearer $DEMO_KEY"
+curl http://127.0.0.1:8080/api/queve/v1/key -H "Authorization: Bearer $DEMO_KEY"
 ```
 
 The key has a budget of 20 credits, that is renewed each week. Such a short question costs almost nothing:

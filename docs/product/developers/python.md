@@ -9,7 +9,7 @@ pip install openai
 ```python
 from openai import OpenAI
 
-client = OpenAI(base_url="https://ai.example.org/v1", api_key="sk-...")
+client = OpenAI(base_url="https://ai.example.org/api/openai/v1", api_key="sk-...")
 answer = client.chat.completions.create(
     model="llm-chat",
     messages=[{"role": "user", "content": "Hello"}],
@@ -19,22 +19,23 @@ print(answer.choices[0].message.content)
 
 ## What it can do
 
-The library has functions for the whole API of OpenAI, and [your platform has a part of it](api.md#what-you-can-do). Each one needs a model of its type:
+The library has functions for the whole API of OpenAI, and [your platform has a part of it](api.md#what-there-is). Each one needs a model of its type:
 
-| To | Function | Type of model |
+| Type of model | Function | What it does |
 |---|---|---|
-| Chat | `client.chat.completions.create` | `chat` |
-| Search by meaning | `client.embeddings.create` | `embedding` |
-| [Classify a text](#classify-a-text) | `client.decisions.create` | `classification` |
-| [Transcribe a recording](#transcribe-a-recording) | `client.audio.transcriptions.create` | `transcription` |
-| Speech | `client.audio.speech.create` | `speech` |
-| Images | `client.images.generate` and `client.images.edit` | `image` |
-| [Order what a search finds](#what-the-library-does-not-have) | ❌ It has none, but you can call it with `client.post` | `rerank` |
-| [Send a batch](#batches), also of images, audio and video | `client.files` and `client.batches` | The one of its requests |
+| `chat` | `client.chat.completions.create` | It talks, and writes text or code |
+| `embedding` | `client.embeddings.create` | It turns a text into numbers, to search by meaning |
+| `rerank` | ❌ None: [use `client.post`](#what-the-library-does-not-have) | It puts in order what a search finds |
+| `classification` | [`client.decisions.create`](#classify-a-text) | It chooses a class for a text |
+| `transcription` | [`client.audio.transcriptions.create`](#transcribe-a-recording) | It turns a recording into text |
+| `speech` | `client.audio.speech.create` | It reads a text aloud |
+| `music` | `client.audio.speech.create` | It makes songs |
+| `image` | `client.images.generate` and `client.images.edit` | It makes images, or changes them |
+| `video` | [`client.files` and `client.batches`](#batches) | It makes videos |
 
 The others, such as `client.responses` or `client.realtime`, end with an error 404. A video is made [in a batch](batches.md#video), and not with `client.videos`.
 
-This writes the names of the models that your key can use. [What each one is for](api.md#see-which-models-you-have) is in another path:
+This writes the names of the models that your key can use. [What each one is for](api.md#models) is in another path:
 
 ```python
 print([model.id for model in client.models.list()])
@@ -118,10 +119,12 @@ for line in client.files.content(batch.output_file_id).text.splitlines():
 
 ## What the library does not have
 
-For a path that is not of OpenAI, `client.post`, `client.get` and `client.delete` use the same address and the same key:
+What OpenAI does not have is [in the other part of the API](api.md#two-parts). `client.post`, `client.get` and `client.delete` can ask for it, with the same key:
 
 ```python
-found = client.post(
+queve = client.with_options(base_url="https://ai.example.org/api/queve/v1")
+
+found = queve.post(
     "/rerank",
     body={
         "model": "a-rerank-model",
@@ -132,7 +135,6 @@ found = client.post(
 )
 print(found["results"])
 
-client.delete("/batches/batch_3c4d", cast_to=object)
+print(queve.get("/key", cast_to=object))  # what is left of the budget
+queve.delete("/batches/batch_3c4d", cast_to=object)
 ```
-
-What is outside `/v1`, such as [what is left](api.md#what-is-left), needs any library of HTTP.

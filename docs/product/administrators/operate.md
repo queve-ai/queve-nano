@@ -108,7 +108,7 @@ not stop the platform: repair what fails and run `./queve-nano start`, or [go ba
   minutes at most: then it cuts them, and what was already written stays.
 - **What there is only one of stops for some seconds, if it changes**: the entry, the databases and the tunnel of the
   nodes. An engine on this machine loads its model again. The release notes say it.
-- **If the tunnel stops, the nodes connect again by themselves.** Until then nobody can use their models: a few seconds, or up to a minute for the ones added before 0.10.
+- **If the tunnel stops, the nodes connect again by themselves.** Until then nobody can use their models: from some seconds to a minute.
 
 The same happens with `./queve-nano start`, after a change in `.env`.
 

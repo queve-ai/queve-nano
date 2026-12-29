@@ -23,11 +23,14 @@ Several applications have used the platform together, and found what they need f
 - `/v1/decisions`, the path of OpenAI for classifying. A reranker or a classifier in llama.cpp is not registered as a provider like OpenAI, which would reject them.
 - `POST /applications/people/check` says who is active, and in which of the projects of the application.
 
+- **BREAKING**: the addresses are `/api/openai/v1`, for what OpenAI also has, and `/api/queve/v1`, for what it does not. `/v1` and `/api/v1` no longer exist in the entry. In the internal network, the ones of each service do not change.
+
 ## Discarded
 
 - **Batches that only depend on the person and the project**, without any key: LiteLLM charges and limits by key, and a person could not stop a batch by deleting it.
 - **Another status**, such as `paused`: the libraries of OpenAI do not know it.
 - **A lower priority and price for them in the flexible class**: LiteLLM does not pass the priority to the engine, so nobody would give way.
+- **Keeping the previous addresses too**: there would be two for each thing. While the version is 0, the API can change.
 - **Video at once**: it takes minutes. OpenAI also makes it as a work that is asked about later, and that is what a batch does.
 - **Images at once only if the administrator allows it**: everything is on by default, and most platforms have few users.
 - **The members of a project**: an application would receive people who have never used it.

@@ -3,7 +3,7 @@
 If your organization has its own web application that uses the models, it can **spend in the name of who has signed in to it**, from the budget that this user already has. Users neither
 create nor copy any key, and what they spend there, in the chat and with their keys is in the same account.
 
-It needs the Web admin edition or the AI services edition, which have the sign-in. There is no application until an administrator registers it. Who writes the application has [their own guide](../developers/sign-in.md).
+It needs the Web admin edition or the AI services edition, which have the sign-in. There is no application until an administrator registers it. Who writes the application has [their own guide](../developers/user-budgets.md).
 
 ## Register it
 
@@ -51,8 +51,6 @@ To change something, run the same command with the new values. What you do not w
 If you change its projects, each user is asked again.
 
 With `--trusted`, the platform does not ask, and users enter directly. It is for the applications of your organization, **when you have checked that they already tell their users that they spend from their budget**. `--no-trusted` goes back.
-
-The applications that were registered before the version 0.10 are trusted.
 
 ## From which machine
 

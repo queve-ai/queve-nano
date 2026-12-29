@@ -30,7 +30,7 @@ def new_client(admin: httpx2.Client, public: httpx2.Client) -> Callable[..., ope
 
     def create(**options: Any) -> openai.OpenAI:
         key = admin.post("/key/generate", json=options).raise_for_status().json()["key"]
-        url = str(public.base_url.join("/v1"))
+        url = str(public.base_url.join("/api/openai/v1"))
         return openai.OpenAI(base_url=url, api_key=key, http_client=public, max_retries=0)
 
     return create
@@ -136,6 +136,36 @@ def test_other_endpoints(
     assert results(client, batch.output_file_id)["one"]["response"]["status_code"] == 200
 
 
+@pytest.mark.parametrize(
+    ("endpoint", "request_body", "expected"),
+    [
+        ("/v1/rerank", {"query": "a", "documents": ["one", "three"]}, "results"),
+        ("/v1/decisions", {"input": "A text", "questions": [
+            {"type": "choice", "instructions": "What is it?",
+             "choices": [{"value": "a"}, {"value": "b"}]}]}, "answers"),
+    ],
+)  # fmt: skip
+def test_models_that_do_not_write(  # noqa: PLR0913, PLR0917
+    new_client: Callable[..., openai.OpenAI], admin: httpx2.Client, model: str,
+    endpoint: str, request_body: dict[str, Any], expected: str,
+) -> None:  # fmt: skip
+    client = new_client()
+    request = {"custom_id": "one", "method": "POST", "url": endpoint,
+               "body": {"model": model, **request_body}}  # fmt: skip
+    batch = wait(client, start(client, json.dumps(request).encode(), endpoint), ended)
+    answer = results(client, batch.output_file_id)["one"]["response"]
+    assert answer["status_code"] == 200
+    assert answer["body"][expected]
+    # The part of the batches, of the 20 tokens that it reads.
+    deadline = time.monotonic() + 45
+    spend = 0.0
+    while not spend and time.monotonic() < deadline:
+        time.sleep(1)
+        info = admin.get("/key/info", params={"key": client.api_key}).json()["info"]
+        spend = info["spend"]
+    assert spend == pytest.approx(20 * PRICE / 4)
+
+
 def test_wrong_file(new_client: Callable[..., openai.OpenAI], model: str) -> None:
     client = new_client()
     batch = wait(client, start(client, lines(model, ["Hello"]) + b"\nnot JSON"), ended)
@@ -223,7 +253,7 @@ def test_delete(
 
     def delete(who: openai.OpenAI) -> int:
         headers = {"Authorization": f"Bearer {who.api_key}"}
-        return public.delete(f"/v1/batches/{batch.id}", headers=headers).status_code
+        return public.delete(f"/api/queve/v1/batches/{batch.id}", headers=headers).status_code
 
     assert delete(client) == 409
     batch = wait(client, batch, ended)

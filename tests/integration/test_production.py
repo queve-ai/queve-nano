@@ -77,7 +77,7 @@ def only_the_models(deployment: Release) -> None:
         key = admin.post("/key/generate", json={"team_id": team}).raise_for_status().json()["key"]
         with deployment.client() as client:
             assert chat(client, key, "Hello", "fake").status_code == 200
-            credit = client.get("/api/v1/key", headers={"Authorization": f"Bearer {key}"})
+            credit = client.get("/api/queve/v1/key", headers={"Authorization": f"Bearer {key}"})
             assert credit.json()["data"]["limit"] == 5
             assert client.get("/healthz").status_code == 200
             # Without a page of any edition, the first one says what there is.
@@ -85,7 +85,13 @@ def only_the_models(deployment: Release) -> None:
             page = client.get("/start").text
             assert "Models API" in page
             assert 'href="/portal"' not in page
-            for path in ("/portal", "/v1/batches", "/key/info", "/grafana"):
+            for path in (
+                "/portal",
+                "/v1/models",
+                "/api/openai/v1/batches",
+                "/key/info",
+                "/grafana",
+            ):
                 assert client.get(path).status_code == 404, path
         admin.post("/model/delete", json={"id": identifier}).raise_for_status()
 

@@ -53,7 +53,7 @@ There is also a more complete version, with other goals, that will be published 
 
     ---
 
-    Use the models from your program, or let the users of your application sign in and pay with their own budget.
+    Use the models from your program, or let each user of your application spend their own budget.
 
 - **[Administer it](product/administrators/README.md)**
 

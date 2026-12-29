@@ -14,8 +14,9 @@ handle @private_sign_in {
 
 # The applications of other machines. The web decides from which ones, with the address that is
 # written here: what comes with the request is replaced.
-@applications path /applications/*
+@applications path /api/queve/v1/applications/*
 handle @applications {
+	uri strip_prefix /api/queve/v1
 	reverse_proxy web:8000 {
 		header_up X-Nano-Source {client_ip}
 	}

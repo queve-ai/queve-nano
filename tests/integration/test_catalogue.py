@@ -29,7 +29,7 @@ def add(admin: httpx2.Client) -> Iterator[Add]:
 def see(admin: httpx2.Client, public: httpx2.Client, **options: Any) -> dict[str, Json]:
     team = admin.post("/team/new", json=options).raise_for_status().json()["team_id"]
     key = admin.post("/key/generate", json={"team_id": team}).raise_for_status().json()["key"]
-    answer = public.get("/api/v1/models", headers={"Authorization": f"Bearer {key}"})
+    answer = public.get("/api/queve/v1/models", headers={"Authorization": f"Bearer {key}"})
     assert "fake-engine" not in answer.text
     return {model["id"]: model for model in answer.raise_for_status().json()["data"]}
 
@@ -96,5 +96,5 @@ def test_what_all_the_machines_have(
 def test_an_alias_and_a_wrong_key(admin: httpx2.Client, public: httpx2.Client) -> None:
     found = see(admin, public, models=["llm-chat"])
     assert found["llm-chat"]["model"] == MODEL
-    answer = public.get("/api/v1/models", headers={"Authorization": "Bearer sk-wrong"})
+    answer = public.get("/api/queve/v1/models", headers={"Authorization": "Bearer sk-wrong"})
     assert (answer.status_code, answer.json()["error"]["type"]) == (401, "invalid_request_error")

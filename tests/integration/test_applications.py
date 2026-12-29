@@ -16,6 +16,7 @@ from .test_batches import ended, lines, results, start, wait
 
 URL = "https://notes.example.org"
 CALLBACK = f"{URL}/sign-in/callback/"
+OUTSIDE = "/api/queve/v1/applications"
 VERIFIER, CHALLENGE = (
     "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
     "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
@@ -132,7 +133,7 @@ def test_it_spends_as_the_person(  # noqa: PLR0913, PLR0917
 
     # The key says by itself of whom it is, with the same identifier.
     headers = {"Authorization": f"Bearer {first['key']}"}
-    own = public.get("/api/v1/key", headers=headers).json()["data"]
+    own = public.get("/api/queve/v1/key", headers=headers).json()["data"]
     assert own["person"] == {"id": info["user_id"]}
     assert own["project"] == {
         field: project[field]
@@ -163,7 +164,7 @@ def test_a_batch_goes_on_with_the_next_key(
 
     def client() -> openai.OpenAI:
         key = application.key(token, name).raise_for_status().json()["key"]
-        url = str(public.base_url.join("/v1"))
+        url = str(public.base_url.join("/api/openai/v1"))
         return openai.OpenAI(base_url=url, api_key=key, http_client=public, max_retries=0)
 
     first = client()
@@ -327,7 +328,7 @@ def test_from_another_machine(
     def ask(**headers: str) -> httpx2.Response:
         credential = (application.name, application.secret)
         return public.get(
-            "/applications/projects", auth=credential, headers={"X-Person-Token": token, **headers}
+            f"{OUTSIDE}/projects", auth=credential, headers={"X-Person-Token": token, **headers}
         )
 
     # The internal network goes on as always, and nobody else can ask.
@@ -372,7 +373,7 @@ def test_the_brake(stack: Stack, public: httpx2.Client) -> None:
     stack.compose("restart", "web")  # it is in its memory, with the ones of the other tests
     stack.compose("up", "--detach", "--wait", "--no-deps", "web")
     try:
-        wrong = [public.get("/applications/projects", auth=("nothing", "wrong")) for _ in range(12)]
+        wrong = [public.get(f"{OUTSIDE}/projects", auth=("nothing", "wrong")) for _ in range(12)]
         assert [answer.status_code for answer in wrong] == [401] * 10 + [429] * 2
         assert int(wrong[-1].headers["Retry-After"]) > 0
     finally:

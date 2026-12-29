@@ -16,43 +16,44 @@ It is [the API of OpenAI](https://platform.openai.com/docs/guides/batch) for bat
 2. **Upload it.** The answer has its `id`, such as `file-1a2b`:
 
     ```bash
-    curl https://ai.example.org/v1/files -H "Authorization: Bearer $KEY" \
+    curl https://ai.example.org/api/openai/v1/files -H "Authorization: Bearer $KEY" \
       -F purpose=batch -F file=@requests.jsonl
     ```
 
 3. **Create the batch**, with that `id` and the path of its requests. The answer has the `id` of the batch, such as `batch_3c4d`:
 
     ```bash
-    curl https://ai.example.org/v1/batches -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+    curl https://ai.example.org/api/openai/v1/batches -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
       -d '{"input_file_id": "file-1a2b", "endpoint": "/v1/chat/completions", "completion_window": "24h"}'
     ```
 
 4. **Ask how it is going** from time to time, until its `status` is `completed`:
 
     ```bash
-    curl https://ai.example.org/v1/batches/batch_3c4d -H "Authorization: Bearer $KEY"
+    curl https://ai.example.org/api/openai/v1/batches/batch_3c4d -H "Authorization: Bearer $KEY"
     ```
 
 5. **Download the answers**, with the `output_file_id` that it has now. Each line has its `custom_id`. The requests that failed are in another file, `error_file_id`:
 
     ```bash
-    curl https://ai.example.org/v1/files/file-output-3c4d/content -H "Authorization: Bearer $KEY"
+    curl https://ai.example.org/api/openai/v1/files/file-output-3c4d/content -H "Authorization: Bearer $KEY"
     ```
 
 ## What a batch can have
 
-Each path needs a [model of its type](api.md#what-you-can-do):
+**In the file and in `endpoint`, the address is always the short one**, such as `/v1/chat/completions`, as in OpenAI. Each one needs a [model of its type](api.md#what-there-is):
 
-| To | Path | Type of model |
+| Type of model | What it does | `endpoint` |
 |---|---|---|
-| Chat | `/v1/chat/completions`, without `stream` | `chat` |
-| Continue a text | `/v1/completions`, without `stream` | `chat` |
-| Search by meaning | `/v1/embeddings` | `embedding` |
-| [Transcribe a long recording](#transcribe-a-long-recording) | `/v1/audio/transcriptions` | `transcription` |
-| [Speech](#speech) | `/v1/audio/speech` | `speech` |
-| [Music](#music) | `/v1/audio/speech` | `music` |
-| [Images](#images) | `/v1/images/generations`, `/v1/images/edits` | `image` |
-| [Video](#video) | `/v1/videos` | `video` |
+| `chat` | It talks, and writes text or code | `/v1/chat/completions`, without `stream` |
+| `embedding` | It turns a text into numbers, to search by meaning | `/v1/embeddings` |
+| `rerank` | It puts in order what a search finds | `/v1/rerank` |
+| `classification` | It chooses a class for a text | `/v1/decisions` |
+| [`transcription`](#transcribe-a-long-recording) | It turns a recording into text | `/v1/audio/transcriptions` |
+| [`speech`](#speech) | It reads a text aloud | `/v1/audio/speech` |
+| [`music`](#music) | It makes songs | `/v1/audio/speech` |
+| [`image`](#images) | It makes images, or changes them | `/v1/images/generations`, `/v1/images/edits` |
+| [`video`](#video) | It makes videos | `/v1/videos` |
 
 A file can have 50,000 requests and 100 MB, unless the administrator has changed it.
 
@@ -68,7 +69,7 @@ A file can have 50,000 requests and 100 MB, unless the administrator has changed
     | `disk_full` | There is no room for more files. Tell the administrator |
 
 - `completion_window` is from `24h` to `7d`. When it ends, the batch ends as `expired`, with the answers that it has.
-- To cancel it, use `POST /v1/batches/batch_3c4d/cancel`. You only pay for what was done.
+- To cancel it, use `POST /api/openai/v1/batches/batch_3c4d/cancel`. You only pay for what was done.
 - If its key is revoked, the batch ends.
 - After a restart of the platform, a request that was running may be sent, and charged, again.
 
@@ -76,7 +77,7 @@ A file can have 50,000 requests and 100 MB, unless the administrator has changed
 
 - Only you can see your files and batches, with any of your keys. If the key belongs to no person, only with that key.
 - **They are deleted 7 days after the batch ends**, so download the answers before.
-- To delete one before, use `DELETE /v1/batches/batch_3c4d` when it has ended. OpenAI does not have it. The file that you uploaded is another one: `DELETE /v1/files/file-1a2b`.
+- To delete one before, use `DELETE /api/queve/v1/batches/batch_3c4d` when it has ended. OpenAI does not have it. The file that you uploaded is another one: `DELETE /api/openai/v1/files/file-1a2b`.
 
 ## Images, audio and video
 
@@ -89,13 +90,13 @@ What the model makes is a file, and the answer has its name in `file_id`. An ima
 Download it before it is deleted with its batch:
 
 ```bash
-curl https://ai.example.org/v1/files/file-5e6f/content -H "Authorization: Bearer $KEY" -o lighthouse.png
+curl https://ai.example.org/api/openai/v1/files/file-5e6f/content -H "Authorization: Bearer $KEY" -o lighthouse.png
 ```
 
 If the request starts from a file of yours, such as a recording, **upload it first with the purpose `user_data`**, and write its `id` in the line. It is deleted after 14 days, or before if you delete it:
 
 ```bash
-curl https://ai.example.org/v1/files -H "Authorization: Bearer $KEY" -F purpose=user_data -F file=@lecture.mp3
+curl https://ai.example.org/api/openai/v1/files -H "Authorization: Bearer $KEY" -F purpose=user_data -F file=@lecture.mp3
 ```
 
 ### Images
@@ -130,7 +131,7 @@ It needs a model of the type `transcription`. The text is in the answer itself, 
 {"custom_id": "one", "method": "POST", "url": "/v1/audio/transcriptions", "body": {"model": "a-transcription-model", "language": "en", "file": {"file_id": "file-..."}}}
 ```
 
-A recording of up to 25 MB can also be transcribed [at once](api.md#transcribe-a-recording), at the normal price.
+A recording of up to 25 MB can also be transcribed [at once](api.md#transcription), at the normal price.
 
 ### Video
 

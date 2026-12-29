@@ -95,7 +95,7 @@ const words = {
   speech: "Turn a text into speech", image: "Make images", video: "Make videos", music: "Make music", unknown: "Nobody has said what they are for"
 };
 const answer = document.querySelector("#answer");
-document.querySelector("#address").textContent = location.origin + "/v1";
+document.querySelector("#address").textContent = location.origin + "/api/openai/v1";
 
 const make = (name, options, ...children) => {
   const made = Object.assign(document.createElement(name), options);
@@ -125,7 +125,7 @@ function services(models) {
   return make("table", {}, row("th", "", words.can, words.now, words.batch, words.models), ...rows
     .filter(([service, found]) => found.length || service !== "unknown")
     .map(([service, found]) => row("td", found.length ? "" : "none", title(service),
-      mark(found.some((model) => !model.only_batches)), mark(found.some((model) => model.service_classes.batch !== null)),
+      mark(found.some((model) => !model.only_batches)), mark(found.length > 0),
       found.map((model) => model.id).join(", ") || words.none)));
 }
 
@@ -133,10 +133,10 @@ document.querySelector("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const headers = { Authorization: "Bearer " + document.querySelector("input").value.trim() };
   try {
-    const found = await fetch("/api/v1/key", { headers });
+    const found = await fetch("/api/queve/v1/key", { headers });
     if (found.status === 401) return show(["❌ " + words.invalid]);
     const { data } = await found.json();
-    const models = (await (await fetch("/api/v1/models", { headers })).json()).data;
+    const models = (await (await fetch("/api/queve/v1/models", { headers })).json()).data;
     const number = (value) => value.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 });
     const lines = ["✅ " + words.valid];
     if (data.project) lines.push(words.project + ": " + data.project.name);

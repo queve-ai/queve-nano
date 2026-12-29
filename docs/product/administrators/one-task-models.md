@@ -175,11 +175,11 @@ slower than Qwen3.6, with 3 sentences a second:
   --args "-ngl 999 -fa on --jinja -np 16 -b 4096 -ub 4096"
 ```
 
-Users [ask it](../developers/api.md#classify-a-text) as in the API of OpenAI, in `/v1/decisions`. Its own path, `/v1/systemone`, also works.
+Users [ask it](../developers/api.md#classification) as in the API of OpenAI, in `/api/openai/v1/decisions`. Its own request also works, in `/api/queve/v1/systemone`.
 
 ## Search
 
-To search by meaning, [bge-m3](https://huggingface.co/BAAI/bge-m3) turns texts into vectors, of 1,024 numbers. Users ask for them in `/v1/embeddings`. This command is for the V100S:
+To search by meaning, [bge-m3](https://huggingface.co/BAAI/bge-m3) turns texts into vectors, of 1,024 numbers. Users ask for them in `/api/openai/v1/embeddings`. This command is for the V100S:
 
 ```bash
 ./queve-nano node engine lab-1 llama-cpp \
@@ -190,7 +190,7 @@ To search by meaning, [bge-m3](https://huggingface.co/BAAI/bge-m3) turns texts i
   --args "--embeddings --pooling cls -ngl 999 -fa on -c 65536 -b 8192 -ub 8192"
 ```
 
-**With a reranker**, that puts in order what was found, the search is better. This one is [bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3), and users [ask it](../developers/api.md#order-what-a-search-finds) in `/v1/rerank`:
+**With a reranker**, that puts in order what was found, the search is better. This one is [bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3), and users [ask it](../developers/api.md#rerank) in `/api/queve/v1/rerank`:
 
 ```bash
 ./queve-nano node engine lab-2 llama-cpp \

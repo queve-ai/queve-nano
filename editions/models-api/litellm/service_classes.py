@@ -25,7 +25,8 @@ PRICE = {"flex": float(os.environ["FLEX_PRICE"]), "batch": float(os.environ["BAT
 PRICES = "_cost_per_"
 # Their engines, or vLLM for these requests, do not have priorities.
 MEDIA = ("aimage_generation", "aimage_edit", "aspeech", "atranscription", "avideo_generation")
-NO_FLEX = ("aimage_generation", "aimage_edit", "aspeech")  # so nobody gives way
+# So nobody gives way, and it is not cheaper.
+NO_FLEX = ("aimage_generation", "aimage_edit", "aspeech", "arerank", "adecisions")
 # The other providers reject a request with a field that they do not know.
 ENGINE = "hosted_vllm"
 # What LiteLLM does not pass to an engine of speech. Not the fields that name a file or an address.
@@ -55,7 +56,7 @@ class ServiceClasses(CustomLogger):
         extra = data.get("extra_body")
         extra = extra if isinstance(extra, dict) else {}
         if "batch" in (data.get("service_tier"), extra.get("service_tier")):
-            message = "The class `batch` is only for the requests of a batch: see /v1/batches"
+            message = "The class `batch` is only for batches: see /api/openai/v1/batches"
             raise HTTPException(400, {"error": message})
         return data
 
@@ -78,7 +79,7 @@ class ServiceClasses(CustomLogger):
                 if not (item.get("model_info") or {}).get("only_batches")
             ]
             if not healthy_deployments:
-                message = "This model can only be used in batches: see /v1/batches"
+                message = "This model can only be used in batches: see /api/openai/v1/batches"
                 raise HTTPException(400, {"error": message})
         if (request_kwargs or {}).get("image") is not None and healthy_deployments:
             healthy_deployments = [
@@ -152,6 +153,8 @@ class ServiceClasses(CustomLogger):
         elif kind == "avideo_generation":
             price = request_data.get("output_cost_per_video_per_second")
             units = length(request_data) or (response.usage or {}).get("duration_seconds")
+        elif kind in {"arerank", "adecisions"}:
+            price, units = request_data.get("input_cost_per_token"), tokens(response)
         if price is not None and units is not None:
             response._hidden_params["response_cost"] = float(price) * units
         return response
@@ -227,6 +230,15 @@ def length(request: dict[str, Any]) -> float | None:
     asked = {**request, **(request.get("extra_body") or {})}
     frames = asked.get("num_frames")
     return float(frames) / min(float(asked.get("fps") or FPS), FPS) if frames else None
+
+
+def tokens(response: Any) -> int | None:
+    """That a model which does not write has read. Each kind of answer has them in its place."""
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        usage = (getattr(response, "meta", None) or {}).get("billed_units") or {}
+    usage = usage if isinstance(usage, dict) else usage.model_dump()
+    return usage.get("input_tokens") or usage.get("total_tokens")
 
 
 def seconds(response: Any) -> float | None:

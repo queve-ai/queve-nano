@@ -13,7 +13,7 @@ through queve-nano on real GPUs, with the options that work. Others can work too
 | [Video](#video) | `vllm-omni` | `--video-price` | A minute of video |
 | [Music](#music) | `audio-cpp` | `--music-price` | A minute of music |
 
-[Language models](language-models.md) are paid by token. These ones are paid by what they make. The guide for users explains how to ask for them, [at once](../developers/api.md#what-you-can-do) or [in a batch](../developers/batches.md#images-audio-and-video).
+[Language models](language-models.md) are paid by token. These ones are paid by what they make. The guide for users explains how to ask for them, [at once](../developers/api.md#what-there-is) or [in a batch](../developers/batches.md#images-audio-and-video).
 
 ## At once, or only in batches
 

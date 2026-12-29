@@ -39,7 +39,7 @@ class People:
         self.long = ""
         self.conversations = 0
         self.stop = threading.Event()
-        parts = ("/", "/healthz", "/auth/realms/nano", "/v1/models", "/v1/chat/completions")
+        parts = ("/", "/healthz", "/auth/realms/nano", "models", "chat/completions")
         self.threads = [threading.Thread(target=self.ask, args=(part,)) for part in parts]
         self.threads.append(threading.Thread(target=self.write_in_the_chat))
         if long:
@@ -49,13 +49,21 @@ class People:
         messages = [{"role": "user", "content": "Hello"}]
         return {"model": self.deployment.model, "messages": messages, **options}
 
-    def ask(self, path: str) -> None:
-        self.cuts[path] = 0
+    def address(self, client: httpx2.Client, path: str) -> str:
+        """Of the version that answers now. Before 0.10 it was another one."""
+        if path.startswith("/"):
+            return path
+        new = f"/api/openai/v1/{path}"
+        return new if client.get(new, headers=self.key).status_code != 404 else f"/v1/{path}"
+
+    def ask(self, name: str) -> None:
+        self.cuts[name] = 0
         failing = 0.0  # since when
         with self.deployment.client() as client:
             while not self.stop.is_set():
                 asked = time.monotonic()
                 try:
+                    path = self.address(client, name)
                     if path.endswith("completions"):
                         answer = client.post(path, headers=self.key, json=self.body(max_tokens=2))
                     else:
@@ -65,7 +73,7 @@ class People:
                     )
                 except httpx2.HTTPError as error:
                     problem = repr(error)
-                failing = self.note(path, problem, failing or asked)
+                failing = self.note(name, problem, failing or asked)
                 time.sleep(REST)
 
     def note(self, part: str, problem: str, since: float) -> float:
@@ -98,7 +106,9 @@ class People:
         body = self.body(max_tokens=2000, ignore_eos=True, stream=True)
         with (
             self.deployment.client() as client,
-            client.stream("POST", "/v1/chat/completions", headers=self.key, json=body) as answer,
+            client.stream(
+                "POST", self.address(client, "chat/completions"), headers=self.key, json=body
+            ) as answer,
         ):
             for line in answer.iter_lines():
                 self.long = line or self.long

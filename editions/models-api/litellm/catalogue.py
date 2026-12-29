@@ -55,7 +55,6 @@ MODALITIES = {
 }
 # The engine does not receive the priority of these ones, so nobody gives way.
 NO_PRIORITY = {"rerank", "classification", "speech", "music", "image", "video"}
-NO_BATCHES = {"rerank", "classification"}
 
 
 def common(infos: list[Row], name: str) -> bool | None:
@@ -117,7 +116,7 @@ def describe(name: str, exact: str, deployments: list[Row]) -> Row:
         ],
         "service_classes": {
             "flex": None if only_batches else flexible,
-            "batch": None if kind in NO_BATCHES else float(os.environ["BATCH_PRICE"]),
+            "batch": float(os.environ["BATCH_PRICE"]),
         },
     }
 

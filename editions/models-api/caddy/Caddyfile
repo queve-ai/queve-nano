@@ -20,25 +20,40 @@
 	}
 }
 
+(gateway) {
+	# Whose the spend is depends only on the key. This header has priority over the
+	# field `user` of the body, which could be anybody.
+	request_header -x-litellm-*
+	reverse_proxy litellm:4000 {
+		header_up x-litellm-customer-id api
+		# The internal address of the engine.
+		header_down -x-litellm-model-api-base
+		flush_interval -1
+	}
+}
+
 (api) {
-	# Only the paths that use a model. Others under /v1 administer LiteLLM or store
-	# content (files, memory, conversations, traces).
-	@models path /v1/chat/completions /v1/completions /v1/embeddings /v1/rerank /v1/decisions /v1/systemone /v1/models /v1/models/* /v1/audio/transcriptions /v1/audio/speech /v1/images/generations /v1/images/edits /api/v1/key /api/v1/models
+	# `openai` has what OpenAI also has, with its format, and `queve` what it does not. Only the paths
+	# that use a model: others of LiteLLM administer it or store content (memory, conversations, traces).
+	@openai path_regexp ^/api/openai/v1/(chat/completions|completions|embeddings|decisions|audio/(transcriptions|speech)|images/(generations|edits)|models(/.*)?)$
+	@queve path /api/queve/v1/rerank /api/queve/v1/systemone
+	@about path /api/queve/v1/key /api/queve/v1/models
 	# Only a small file: a long recording goes in a batch.
-	@upload path /v1/audio/transcriptions /v1/images/edits
+	@upload path /api/openai/v1/audio/transcriptions /api/openai/v1/images/edits
 	request_body @upload {
 		max_size 25MB
 	}
-	handle @models {
-		# Whose the spend is depends only on the key. This header has priority over the
-		# field `user` of the body, which could be anybody.
-		request_header -x-litellm-*
-		reverse_proxy litellm:4000 {
-			header_up x-litellm-customer-id api
-			# The internal address of the engine.
-			header_down -x-litellm-model-api-base
-			flush_interval -1
-		}
+	handle @openai {
+		uri strip_prefix /api/openai
+		import gateway
+	}
+	handle @queve {
+		uri strip_prefix /api/queve
+		import gateway
+	}
+	handle @about {
+		uri replace /api/queve/ /api/ 1
+		import gateway
 	}
 
 	handle /healthz {
@@ -76,7 +91,7 @@
 	redir /help /start permanent
 
 	# The rest of the gateway is private.
-	@private path /v1 /v1/* /api/v1 /api/v1/*
+	@private path /v1 /v1/* /api/v1 /api/v1/* /api/openai /api/openai/* /api/queve /api/queve/*
 	handle @private {
 		respond 404
 	}

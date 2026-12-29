@@ -6,7 +6,11 @@ from typing import Any
 
 from nano_batches import media
 
-ENDPOINTS = ("/v1/chat/completions", "/v1/completions", "/v1/embeddings", *media.ENDPOINTS)
+ENDPOINTS = (
+    "/v1/chat/completions", "/v1/completions", "/v1/embeddings", "/v1/decisions",
+    "/v1/rerank",  # OpenAI does not have it, here nor outside a batch
+    *media.ENDPOINTS,
+)  # fmt: skip
 MAX_ERRORS = 20
 
 

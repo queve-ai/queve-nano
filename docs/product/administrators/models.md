@@ -41,7 +41,7 @@ In the same place, *LiteLLM Params* accepts other options, as JSON. With `{"max_
 
 ### Say what it is for
 
-A name does not say if a model sees images, or if it is the right one for a task. What you write here is what users and applications see [with the API](../developers/api.md#see-which-models-you-have), also of its
+A name does not say if a model sees images, or if it is the right one for a task. What you write here is what users and applications see [with the API](../developers/api.md#models), also of its
 aliases.
 
 For a model of a node, use these options of `node engine` or `node approve`:

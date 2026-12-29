@@ -9,12 +9,12 @@ engine and records its spend, without keeping its content.
 
 ### Requirement: Single OpenAI-compatible API
 
-The platform SHALL serve an OpenAI-compatible API under the `/v1` path of its base
+The platform SHALL serve an OpenAI-compatible API under the `/api/openai/v1` path of its base
 URL, and every use of a model SHALL need a gateway key.
 
 #### Scenario: Request with a key
 
-- **WHEN** a client sends a chat completion to `/v1/chat/completions` with a valid key
+- **WHEN** a client sends a chat completion to `/api/openai/v1/chat/completions` with a valid key
 - **THEN** the answer of the model is returned in the OpenAI format
 
 #### Scenario: Request without a key
@@ -226,9 +226,23 @@ in credits. What nobody has declared MUST be `null`, and never a *no*. It MUST N
 - **WHEN** an administrator approves a model
 - **THEN** its longest conversation is the one that the engine says, without writing it
 
+### Requirement: Addresses that say what is of OpenAI
+
+The entry point SHALL have in `/api/openai/v1` what OpenAI also has, with its format, and in `/api/queve/v1` what it does not. Each one SHALL only have its own paths, and there SHALL NOT be others for the models.
+
+#### Scenario: Library of OpenAI
+
+- **WHEN** a program uses the library of OpenAI with the first address and a key
+- **THEN** it works without other changes
+
+#### Scenario: Path of the other part
+
+- **WHEN** a program asks for `/api/openai/v1/rerank`, that OpenAI does not have
+- **THEN** the answer is that it does not exist
+
 ### Requirement: Order what a search finds
 
-The entry point SHALL offer `/v1/rerank`, charged by token to the key as the other requests, and at the same price in the flexible class.
+The entry point SHALL offer `/api/queve/v1/rerank`, also in a batch, charged by token to the key as the other requests, and at the same price in the flexible class.
 
 #### Scenario: Texts for a question
 
@@ -237,7 +251,7 @@ The entry point SHALL offer `/v1/rerank`, charged by token to the key as the oth
 
 ### Requirement: Classify a text
 
-The entry point SHALL offer `/v1/decisions`, as OpenAI, and `/v1/systemone`, for the models that answer questions about a text with probabilities, charged by token to the key as the other requests.
+The entry point SHALL offer `/api/openai/v1/decisions`, as OpenAI and also in a batch, and `/api/queve/v1/systemone`, for the models that answer questions about a text with probabilities, charged by token to the key as the other requests.
 
 #### Scenario: Question with several classes
 

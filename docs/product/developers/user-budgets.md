@@ -1,27 +1,29 @@
-# Let your users sign in
+# Each user spends their own budget
 
-Your application can let its users sign in **with the account of their organization**, and use the models **in the name of each one**. What a user does in it is paid from the budget that this user already has, and not from one of the application.
+If many people use your application, **what each one does in it can be paid from their own budget**, the one that they already have in the platform. Your application does not need a budget for everybody.
 
-It needs the Web admin edition or the AI services edition, which have the sign-in.
+For that, the platform has to know who each user is. So they sign in to your application with the account of their organization, and it asks for the models in the name of each one.
+
+It needs the Web admin edition or the AI services edition, which have accounts.
 
 ## Why it is better than a key of the application
 
-| | With one key for all | With the account of each user |
+| | One key for all | Each user, their own budget |
 |---|---|---|
 | **Who pays** | One project, for everybody. If one user spends it all, it stops for the rest | Each user, from their own projects |
 | **Limits** | You have to write them | The ones that each user already has in the platform |
-| **Accounts and passwords** | You have to manage them | You do not have any: the platform signs them in |
 | **Projects** | You do not know them | You receive the ones of the user, for example to share work with their members |
+| **Accounts and passwords** | You have to manage them | You do not have any: the platform signs them in |
 | **When somebody leaves** | You have to find out | They can no longer sign in, and [you can ask](#know-who-is-still-here) |
 
 If your application has no users, such as a script or a task at night, [a key](api.md) is what you need.
 
 ## How it works
 
-1. A user opens your application and signs in with the account of their organization, in the page of the platform.
+1. A user opens your application, and signs in with the account of their organization in the page of the platform.
 2. Your application receives a *token*, the proof that this user has signed in to it.
 3. With it, it asks the platform for the projects of the user, and for a key in the one that is going to pay.
-4. With that key, it uses the models as in [the API](api.md).
+4. It uses the models with that key, as in [the API](api.md), and **what they cost is taken from the budget of that user in that project**.
 
 The key lasts a day, and only your application has it: users neither create nor copy any.
 
@@ -42,7 +44,7 @@ They give you three values: `issuer`, `client_id` and `client_secret`. The secre
 
 The examples of this page are for an application on another machine. The address is the one of the platform, `https://ai.example.org`.
 
-If your application runs on the machine of the platform, it can also ask from its internal network, in `http://web:8000`, and use the models in `http://litellm:4000/v1`. Join its container to it:
+If your application runs on the machine of the platform, it can also ask from its internal network. There the addresses are shorter: `http://web:8000/applications/projects`, and `http://litellm:4000/v1` for the models. Join its container to it:
 
 ```yaml
 services:
@@ -67,7 +69,7 @@ If your application was registered to work without the user, ask for the scope `
 Each request has the credential of the application and the token of the user:
 
 ```bash
-curl https://ai.example.org/applications/projects \
+curl https://ai.example.org/api/queve/v1/applications/projects \
   --user "$CLIENT_ID:$CLIENT_SECRET" -H "X-Person-Token: $ACCESS_TOKEN"
 ```
 
@@ -99,22 +101,22 @@ curl https://ai.example.org/applications/projects \
 
 | Request | What it does |
 |---|---|
-| `PUT /applications/projects/{id}/key` | Gives a key of the user in that project, in `key`, and when it `expires`: 24 hours later |
-| `DELETE /applications/projects/{id}/key` | Ends the keys of the user in that project, of this application |
+| `PUT /api/queve/v1/applications/projects/{id}/key` | Gives a key of the user in that project, in `key`, and when it `expires`: 24 hours later |
+| `DELETE /api/queve/v1/applications/projects/{id}/key` | Ends the keys of the user in that project, of this application |
 
 With the key, call the models as in [the API](api.md). Keep it, and ask for another one before it expires, or if the answer is an error 401. The previous one goes on
 for 10 minutes, for what is being done.
 
 **The [batches](batches.md) that your application has running go on with the new key.** Ask for it before the previous one expires, also if nobody is using your application: a batch whose key has ended stops. It also stops if you end the keys.
 
-[`GET /api/v1/key`](api.md#what-is-left) says if a key is still valid, what is left, and its project with the same `uid`.
+[`GET /api/queve/v1/key`](api.md#budget) says if a key is still valid, what is left, and its project with the same `uid`.
 
 ## Know that a project was deleted
 
 If a project is no longer in the list, perhaps the user has only left it. To know if it was deleted, and delete its data, ask without any user:
 
 ```bash
-curl https://ai.example.org/applications/projects/check \
+curl https://ai.example.org/api/queve/v1/applications/projects/check \
   --user "$CLIENT_ID:$CLIENT_SECRET" -H "Content-Type: application/json" \
   -d '{"uids": ["4f0c1d6be2a94e0b8c1d5a7f3e9b2c60"]}'
 ```
@@ -126,7 +128,7 @@ It answers which ones were deleted, `{"deleted": []}`. It only knows the ones th
 Somebody can be disabled, or leave a project, and not sign in to your application again. To take away what you had shared with them, ask for up to 100 users, without their tokens:
 
 ```bash
-curl https://ai.example.org/applications/people/check \
+curl https://ai.example.org/api/queve/v1/applications/people/check \
   --user "$CLIENT_ID:$CLIENT_SECRET" -H "Content-Type: application/json" \
   -d '{"ids": ["7d3c1a52-0d7e-4a53-9a55-0c0b7d2f6a11"]}'
 ```

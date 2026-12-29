@@ -1,7 +1,6 @@
 # For administrators
 
-Administrators install the platform and look after it: this guide is for them, and here *you* are one. The people who use the models are
-the [users](../users/README.md), and they have their own guide. Almost everything is done with the script `./queve-nano`, in the
+This guide is for you if you install the platform for your organization, or look after it. The people who use its models have [their own guide](../users/README.md). Almost everything is done with the script `./queve-nano`, in the
 directory of the installation, and the rest in the administration of [LiteLLM](https://www.litellm.ai) and, with the web, of [Keycloak](https://www.keycloak.org).
 
 **An administrator chooses which services there are.** The platform has three [editions](editions.md): *Models API*, *Web admin*

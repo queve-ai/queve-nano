@@ -158,7 +158,7 @@ def test_a_machine_brings_its_engine(
 
     # What users see of it: the two machines say the same.
     headers = {"Authorization": f"Bearer {key}"}
-    models = public.get("/api/v1/models", headers=headers).raise_for_status().json()["data"]
+    models = public.get("/api/queve/v1/models", headers=headers).raise_for_status().json()["data"]
     (model,) = [model for model in models if model["id"] == name]
     assert (model["type"], model["tools"]) == ("chat", None)
     assert model["pricing"][0] == {
@@ -212,14 +212,14 @@ def test_a_reranker_in_llama_cpp(
     body = {"model": name, "query": "a", "documents": ["one"]}
 
     def ask() -> httpx2.Response:
-        return public.post("/v1/rerank", headers=headers, json=body)
+        return public.post("/api/queve/v1/rerank", headers=headers, json=body)
 
     wait(lambda: ask().status_code == 200)
     assert ask().json()["results"][0]["relevance_score"] == pytest.approx(0.5)
-    models = public.get("/api/v1/models", headers=headers).json()["data"]
+    models = public.get("/api/queve/v1/models", headers=headers).json()["data"]
     found = next(model for model in models if model["id"] == name)
     assert found["type"] == "rerank"
-    assert found["service_classes"] == {"flex": 1, "batch": None}
+    assert found["service_classes"] == {"flex": 1, "batch": 0.25}
 
 
 def test_each_node_has_its_projects(
@@ -406,16 +406,18 @@ def send_batch(
     ]
     headers = {"Authorization": f"Bearer {key}"}
     file = public.post(
-        "/v1/files",
+        "/api/openai/v1/files",
         headers=headers,
         data={"purpose": "batch"},
         files={"file": ("a.jsonl", "\n".join(map(json.dumps, lines)))},
     ).raise_for_status()
     options = {"endpoint": "/v1/chat/completions", "completion_window": "24h"}
     created = public.post(
-        "/v1/batches", headers=headers, json={**options, "input_file_id": file.json()["id"]}
+        "/api/openai/v1/batches",
+        headers=headers,
+        json={**options, "input_file_id": file.json()["id"]},
     ).raise_for_status()
-    url = f"/v1/batches/{created.json()['id']}"
+    url = f"/api/openai/v1/batches/{created.json()['id']}"
     return lambda: dict(public.get(url, headers=headers).json())
 
 

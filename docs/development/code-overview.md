@@ -342,7 +342,8 @@ Where: [`editions/ai-services/chat/litellm`](https://github.com/queve-ai/queve-n
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
 | Installation, copies and upgrades | 810 | 1090 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
-| **Total** | **810** | **1090** | |
+| Check of a computer that is lent | 163 | 105 | Its owner finds what is missing one failure at a time, with the administrator waiting |
+| **Total** | **973** | **1195** | |
 
 ### Installation, copies and upgrades
 
@@ -354,6 +355,14 @@ Where: [`install.sh`](https://github.com/queve-ai/queve-nano/blob/main/install.s
   secrets, nor checks the values, nor asks the identity provider for its addresses, nor copies the databases
   before an upgrade.
 - **Remove it when** the installation is done with another tool that has those steps, such as a chart of Helm.
+
+### Check of a computer that is lent
+
+Where: [`check-gpu.sh`](https://github.com/queve-ai/queve-nano/blob/main/check-gpu.sh).
+
+- **What it does.** Whoever is going to lend a GPU runs it before anything else. It says if Docker, the driver, the GPU inside a container, the disk and the connection to the platform are right, and how to get what is missing.
+- **What exists.** **`nvidia-smi`** and **`docker info`** say it, for who knows how to read them. It only runs them, one after the other, and explains what they answer.
+- **Remove it when** the agent of the managed nodes checks it before it joins.
 
 ## What is only in the repository
 
