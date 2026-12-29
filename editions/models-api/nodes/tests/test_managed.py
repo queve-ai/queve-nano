@@ -32,6 +32,28 @@ def test_with_hours_docker_does_not_start_it() -> None:
     assert restarts(closed, "") == file
 
 
+@pytest.mark.parametrize(
+    "own", [{}, {"CUDA_CACHE_MAXSIZE": "1", "CUDA_CACHE_PATH": "/root/.cache/cuda"}]
+)
+def test_llama_cpp_keeps_what_it_compiles(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, own: dict[str, str]
+) -> None:
+    """The variables of the administrator win, and are not there twice."""
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "editions/models-api"))
+    node = {"name": "lab", "password": "p", "engine_key": "k", "machine": "m", "hours": ""}
+    choice = {
+        "engine": "llama-cpp", "model": "a/b:Q4", "name": "a", "args": "", "image": "", "gpu": True,
+        "gpus": "", "weights": "", "hf_token": "", "env": own,
+    }  # fmt: skip
+    config = stack(settings, node, choice, ["client"])
+    (tmp_path / ".env").write_text(config["environment"])
+    service = read(config["file_contents"], tmp_path)["services"]["llama-cpp"]
+    assert service["environment"]["CUDA_CACHE_PATH"] == "/root/.cache/cuda"
+    size = service["environment"]["CUDA_CACHE_MAXSIZE"]
+    assert size == own.get("CUDA_CACHE_MAXSIZE", "4294967296")
+    assert any(volume["target"] == "/root/.cache" for volume in service["volumes"])
+
+
 def test_the_agent_knows_the_key_of_the_platform() -> None:
     assert public_key("a" * 32) == public_key("a" * 32) != public_key("b" * 32)
     # The start of any X25519 key.

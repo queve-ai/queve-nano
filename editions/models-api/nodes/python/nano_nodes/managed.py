@@ -319,6 +319,8 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         f"      {name}: {json.dumps(value.replace('$', '$$'))}\n"
         for name, value in choice["env"].items()
     )
+    for name in choice["env"]:  # instead of the one of the recipe
+        recipe = re.sub(rf"(?m)^      {re.escape(name)}: .*\n", "", recipe)
     recipe = recipe.replace("    environment:\n", f"    environment:\n{own}", 1)
     if choice["weights"]:
         recipe = with_weights(recipe, choice["weights"])
