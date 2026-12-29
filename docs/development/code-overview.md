@@ -55,7 +55,7 @@ has no reason here, or if a number is old.
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
 | The base: database, options and start | 270 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
-| The credit of a key | 75 | 65 | Whoever only has a key does not know how much is left, until a request is rejected |
+| The credit of a key | 80 | 75 | Whoever only has a key does not know how much is left, until a request is rejected |
 | What each model is for | 145 | 75 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
 | The page of help | 115 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
 | Flexible and batch prices | 160 | 165 | Who can wait pays the same, and does not leave its place to the others |
@@ -68,7 +68,7 @@ has no reason here, or if a number is old.
 | Metrics of the nodes and the batches | 50 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **3405** | **2180** | |
+| **Total** | **3410** | **2190** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
@@ -322,26 +322,27 @@ come from the groups of the organization, or if LiteLLM is replaced.
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| The chat, joined to the gateway | 60 | 120 | The chat does not have its list of models ready, and stops recognising people if the address changes |
-| **Total** | **60** | **120** | |
+| The chat, joined to the gateway | 120 | 160 | The chat does not have its list of models ready, stops recognising people if the address changes, and breaks the sign-in of who starts there |
+| **Total** | **120** | **160** | |
 
 ### The chat, joined to the gateway
 
 Where: [`editions/ai-services/chat/litellm`](https://github.com/queve-ai/queve-nano/tree/main/editions/ai-services/chat/litellm), [`editions/ai-services/chat/librechat`](https://github.com/queve-ai/queve-nano/tree/main/editions/ai-services/chat/librechat).
 
 - **What it does.** The key with which the chat lists the models, and the first alias. After a change of the
-  address of the platform, it lets people enter in the chat again.
+  address of the platform, it lets people enter in the chat again. And what the chat installs in the browser leaves alone the other
+  pages: it is the file of LibreChat, with two more lines.
 - **What exists.** **LiteLLM** only creates keys through its API, and an alias of its configuration file cannot
   be changed later in its interface. **LibreChat** rejects whoever was identified by another address, and has
   no option for it.
-- **Remove it when** LiteLLM accepts keys in its configuration, and LibreChat a change of address.
+- **Remove it when** LiteLLM accepts keys in its configuration, and LibreChat a change of address and other pages in the same one.
 
 ## The installer, for all of them
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| Installation, copies and upgrades | 810 | 1080 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
-| **Total** | **810** | **1080** | |
+| Installation, copies and upgrades | 810 | 1090 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| **Total** | **810** | **1090** | |
 
 ### Installation, copies and upgrades
 
@@ -360,11 +361,11 @@ None of this is in what people install.
 
 | What | Code | Tests | Without it |
 |---|---|---|---|
-| The components that are only configured | 0 | 725 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
+| The components that are only configured | 0 | 730 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
 | The environment of the tests | 0 | 325 | There are no integration tests |
 | Rules of the repository | 260 | 230 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
 | Publishing a version | 45 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **305** | **1280** | |
+| **Total** | **305** | **1285** | |
 
 They are in [`scripts`](https://github.com/queve-ai/queve-nano/tree/main/scripts), and why each one is there:
 
