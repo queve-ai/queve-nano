@@ -121,7 +121,7 @@ or go back to the copy: ./queve-nano restore backups/<date>"
 # In the order in which they need each other, which `nano init` writes. The databases stop some
 # seconds, if they change.
 replace_all() {
-  local service again=
+  local service
   # shellcheck disable=SC2046  # each word is a service
   compose up --detach --wait --no-deps $(list DATABASES) redis
   for service in $(list REPLACE); do
@@ -132,10 +132,8 @@ replace_all() {
       *) replace "$service" ;;
     esac
   done
-  # With the others, it would stop until all of them have started. It only reads the certificate
-  # of the organization when it starts, and it can be a new one.
-  [ "$(option CERTIFICATE)" != files ] || again=--force-recreate
-  compose up --detach --wait --no-deps ${again:+"$again"} caddy
+  # With the others, it would stop until all of them have started.
+  compose up --detach --wait --no-deps caddy
 }
 
 start() {

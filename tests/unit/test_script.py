@@ -135,8 +135,7 @@ def test_the_entry_is_replaced_the_last_one(tmp_path: Path, certificate: str) ->
     subprocess.run([tmp_path / "queve-nano", "start"], env=environment, check=True, input="")
     done = (tmp_path / "log").read_text(encoding="utf-8").splitlines()
     assert "docker compose stop caddy" not in done
-    again = "--force-recreate " if certificate == "files" else ""  # it reads it when it starts
-    entry = done.index(f"docker compose up --detach --wait --no-deps {again}caddy")
+    entry = done.index("docker compose up --detach --wait --no-deps caddy")
     assert entry < done.index("docker compose up --detach --wait --remove-orphans")
 
 

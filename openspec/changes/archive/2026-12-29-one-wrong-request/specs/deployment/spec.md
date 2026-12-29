@@ -20,4 +20,5 @@ only if it changes.
 #### Scenario: Upgrade with the certificate of the organization
 
 - **WHEN** a platform with the certificate of the organization is upgraded or started again
-- **THEN** the services are replaced one after another, and the entry the last one, that reads the certificate again
+- **THEN** the services are replaced one after another, and the entry the last one
+- **AND** the entry only changes if its files or the certificate have changed
