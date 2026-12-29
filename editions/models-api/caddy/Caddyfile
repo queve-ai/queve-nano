@@ -56,17 +56,20 @@
 
 	import api
 
-	# What a user has here, and if their key works. It is the same page in all the editions.
-	@help path /help /help/es.json
-	handle @help {
+	# What a user can do here, and with their key. It is the same page in all the editions.
+	@start path /start /start/es.json
+	handle @start {
 		root /srv
 		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'"
 		header Referrer-Policy no-referrer
 		header X-Content-Type-Options nosniff
-		rewrite /help /help.html
+		rewrite /start /start.html
 		templates
 		file_server
 	}
+
+	# Its address in 0.9.
+	redir /help /start permanent
 
 	# The rest of the gateway is private.
 	@private path /v1 /v1/* /api/v1 /api/v1/*
@@ -78,7 +81,7 @@
 	import site/*.caddy
 
 	handle {
-		redir / /help
+		redir / /start
 		respond 404
 	}
 }

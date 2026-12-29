@@ -118,7 +118,7 @@ BASE_OPTIONS = {
         "internal",
     ),
     "CERTIFICATE_EMAIL": Option("email for Let's Encrypt"),
-    "CONTACT": Option("email or address where users can ask for help; they see it in /help"),
+    "CONTACT": Option("email or address where users can ask for help; they see it in /start"),
     "ENGINE": Option(
         "engine on this machine; with none, add the ones of other machines in LiteLLM",
         ("none", "llama-cpp", "vllm", "sglang"),

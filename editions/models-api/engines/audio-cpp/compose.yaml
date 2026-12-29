@@ -1,4 +1,4 @@
-# audio.cpp, for models of music, on NVIDIA GPUs. The options go in a file `.env` next to this
+# audio.cpp, for models of music, speech and transcription, on NVIDIA GPUs. The options go in a file `.env` next to this
 # one: see docs/product/administrators/engines.md.
 name: audio-cpp
 
@@ -24,7 +24,7 @@ services:
       - audio-cpp
     command: >-
       --model-id ${MODEL_NAME:?the exact name of the model in the platform}
-      --task gen
+      --task ${ENGINE_TASK:-gen}
       --host 0.0.0.0
       --port 8080
       --no-ui

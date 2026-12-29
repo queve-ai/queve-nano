@@ -57,7 +57,7 @@ has no reason here, or if a number is old.
 | The base: database, options and start | 270 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | The credit of a key | 80 | 75 | Whoever only has a key does not know how much is left, until a request is rejected |
 | What each model is for | 145 | 75 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
-| The page of help | 115 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
+| The start page | 115 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
 | Flexible and batch prices | 160 | 165 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 1075 | 435 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 95 | 315 | People can only ask for text. An image needs its own program, with its own queue and its own files |
@@ -108,12 +108,12 @@ Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tr
   the project cannot use.
 - **Remove it when** LiteLLM says what is not known.
 
-### The page of help
+### The start page
 
 Where: [`editions/models-api/caddy`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/caddy).
 
-- **What it does.** It is one file that Caddy serves in `/help`, in all the editions, and that is the first page of *Models API*. It says what the edition has and the
-  address for the programs, and checks a key in the browser, with the API.
+- **What it does.** It is one file that Caddy serves in `/start`, in all the editions, and that is the first page of *Models API*. It says what the edition has and where to go, and shows in the browser, with the API,
+  what can be done with a key.
 - **Why not a component.** The page of the models of LiteLLM has its administration next to it, and does not know about the chat or the projects. The rest of the
   editions already have a first page, but a user of a program does not enter them.
 

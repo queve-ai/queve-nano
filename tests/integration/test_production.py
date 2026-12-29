@@ -81,8 +81,8 @@ def only_the_models(deployment: Release) -> None:
             assert credit.json()["data"]["limit"] == 5
             assert client.get("/healthz").status_code == 200
             # Without a page of any edition, the first one says what there is.
-            assert client.get("/").headers["location"] == "/help"
-            page = client.get("/help").text
+            assert client.get("/").headers["location"] == "/start"
+            page = client.get("/start").text
             assert "Models API" in page
             assert 'href="/portal"' not in page
             for path in ("/portal", "/v1/batches", "/key/info", "/grafana"):

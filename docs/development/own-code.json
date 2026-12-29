@@ -77,12 +77,12 @@
       "tests/integration/test_catalogue.py"
     ]
   },
-  "The page of help": {
+  "The start page": {
     "code": [
-      "editions/models-api/caddy/help.html"
+      "editions/models-api/caddy/start.html"
     ],
     "tests": [
-      "editions/models-api/tests/test_help.py"
+      "editions/models-api/tests/test_start.py"
     ]
   },
   "Flexible and batch prices": {

@@ -11,7 +11,7 @@
 const PING_TYPE = 'LC_SW_PING';
 const PONG_TYPE = 'LC_SW_PONG';
 const PONG_TIMEOUT_MS = 1500;
-const OTHERS = /^\/(auth|portal|help|grafana)(\/|$)/;
+const OTHERS = /^\/(auth|portal|start|help|grafana)(\/|$)/;
 
 const pendingPongs = new Map();
 

@@ -822,10 +822,12 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     if args.engine == "audio-cpp" and args.weights:
         message = "audio-cpp downloads its models: it cannot use the ones of the machine."
         raise ValueError(message)
+    given = given_prices(args)
     choice = {
         "engine": args.engine, "model": args.model, "name": args.name, "args": args.args,
         "image": args.image, "gpu": not args.no_gpu, "gpus": args.gpus or "",
         "weights": args.weights or "", "env": dict(args.env),
+        "type": args.type or next((PRICED[side] for side in given if side in PRICED), ""),
         "hf_token": ask("Token of Hugging Face") if args.hf_token else "",
     }  # fmt: skip
     tunnel = client_options(settings, node, managed.ADDRESSES[args.engine])

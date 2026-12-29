@@ -54,6 +54,24 @@ def test_llama_cpp_keeps_what_it_compiles(
     assert any(volume["target"] == "/root/.cache" for volume in service["volumes"])
 
 
+@pytest.mark.parametrize(
+    ("kind", "task"), [("transcription", "asr"), ("speech", "tts"), ("music", "gen"), ("", "gen")]
+)
+def test_audio_cpp_knows_its_task(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, kind: str, task: str
+) -> None:
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "editions/models-api"))
+    node = {"name": "lab", "password": "p", "engine_key": "k", "machine": "m", "hours": ""}
+    choice = {
+        "engine": "audio-cpp", "model": "a", "name": "a", "args": "", "image": "", "gpu": True,
+        "gpus": "", "weights": "", "hf_token": "", "env": {}, "type": kind,
+    }  # fmt: skip
+    config = stack(settings, node, choice, ["client"])
+    (tmp_path / ".env").write_text(config["environment"])
+    command = read(config["file_contents"], tmp_path)["services"]["audio-cpp"]["command"]
+    assert command[command.index("--task") + 1] == task
+
+
 def test_the_agent_knows_the_key_of_the_platform() -> None:
     assert public_key("a" * 32) == public_key("a" * 32) != public_key("b" * 32)
     # The start of any X25519 key.

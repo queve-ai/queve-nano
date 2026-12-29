@@ -15,7 +15,7 @@ def test_only_the_api_without_tls(stack: Stack) -> None:
     with httpx2.Client(base_url=stack.url("caddy", 80), timeout=30) as client:
         assert client.get("/v1/models").status_code == 401
         assert client.get("/").status_code == 404
-        assert client.get("/help").status_code == 404
+        assert client.get("/start").status_code == 404
         assert client.get("/auth/realms/nano").status_code == 404
 
 

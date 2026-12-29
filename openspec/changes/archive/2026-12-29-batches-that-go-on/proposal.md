@@ -19,7 +19,7 @@ Several applications have used the platform together, and found what they need f
 - `DELETE /v1/batches/{id}`, for a batch that has ended.
 - The entry point has `/v1/rerank` and `/v1/systemone`, with the keys, the budgets and the price by token of the others.
 - The entry point also has `/v1/images/generations`, `/v1/images/edits` and `/v1/audio/speech`. An administrator can leave a model only for batches, with `--only-batches`, and `GET /api/v1/models` says it.
-- The page `/help` shows, for a key, what can be done, at once or in a batch, and with which models.
+- The page `/help` is now `/start`: it says what can be done with the edition, takes the users to their projects, and shows, for a key, what can be done, at once or in a batch, and with which models.
 - `/v1/decisions`, the path of OpenAI for classifying. A reranker or a classifier in llama.cpp is not registered as a provider like OpenAI, which would reject them.
 - `POST /applications/people/check` says who is active, and in which of the projects of the application.
 

@@ -37,6 +37,8 @@ ADDRESSES = {
     "llama-cpp": "llama-cpp:8080",
     "audio-cpp": "audio-cpp:8080",
 }
+# What audio.cpp calls each type of model.
+TASKS = {"transcription": "asr", "speech": "tts", "music": "gen"}
 DAY = 86400
 DEPLOY_SECONDS = 1800  # the image of an engine can be 20 GB
 RUNTIME = re.compile(r"^    runtime: .*\n", re.MULTILINE)
@@ -306,6 +308,7 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         "MODEL": choice["model"],
         "MODEL_NAME": choice["name"],
         "ENGINE_ARGS": choice["args"],
+        "ENGINE_TASK": TASKS.get(choice.get("type", ""), "gen"),
         "ENGINE_IMAGE": image,
         "ENGINE_GPUS": choice["gpus"],
         "ENGINE_API_KEY": node["engine_key"],
