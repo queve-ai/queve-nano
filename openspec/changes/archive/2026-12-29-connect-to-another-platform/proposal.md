@@ -18,9 +18,13 @@ longest conversation and its prices.
 
 ## Decisions
 
-- **It works in every edition and also in production.** So it cannot live in the module of the nodes, nor in the one of the web, that can be turned off: it runs in a container of its own that ends, with the image of the platform.
+- **It works in every edition and also in production.** So it cannot live in the module of the nodes, nor in the one of the web, that can be turned off. It runs inside the container of the gateway, as the example project of the installation already does: a service of its own would only be more to maintain.
 - **The check of the projects goes in the gateway of the base**, because the one of today is in the module of the nodes.
-- **The key is only kept by the gateway**, that encrypts it. It is not written in `.env`, nor shown.
+- **The key is only kept by the gateway**, that encrypts it, in a *credential* of LiteLLM that the models refer to. It is not written in `.env`, nor shown. So repeating the command does not ask for it again, and changing it does not touch the models.
+- **What needs that key is asked by the gateway itself**, in an address that is only for the administrator and that the entry does not publish: what is left, and the models.
+- **A model that changes is added again before the previous one is removed**, so it is always there.
+- **When the other platform rejects the key, or it has no credits left, the user receives a 503.** LiteLLM passes on the 401 and the 422 of the other one, measured, and then the user looks for a fault in their own key or budget, that are right.
+- **A price that is negative is rejected**: the other platform writes it, and a request would give credits.
 - **The other platform has to be 0.10 or newer**, that is when the addresses of its API changed. If not, it says so.
 
 ## Discarded

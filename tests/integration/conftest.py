@@ -40,7 +40,7 @@ class Stack:
         lines = self.env_file.read_text(encoding="utf-8").splitlines()
         return dict(line.split("=", 1) for line in lines if line and line[0] != "#")
 
-    def compose(self, *args: str) -> str:
+    def compose(self, *args: str, answers: str | None = None) -> str:
         # An included file cannot be changed by another one, so they are given one by one.
         included = (ROOT / "compose.yaml").read_text(encoding="utf-8")
         names = re.findall(r"(?m)^      - (\S+)$", included)
@@ -62,6 +62,7 @@ class Stack:
             check=True,
             capture_output=True,
             text=True,
+            input=answers,
         ).stdout
 
     def url(self, service: str, port: int) -> str:

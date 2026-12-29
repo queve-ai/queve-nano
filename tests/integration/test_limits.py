@@ -4,7 +4,7 @@ from typing import Any
 import httpx2
 import pytest
 
-from .conftest import Stack, chat
+from .conftest import MODEL, Stack, chat
 
 # The price of one token of the test model is at least 1e-6: a few requests exceed it.
 SMALL_BUDGET = 0.00005
@@ -27,10 +27,12 @@ def keys(admin: httpx2.Client, scope: str, **limits: Any) -> list[str]:
     return [create(admin, "/key/generate", team_id=team)["key"] for _ in range(2)]
 
 
-def first_rejection(client: httpx2.Client, keys: list[str]) -> tuple[int, httpx2.Response]:
+def first_rejection(
+    client: httpx2.Client, keys: list[str], model: str = MODEL
+) -> tuple[int, httpx2.Response]:
     """Use the keys in turn. Return how many requests were served, and the rejection."""
     for served in range(20):
-        response = chat(client, keys[served % len(keys)], "Hello")
+        response = chat(client, keys[served % len(keys)], "Hello", model)
         if response.status_code != 200:
             return served, response
     pytest.fail("No request was rejected")

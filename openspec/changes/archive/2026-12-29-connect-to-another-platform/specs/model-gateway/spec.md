@@ -18,3 +18,8 @@ An administrator SHALL be able to add with one command the models that a key can
 
 - **WHEN** a project that only uses trusted machines asks for a model of another platform
 - **THEN** it is rejected, and nothing leaves this platform
+
+#### Scenario: The key of the connection has no credits left
+
+- **WHEN** a user with credits asks for a model of another platform, and it rejects the key of this one
+- **THEN** the error says that an administrator has to look at it, and not that the key or the budget of the user are wrong

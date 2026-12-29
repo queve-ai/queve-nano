@@ -24,7 +24,7 @@ flowchart LR
 
 ## Where the model runs
 
-There are four ways to have a model, and one platform can use all of them at the same time:
+There are five ways to have a model, and one platform can use all of them at the same time:
 
 | Where it runs | What the administrator does | When users can use it |
 |---|---|---|
@@ -32,6 +32,7 @@ There are four ways to have a model, and one platform can use all of them at the
 | **In another machine of your organization**, that the platform manages | Adds a [managed node](nodes.md#managed-from-the-platform), and chooses its engine and its model with a command | When the engine has loaded it |
 | **In the machine of somebody who starts their own engine** | Adds a [node with the engine of its owner](nodes.md#with-the-engine-of-its-owner) | When the administrator approves it |
 | **In an engine that the platform reaches by the network, or in an external provider** | [Adds it in LiteLLM](models.md#add-a-model), with its address and its key | At once |
+| **In another queve-nano**, such as the one of your organization | [Connects to it](models.md#use-the-models-of-another-platform), with a command and a key | At once |
 
 If you are not sure, use a managed node for each machine with a GPU: everything is done from the platform, and its owner only runs
 one command.
@@ -40,7 +41,7 @@ one command.
 
 1. **Choose the model.** These pages say which ones we recommend for each GPU, all the ones tested, and the command to start them: [Language
    models](language-models.md), [Images, audio and video](images-and-audio.md), and [Models for one task](one-task-models.md).
-2. **Start it**, in one of the four ways of the table. For another machine, the page is [Nodes](nodes.md).
+2. **Start it**, in one of the five ways of the table. For another machine, the page is [Nodes](nodes.md).
 3. **Look at its price and its name** in [Manage the models](models.md). There you can also give it an alias, to replace it later without
    anybody noticing.
 4. **Decide who can use it**, in the [projects](projects.md), or [in LiteLLM](projects-in-litellm.md) with the Models API

@@ -11,17 +11,17 @@ installs, adapts or makes a fork of a smaller edition **has less code to maintai
 <div class="editions" markdown="1">
 
 💬 **[AI services edition](#the-ai-services-edition)**
-Some 60 lines more, in `editions/ai-services`
+Some 120 lines more, in `editions/ai-services`
 
 📊 **[Web admin edition](#the-web-admin-edition)**
-Some 2,700 lines more, in `editions/web-admin`
+Some 2,900 lines more, in `editions/web-admin`
 
 🔌 **[Models API edition](#the-models-api-edition)**
-Some 3,400 lines, in `editions/models-api`
+Some 4,000 lines, in `editions/models-api`
 
 </div>
 
-Besides, [the installer](#the-installer-for-all-of-them) has some 800 lines, and is the same one for all of them.
+Besides, [the installer](#the-installer-for-all-of-them) has some 1,000 lines, and is the same one for all of them.
 
 AI services is the edition with the most features for users, and the one with the least code: the chat is LibreChat, and only has to be joined to the rest.
 
@@ -54,21 +54,22 @@ has no reason here, or if a number is old.
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| The base: database, options and start | 270 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
-| The credit of a key | 80 | 75 | Whoever only has a key does not know how much is left, until a request is rejected |
-| What each model is for | 188 | 75 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
+| The base: database, options and start | 269 | 71 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
+| The credit of a key | 78 | 73 | Whoever only has a key does not know how much is left, until a request is rejected |
+| What each model is for | 188 | 80 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
+| The models of another platform | 330 | 137 | An administrator looks for the address, the type and the prices of each model, and writes them by hand. And again when they change |
 | The start page | 144 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
-| Flexible and batch prices | 204 | 165 | Who can wait pays the same, and does not leave its place to the others |
-| Batches | 1075 | 435 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
-| Batches of images, audio and video | 95 | 315 | People can only ask for text. An image needs its own program, with its own queue and its own files |
-| Nodes with the engine of their owner | 915 | 500 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
-| Nodes managed from the platform | 390 | 455 | The owner of each machine starts and changes its engine |
-| The owner takes their machine back | 75 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
-| Projects of each node | 40 | 0 | Everybody uses every machine, or each model has another name on the machines that are only for some |
-| Metrics of the nodes and the batches | 50 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
-| Dashboards | 0 | 50 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
-| Alerts | 0 | 40 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **3410** | **2190** | |
+| Flexible and batch prices | 213 | 206 | Who can wait pays the same, and does not leave its place to the others |
+| Batches | 1146 | 516 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
+| Batches of images, audio and video | 93 | 373 | People can only ask for text. An image needs its own program, with its own queue and its own files |
+| Nodes with the engine of their owner | 948 | 543 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes managed from the platform | 398 | 513 | The owner of each machine starts and changes its engine |
+| The owner takes their machine back | 73 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
+| Projects of each node | 38 | 0 | Everybody uses every machine, or each model has another name on the machines that are only for some |
+| Metrics of the nodes and the batches | 48 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
+| Dashboards | 0 | 49 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
+| Alerts | 0 | 39 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
+| **Total** | **3966** | **2610** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
@@ -107,6 +108,14 @@ Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tr
 - **What exists.** **LiteLLM** stores it, and `/model_group/info` shows it, but it turns what nobody has declared into a *no*, does not say the exact model of an alias, and counts the machines that
   the project cannot use. It also sends a request to a model of another type, and then sets the machine apart for everybody because its engine answers 404: here it is rejected before.
 - **Remove it when** LiteLLM says what is not known, and checks the type.
+
+### The models of another platform
+
+Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/litellm).
+
+- **What it does.** `./queve-nano connect` adds the models that a key can use in another queve-nano, and updates them. In the gateway, it keeps them away from the projects with sensitive data, and says to the user that a fault of that key is not theirs.
+- **What exists.** **LiteLLM** keeps the key, encrypted, and sends the requests. It does not read the models of another gateway with their types and prices, and passes on its errors as if they were of the user.
+- **Remove it when** LiteLLM copies the models of another LiteLLM.
 
 ### The start page
 
@@ -215,13 +224,13 @@ Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| The sign-in, joined to the platform | 5 | 0 | The chat cannot reach the sign-in, because it only accepts HTTPS. The rest of the sign-in is the configuration of Keycloak |
-| Personal quota, and blocking who leaves | 215 | 25 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
-| Page of projects and keys | 880 | 375 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
-| The design of that page | 910 | 0 | It works the same, without the look of queve |
-| Owners who manage their project | 315 | 250 | An administrator adds and removes every member, and changes their limits |
-| Applications that spend for people | 572 | 325 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
-| **Total** | **2745** | **870** | |
+| The sign-in, joined to the platform | 7 | 0 | The chat cannot reach the sign-in, because it only accepts HTTPS. The rest of the sign-in is the configuration of Keycloak |
+| Personal quota, and blocking who leaves | 215 | 26 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
+| Page of projects and keys | 887 | 378 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
+| The design of that page | 908 | 0 | It works the same, without the look of queve |
+| Owners who manage their project | 316 | 249 | An administrator adds and removes every member, and changes their limits |
+| Applications that spend for people | 572 | 326 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
+| **Total** | **2905** | **979** | |
 
 The design is the largest file of the project. The personal quota is also tested with the projects.
 
@@ -322,8 +331,8 @@ come from the groups of the organization, or if LiteLLM is replaced.
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| The chat, joined to the gateway | 120 | 201 | The chat does not have its list of models ready, stops recognising people if the address changes, and breaks the sign-in of who starts there |
-| **Total** | **120** | **160** | |
+| The chat, joined to the gateway | 119 | 200 | The chat does not have its list of models ready, stops recognising people if the address changes, and breaks the sign-in of who starts there |
+| **Total** | **119** | **200** | |
 
 ### The chat, joined to the gateway
 
@@ -341,9 +350,9 @@ Where: [`editions/ai-services/chat/litellm`](https://github.com/queve-ai/queve-n
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| Installation, copies and upgrades | 810 | 1090 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
-| Check of a computer that is lent | 163 | 105 | Its owner finds what is missing one failure at a time, with the administrator waiting |
-| **Total** | **973** | **1195** | |
+| Installation, copies and upgrades | 836 | 1207 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| Check of a computer that is lent | 139 | 94 | Its owner finds what is missing one failure at a time, with the administrator waiting |
+| **Total** | **975** | **1301** | |
 
 ### Installation, copies and upgrades
 
@@ -370,11 +379,11 @@ None of this is in what people install.
 
 | What | Code | Tests | Without it |
 |---|---|---|---|
-| The components that are only configured | 0 | 730 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
-| The environment of the tests | 0 | 325 | There are no integration tests |
-| Rules of the repository | 260 | 230 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
+| The components that are only configured | 0 | 781 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
+| The environment of the tests | 0 | 349 | There are no integration tests |
+| Rules of the repository | 281 | 248 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
 | Publishing a version | 45 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **305** | **1285** | |
+| **Total** | **326** | **1378** | |
 
 They are in [`scripts`](https://github.com/queve-ai/queve-nano/tree/main/scripts), and why each one is there:
 

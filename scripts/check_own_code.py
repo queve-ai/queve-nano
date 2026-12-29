@@ -14,8 +14,11 @@ PLACES = ("editions", "install", "scripts")
 CODE = {".py", ".sh"}
 FILES = "docs/development/own-code.json"
 TOLERANCE, MARGIN = 0.2, 20
+SUMMARY_TOLERANCE = 0.05  # it is rounded
 LINK = re.compile(r"/queve-ai/queve-nano/(?:tree|blob)/main/([\w./-]+)\)")
 ROW = re.compile(r"^\| ([^|*]+) \| (\d+) \| (\d+) \|", re.MULTILINE)
+TOTAL = re.compile(r"^\| \*\*Total\*\* \| \*\*(\d+)\*\* \| \*\*(\d+)\*\* \|", re.MULTILINE)
+SUMMARY = re.compile(r"\]\(#([\w-]+)\)[^\d\[]*([\d,]+) lines")
 
 
 def problems(root: Path) -> list[str]:
@@ -78,8 +81,30 @@ def costs(root: Path) -> list[str]:
     ]
 
 
+def sums(root: Path) -> list[str]:
+    """The totals, and what the summary of the page says of each edition."""
+    page = (root / PAGE).read_text(encoding="utf-8")
+    found: list[str] = []
+    totals: dict[str, int] = {}
+    for section in page.split("\n## ")[1:]:
+        title = section.splitlines()[0]
+        total = TOTAL.search(section)
+        if total is None:
+            continue
+        code, tests = (sum(int(row[side]) for row in ROW.findall(section)) for side in (1, 2))
+        totals[re.sub(r"[^\w-]", "", title.lower().replace(" ", "-"))] = code
+        if (code, tests) != (int(total[1]), int(total[2])):
+            written = f"the total says {total[1]} and {total[2]}"
+            found.append(f"{PAGE}: {title}: {written}, and it is {code} and {tests}")
+    for anchor, lines_said in SUMMARY.findall(page):
+        said, real = int(lines_said.replace(",", "")), totals.get(anchor)
+        if real is not None and abs(said - real) > max(MARGIN, SUMMARY_TOLERANCE * real):
+            found.append(f"{PAGE}: #{anchor}: the summary says {said} lines, and there are {real}")
+    return found
+
+
 def main() -> int:
-    found = problems(Path.cwd()) + costs(Path.cwd())
+    found = problems(Path.cwd()) + costs(Path.cwd()) + sums(Path.cwd())
     print("\n".join(found))
     return bool(found)
 

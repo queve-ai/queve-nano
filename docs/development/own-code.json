@@ -77,6 +77,15 @@
       "tests/integration/test_catalogue.py"
     ]
   },
+  "The models of another platform": {
+    "code": [
+      "editions/models-api/litellm/connect.py",
+      "editions/models-api/litellm/connections.py"
+    ],
+    "tests": [
+      "tests/integration/test_connect.py"
+    ]
+  },
   "The start page": {
     "code": [
       "editions/models-api/caddy/start.html"

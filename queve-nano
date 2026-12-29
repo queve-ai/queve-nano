@@ -24,6 +24,9 @@ Usage: ./queve-nano <command>
   upgrade [version]        Copy them, and go to the latest version, or to that one
   project create [...]     Create a project (--help for its options)
   node add <name> [...]    Use the engine of another machine (node --help for the others)
+  connect <address> [...]  Use the models of another queve-nano (--help for its options)
+  connect status           What it is connected to, and what is left to each key
+  disconnect <address>     Remove the models of that one
   application add <name> [...]  An application that spends in the name of people (--help)
   people check             Block now whoever is disabled in Keycloak
   uninstall [--delete-data]  Remove it. The data stays without that option
@@ -357,6 +360,17 @@ uninstall() {
   fi
 }
 
+# Next to the gateway, which is in all the editions.
+connection() {
+  needs_installation
+  [ "$*" != "connect status" ] || set -- status
+  # Only to connect it reads something: the key.
+  case " $* " in
+    *" --help "* | *" -h "* | " status "* | " disconnect "*) [ -t 0 ] || exec < /dev/null ;;
+  esac
+  compose exec litellm python3 /etc/litellm/connect.py "$@"
+}
+
 # Only this command has the password of the administrator of Keycloak, and not the service.
 application() {
   needs_installation
@@ -369,7 +383,7 @@ command=${1:-help}
 [ $# -eq 0 ] || shift
 case $command in
   help | -h | --help) usage; exit ;;
-  install | start | stop | status | logs | backup | restore | upgrade | project | people | application | node | uninstall) needs_docker ;;
+  install | start | stop | status | logs | backup | restore | upgrade | project | people | application | node | connect | disconnect | uninstall) needs_docker ;;
   *) usage >&2; exit 2 ;;
 esac
 case "$command ${1:-}" in
@@ -393,4 +407,5 @@ case $command in
   node) needs_installation; compose exec nodes nano nodes "$@" ;;
   people) needs_installation; compose exec web nano people "$@" ;;
   application) application "$@" ;;
+  connect | disconnect) connection "$command" "$@" ;;
 esac
