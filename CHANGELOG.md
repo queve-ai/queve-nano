@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.1](https://github.com/queve-ai/queve-nano/compare/v0.10.0...v0.10.1) (2026-12-29)
+
+
+### Bug fixes
+
+* a platform that is upgraded shows the new start page ([4b6d482](https://github.com/queve-ai/queve-nano/commit/4b6d48269501c56adb876c217f99fa18b1e4d5a3))
+* a wrong request for a model of another type does not leave the others without it ([4b6d482](https://github.com/queve-ai/queve-nano/commit/4b6d48269501c56adb876c217f99fa18b1e4d5a3))
+* the commands of the script show their help, and do not read the rest of a script ([4b6d482](https://github.com/queve-ai/queve-nano/commit/4b6d48269501c56adb876c217f99fa18b1e4d5a3))
+* the filter of a node waits for the container of a large engine ([4b6d482](https://github.com/queve-ai/queve-nano/commit/4b6d48269501c56adb876c217f99fa18b1e4d5a3))
+* the page of a project shows the address of the API that works ([4b6d482](https://github.com/queve-ai/queve-nano/commit/4b6d48269501c56adb876c217f99fa18b1e4d5a3))
+* with the certificate of the organization, an upgrade does not cut everything at once ([4b6d482](https://github.com/queve-ai/queve-nano/commit/4b6d48269501c56adb876c217f99fa18b1e4d5a3))
+
 ## [0.10.0](https://github.com/queve-ai/queve-nano/compare/v0.9.0...v0.10.0) (2026-12-29)
 
 
