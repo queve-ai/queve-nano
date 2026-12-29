@@ -1,6 +1,8 @@
 # Each user spends their own budget
 
-If many people use your application, **what each one does in it can be paid from their own budget**, the one that they already have in the platform. Your application does not need a budget for everybody.
+If several people use your application with one key, they all spend from the same credits. **One of them can use them all**, by mistake or not, and then it stops for everybody.
+
+To avoid it, let each user spend **from their own budget**, the one that they already have in the platform. Then nobody can spend what is of the others, each one sees and controls what they use, and you do not have to write any limit. If they choose a shared project, its owner can [limit what each member spends](../users/manage-a-project.md).
 
 For that, the platform has to know who each user is. So they sign in to your application with the account of their organization, and it asks for the models in the name of each one.
 
@@ -10,8 +12,10 @@ It needs the Web admin edition or the AI services edition, which have accounts.
 
 | | One key for all | Each user, their own budget |
 |---|---|---|
-| **Who pays** | One project, for everybody. If one user spends it all, it stops for the rest | Each user, from their own projects |
-| **Limits** | You have to write them | The ones that each user already has in the platform |
+| **If somebody abuses** | They can use all the credits, and it stops for everybody | They only use up their own, and the others do not notice it |
+| **Limits for each user** | You have to write them | The ones that each user already has in the platform |
+| **What each one has spent** | Only you can know it, if you write it down | Each user sees it in the platform |
+| **Who pays** | One project, for everybody | Each user, from their own projects |
 | **Projects** | You do not know them | You receive the ones of the user, for example to share work with their members |
 | **Accounts and passwords** | You have to manage them | You do not have any: the platform signs them in |
 | **When somebody leaves** | You have to find out | They can no longer sign in, and [you can ask](#know-who-is-still-here) |
