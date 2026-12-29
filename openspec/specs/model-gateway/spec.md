@@ -156,6 +156,11 @@ be exhausted first, what is left of it and when it is renewed. The answer SHALL 
 - **WHEN** somebody asks with a key that was deleted, has expired or is blocked
 - **THEN** the answer is an error 401, without any data of the person nor of the project
 
+#### Scenario: A key of a project that does not exist
+
+- **WHEN** somebody asks with a key whose project does not exist
+- **THEN** the answer is 401, and not that the gateway is busy
+
 ### Requirement: Page of help
 
 Every edition SHALL have a public page that says what a user has in it, the address for the programs and whom to ask, and that lets them check a key: if it works, its

@@ -100,7 +100,9 @@ The owner of the machine runs one command, once. The administrator does everythi
   engine](engines.md#options-for-the-size-of-the-gpu).
 - `--weights models` uses the models that the machine already has, and downloads nothing. Its owner has to
   [lend them](../users/lend-your-gpu.md#models-that-you-already-have) first, with that name. If the engine does not
-  find one by its name, `--model` can be its path, below `/root/.cache/huggingface/hub`.
+  find one by its name, `--model` can be its path, below `/root/.cache/huggingface/hub`. Use the path also if the engine starts again and again with
+  `IncompleteSnapshotError`, because the machine does not have all the files of the model, only the ones that the engine needs:
+  `--model /root/.cache/huggingface/hub/models--ORGANIZATION--NAME/snapshots/REVISION`.
 - An image that is only on the machine also works with `--image`: it is not downloaded if it is there.
 - `--env NAME=value` gives a variable to the engine, for what does not have an option. It can be repeated.
 - `--no-gpu` is for a machine without a GPU, with `llama-cpp`.

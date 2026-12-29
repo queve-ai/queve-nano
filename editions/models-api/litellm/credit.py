@@ -71,12 +71,16 @@ async def credit(request: Request) -> JSONResponse:
             valid = answer.status_code != NOT_FOUND
             if valid:
                 key, project = answer.raise_for_status().json()["info"], {}
-            if not valid or key["blocked"] or ended(key):
+                valid = not key["blocked"] and not ended(key)
+            if valid and key["team_id"]:
+                answer = await gateway.get("/team/info", params={"team_id": key["team_id"]})
+                # LiteLLM lets an administrator create a key of a project that does not exist.
+                valid = answer.status_code != NOT_FOUND
+                if valid:
+                    project = answer.raise_for_status().json()
+            if not valid:
                 error = {"message": "This key is not valid.", "type": "invalid_request_error"}
                 return JSONResponse({"error": error}, 401)
-            if key["team_id"]:
-                answer = await gateway.get("/team/info", params={"team_id": key["team_id"]})
-                project = answer.raise_for_status().json()
     except httpx.HTTPError:
         error = {"message": "The gateway is busy. Try again later.", "type": "server_error"}
         return JSONResponse({"error": error}, 503, {"Retry-After": "5"})

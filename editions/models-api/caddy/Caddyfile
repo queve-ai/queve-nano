@@ -5,6 +5,15 @@
 	skip_install_trust
 	# Port 80 has its own site.
 	auto_https disable_redirects
+	# When a browser cancels a request, its address goes to the log. The one of a sign-in has its
+	# code in the parameters.
+	log {
+		format filter {
+			wrap json
+			request>uri regexp \?.* ""
+			request>headers>Referer delete
+		}
+	}
 }
 
 (api) {
