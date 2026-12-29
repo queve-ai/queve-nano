@@ -21,7 +21,7 @@ administration API and use the model:
 . ./.env
 key=$(curl -s http://127.0.0.1:4000/key/generate -d '{"user_id": "me"}' \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H "Content-Type: application/json" | jq -r .key)
-curl http://127.0.0.1:8080/v1/chat/completions \
+curl http://127.0.0.1:8080/api/openai/v1/chat/completions \
   -H "Authorization: Bearer $key" -H "Content-Type: application/json" \
   -d '{"model": "smollm2-135m-instruct", "messages": [{"role": "user", "content": "Hello"}]}'
 ```
@@ -29,7 +29,7 @@ curl http://127.0.0.1:8080/v1/chat/completions \
 | Address | What it is | Variable to change the port |
 |---|---|---|
 | <https://127.0.0.1:8443> | The platform, as people see it: the chat and the API | `HTTPS_PORT` |
-| <http://127.0.0.1:8080/v1> | Only the API, without TLS | `HTTP_PORT` |
+| <http://127.0.0.1:8080/api/openai/v1> | Only the API, without TLS | `HTTP_PORT` |
 | <http://127.0.0.1:4000/ui> | Administration of LiteLLM (user `admin`, password `LITELLM_MASTER_KEY`) | `LITELLM_PORT` |
 | <http://127.0.0.1:9090> | Prometheus, without a password | `PROMETHEUS_PORT` |
 | <http://127.0.0.1:8081/auth/admin> | Administration of Keycloak (user `admin`, password `KEYCLOAK_ADMIN_PASSWORD`) | `KEYCLOAK_PORT` |
