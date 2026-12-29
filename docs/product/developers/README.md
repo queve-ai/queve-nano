@@ -9,6 +9,7 @@ This guide is for you if you write programs, and want them to use the AI models 
 | **Use the models in your program**, with the same API as OpenAI | [A key](../users/projects.md#create-a-key) | [The API](api.md) or, in Python, [the library of OpenAI](python.md) |
 | **Send many requests that can wait**, for less | A key | [Batches](batches.md) |
 | **Let each user of your application spend their own budget**, and not one of the application | An administrator has to register your application | [Each user spends their own budget](user-budgets.md) |
+| **Write that application** without real users nor an administrator | Linux, Docker and a key | [Develop on your computer](on-your-computer.md) |
 
 ## Which one is yours
 

@@ -30,6 +30,7 @@ nav = [
     { "Batches" = "product/developers/batches.md" },
     { "With the library of OpenAI" = "product/developers/python.md" },
     { "Each user spends their own budget" = "product/developers/user-budgets.md" },
+    { "Develop on your computer" = "product/developers/on-your-computer.md" },
   ] },
   { "Administrators" = [
     "product/administrators/README.md",

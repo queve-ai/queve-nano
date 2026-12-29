@@ -29,6 +29,8 @@ The key lasts a day, and only your application has it: users neither create nor 
 
 ## Before you start
 
+To write it and try it, you do not need any of this: [develop on your computer](on-your-computer.md), with example users. This is for when it is going to be used.
+
 **An administrator has to [register your application](../administrators/applications.md).** Tell them:
 
 - its address, such as `https://notes.example.org`;
