@@ -88,6 +88,7 @@ def only_the_models(deployment: Release) -> None:
             for path in (
                 "/portal",
                 "/v1/models",
+                "/api/queve/v1/applications/projects",
                 "/api/openai/v1/batches",
                 "/key/info",
                 "/grafana",

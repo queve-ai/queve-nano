@@ -91,7 +91,11 @@
 	redir /help /start permanent
 
 	# The rest of the gateway is private.
-	@private path /v1 /v1/* /api/v1 /api/v1/* /api/openai /api/openai/* /api/queve /api/queve/*
+	@private {
+		path /v1 /v1/* /api/v1 /api/v1/* /api/openai /api/openai/* /api/queve /api/queve/*
+		# Of an edition with people, below.
+		not path /api/queve/v1/applications/*
+	}
 	handle @private {
 		respond 404
 	}
