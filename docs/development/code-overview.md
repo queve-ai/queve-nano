@@ -56,7 +56,7 @@ has no reason here, or if a number is old.
 |---|---|---|---|
 | The base: database, options and start | 270 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | The credit of a key | 80 | 75 | Whoever only has a key does not know how much is left, until a request is rejected |
-| What each model is for | 145 | 75 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
+| What each model is for | 188 | 75 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
 | The start page | 144 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
 | Flexible and batch prices | 204 | 165 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 1075 | 435 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
@@ -105,8 +105,8 @@ Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tr
 
 - **What it does.** `GET /api/queve/v1/models`, with what each model of a key can do and costs, also of the aliases.
 - **What exists.** **LiteLLM** stores it, and `/model_group/info` shows it, but it turns what nobody has declared into a *no*, does not say the exact model of an alias, and counts the machines that
-  the project cannot use.
-- **Remove it when** LiteLLM says what is not known.
+  the project cannot use. It also sends a request to a model of another type, and then sets the machine apart for everybody because its engine answers 404: here it is rejected before.
+- **Remove it when** LiteLLM says what is not known, and checks the type.
 
 ### The start page
 

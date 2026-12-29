@@ -90,6 +90,11 @@ def test_keys(stack: Stack, admin: httpx2.Client, public: httpx2.Client) -> None
         secret = re.search(r'id="secret">(sk-[\w-]+)<', page.text)
         assert secret
         assert "<b>Laptop" not in page.text.replace("<b>&lt;b&gt;", "")
+        # What somebody copies from the page works in a program.
+        shown = re.search(rf"<code>{re.escape(stack.base_url)}(/[^<]+)</code>", page.text)
+        assert shown
+        key = {"Authorization": f"Bearer {secret[1]}"}
+        assert public.get(f"{shown[1]}/models", headers=key).status_code == 200
         assert chat(public, secret[1], "Hello").status_code == 200
 
         page = alice.http.get(project, headers=origin)

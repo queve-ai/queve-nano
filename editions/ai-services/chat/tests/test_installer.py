@@ -2,6 +2,7 @@
 
 import base64
 import json
+import os
 import re
 import shutil
 import stat
@@ -193,7 +194,14 @@ def test_certificate_of_the_organization(tmp_path):
     (tmp_path / "certificates").mkdir()
     for name in ("tls.crt", "tls.key"):
         (tmp_path / "certificates" / name).touch()
-    assert init(tmp_path, *options)["TLS"] == "/certificates/tls.crt /certificates/tls.key"
+    values = init(tmp_path, *options)
+    assert values["TLS"] == "/certificates/tls.crt /certificates/tls.key"
+    # The entry only reads it when it starts: a new one has to replace it, and only that.
+    assert init(tmp_path)["CADDY_HASH"] == values["CADDY_HASH"]
+    os.utime(tmp_path / "certificates" / "tls.crt", (1, 1))
+    after = init(tmp_path)
+    changed = {name for name in after if after[name] != values[name]}
+    assert changed == {"CADDY_HASH"}
 
 
 def test_upgrade_only_adds_what_is_missing(tmp_path, share):
@@ -425,6 +433,7 @@ def test_the_entry_only_changes_with_its_own_files(tmp_path, share):
     for text, module, same in (
         ("GET /api/v1/key", "models-api", True),  # credit.py
         ("max_size 25MB", "models-api", False),  # Caddyfile
+        ("<title>queve-nano", "models-api", False),  # the start page
         ("redir * /portal", "web-admin", False),  # the routes of the web
     ):
         path = share / f"editions/{module}.yaml"

@@ -299,6 +299,23 @@ def test_a_recording_that_the_engine_does_not_read(
             client.audio.transcriptions.create(model=model, file=("a.mp3", b"nothing"))
 
 
+def test_a_model_of_another_type(
+    admin: httpx2.Client, new_client: Callable[..., openai.OpenAI]
+) -> None:
+    """The engine answers 404, and LiteLLM would leave everybody without it for some seconds."""
+    client = new_client()
+    recording = ("talk.wav", b"recording")
+    with registered(admin, PRICES, type="transcription") as model:
+        for _ in range(3):
+            with pytest.raises(openai.BadRequestError, match="/api/openai/v1/audio/transcriptions"):
+                client.chat.completions.create(
+                    model=model, messages=[{"role": "user", "content": "nowhere"}]
+                )
+            assert client.audio.transcriptions.create(model=model, file=recording).text
+        with pytest.raises(openai.BadRequestError, match="is of the type transcription"):
+            client.embeddings.create(model=model, input="Hello")
+
+
 def test_what_would_stop_an_engine(
     admin: httpx2.Client, new_client: Callable[..., openai.OpenAI]
 ) -> None:
