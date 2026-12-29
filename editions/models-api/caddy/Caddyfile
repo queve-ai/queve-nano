@@ -19,7 +19,7 @@
 (api) {
 	# Only the paths that use a model. Others under /v1 administer LiteLLM or store
 	# content (files, memory, conversations, traces).
-	@models path /v1/chat/completions /v1/completions /v1/embeddings /v1/rerank /v1/models /v1/models/* /v1/audio/transcriptions /api/v1/key /api/v1/models
+	@models path /v1/chat/completions /v1/completions /v1/embeddings /v1/rerank /v1/systemone /v1/models /v1/models/* /v1/audio/transcriptions /api/v1/key /api/v1/models
 	# Only a short recording: a long one goes in a batch.
 	@recording path /v1/audio/transcriptions
 	request_body @recording {

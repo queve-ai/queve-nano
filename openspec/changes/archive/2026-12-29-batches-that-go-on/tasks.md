@@ -4,5 +4,5 @@
 - [x] 1.2 Why a batch waits
 - [x] 1.3 Delete a batch
 - [x] 1.4 Ask who is still here
-- [x] 1.5 `/v1/rerank` in the entry point
+- [x] 1.5 `/v1/rerank` and `/v1/systemone` in the entry point, tried with real models on a CPU
 - [x] 1.6 The guides of the API and of the applications

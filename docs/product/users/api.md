@@ -89,12 +89,50 @@ curl https://ai.example.org/v1/rerank -H "Authorization: Bearer $KEY" -H "Conten
 }'
 ```
 
-`results` has the best ones first, each one with its `index` in your list and its `relevance_score`. The format is the one of [Cohere](https://docs.cohere.com/reference/rerank), because OpenAI has none, so its
+`results` has the best ones first, each one with its `index` in your list and its `relevance_score`, that only orders them: with some models it is negative. The format is the one of [Cohere](https://docs.cohere.com/reference/rerank), because OpenAI has none, so its
 library does not have this request. It costs the same in the flexible class, and it cannot go in a batch.
+
+### Classify a text
+
+A model such as Clef-Flash answers questions about a text, each one with its probabilities. It does not write anything, so it is faster than a chat, and its answer is always one of yours:
+
+```bash
+curl https://ai.example.org/v1/systemone -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{
+  "model": "clef-flash",
+  "state": "The heating of the room does not work.",
+  "questions": {
+    "area": {
+      "type": "choice",
+      "instructions": "Who should answer it?",
+      "criteria": {"maintenance": null, "library": null, "computers": null}
+    },
+    "urgent": {"type": "noul", "instructions": "Is it urgent?"}
+  }
+}'
+```
+
+```json
+{
+  "answers": {
+    "area": {
+      "type": "choice",
+      "choice": "maintenance",
+      "confidence": 0.97,
+      "probabilities": {"maintenance": 0.98, "computers": 0.01, "library": 0.01}
+    },
+    "urgent": {"type": "noul", "noul": 0.26}
+  }
+}
+```
+
+- `choice` chooses one of the classes. Instead of `null`, you can write what each one means.
+- `noul` is a question of yes or no, and its answer is the probability of yes.
+
+As with `/v1/rerank`, it costs the same in the flexible class, and it cannot go in a batch.
 
 ## What there is
 
-The available paths are `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`, `/v1/rerank`,
+The available paths are `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`, `/v1/rerank`, `/v1/systemone`,
 `/v1/audio/transcriptions`, `/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`. `/api/v1/key` says
 [what is left](#what-is-left), and `/api/v1/models`, [what each model is for](#what-each-one-is-for-and-what-it-costs).
 

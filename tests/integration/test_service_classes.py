@@ -125,6 +125,17 @@ def test_rerank(public: httpx2.Client, team: dict[str, str]) -> None:
         assert "results" not in public.post(path, headers=headers, json=body).text
 
 
+def test_classify(public: httpx2.Client, team: dict[str, str]) -> None:
+    question = {"type": "choice", "instructions": "What is it?", "criteria": {"a": None, "b": None}}
+    body = {"model": "use", "state": "A text", "questions": {"kind": question}}
+    headers = {"Authorization": f"Bearer {team['key']}"}
+    answer = public.post("/v1/systemone", headers=headers, json=body)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["answers"]["kind"]["choice"] == "a"
+    assert cost(answer) == pytest.approx(20 * PRICE)
+    assert public.post("/v1/systemone", json=body).status_code == 401
+
+
 def test_a_retry_does_not_change_the_price(public: httpx2.Client, team: dict[str, str]) -> None:
     text = f"fail once {uuid.uuid4().hex}"
     answer = ask(public, team, text=text, service_tier="flex", num_retries=2)
