@@ -127,8 +127,9 @@ class Engine(BaseHTTPRequestHandler):
         text = body["messages"][-1]["content"] if "messages" in body else body["prompt"]
         if text.startswith("slow"):
             time.sleep(3)
-        if text.startswith("wrong"):
-            self.send_error(400)
+        # An engine of another type does not have this address.
+        if text.startswith(("wrong", "nowhere")):
+            self.send_error(400 if text.startswith("wrong") else 404)
             return
         if text.startswith("busy") and text not in failed:
             failed.add(text)

@@ -10,6 +10,7 @@ import pytest
 from .browser import Chat
 from .conftest import ROOT, Keycloak
 from .test_pages import enter
+from .test_production import certificate
 from .test_release import IMAGE, Release, free_port, run
 
 # The first one of the previous minor version, and the last one that is published.
@@ -149,6 +150,9 @@ def test_upgrade(tmp_path: Path) -> None:
     volume = ["--volume", f"{tmp_path}:/config", "--workdir", "/config"]
     user = f"{tmp_path.stat().st_uid}:{tmp_path.stat().st_gid}"
     options = ["--deployment", "trial", "--base-url", f"https://127.0.0.1:{free_port()}"]
+    # With the one of the organization, the entry has to be replaced as with the others.
+    certificate(deployment)
+    options += ["--certificate", "files"]
     image = f"queveai/queve-nano:{previous}"
     # It writes the script of that release, which is the one that upgrades.
     run("docker", "run", "--rm", "--user", user, *volume, image, "init", *options)

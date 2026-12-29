@@ -539,8 +539,11 @@ def run(args: argparse.Namespace) -> None:
     paths = [args.directory / file_of(module) for module in chosen]
     calculated["CONFIG_HASH"] = config_hash(paths, values)
     # Apart, because people notice when these are created again.
-    entry = r"caddyfile|help(-es)?|[\w-]+-(routes|sites)"
+    entry = r"caddyfile|start(-es)?|[\w-]+-(routes|sites)"
     calculated["CADDY_HASH"] = config_hash(paths, values, entry)
+    if options["CERTIFICATE"] == "files":  # it only reads it when it starts
+        changed = (args.directory / "certificates" / "tls.crt").stat().st_mtime_ns
+        calculated["CADDY_HASH"] += f"-{changed:x}"
     calculated["CHAT_HASH"] = config_hash(paths, values, r"librechat(-heal)?")
     write_env(path, options | new | calculated, options, found)
     print("The configuration is ready, in .env.")

@@ -70,7 +70,12 @@ def entry(tmp_path: Path, configured: Stack) -> Iterator[None]:
 def test_a_public_certificate() -> None:
     """Without port 80, which only listens on the machine itself."""
     port = int(run("docker", "port", f"{NAME}-caddy", "443").rpartition(":")[2])
-    fetch = "wget -qO- --no-check-certificate https://pebble:15000/roots/0"
+    # Pebble takes a moment to listen.
+    fetch = """for i in $(seq 30); do
+        wget -qO- --no-check-certificate https://pebble:15000/roots/0 && exit
+        sleep 1
+    done
+    exit 1"""
     root = run("docker", "exec", f"{NAME}-caddy", "sh", "-c", fetch)
     context = ssl.create_default_context(cadata=root)
     context.minimum_version = ssl.TLSVersion.TLSv1_2

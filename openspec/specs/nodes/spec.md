@@ -377,3 +377,12 @@ Their files SHALL NOT pass through the platform.
 
 - **WHEN** the project of the owner asks for a model, and its machine attends the request with vLLM or SGLang
 - **THEN** that request goes before the ones of the others
+
+### Requirement: Large engines
+
+The first start of an engine SHALL NOT fail because its image is large or the disk of the machine is slow.
+
+#### Scenario: Container that takes minutes
+
+- **WHEN** Docker takes more than a minute to create the container of an engine
+- **THEN** the engine starts, without repeating the command

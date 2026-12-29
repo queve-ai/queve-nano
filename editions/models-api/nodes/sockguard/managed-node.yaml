@@ -1,6 +1,11 @@
 # What the platform can do with the Docker of a managed node. It is on the node, between the agent
 # of Komodo and Docker, and denies everything else. From the preset of Sockguard for Komodo.
-upstream: { socket: /var/run/docker.sock }
+# By default it waits 30 seconds for Docker. With a large image and a busy disk, creating the
+# container of an engine takes longer.
+upstream:
+  socket: /var/run/docker.sock
+  response_header_timeout: 30m
+  request_timeout: 30m
 listen: { socket: /guard/docker.sock }
 health: { enabled: true, path: /health }
 # To follow the messages of the engines.
