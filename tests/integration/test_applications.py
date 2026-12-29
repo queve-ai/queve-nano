@@ -26,7 +26,8 @@ Nano = Callable[..., str]
 class Application:
     def __init__(self, stack: Stack, nano: Nano, name: str, *options: str) -> None:
         self.stack, self.nano, self.name = stack, nano, name
-        output = self.register(*options)
+        self.trust = () if "--third-party" in options else ("--trusted",)
+        output = self.register(*(option for option in options if option != "--third-party"))
         found = re.search(r"(?m)^client_secret: (\S+)$", output)
         assert found, output
         self.secret = found[1]
@@ -36,7 +37,7 @@ class Application:
     def register(self, *options: str) -> str:
         password = self.stack.secrets["KEYCLOAK_ADMIN_PASSWORD"]
         return self.nano(
-            "applications", "add", self.name, "--url", URL, *options,
+            "applications", "add", self.name, "--url", URL, *self.trust, *options,
             KEYCLOAK_ADMIN_PASSWORD=password,
         )  # fmt: skip
 
@@ -198,7 +199,6 @@ def test_only_where_it_is_allowed(
     application.register("--projects", "all")
     assert chat(public, secret, "Hello").status_code == 401  # what is allowed has changed
     assert len(application.projects(alice)) > 1
-    assert public.get("/applications/projects").status_code != 401  # the entry does not have it
 
 
 def test_who_arrives_by_the_application(
@@ -316,6 +316,68 @@ def test_who_is_still_here(
     for wrong in ({}, {"ids": "alice"}, {"ids": ["a"] * 101}):
         answer = application.http.post("/applications/people/check", json=wrong)
         assert problem(answer) == (400, "invalid_request")
+
+
+def test_from_another_machine(
+    stack: Stack, public: httpx2.Client, register: Callable[..., Application], name: str
+) -> None:
+    application = register(f"far-{name}", "--projects", "personal")
+    token = application.token("alice")
+
+    def ask(**headers: str) -> httpx2.Response:
+        credential = (application.name, application.secret)
+        return public.get(
+            "/applications/projects", auth=credential, headers={"X-Person-Token": token, **headers}
+        )
+
+    # The internal network goes on as always, and nobody else can ask.
+    assert application.projects(token)
+    assert problem(ask()) == (401, "invalid_application")
+    application.register("--projects", "personal", "--from", "192.0.2.0/24")
+    assert problem(ask()) == (401, "invalid_application")
+    # Nobody chooses their own address.
+    for header in ("X-Nano-Source", "X-Forwarded-For"):
+        assert problem(ask(**{header: "192.0.2.10"})) == (401, "invalid_application"), header
+    assert "which is not allowed" in stack.compose("logs", "web")
+    application.register("--projects", "personal", "--from", "192.0.2.10,any")
+    assert ask().json()["projects"]
+    # What is not said again stays as it was.
+    application.trust = ()
+    application.register("--projects", "all")
+    assert len(ask().json()["projects"]) > 1
+    assert "any\ttrusted" in application.nano("applications", "list")
+
+
+def test_another_secret(register: Callable[..., Application], nano: Nano, stack: Stack, name: str,
+                        public: httpx2.Client) -> None:  # fmt: skip
+    application = register(f"leak-{name}", "--projects", "personal")
+    token = application.token("alice")
+    (personal,) = application.projects(token)
+    key = application.key(token, personal).json()["key"]
+    password = stack.secrets["KEYCLOAK_ADMIN_PASSWORD"]
+    output = nano("applications", "secret", application.name, KEYCLOAK_ADMIN_PASSWORD=password)
+    found = re.search(r"(?m)^client_secret: (\S+)$", output)
+    assert found
+    assert found[1] != application.secret
+    answer = application.http.get("/applications/projects", headers={"X-Person-Token": token})
+    assert problem(answer) == (401, "invalid_application")
+    assert chat(public, key, "Hello").status_code == 401
+    application.secret = found[1]
+    application.http.auth = (application.name, found[1])
+    assert application.projects(application.token("alice"))
+
+
+def test_the_brake(stack: Stack, public: httpx2.Client) -> None:
+    """After many mistakes from the same address, it has to wait."""
+    stack.compose("restart", "web")  # it is in its memory, with the ones of the other tests
+    stack.compose("up", "--detach", "--wait", "--no-deps", "web")
+    try:
+        wrong = [public.get("/applications/projects", auth=("nothing", "wrong")) for _ in range(12)]
+        assert [answer.status_code for answer in wrong] == [401] * 10 + [429] * 2
+        assert int(wrong[-1].headers["Retry-After"]) > 0
+    finally:
+        stack.compose("restart", "web")
+        stack.compose("up", "--detach", "--wait", "--no-deps", "web")
 
 
 def test_mistakes(stack: Stack, nano: Nano, name: str) -> None:

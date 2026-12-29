@@ -5,6 +5,10 @@
 	skip_install_trust
 	# Port 80 has its own site.
 	auto_https disable_redirects
+	# Another server in front of this one says who asks. Without it, nobody can say it.
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+	}
 	# When a browser cancels a request, its address goes to the log. The one of a sign-in has its
 	# code in the parameters.
 	log {

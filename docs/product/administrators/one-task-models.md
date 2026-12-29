@@ -201,4 +201,6 @@ To search by meaning, [bge-m3](https://huggingface.co/BAAI/bge-m3) turns texts i
   --args "--reranking -ngl 999 -fa on -c 65536 -b 8192 -ub 8192"
 ```
 
+On a V100S it orders some 290 searches a minute, each one with 20 texts, and some 390 on an RTX PRO 4000, in 1.4 GB.
+
 Here `lab-2` is [another node on the same machine](nodes.md#several-models-on-one-machine), because both models are used together.

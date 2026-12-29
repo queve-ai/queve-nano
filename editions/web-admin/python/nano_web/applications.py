@@ -9,7 +9,10 @@ import asyncio
 import base64
 import binascii
 import hashlib
+import ipaddress
 import logging
+import time
+from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -27,8 +30,14 @@ from nano_web.settings import Settings
 log = logging.getLogger("nano.applications")
 
 PERSONAL, ALL = "personal", "all"
+ANYWHERE = "any"
+# The entry writes here who asks. From the internal network nobody does.
+SOURCE = "X-Nano-Source"
+# After these mistakes of an address in these seconds, it has to wait for them to pass.
+MISTAKES, PERIOD = 10, 300
 # The previous key, for what is being done with it.
 OVERLAP = timedelta(minutes=10)
+TOO_MANY = 429
 MOST = 1000  # projects in a question
 MOST_PEOPLE = 100  # each one is some requests to LiteLLM
 
@@ -46,9 +55,50 @@ class Caller:
     claims: Row  # of the token of the person, from Keycloak
 
 
+class Brake:
+    """The wrong credentials of each address of outside, in the memory of this process."""
+
+    def __init__(self) -> None:
+        self.mistakes: dict[str, list[float]] = defaultdict(list)
+
+    def closed(self, source: str) -> bool:
+        now = time.monotonic()
+        for name in [name for name, times in self.mistakes.items() if times[-1] < now - PERIOD]:
+            del self.mistakes[name]
+        return sum(when > now - PERIOD for when in self.mistakes.get(source, ())) >= MISTAKES
+
+    def mistake(self, source: str) -> None:
+        self.mistakes[source] = [*self.mistakes[source][-MISTAKES:], time.monotonic()]
+
+
+brake = Brake()
+
+
+def allowed_from(source: str, sources: list[str]) -> bool:
+    address = ipaddress.ip_address(source)
+    address = getattr(address, "ipv4_mapped", None) or address
+    return ANYWHERE in sources or any(
+        address in ipaddress.ip_network(network) for network in sources
+    )
+
+
 async def identify(request: Request) -> Caller:
+    """From outside, only from its addresses, and not again and again with a wrong credential."""
+    source = request.headers.get(SOURCE, "")
+    if source and brake.closed(source):
+        raise ApplicationError(429, "too_many_mistakes", "Try again in some minutes.")
+    try:
+        return await check_credential(request, source)
+    except ApplicationError as problem:
+        if source and problem.kind == "invalid_application":
+            brake.mistake(source)
+        raise
+
+
+async def check_credential(request: Request, source: str) -> Caller:
     """Keycloak checks the application, and the token that comes with it."""
-    wrong = ApplicationError(401, "invalid_application", "The credential is not valid.")
+    message = "The credential is not valid, or cannot be used from this address."
+    wrong = ApplicationError(401, "invalid_application", message)
     kind, _, encoded = request.headers.get("Authorization", "").partition(" ")
     try:
         name, _, secret = base64.b64decode(encoded, validate=True).decode().partition(":")
@@ -57,10 +107,14 @@ async def identify(request: Request) -> Caller:
     # Keycloak has other clients, such as the one of the chat.
     async with request.app.state.pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT projects FROM applications WHERE name = %s", (name,)
+            "SELECT projects, sources FROM applications WHERE name = %s", (name,)
         )
         row = await rows.fetchone()
     if kind.lower() != "basic" or not row:
+        raise wrong
+    if source and not allowed_from(source, row["sources"]):
+        # Whoever administers the platform has to know why. The one who asks, no.
+        log.warning("Application %s: it asked from %s, which is not allowed", name, source)
         raise wrong
     settings: Settings = request.app.state.settings
     token = request.headers.get("X-Person-Token") or "-"
@@ -310,7 +364,8 @@ def answering(
             return await handler(request)
         except ApplicationError as problem:
             error = {"type": problem.kind, "message": str(problem)}
-            return JSONResponse({"error": error}, problem.status)
+            busy = {"Retry-After": str(PERIOD)} if problem.status == TOO_MANY else {}
+            return JSONResponse({"error": error}, problem.status, busy)
         except httpx2.HTTPError:
             log.exception("The application could not be answered")
             error = {"type": "busy", "message": "The platform is busy. Try again later."}

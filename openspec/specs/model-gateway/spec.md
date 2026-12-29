@@ -181,7 +181,7 @@ project, what is left and its models. The key MUST only be sent to the platform.
 - **WHEN** a user writes their key in the page
 - **THEN** they see its project, the credits that are left, and each thing that the platform can do, if it is at once or in a batch, with which models, and the ones that have no model
 
-#### Scenario: Wrong key
+#### Scenario: Key that does not work
 
 - **WHEN** the key is wrong or is blocked
 - **THEN** the page says that it does not work

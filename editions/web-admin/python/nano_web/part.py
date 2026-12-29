@@ -29,6 +29,12 @@ MIGRATIONS = (
         PRIMARY KEY (application, uid)
     );
     """,
+    """
+    -- The addresses of other machines from which it can ask, or `any`. Without them, only from the
+    -- internal network. If it is not trusted, each person accepts it. The ones before were.
+    ALTER TABLE applications ADD sources text[] NOT NULL DEFAULT '{}';
+    ALTER TABLE applications ADD trusted boolean NOT NULL DEFAULT true;
+    """,
 )
 
 PART = Part(

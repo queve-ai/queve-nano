@@ -31,14 +31,54 @@ The other options are:
 - `--callback`: the path of the application where users return after they sign in. Without it, `/sign-in/callback/`.
 - `--offline`: it can go on spending without the user being present, for example in a weekly task. It is off by default.
 
-To change something, run the same command with the new values: the secret does not change, and the application asks for its keys again.
+To change something, run the same command with the new values. What you do not write of the next two sections stays as it was, the secret does not change, and the application asks for its keys again.
 
 ```bash
 ./queve-nano application list
+./queve-nano application secret notes
 ./queve-nano application remove notes
 ```
 
-`remove` also deletes the keys that it had, so it stops spending at once.
+- `secret` changes its secret, for example if somebody has seen it. The previous one and the keys of the application stop working at once.
+- `remove` also deletes its keys, so it stops spending at once.
+
+## Trusted, or of others
+
+**The first time that a user signs in to an application, the platform asks them if they accept it.** The page says which application it is, from which projects it is going to spend, and what it is going to know about them. If they do not accept, it cannot do anything:
+
+![The page where a user accepts an application, with what it is going to be able to do](../images/consent.png)
+
+If you change its projects, each user is asked again.
+
+With `--trusted`, the platform does not ask, and users enter directly. It is for the applications of your organization, **when you have checked that they already tell their users that they spend from their budget**. `--no-trusted` goes back.
+
+The applications that were registered before the version 0.10 are trusted.
+
+## From which machine
+
+An application asks for the projects and the keys of its users with its secret. By default, it can only do it **from the internal network of the platform**, on the same machine. If it is on another one, say its address:
+
+```bash
+./queve-nano application add notes --url https://notes.example.org --projects personal \
+  --from 192.0.2.10
+```
+
+| `--from` | From where |
+|---|---|
+| `192.0.2.10` | That machine. It can be several, or a network such as `192.0.2.0/24`, separated by commas |
+| `any` | Anywhere. For an application whose address changes, such as many in the cloud |
+| `""` | Only the internal network, as at the beginning |
+
+- **Write its address whenever you can.** Then, a secret that somebody has stolen does not work from another place.
+- It is the address that arrives at the platform: if the machine goes out through a router, it is the one of the router, and everything behind it has the same.
+- After 10 wrong credentials in 5 minutes, an address has to wait.
+- If an application is rejected because of its address, `./queve-nano logs web` says from which one it asked.
+
+**If you have another server in front of the platform**, such as a proxy of your organization, all the requests arrive from it. Write its address in `.env`, and run `./queve-nano start`. The platform then believes what it says about who asks. Write only servers that you control:
+
+```bash
+TRUSTED_PROXIES=192.0.2.1
+```
 
 ## What an application can do
 

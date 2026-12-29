@@ -27,6 +27,7 @@ services:
       EDITION: ${EDITION:-ai-services}
       CHAT: ${CHAT:-yes}
       CONTACT: ${CONTACT:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32}
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile

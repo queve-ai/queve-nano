@@ -24,8 +24,7 @@ registration, there SHALL be none. Its client in Keycloak SHALL have no other pe
 ### Requirement: Spend in the name of a person
 
 A registered application SHALL obtain the projects of a person, and a key of that person in one of them, only with its own credential and a token that Keycloak has issued to that
-application for that person. The key SHALL last a day, have the name of the application, and have the budgets, limits and models of the person in that project. These addresses SHALL NOT be
-in the public entry.
+application for that person. The key SHALL last a day, have the name of the application, and have the budgets, limits and models of the person in that project.
 
 #### Scenario: A person who has not signed in to it
 
@@ -70,3 +69,47 @@ An application SHALL be able to know, without the people, which of the ones that
 
 - **WHEN** the person is in projects where the application cannot spend
 - **THEN** the answer does not have them
+
+### Requirement: Applications on other machines
+
+A registered application SHALL be able to ask from another machine, through the public entry, only from the addresses that the administrator has written for it, or from anywhere if they say so.
+Without them, it SHALL only be able to ask from the internal network.
+
+#### Scenario: Address that is not allowed
+
+- **WHEN** an application asks with its credential from an address that is not one of its own, also if the request says that it comes from another one
+- **THEN** it is rejected as with a wrong credential, and the log of the platform says why
+
+#### Scenario: Many wrong credentials
+
+- **WHEN** an address sends 10 wrong credentials in 5 minutes
+- **THEN** its next requests are rejected without looking at them, until the time passes
+
+#### Scenario: Secret that somebody has seen
+
+- **WHEN** an administrator changes the secret of an application
+- **THEN** the previous one and its keys stop working at once
+
+### Requirement: People accept the applications that are not trusted
+
+Unless the administrator says that an application is trusted, each person SHALL accept it before it can spend in their name. The page SHALL say which application it is, and where it is going to spend.
+
+#### Scenario: First time
+
+- **WHEN** a person signs in for the first time to an application that is not trusted
+- **THEN** they are asked, and if they do not accept, the application receives nothing
+
+#### Scenario: It can spend somewhere else
+
+- **WHEN** an administrator changes the projects of an application that is not trusted
+- **THEN** each person is asked again
+
+#### Scenario: Trusted application
+
+- **WHEN** a person signs in to a trusted application
+- **THEN** they are not asked
+
+#### Scenario: Change that does not say it
+
+- **WHEN** an administrator changes the address of a trusted application, without saying if it is trusted
+- **THEN** it goes on being trusted

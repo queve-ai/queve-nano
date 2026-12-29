@@ -27,11 +27,22 @@ The key lasts a day, and only your application has it: users neither create nor 
 
 ## Before you start
 
-- **Your application has to run on the machine of the platform**, in its internal network. The sign-in works from anywhere, but the platform does not give the keys outside that network.
-- **An administrator has to [register it](../administrators/applications.md)**. Tell them its address, in which projects it needs to spend, and if it has to work when the user is not there. They give you three values: `issuer`, `client_id` and `client_secret`. The secret is private: with it, and somebody who
-  signs in, your application can spend.
+**An administrator has to [register your application](../administrators/applications.md).** Tell them:
 
-Join its container to that network:
+- its address, such as `https://notes.example.org`;
+- in which projects it needs to spend: the personal one of each user, all of them, or some;
+- **from which IP address it is going to ask**, if it does not run on the machine of the platform;
+- if it has to work when the user is not there.
+
+They give you three values: `issuer`, `client_id` and `client_secret`. The secret is private: with it, and somebody who signs in, your application can spend.
+
+**Unless they trust your application, each user is asked the first time** if they accept that it spends from their budget. If they do not, the sign-in comes back to you with `error=access_denied`. If they trust it, it is you who has to tell your users.
+
+### Where to ask
+
+The examples of this page are for an application on another machine. The address is the one of the platform, `https://ai.example.org`.
+
+If your application runs on the machine of the platform, it can also ask from its internal network, in `http://web:8000`, and use the models in `http://litellm:4000/v1`. Join its container to it:
 
 ```yaml
 services:
@@ -56,7 +67,7 @@ If your application was registered to work without the user, ask for the scope `
 Each request has the credential of the application and the token of the user:
 
 ```bash
-curl http://web:8000/applications/projects \
+curl https://ai.example.org/applications/projects \
   --user "$CLIENT_ID:$CLIENT_SECRET" -H "X-Person-Token: $ACCESS_TOKEN"
 ```
 
@@ -91,7 +102,7 @@ curl http://web:8000/applications/projects \
 | `PUT /applications/projects/{id}/key` | Gives a key of the user in that project, in `key`, and when it `expires`: 24 hours later |
 | `DELETE /applications/projects/{id}/key` | Ends the keys of the user in that project, of this application |
 
-With the key, call the models as in [the API](api.md), in `http://litellm:4000/v1` from the internal network. Keep it, and ask for another one before it expires, or if the answer is an error 401. The previous one goes on
+With the key, call the models as in [the API](api.md). Keep it, and ask for another one before it expires, or if the answer is an error 401. The previous one goes on
 for 10 minutes, for what is being done.
 
 **The [batches](batches.md) that your application has running go on with the new key.** Ask for it before the previous one expires, also if nobody is using your application: a batch whose key has ended stops. It also stops if you end the keys.
@@ -103,7 +114,7 @@ for 10 minutes, for what is being done.
 If a project is no longer in the list, perhaps the user has only left it. To know if it was deleted, and delete its data, ask without any user:
 
 ```bash
-curl http://web:8000/applications/projects/check \
+curl https://ai.example.org/applications/projects/check \
   --user "$CLIENT_ID:$CLIENT_SECRET" -H "Content-Type: application/json" \
   -d '{"uids": ["4f0c1d6be2a94e0b8c1d5a7f3e9b2c60"]}'
 ```
@@ -115,7 +126,7 @@ It answers which ones were deleted, `{"deleted": []}`. It only knows the ones th
 Somebody can be disabled, or leave a project, and not sign in to your application again. To take away what you had shared with them, ask for up to 100 users, without their tokens:
 
 ```bash
-curl http://web:8000/applications/people/check \
+curl https://ai.example.org/applications/people/check \
   --user "$CLIENT_ID:$CLIENT_SECRET" -H "Content-Type: application/json" \
   -d '{"ids": ["7d3c1a52-0d7e-4a53-9a55-0c0b7d2f6a11"]}'
 ```
@@ -142,7 +153,8 @@ They have the form `{"error": {"type": "...", "message": "..."}}`:
 
 | Code and type | What happens | What to do |
 |---|---|---|
-| 401 `invalid_application` | The credential is wrong, or the application is not registered | Ask the administrator |
+| 401 `invalid_application` | The credential is wrong, the application is not registered, or it cannot ask from that address | Ask the administrator, whose logs say which one it is |
+| 429 `too_many_mistakes` | Too many wrong credentials from that address | Check the credential, and wait for the seconds of `Retry-After` |
 | 401 `invalid_person` | The token has expired, is of another application, or the user is disabled | Renew it, or ask the user to sign in |
 | 404 `project_not_found` | It does not exist, the user is not a member, or it is not allowed | Read the list of projects again |
 | 400 `invalid_request` | The question is not written well | |

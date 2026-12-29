@@ -278,10 +278,21 @@ Choose the model, and copy its command:
 
 The engine audio.cpp also works on old GPUs. Cohere Transcribe 2.0 writes there 66 seconds of audio in one second, with 4 recordings at once and in 3 GB, and gets as many words right as with vLLM:
 
-```bash
-./queve-nano node engine lab-1 audio-cpp \
-  --model cohere_transcribe_2_q8_0 --name cohere-transcribe --audio-price 0.1
-```
+=== "Cohere Transcribe 2.0"
+
+    ```bash
+    ./queve-nano node engine lab-1 audio-cpp \
+      --model cohere_transcribe_2_q8_0 --name cohere-transcribe --audio-price 0.1
+    ```
+
+=== "Whisper large v3 turbo"
+
+    ```bash
+    ./queve-nano node engine lab-1 audio-cpp \
+      --model whisper_large_v3_turbo_q8_0 --name whisper-turbo --audio-price 0.1
+    ```
+
+    It writes 93 seconds of audio in one second, in 1.4 GB, with some 4 wrong words of each 100. It knows more languages.
 
 This engine only reads WAV. The platform turns MP3, FLAC and OGG into it. M4A and WebM are rejected: turn them into one of the others before.
 

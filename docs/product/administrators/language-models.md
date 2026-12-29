@@ -53,8 +53,7 @@ If you do not want to compare, start with these ones. They are the ones that did
   [node](nodes.md#several-models-on-one-machine) for each thing.
 - **With only one V100S**, Qwen4 35B also works with llama.cpp. For one or two agents it solved 34 of 36 tasks, with other options than the ones of its command, that are for a chat.
 - **Only for agents, on the H100 NVL**, Mistral 5 Nano is the best one: with 16 at a time it solved 35 of 36 tasks, and Qwen4 some 31. Its license asks for an agreement to offer it as a service.
-- **Qwen4 35B leaves words of other languages** in its answers in Spanish. If they matter to you, the first option is [Qwen4 with the languages corrected](#better-ones-that-are-not-published-yet), if you have its
-  weights. The commands of this page are with the public ones. Qwen3.6 and Muse Glimmer 1.5 hardly do it.
+- **Qwen4 35B leaves words of other languages** in its answers in Spanish. If your users write in Spanish, use [the weights with the languages corrected](#qwen4-35b-with-the-languages-corrected), with the same command. Qwen3.6 and Muse Glimmer 1.5 hardly do it.
 - To read scanned pages or to take data out of documents, there are [models for one task](one-task-models.md), smaller and faster.
 
 ### How many people
@@ -68,31 +67,34 @@ seconds or less in the chat, and 20 tokens a second or more:
 | H100 NVL | Qwen4 35B | 640 | 512 |
 | H100 NVL | Muse Glimmer 1.5 30B | 384 | 768 |
 | H100 NVL | Mistral 5 Nano | 256 | 256 |
-| GB10 | Qwen4 35B, [our weights](#better-ones-that-are-not-published-yet) | 48 | 64 |
+| GB10 | Qwen4 35B, [with the languages corrected](#qwen4-35b-with-the-languages-corrected) | 48 | 64 |
 | V100S | Qwen3.6 35B | 40 | 8 |
 | V100S, two GPUs | Qwen3.6 35B | 88 | From 64 to 80 |
-| V100S, two GPUs | Qwen4 35B, [our weights](#better-ones-that-are-not-published-yet) | From 48 to 56 | 48 |
+| V100S, two GPUs | Qwen4 35B, [with the languages corrected](#qwen4-35b-with-the-languages-corrected) | From 48 to 56 | 48 |
 
 They were measured in the engine, with nothing else on the GPU. The documents are of some 6,000 tokens.
 
-### Better ones that are not published yet
+### Qwen4 35B with the languages corrected
 
-We prepared these weights, and they do better. **You cannot download them yet**, so the commands of this page use public ones. We are going to publish them:
+Qwen4 35B sometimes writes a word of another language, almost always Chinese or English, in the middle of an answer. There are other weights of the same model that do it much less. They are the ones of its authors, with
+[a public LoRA](https://huggingface.co/LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA) already merged into them.
 
-| Model | What is better | What is missing |
+**To use them, copy the command of Qwen4 35B for your GPU, and change only its `--model`:**
+
+| GPU | Write in `--model` | Answers in Spanish with words of other languages, of each 100 |
 |---|---|---|
-| Qwen4 35B, with [a public LoRA that corrects the languages](https://huggingface.co/LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA) merged into it | Of each 100 answers in Spanish, words of other languages in 10 and not in 69 on the H100 NVL, in 13 and not in 69 on the GB10, in 6 and not in 25 on the RTX PRO 4000, and in 7 and not in 30 on the V100S. It has the same size, and on the V100S it solves the same tasks of agents. Long documents and images have not been measured with it. In English, when it reasons, it is worse: in some 11 and not in 5 | Only the merged weights, for each GPU. The LoRA is public, but vLLM cannot load it with this model |
+| RTX PRO 4000 | [`queve-ai/Qwen4-35B-A3B-GGUF-multilingual:UD-IQ4_XS`](https://huggingface.co/queve-ai/Qwen4-35B-A3B-GGUF-multilingual) | 6, and not 25 |
+| H100 NVL | [`queve-ai/Qwen4-35B-A3B-FP8-multilingual`](https://huggingface.co/queve-ai/Qwen4-35B-A3B-FP8-multilingual) | 10, and not 69 |
+| GB10 | [`queve-ai/Qwen4-35B-A3B-NVFP4-multilingual`](https://huggingface.co/queve-ai/Qwen4-35B-A3B-NVFP4-multilingual) | 13, and not 69 |
+| V100S, two GPUs | [`queve-ai/Qwen4-35B-A3B-NVFP4-multilingual`](https://huggingface.co/queve-ai/Qwen4-35B-A3B-NVFP4-multilingual) | 7, and not 30 |
 
-**If a machine already has them on its disk**, a managed node can use them without a download:
+Compare only the two figures of each GPU: the questions were not the same in all of them.
 
-1. Its owner [lends the directory](../users/lend-your-gpu.md#models-that-you-already-have) that has them, for example with the name `models`.
-2. Copy the command of the model for that GPU, add `--weights models`, and write in `--model` where they are, below `/root/.cache/huggingface/hub`. The rest does not change:
-
-```bash
-./queve-nano node engine lab-1 vllm --weights models \
-  --model /root/.cache/huggingface/hub/the-directory-of-the-model --name qwen4-35b \
-  --image ... --args "..."
-```
+- **If your users mostly write in English, keep the original.** When it reasons in English, these weights do it more: in some 11 of each 100 answers, and not in 5. Other languages have not been measured.
+- They have the same size and speed, and on the V100S they solve the same tasks of agents.
+- **Images have not been tested with them**, and on the RTX PRO 4000 they cannot see any.
+- They were tested in their engines, and not through queve-nano: for hours with copies on the disk, and with the published ones only a short time.
+- On a V100S with a slow disk, after the first download it writes from 10 to 30 tokens a second, until its files are in the memory of the machine.
 
 ## Tested models
 
@@ -889,7 +891,7 @@ Choose the model, and copy its command:
 - **1Cat-vLLM turns off the reasoning by default**, without saying it. An application that needs it has to ask for it, or add the `enable_thinking` of the
   command of Qwen4.
 - **Qwen4 35B mixes languages.** In Spanish, without reasoning, from 25 to 69 of each 100 answers had some word in another one, almost always a single one in Chinese. In English, from 2 to 4. The
-  rest of the answer is right. Do not use a presence penalty: it makes it worse. There are [weights that correct it](#better-ones-that-are-not-published-yet), not published yet.
+  rest of the answer is right. Do not use a presence penalty: it makes it worse. There are [weights that correct it](#qwen4-35b-with-the-languages-corrected).
 - **Gemma 4 26B does not answer well about long texts in vLLM.** From some 64,000 tokens on, its reasoning repeats itself or changes to another language, and it finds fewer things. On the RTX PRO 4000, with vLLM 0.34.0, of
   38 questions about legal documents, it answered 27 well with 32,000 tokens, 19 with 64,000 and 20 with 128,000. With llama.cpp it does not happen, from 27 to 30, but it reads three times more slowly.
   On the H100 NVL and the GB10 it has not been checked, and their commands have the same limit as a precaution. **For long documents, use Qwen4**, that answered 31 well with 64,000 tokens, and 34 with 128,000.
