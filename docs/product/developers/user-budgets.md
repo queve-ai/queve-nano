@@ -90,7 +90,38 @@ for 10 minutes, for what is being done.
 
 **The [batches](batches.md) that your application has running go on with the new key.** Ask for it before the previous one expires, also if nobody is using your application: a batch whose key has ended stops. It also stops if you end the keys.
 
-[`GET /api/queve/v1/key`](api.md#budget) says if a key is still valid, what is left, and its project with the same `uid`.
+### Show what is left, and what each model costs
+
+Your application spends what is of the user, so perhaps you want to show them how much they have left. With the key that you have just received:
+
+```bash
+curl https://ai.example.org/api/queve/v1/key -H "Authorization: Bearer $KEY"
+```
+
+It has much more, but this is what you need:
+
+```json
+{
+  "data": {
+    "limit": 20,
+    "limit_remaining": 12.25,
+    "limit_reset": "2027-01-04T00:00:00Z",
+    "project": {"id": "physics-lab", "name": "Physics lab"}
+  }
+}
+```
+
+| To show | Use |
+|---|---|
+| **What is left**: *12.25 of 20 credits, until January 4* | `limit_remaining`, `limit` and `limit_reset`. If they are `null`, there is no limit |
+| **What is left in each project**, so that the user chooses one | The same fields in [the list of projects](#see-their-projects), without asking for any key |
+| **What a model costs**, before using it | `pricing`, in [`GET /api/queve/v1/models`](api.md#models), with the same key |
+
+- **Ask again after each answer**, and not all the time: the spend takes some seconds to appear.
+- In a shared project, the others also spend. So what is left can go down without this user doing anything.
+- When there is nothing left, the models answer with [a 422, `budget_exceeded`](api.md#errors). Say when it is renewed, with `limit_reset`.
+
+The same answer says if a key is still valid. All its fields are in [the API](api.md#budget).
 
 ### Know that a project was deleted
 

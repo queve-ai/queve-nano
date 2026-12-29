@@ -20,7 +20,7 @@ This guide is for you if you write programs, and want them to use the AI models 
 The API works with what is written for OpenAI. The platform also has some things that OpenAI does not:
 
 - **[What each model is for](api.md#models)**, what it costs, and what it can do. Your application can choose one, or show them to its users.
-- **[What is left of the budget](api.md#budget)**, to warn before it is exhausted.
+- **[What is left of the budget](api.md#budget)**, to warn before it is exhausted, or to [show it to each user](user-budgets.md#show-what-is-left-and-what-each-model-costs).
 - **[The projects of each user](user-budgets.md#see-their-projects)**, to share work with the people of a project.
 - **[Order what a search finds](api.md#rerank)**, for a better search.
 
