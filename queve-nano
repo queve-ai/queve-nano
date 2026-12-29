@@ -230,7 +230,7 @@ PYTHON
 Try the API, with the key of an example project:
 
   cd $directory && . ./.env
-  curl http://$(compose port caddy 80)/v1/chat/completions \\
+  curl http://$(compose port caddy 80)/api/openai/v1/chat/completions \\
     -H "Authorization: Bearer \$DEMO_KEY" -H "Content-Type: application/json" \\
     -d '{"model": "$(option MODEL_NAME)", "messages": [{"role": "user", "content": "Hello"}]}'
 

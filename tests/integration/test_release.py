@@ -44,6 +44,7 @@ class Release(Stack):
 
     realm = "nano"
     model = "demo-model"
+    installed = ""  # what the installation says
 
     def __init__(self, directory: Path) -> None:
         super().__init__(directory / ".env")
@@ -80,10 +81,10 @@ def release(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Release]:
     deployment = Release(tmp_path_factory.mktemp("deployment"))
     shutil.copy(ROOT / "queve-nano", deployment.directory)
     try:
-        output = deployment.script(
+        deployment.installed = deployment.script(
             "install", "--deployment", "trial", "--base-url", f"https://127.0.0.1:{free_port()}"
         )
-        assert f"Ready: {deployment.base_url}" in output
+        assert f"Ready: {deployment.base_url}" in deployment.installed
         yield deployment
     finally:
         deployment.script("uninstall", "--delete-data", answer="delete\n")
@@ -127,6 +128,14 @@ def test_trial_has_a_key(release: Release) -> None:
         assert answer.status_code == 200, answer.text
         credit = client.get("/api/queve/v1/key", headers=key).json()["data"]
     assert (credit["label"], credit["limit"]) == ("demo", 20)
+
+
+def test_what_the_installation_says_to_try_works(release: Release) -> None:
+    """The first thing that somebody copies."""
+    found = re.search(r"^  cd .+?\n\n", release.installed, re.DOTALL | re.MULTILINE)
+    assert found, release.installed
+    answer = run("bash", "-c", found[0].replace("curl ", "curl --fail-with-body --silent "))
+    assert json.loads(answer)["choices"], answer
 
 
 def test_configuration_and_data_persist(release: Release) -> None:

@@ -93,7 +93,7 @@ Two scripts prepare the components at the start:
 
 Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/litellm).
 
-- **What it does.** `GET /api/v1/key`, which says how much is left to a key, in the format of OpenRouter. It takes the limit
+- **What it does.** `GET /api/queve/v1/key`, which says how much is left to a key, in the format of OpenRouter. It takes the limit
   that is going to be exhausted first, of the key, the member or the project.
 - **What exists.** **LiteLLM** answers `/key/info`, but it does not say what is left in the project. `/team/info` says it,
   and also shows the keys and the spend of the other members. OpenAI has nothing for a key without administration rights.
@@ -103,7 +103,7 @@ Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tr
 
 Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/litellm).
 
-- **What it does.** `GET /api/v1/models`, with what each model of a key can do and costs, also of the aliases.
+- **What it does.** `GET /api/queve/v1/models`, with what each model of a key can do and costs, also of the aliases.
 - **What exists.** **LiteLLM** stores it, and `/model_group/info` shows it, but it turns what nobody has declared into a *no*, does not say the exact model of an alias, and counts the machines that
   the project cannot use.
 - **Remove it when** LiteLLM says what is not known.
