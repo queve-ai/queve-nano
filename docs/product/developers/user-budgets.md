@@ -27,38 +27,13 @@ If your application has no users, such as a script or a task at night, [a key](a
 
 The key lasts a day, and only your application has it: users neither create nor copy any.
 
-## Before you start
+This page goes in the order in which you will do it: [write your application](#write-your-application), [try it on your computer, with example users](#try-it-with-example-users), and [publish it](#publish-your-application).
 
-To write it and try it, you do not need any of this: [develop on your computer](on-your-computer.md), with example users. This is for when it is going to be used.
+## Write your application
 
-**An administrator has to [register your application](../administrators/applications.md).** Tell them:
+Your application asks these things to the platform. In the examples its address is `https://ai.example.org`.
 
-- its address, such as `https://notes.example.org`;
-- in which projects it needs to spend: the personal one of each user, all of them, or some;
-- **from which IP address it is going to ask**, if it does not run on the machine of the platform;
-- if it has to work when the user is not there.
-
-They give you three values: `issuer`, `client_id` and `client_secret`. The secret is private: with it, and somebody who signs in, your application can spend.
-
-**Unless they trust your application, each user is asked the first time** if they accept that it spends from their budget. If they do not, the sign-in comes back to you with `error=access_denied`. If they trust it, it is you who has to tell your users.
-
-### Where to ask
-
-The examples of this page are for an application on another machine. The address is the one of the platform, `https://ai.example.org`.
-
-If your application runs on the machine of the platform, it can also ask from its internal network. There the addresses are shorter: `http://web:8000/applications/projects`, and `http://litellm:4000/v1` for the models. Join its container to it:
-
-```yaml
-services:
-  notes:
-    networks: [platform]
-networks:
-  platform:
-    name: queve-nano_default
-    external: true
-```
-
-## Sign in
+### Sign in
 
 Use a library of OpenID Connect with the values of the registration: the code flow, with PKCE (`S256`), and the scopes `openid profile email`. The path where users return is `/sign-in/callback/`, unless you asked for another one.
 
@@ -66,7 +41,7 @@ Keep the *access token* of the user: it is the proof that they have signed in to
 
 If your application was registered to work without the user, ask for the scope `offline_access` when they turn on something that needs it, and store that token encrypted.
 
-## See their projects
+### See their projects
 
 Each request has the credential of the application and the token of the user:
 
@@ -99,7 +74,7 @@ curl https://ai.example.org/api/queve/v1/applications/projects \
 - `models`: the names that can be asked for, or `null` if there is no restriction.
 - `limit`, `limit_remaining` and `limit_reset`, in credits, are of what is going to be exhausted first: the project, or the user in it. They are `null` without a limit.
 
-## Get a key
+### Get a key
 
 | Request | What it does |
 |---|---|
@@ -113,7 +88,7 @@ for 10 minutes, for what is being done.
 
 [`GET /api/queve/v1/key`](api.md#budget) says if a key is still valid, what is left, and its project with the same `uid`.
 
-## Know that a project was deleted
+### Know that a project was deleted
 
 If a project is no longer in the list, perhaps the user has only left it. To know if it was deleted, and delete its data, ask without any user:
 
@@ -125,7 +100,7 @@ curl https://ai.example.org/api/queve/v1/applications/projects/check \
 
 It answers which ones were deleted, `{"deleted": []}`. It only knows the ones that your application has received.
 
-## Know who is still here
+### Know who is still here
 
 Somebody can be disabled, or leave a project, and not sign in to your application again. To take away what you had shared with them, ask for up to 100 users, without their tokens:
 
@@ -151,7 +126,7 @@ curl https://ai.example.org/api/queve/v1/applications/people/check \
 - `active` is `false` if they are disabled, or they do not exist.
 - `projects` only has the ones where your application can spend.
 
-## Errors
+### Errors
 
 They have the form `{"error": {"type": "...", "message": "..."}}`:
 
@@ -163,3 +138,155 @@ They have the form `{"error": {"type": "...", "message": "..."}}`:
 | 404 `project_not_found` | It does not exist, the user is not a member, or it is not allowed | Read the list of projects again |
 | 400 `invalid_request` | The question is not written well | |
 | 503 `busy` | The platform is busy | Repeat it after the seconds of `Retry-After` |
+
+## Try it with example users
+
+What your application does depends now on who is using it: which projects each one can choose, what they see without credits, or what happens if they do not accept. To try that you need several users, with budgets that you can change and exhaust. In the
+platform of your organization they are of real people, and you would have to ask its administrator for each change.
+
+So **install a queve-nano only for you, on your computer**. It comes with example users, `alice` and `bob`, with their projects, and there you are the administrator.
+
+### With which models
+
+There are two ways, and you can use both at once:
+
+| | A small model, on your computer | The models of your organization |
+|---|---|---|
+| **What it is for** | To write the part of the users: signing in, projects, budgets, errors | To see how your application answers with real models, that run on GPUs |
+| **What you need** | Nothing else: it comes with the installation | A key of a project of yours, in the platform of your organization |
+| **How it answers** | Simple answers, and slowly without a GPU | As when your application is published |
+| **What it costs** | Nothing | It is taken from the project of your key |
+
+In the second one, your queve-nano sends the questions to the platform of your organization with your key. **For that platform everything is yours.** The budgets of the example users only exist on your computer, so you can exhaust the one of `alice` as many times as you want.
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400, "rankSpacing": 55, "nodeSpacing": 30, "padding": 10}}}%%
+flowchart LR
+    subgraph computer["On your computer"]
+        app["<b>Your application</b><br>alice and bob<br>sign in"] --> nano["<b>Your queve-nano</b><br>their projects<br>and budgets"]
+    end
+    subgraph organization["In your organization"]
+        platform["<b>The platform</b><br>its models, on GPUs<br>your project pays"]
+    end
+    nano -- "your key" --> platform
+```
+
+You need Linux, Docker, and some 5 GB of free memory.
+
+### 1. Install it
+
+It is the trial of [First steps](../administrators/first-steps.md), that only listens on your computer. The Web admin edition is enough, because the application is yours:
+
+<!-- x-release-please-start-version -->
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.10.0 sh -s -- --deployment trial --edition web-admin
+cd queve-nano && . ./.env
+```
+
+<!-- x-release-please-end -->
+
+The other commands of this part use the variables of `.env`: run them in this same shell.
+
+### 2. Add a model of your organization
+
+You can leave this for later, and start with the small model, `demo-model`.
+
+Write the address of the real platform, your key, and the name of the model there. `my-model` is how it is called on your computer:
+
+```bash
+curl http://127.0.0.1:4000/model/new \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H "Content-Type: application/json" -d '{
+  "model_name": "my-model",
+  "litellm_params": {
+    "model": "openai/llm-chat",
+    "api_base": "https://ai.example.org/api/openai/v1",
+    "api_key": "sk-...",
+    "input_cost_per_token": 0.0000002,
+    "output_cost_per_token": 0.0000006
+  },
+  "model_info": {"type": "chat", "supports_function_calling": true}
+}'
+```
+
+- In `model`, leave `openai/` before the name.
+- The two prices are for the example budgets: here, 0.2 and 0.6 credits for a million tokens. [The real ones](api.md#models) are in your platform.
+- To add another model, repeat it with other names.
+
+Try it. The first time it can take some seconds to appear:
+
+```bash
+curl http://127.0.0.1:8080/api/openai/v1/chat/completions \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H "Content-Type: application/json" \
+  -d '{"model": "my-model", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+### 3. Register your application
+
+If it runs in `http://localhost:3000`:
+
+```bash
+./queve-nano application add my-app --url http://localhost:3000 --projects all --from any --trusted
+```
+
+It answers with the values that your application needs. `--from any` is safe here, because this platform only listens on your computer.
+
+Give them to your application, with the address `https://127.0.0.1:8443` in place of `https://ai.example.org`. The password of `alice` and `bob` is the one of `echo $DEV_USER_PASSWORD`.
+
+### 4. The certificate
+
+The certificate of your platform is its own, so your application does not trust it. Copy the one that signs it:
+
+```bash
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt platform-ca.crt
+```
+
+And tell your application where it is, only while you develop:
+
+| Your application is in | Before starting it |
+|---|---|
+| Node.js | `export NODE_EXTRA_CA_CERTS=$PWD/platform-ca.crt` |
+| Python | `export SSL_CERT_FILE=$PWD/platform-ca.crt REQUESTS_CA_BUNDLE=$PWD/platform-ca.crt` |
+
+In the browser, accept the warning.
+
+### 5. Try what happens to each user
+
+Sign in as `alice`, and as `bob` in a private window, and look at what your application does in each case:
+
+| To see | Do this |
+|---|---|
+| **A user has no credits left** | Lower the budget of one of their projects. The next request is answered with [a 422, `budget_exceeded`](api.md#errors) |
+| **A user leaves a project** | Take them out of it, as its owner, in the page of the project: `https://127.0.0.1:8443/portal` |
+| **A user does not accept** | Run `./queve-nano application add my-app --no-trusted`, and press *Do not accept* in the page that asks for it |
+
+To lower a budget, open <http://127.0.0.1:4000/ui>, sign in as `admin` with the password of `echo $LITELLM_MASTER_KEY`, and change *Max Budget* in *Teams*. Raise it again to go on.
+
+## Publish your application
+
+When it works, only its configuration changes. **An administrator has to [register it](../administrators/applications.md) in the platform of your organization.** Tell them:
+
+- its address, that cannot change, such as `https://notes.example.org`;
+- in which projects it needs to spend: the personal one of each user, all of them, or some;
+- **from which IP address it is going to ask**, if it does not run on the machine of the platform;
+- if it has to work when the user is not there.
+
+They give you three values, `issuer`, `client_id` and `client_secret`, that take the place of the ones of your computer. Change also the address of the platform. The secret is private: with it, and somebody who signs in, your application can spend.
+
+**Unless they trust your application, each user is asked the first time** if they accept that it spends from their budget. If they do not, the sign-in comes back to you with `error=access_denied`. If they trust it, it is you who has to tell your users.
+
+To try it first with some people, ask the administrator not to mark it as trusted: then each one is asked.
+
+### On the machine of the platform
+
+If your application runs there, it can also ask from the internal network of the platform. There the addresses are shorter: `http://web:8000/applications/projects`, and `http://litellm:4000/v1` for the models. Join its container to it:
+
+```yaml
+services:
+  notes:
+    networks: [platform]
+networks:
+  platform:
+    name: queve-nano_default
+    external: true
+```
