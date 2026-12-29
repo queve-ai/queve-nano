@@ -32,7 +32,7 @@ One command downloads this version in the directory `queve-nano`, inside the one
 <!-- x-release-please-start-version -->
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.9.0 sh
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.10.0 sh
 ```
 
 <!-- x-release-please-end -->
@@ -49,7 +49,7 @@ Afterwards, everything is done with the script `queve-nano` of that directory, n
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh \
-  | QUEVE_NANO_VERSION=0.9.0 sh -s -- --deployment trial
+  | QUEVE_NANO_VERSION=0.10.0 sh -s -- --deployment trial
 ```
 
 <!-- x-release-please-end -->
@@ -79,7 +79,7 @@ Change the address and the email for yours:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh \
-  | QUEVE_NANO_VERSION=0.9.0 sh -s -- --deployment production --edition models-api \
+  | QUEVE_NANO_VERSION=0.10.0 sh -s -- --deployment production --edition models-api \
   --base-url https://ai.example.org --certificate-email admin@example.org
 ```
 
@@ -123,7 +123,7 @@ It adds the sign-in and the page of the projects, so it needs to know who the us
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh \
-  | QUEVE_NANO_VERSION=0.9.0 sh -s -- --deployment production --edition web-admin \
+  | QUEVE_NANO_VERSION=0.10.0 sh -s -- --deployment production --edition web-admin \
   --base-url https://ai.example.org --certificate-email admin@example.org \
   --idp-issuer https://login.example.org/realms/people --idp-client-id queve-nano
 ```
@@ -157,7 +157,7 @@ It adds the web chat, and is what is installed if you do not choose an edition. 
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh \
-  | QUEVE_NANO_VERSION=0.9.0 sh -s -- --deployment production --edition ai-services \
+  | QUEVE_NANO_VERSION=0.10.0 sh -s -- --deployment production --edition ai-services \
   --base-url https://ai.example.org --certificate-email admin@example.org \
   --idp-issuer https://login.example.org/realms/people --idp-client-id queve-nano
 ```
@@ -241,7 +241,7 @@ script uses it and does not ask anything:
 
 ```bash
 mkdir -p queve-nano && cp my-options.env queve-nano/.env
-curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.9.0 sh
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.10.0 sh
 ```
 
 <!-- x-release-please-end -->
@@ -272,7 +272,7 @@ What to put in it depends on what you want:
 
 ```bash
 mkdir queve-nano && cd queve-nano
-curl -fLO https://github.com/queve-ai/queve-nano/releases/download/v0.9.0/queve-nano
+curl -fLO https://github.com/queve-ai/queve-nano/releases/download/v0.10.0/queve-nano
 chmod +x queve-nano
 ./queve-nano install
 ```

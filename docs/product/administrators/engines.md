@@ -98,7 +98,7 @@ the recipe in an empty directory. This is the one of vLLM. For the others, chang
 <!-- x-release-please-start-version -->
 
 ```bash
-curl -fLO https://raw.githubusercontent.com/queve-ai/queve-nano/v0.9.0/editions/models-api/engines/vllm/compose.yaml
+curl -fLO https://raw.githubusercontent.com/queve-ai/queve-nano/v0.10.0/editions/models-api/engines/vllm/compose.yaml
 ```
 
 <!-- x-release-please-end -->
