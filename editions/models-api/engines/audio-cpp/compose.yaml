@@ -34,6 +34,9 @@ services:
       MODEL: ${MODEL:?the model, as in the list of audio.cpp}
       HF_TOKEN: ${HF_TOKEN:-}
       NVIDIA_VISIBLE_DEVICES: ${ENGINE_GPUS:-all}
+      # What it compiles for an old GPU, such as a V100. By default it is lost with the container.
+      CUDA_CACHE_PATH: /app/models/.cuda
+      CUDA_CACHE_MAXSIZE: "4294967296"
     ports:
       - "${ENGINE_BIND:?the address of this machine in the network of the platform}:${ENGINE_PORT:-8000}:8080"
     volumes:

@@ -68,8 +68,11 @@ def test_audio_cpp_knows_its_task(
     }  # fmt: skip
     config = stack(settings, node, choice, ["client"])
     (tmp_path / ".env").write_text(config["environment"])
-    command = read(config["file_contents"], tmp_path)["services"]["audio-cpp"]["command"]
-    assert command[command.index("--task") + 1] == task
+    service = read(config["file_contents"], tmp_path)["services"]["audio-cpp"]
+    assert service["command"][service["command"].index("--task") + 1] == task
+    # What it compiles is in the volume of the models.
+    kept = service["volumes"][0]["target"]
+    assert service["environment"]["CUDA_CACHE_PATH"].startswith(f"{kept}/")
 
 
 def test_the_agent_knows_the_key_of_the_platform() -> None:
