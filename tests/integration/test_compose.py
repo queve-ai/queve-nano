@@ -26,6 +26,12 @@ def test_ports_are_only_published_on_loopback(configured: Stack) -> None:
     assert {port.get("host_ip") for port in ports} == {"127.0.0.1"}
 
 
+def test_the_page_of_the_nodes_does_not_need_ipv6(configured: Stack) -> None:
+    """By default it listens on [::], and does not start if the machine has IPv6 disabled."""
+    komodo = configured.config()["services"]["komodo"]
+    assert komodo["environment"]["KOMODO_BIND_IP"] == "0.0.0.0"
+
+
 def test_third_party_images_are_pinned_by_digest(configured: Stack) -> None:
     services = configured.config()["services"]
     images = [service["image"] for service in services.values() if "build" not in service]

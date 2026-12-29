@@ -86,7 +86,7 @@ curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh
 <!-- x-release-please-end -->
 
 The platform listens on port 443 of all the addresses of the machine, or only on the one of `--bind-address`. Docker publishes it
-even if the firewall of the machine closes it.
+even if the firewall of the machine closes it: to let only some networks in, see [Who can reach it](#who-can-reach-it).
 
 #### Certificate
 
@@ -138,7 +138,7 @@ curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh
   client is asked for, or read from the variable `IDP_CLIENT_SECRET`.
 - **Created by you**, with `--sign-in keycloak` in place of the two options of the provider. In the
   [administration](operate.md#administration) of [Keycloak](https://www.keycloak.org), choose the realm *queve-nano*, and in *Users* create each one, with their
-  email and a password. Nobody can register by themselves.
+  email and a password. In its API, and in the addresses, this realm is called `nano`. Nobody can register by themselves.
 
 Each user has a personal budget of 5 credits a week. To change it, add `--personal-budget`.
 
@@ -166,6 +166,66 @@ curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh
 
 The address of the platform opens the chat, and the page of the projects is in `/portal`. Users sign in in both with the
 same account.
+
+## Who can reach it
+
+Docker publishes its ports apart from the firewall of the machine: closing port 443 in `ufw`, or in the `INPUT` chain of `iptables`, **does not close it**. If only some networks have to reach
+the platform, their list goes in the chain `DOCKER-USER`, that Docker respects. Do it **before** installing.
+
+1. Write this in `/usr/local/sbin/queve-nano-firewall`, with your network interface and your networks. `ip route get 192.0.2.1` says the interface, after `dev`:
+
+    ```sh
+    #!/bin/sh
+    # Who reaches what Docker publishes on this machine.
+    set -eu
+    INTERFACE=eth0
+    NETWORKS="192.0.2.0/24 198.51.100.7"
+
+    iptables -N DOCKER-USER 2>/dev/null || true
+    {
+      echo "*filter"
+      echo ":QUEVE-NANO - [0:0]"
+      echo "-A QUEVE-NANO -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN"
+      for network in $NETWORKS; do echo "-A QUEVE-NANO -s $network -j RETURN"; done
+      echo "-A QUEVE-NANO -j DROP"
+      echo "COMMIT"
+    } | iptables-restore --noflush
+    iptables -C DOCKER-USER -i "$INTERFACE" -j QUEVE-NANO 2>/dev/null ||
+      iptables -I DOCKER-USER -i "$INTERFACE" -j QUEVE-NANO
+    ```
+
+2. Write this in `/etc/systemd/system/queve-nano-firewall.service`. It runs before Docker, so nobody enters while the machine starts:
+
+    ```ini
+    [Unit]
+    Description=Who reaches what Docker publishes
+    Before=docker.service
+    PartOf=docker.service
+
+    [Service]
+    Type=oneshot
+    RemainAfterExit=yes
+    ExecStart=/usr/local/sbin/queve-nano-firewall
+
+    [Install]
+    WantedBy=docker.service
+    ```
+
+3. Start it:
+
+    ```bash
+    sudo chmod 755 /usr/local/sbin/queve-nano-firewall
+    sudo systemctl enable --now queve-nano-firewall
+    ```
+
+4. Check it from a machine of a network that is **not** in the list: `curl https://ai.example.org/healthz` must not answer. From the machine of the platform it always does.
+
+- **Put also the machines that lend their GPU** in the list: they connect to port 443.
+- **It is for everything that Docker publishes** on that interface, also other programs.
+- **With `--certificate letsencrypt`**, the machines of Let's Encrypt have to reach port 443, and they do not say from where. Use [your own certificate](#certificate).
+- **To change the list**, edit it and run `sudo systemctl restart queve-nano-firewall`.
+- **If something loads the firewall of the machine again**, such as `netfilter-persistent`, all these rules are lost, and the ones of Docker too. Run `sudo systemctl restart docker` after it: this script runs again before Docker.
+- **It is only for IPv4.** If the machine also has a public IPv6 address, install with `--bind-address` and its IPv4 address.
 
 ## After it
 

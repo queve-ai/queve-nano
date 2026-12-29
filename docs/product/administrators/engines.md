@@ -176,6 +176,10 @@ normal price, and batches only have 4 at the same time.
 **If it orders the requests by priority**, as vLLM does, connect it by its address with the provider *Hosted vLLM*. It has to accept `priority` in the request, where
 the lowest number goes first and **a request without it counts as 0**.
 
+> [!WARNING]
+> A vLLM that you start needs the option `--scheduling-policy priority`. Without it the chat works, but the flexible requests and the batches fail with `Priority scheduling is not enabled`. If you
+> cannot add it, connect it with the provider *OpenAI-Compatible Endpoints*, as an engine without priorities.
+
 ### A variant of one in the list
 
 If it is made from one of the five, and starts in the same way, the platform can start it: use the recipe of the original with another image, with
