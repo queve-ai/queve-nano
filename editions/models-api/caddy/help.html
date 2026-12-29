@@ -31,6 +31,8 @@
   form { display: flex; gap: .5rem; margin-bottom: .4rem } input { flex: 1; min-width: 0 }
   input, button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 22px }
   button { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; cursor: pointer }
+  table { border-collapse: collapse; width: 100% } th, td { text-align: left; vertical-align: top; padding: .45rem .8rem .45rem 0; border-bottom: 1px solid var(--line) }
+  th { font-size: .85rem; color: var(--muted) } td + td { overflow-wrap: anywhere } td:nth-child(2), td:nth-child(3) { white-space: nowrap } tr.none { color: var(--muted) }
   #answer { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .6rem } #answer p { margin: .4rem 0 }
 </style>
 </head>
@@ -57,7 +59,7 @@
     {{end}}{{if $projects}}<li><a href="/portal" data-t="sign_in">Sign in here</a> <span data-t="sign_in_why">with the account of your organization, to see your projects, who is in them and how many credits you have left.</span></li>
     <li data-t="create">To use the models from a program, create a key there, in the project that is going to pay for it.</li>
     {{else}}<li data-t="ask">Ask the administrator of the platform for a key. It is the password of your programs, and says which project pays for what they use.</li>
-    <li data-t="then_check">Check below that it works, and which models you can use with it.</li>
+    <li data-t="then_check">Check below that it works, and what you can do with it.</li>
     {{end}}<li><span data-t="address">Write the key in your program, with this address:</span> <code id="address"></code><br>
       <a href="https://queve-ai.github.io/queve-nano/product/users/api/" target="_blank" rel="noopener" data-t="guide">See examples in the guide of the API</a></li>
   </ol>
@@ -65,8 +67,8 @@
 
 <section>
   <h2 data-t="check">Check your key</h2>
-  {{if $projects}}<p data-t="check_own">If you have created a key in your projects, or somebody has given you one, you can test it here. You will see if it works, which project it belongs to, how many credits it has left, when they are renewed and which models you can use.</p>
-  {{else}}<p data-t="check_given">If the administrator has given you a key, you can test it here. You will see if it works, which project it belongs to, how many credits it has left, when they are renewed and which models you can use.</p>
+  {{if $projects}}<p data-t="check_own">If you have created a key in your projects, or somebody has given you one, you can test it here. You will see if it works, which project it belongs to, how many credits it has left, when they are renewed, what you can do with it and with which models.</p>
+  {{else}}<p data-t="check_given">If the administrator has given you a key, you can test it here. You will see if it works, which project it belongs to, how many credits it has left, when they are renewed, what you can do with it and with which models.</p>
   {{end}}<form>
     <input type="password" autocomplete="off" placeholder="sk-..." aria-label="Key" required>
     <button data-t="button">Check</button>
@@ -84,14 +86,43 @@
 <script>
 const words = {
   valid: "The key works.", invalid: "This key does not work: it is wrong, or it is blocked.", busy: "The platform is busy. Try again later.",
-  project: "Project", left: "Credits left", of: "of", unlimited: "without a limit", renewed: "Renewed on", models: "Models"
+  project: "Project", left: "Credits left", of: "of", unlimited: "without a limit", renewed: "Renewed on",
+  can: "What you can do", now: "At once", batch: "In a batch", models: "Models", none: "There is no model for this",
+  chat: "Chat, and write text or code", vision: "Look at images, in a chat", tools: "Let an application do things by itself, with tools",
+  embedding: "Search by meaning", rerank: "Order what a search finds", classification: "Classify texts", transcription: "Turn a recording into text",
+  speech: "Turn a text into speech", image: "Make images", video: "Make videos", music: "Make music", unknown: "Nobody has said what they are for"
 };
 const answer = document.querySelector("#answer");
 document.querySelector("#address").textContent = location.origin + "/v1";
 
-function show(lines) {
-  answer.replaceChildren(...lines.map((text) => Object.assign(document.createElement("p"), { textContent: text })));
+const make = (name, options, ...children) => {
+  const made = Object.assign(document.createElement(name), options);
+  made.append(...children);
+  return made;
+};
+
+function show(lines, ...more) {
+  answer.replaceChildren(...lines.map((text) => make("p", { textContent: text })), ...more);
   answer.hidden = false;
+}
+
+// Also what cannot be done here, because there is no model for it.
+const SERVICES = ["chat", "vision", "tools", "embedding", "rerank", "classification", "transcription", "speech", "image", "video", "music"];
+const serves = {
+  vision: (model) => model.architecture.input_modalities?.includes("image") && (model.type ?? "chat") === "chat",
+  tools: (model) => model.tools,
+  unknown: (model) => !SERVICES.includes(model.type)
+};
+
+function services(models) {
+  const row = (cell, className, ...texts) => make("tr", { className }, ...texts.map((textContent) => make(cell, { textContent })));
+  const rows = [...SERVICES, "unknown"].map((service) => [service, models.filter(serves[service] ?? ((model) => model.type === service))]);
+  const mark = (yes) => yes ? "✅" : "❌";
+  return make("table", {}, row("th", "", words.can, words.now, words.batch, words.models), ...rows
+    .filter(([service, found]) => found.length || service !== "unknown")
+    .map(([service, found]) => row("td", found.length ? "" : "none", words[service],
+      mark(found.some((model) => !model.only_batches)), mark(found.some((model) => model.service_classes.batch !== null)),
+      found.map((model) => model.id).join(", ") || words.none)));
 }
 
 document.querySelector("form").addEventListener("submit", async (event) => {
@@ -108,9 +139,7 @@ document.querySelector("form").addEventListener("submit", async (event) => {
     lines.push(words.left + ": " + (data.limit === null ? words.unlimited : number(data.limit_remaining) + " " + words.of + " " + number(data.limit)));
     if (data.limit_reset) lines.push(words.renewed + ": " + new Date(data.limit_reset).toLocaleDateString(document.documentElement.lang));
     const described = models.filter((model) => model.description);
-    lines.push(words.models + ": " + models.map((model) => model.id).join(", "));
-    lines.push(...described.map((model) => model.id + ": " + model.description));
-    show(lines);
+    show(lines, services(models), ...described.map((model) => make("p", { textContent: model.id + ": " + model.description })));
   } catch {
     show([words.busy]);
   }

@@ -161,6 +161,11 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--video-price", type=price, help="credits for a minute of video")
     parser.add_argument("--music-price", type=price, help="credits for a minute of music")
     parser.add_argument("--parallel", type=int, help="requests at the same time")
+    parser.add_argument(
+        "--only-batches",
+        action=argparse.BooleanOptionalAction,
+        help="nobody can use it at once, only in a batch (default: they can)",
+    )
     # What users see, to choose a model.
     parser.add_argument("--description", help="what it is good for, in a few words")
     parser.add_argument("--type", choices=TYPES, help="default: by its price, or chat")
@@ -710,12 +715,14 @@ def new_prices(given: Row, same: list[Row]) -> Row:
 def known(args: argparse.Namespace, node: Row, model: str, prices: Row, same: list[Row]) -> Row:
     """What users see of the model. What is not given is as in the other machines with it."""
     info = same[0]["model_info"] if same else {}
-    kept = {"type", "description", *ABILITIES.values()}
+    kept = {"type", "description", "only_batches", *ABILITIES.values()}
     found = {name: info[name] for name in kept if info.get(name) is not None}
     by_price = next((PRICED[side] for side in prices if side in PRICED), "chat")
     found["type"] = args.type or found.get("type") or by_price
     if args.description:
         found["description"] = args.description
+    if args.only_batches is not None:
+        found["only_batches"] = args.only_batches
     if args.can is not None:
         found |= {field: name in args.can for name, field in ABILITIES.items()}
     context = next((item["context"] for item in node["models"] if item["id"] == model), None)

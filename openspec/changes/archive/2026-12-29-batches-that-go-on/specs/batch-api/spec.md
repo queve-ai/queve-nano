@@ -49,3 +49,28 @@ days after the batch ends, and MUST NOT write it to the logs.
 
 - **WHEN** the owner deletes a batch that has not ended
 - **THEN** it is rejected, and says that it has to be cancelled first
+
+### Requirement: Batches of media
+
+A batch SHALL be able to ask for images and speech, with the same files, budget, deadline and nodes as the others. The entry point SHALL also offer
+images and speech at once, unless the administrator has left the model only for batches.
+
+#### Scenario: Images
+
+- **WHEN** an application creates a batch for `/v1/images/generations`
+- **THEN** each result has the identifier of a file with its image
+
+#### Scenario: Speech
+
+- **WHEN** an application creates a batch for `/v1/audio/speech`
+- **THEN** each result has the identifier of a file with its audio
+
+#### Scenario: At once
+
+- **WHEN** an application asks for an image without a batch
+- **THEN** it receives the image in the answer, at the normal price
+
+#### Scenario: Model only for batches
+
+- **WHEN** an application asks at once for a model that the administrator has left only for batches
+- **THEN** it is rejected, and the message says where to ask for it

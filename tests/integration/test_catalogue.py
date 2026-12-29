@@ -49,7 +49,7 @@ def test_what_is_declared(admin: httpx2.Client, public: httpx2.Client, name: str
                 {"for": "input", "credits": 0.2, "per": 1000000, "unit": "token"},
                 {"for": "output", "credits": 0, "per": 1000000, "unit": "token"},
             ],
-            "service_classes": {"flex": 0.5, "batch": 0.25},
+            "service_classes": {"flex": 0.5, "batch": 0.25}, "only_batches": False,
         }
     }  # fmt: skip
 
@@ -67,7 +67,11 @@ def test_nothing_is_invented(
     assert model["pricing"] == []
     assert image["type"] == "image"
     assert image["pricing"] == [{"for": "output", "credits": 0.5, "per": 1, "unit": "image"}]
-    assert image["service_classes"] == {"flex": None, "batch": 0.25}
+    assert image["service_classes"] == {"flex": 1, "batch": 0.25}
+    add(f"{name}-later", {"only_batches": True}, output_cost_per_image=0.5)
+    later = see(admin, public, models=[f"{name}-later"])[f"{name}-later"]
+    assert later["only_batches"]
+    assert later["service_classes"] == {"flex": None, "batch": 0.25}
 
 
 def test_what_all_the_machines_have(

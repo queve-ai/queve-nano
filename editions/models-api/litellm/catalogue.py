@@ -53,9 +53,9 @@ MODALITIES = {
     "image": ("text", "image"),
     "video": ("text", "video"),
 }
-ONLY_BATCHES = {"speech", "music", "image", "video"}
-# The engine does not receive their priority, and no batch has them.
-NO_CLASSES = {"rerank", "classification"}
+# The engine does not receive the priority of these ones, so nobody gives way.
+NO_PRIORITY = {"rerank", "classification", "speech", "music", "image", "video"}
+NO_BATCHES = {"rerank", "classification"}
 
 
 def common(infos: list[Row], name: str) -> bool | None:
@@ -94,7 +94,8 @@ def describe(name: str, exact: str, deployments: list[Row]) -> Row:
         or item["litellm_params"]["model"].startswith("hosted_vllm/")
         for item in deployments
     )
-    gives_way = priorities and kind not in NO_CLASSES
+    gives_way = priorities and kind not in NO_PRIORITY
+    only_batches = kind == "video" or common(infos, "only_batches") is True
     flexible = float(os.environ["FLEX_PRICE"]) if gives_way else 1
     return {
         "id": name,
@@ -108,14 +109,15 @@ def describe(name: str, exact: str, deployments: list[Row]) -> Row:
         },
         "reasoning": common(infos, "supports_reasoning"),
         "tools": common(infos, "supports_function_calling"),
+        "only_batches": only_batches,
         "pricing": [
             {"for": side, "credits": round(cost * units, 9), "per": units, "unit": unit}
             for price, cost in costs.items()
             for side, unit, units, _ in [PRICES[price]]
         ],
         "service_classes": {
-            "flex": None if kind in ONLY_BATCHES else flexible,
-            "batch": None if kind in NO_CLASSES else float(os.environ["BATCH_PRICE"]),
+            "flex": None if only_batches else flexible,
+            "batch": None if kind in NO_BATCHES else float(os.environ["BATCH_PRICE"]),
         },
     }
 
@@ -126,6 +128,7 @@ async def usable(name: str, deployments: list[Row], project: Row) -> list[Row]:
         "user_api_key_team_id": project.get("id"),
         "user_api_key_team_metadata": {"trusted_nodes": project.get("trusted_nodes")},
     }
+    # As in a batch, which can use all of them.
     for callback in litellm.callbacks:
         if isinstance(callback, CustomLogger):
             try:
@@ -133,7 +136,7 @@ async def usable(name: str, deployments: list[Row], project: Row) -> list[Row]:
                     model=name,
                     healthy_deployments=deployments,
                     messages=None,
-                    request_kwargs={"metadata": data},
+                    request_kwargs={"metadata": data, "service_tier": "batch"},
                 )
             except HTTPException:
                 return []

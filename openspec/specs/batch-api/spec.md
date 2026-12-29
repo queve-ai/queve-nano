@@ -155,7 +155,8 @@ engine that does not attend the interactive requests first, or whose queue is no
 
 ### Requirement: Batches of media
 
-A batch SHALL be able to ask for images and speech, with the same files, budget, deadline and nodes as the others.
+A batch SHALL be able to ask for images and speech, with the same files, budget, deadline and nodes as the others. The entry point SHALL also offer
+images and speech at once, unless the administrator has left the model only for batches.
 
 #### Scenario: Images
 
@@ -167,10 +168,15 @@ A batch SHALL be able to ask for images and speech, with the same files, budget,
 - **WHEN** an application creates a batch for `/v1/audio/speech`
 - **THEN** each result has the identifier of a file with its audio
 
-#### Scenario: Outside a batch
+#### Scenario: At once
 
 - **WHEN** an application asks for an image without a batch
-- **THEN** the entry point answers that it does not exist
+- **THEN** it receives the image in the answer, at the normal price
+
+#### Scenario: Model only for batches
+
+- **WHEN** an application asks at once for a model that the administrator has left only for batches
+- **THEN** it is rejected, and the message says where to ask for it
 
 ### Requirement: Price of the media
 

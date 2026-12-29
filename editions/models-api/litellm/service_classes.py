@@ -23,6 +23,7 @@ PRICE = {"flex": float(os.environ["FLEX_PRICE"]), "batch": float(os.environ["BAT
 PRICES = "_cost_per_"
 # Their engines, or vLLM for these requests, do not have priorities.
 MEDIA = ("aimage_generation", "aimage_edit", "aspeech", "atranscription", "avideo_generation")
+NO_FLEX = ("aimage_generation", "aimage_edit", "aspeech")  # so nobody gives way
 # The other providers reject a request with a field that they do not know.
 ENGINE = "hosted_vllm"
 # What LiteLLM does not pass to an engine of speech. Not the fields that name a file or an address.
@@ -60,8 +61,20 @@ class ServiceClasses(CustomLogger):
         request_kwargs: dict[str, Any] | None = None,
         parent_otel_span: Any = None,  # noqa: ARG002
     ) -> list[Any]:
-        """A flexible request goes where it can give way, if the model is there."""
-        if (request_kwargs or {}).get("service_tier") != "flex":
+        """A flexible request goes where it can give way, if the model is there. What an
+        administrator has left only for batches is not for the others.
+        """
+        tier = (request_kwargs or {}).get("service_tier")
+        if tier != "batch" and healthy_deployments:
+            healthy_deployments = [
+                item
+                for item in healthy_deployments
+                if not (item.get("model_info") or {}).get("only_batches")
+            ]
+            if not healthy_deployments:
+                message = "This model can only be used in batches: see /v1/batches"
+                raise HTTPException(400, {"error": message})
+        if tier != "flex":
             return healthy_deployments
         found = [item for item in healthy_deployments if not in_order(item["litellm_params"])]
         return found or healthy_deployments
@@ -77,13 +90,14 @@ class ServiceClasses(CustomLogger):
         for field in ("priority", "service_tier"):
             extra.pop(field, None)
 
-        media = getattr(call_type, "value", call_type) in MEDIA
+        kind = getattr(call_type, "value", call_type)
+        media = kind in MEDIA
         engine = provider(kwargs) == ENGINE
         tier = kwargs.get("service_tier")
         if engine and not media and tier not in PRIORITY and is_owner(kwargs):
             extra["priority"] = OWNER
         if tier in PRIORITY:
-            price = 1 if tier == "flex" and in_order(kwargs) else PRICE[tier]
+            price = 1 if tier == "flex" and (kind in NO_FLEX or in_order(kwargs)) else PRICE[tier]
             for name, value in kwargs.items():
                 if PRICES in name and value is not None:
                     kwargs[name] = float(value) * price

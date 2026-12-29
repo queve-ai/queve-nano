@@ -181,6 +181,11 @@ project, what is left and its models. The key MUST only be sent to the platform.
 - **WHEN** the key is wrong or is blocked
 - **THEN** the page says that it does not work
 
+#### Scenario: What a key can do
+
+- **WHEN** a person writes a key in that page
+- **THEN** it shows each thing that the platform can do, if it is at once or in a batch, with which models, and the ones that have no model
+
 ### Requirement: Only open source in the gateway
 
 The gateway MUST NOT load the package `litellm-enterprise`, which its image has and whose licence is commercial, and everything that the platform offers SHALL work without it.
@@ -227,7 +232,7 @@ The entry point SHALL offer `/v1/rerank`, charged by token to the key as the oth
 
 ### Requirement: Classify a text
 
-The entry point SHALL offer `/v1/systemone`, for the models that answer questions about a text with probabilities, charged by token to the key as the other requests.
+The entry point SHALL offer `/v1/decisions`, as OpenAI, and `/v1/systemone`, for the models that answer questions about a text with probabilities, charged by token to the key as the other requests.
 
 #### Scenario: Question with several classes
 
