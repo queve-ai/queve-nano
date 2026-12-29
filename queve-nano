@@ -143,8 +143,6 @@ start() {
       > /dev/null
   fi
   [ "$(option MONITORING) $(option LOGS)" != "yes no" ] || compose --profile logs rm --stop --force logs > /dev/null
-  # It only reads the certificate when it starts.
-  [ "$(option CERTIFICATE)" != files ] || compose stop caddy > /dev/null
   echo "Starting. The first time takes several minutes."
   [ -z "$(compose ps --quiet caddy)" ] || replace_all
   compose up --detach --wait --remove-orphans
@@ -373,6 +371,13 @@ case $command in
   help | -h | --help) usage; exit ;;
   install | start | stop | status | logs | backup | restore | upgrade | project | people | application | node | uninstall) needs_docker ;;
   *) usage >&2; exit 2 ;;
+esac
+case "$command ${1:-}" in
+  "start --help" | "stop --help" | "status --help" | "backup --help" | "restore --help" | "upgrade --help" | "uninstall --help") usage; exit ;;
+esac
+case $command in
+  # In a script that arrives by the standard input, Docker would read the rest of it.
+  start | stop | status | backup | upgrade) [ -t 0 ] || exec < /dev/null ;;
 esac
 case $command in
   install) install "$@" ;;
