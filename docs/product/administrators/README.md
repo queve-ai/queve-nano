@@ -35,6 +35,7 @@ edition a task is possible. Without anything there, it always is.
 | Read scanned pages or take data out of documents | `./queve-nano node engine` | [Models for one task](one-task-models.md) | |
 | Choose a language model for a GPU | `./queve-nano node engine`, with the options that work | [Language models](language-models.md) | |
 | Add the machine of somebody | `./queve-nano node add` | [Nodes](nodes.md) | |
+| Update the model of a machine | `./queve-nano node engine`, again | [Update a model](nodes.md#update-a-model) | |
 | Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](look-after-nodes.md#turn-off-a-machine-or-use-it-for-something-else) | |
 | Keep the batches from slowing the chat | `--parallel`, in `node engine`: the most requests of a model | [How many at the same time](batches.md#how-many-requests-at-the-same-time) | |
 | Keep the GPU for the interactive use at some hours | `BATCH_PAUSE_HOURS`, in `.env`: when the batches wait | [When they wait](batches.md#when-they-wait) | |
@@ -48,7 +49,7 @@ edition a task is possible. Without anything there, it always is.
 
 ## What to look at from time to time
 
-- **The disk.** The models, the copies and the batches take the most, and nothing deletes the old
+- **The disk**, also the one of [the nodes](nodes.md#update-a-model). The models, the copies and the batches take the most, and nothing deletes the old
   copies.
 - **The copies.** They stay on the same machine: take them to another one, protected, because they have
   the secrets.
