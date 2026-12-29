@@ -87,9 +87,7 @@ The owner of the machine runs one command, once. The administrator does everythi
 
 ### Options, and changes
 
-- To **change the engine or the model**, run `node engine` again. The machine downloads the new image
-  while the node still serves, and then it waits until the answers in progress end. Until the new
-  model is loaded, the node serves nothing.
+- To **change the engine or the model**, run `node engine` again: see [Update a model](#update-a-model).
 - The models of [images, audio and video](images-and-audio.md) need another engine, or another price.
 - `--args` are [the options of the engine](engines.md#the-options-of-each-engine), as its authors document them. If it is only one
   option, write `--args=--option`, with an equals sign.
@@ -111,6 +109,40 @@ The owner of the machine runs one command, once. The administrator does everythi
 - The engine does not open any port, not even on the machine itself. Only the tunnel reaches it.
 - The machine has to reach the platform at its `BASE_URL`: a trial on `127.0.0.1` cannot have
   managed nodes.
+
+### Update a model
+
+To update a model, or its engine, is to stop one and start another. It needs two things on the disk of the machine: the **image**, that is the program, and the **weights**, that are the model.
+
+**If you have another free GPU, nobody notices it.** Start the new one in another node, and then change the alias: see [Replace a model](models.md#replace-and-retire-a-model).
+
+**If you only have that GPU, there is a cut.** Run `node engine` again, with the new model or the new image. This is what happens:
+
+| Step | Does the previous model answer? |
+|---|---|
+| 1. The machine downloads the image, if it does not have it | ✅ |
+| 2. The answers in progress end, 10 minutes at most | ✅ those ones, and no new requests |
+| 3. The previous engine stops, and the new one starts | ❌ |
+| 4. It downloads the weights, if it does not have them | ❌ |
+| 5. It loads them in the GPU | ❌ |
+
+The cut is from some seconds, with a small model that is already on the disk, to many minutes, with a large one that has to be downloaded. Do it when few people use it. `./queve-nano node list` says `starting` until it ends.
+
+**To go back**, repeat the command of before. It downloads nothing, because the previous image and weights stay on the disk. So write down the command that works, with its version of the image.
+
+**Nobody deletes what is no longer used.** On the machine, this says what each model of Hugging Face takes in the node `lab-1`:
+
+```bash
+docker run --rm -v queve-nano-lab-1_models:/models alpine find /models -name 'models--*' -prune -exec du -sh {} +
+```
+
+To delete one that you are not going to use, write its directory as the previous command shows it, because it is not the same with all the engines. For example:
+
+```bash
+docker run --rm -v queve-nano-lab-1_models:/models alpine rm -r /models/hub/models--OWNER--NAME
+```
+
+The images are deleted with `docker images` and `docker rmi`.
 
 ### Several models on one machine
 
