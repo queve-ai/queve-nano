@@ -8,6 +8,7 @@ Several applications have used the platform together, and found what they need f
   done. With a video it was worse: the platform waited 10 minutes for the engine and asked for the same video again.
 - **A batch that waits for its budget does not say it.** It looks as if it was working.
 - **A batch cannot be deleted.** What a person wrote stays 7 days.
+- **A model that orders what a search finds cannot be used from outside.** A node can have it, and the entry point does not let its requests in.
 - **An application does not know who has left** until they sign in again, which may never happen.
 
 ## What Changes
@@ -15,12 +16,14 @@ Several applications have used the platform together, and found what they need f
 - When an application asks for another key, its batches go on with it. If its keys are ended, or the person or the project are no longer active, they stop as before: that is how a stolen key is cut.
 - The object of a batch has `paused`, with a reason and when it tries again.
 - `DELETE /v1/batches/{id}`, for a batch that has ended.
+- The entry point has `/v1/rerank`, with the keys, the budgets and the price by token of the others.
 - `POST /applications/people/check` says who is active, and in which of the projects of the application.
 
 ## Discarded
 
 - **Batches that only depend on the person and the project**, without any key: LiteLLM charges and limits by key, and a person could not stop a batch by deleting it.
 - **Another status**, such as `paused`: the libraries of OpenAI do not know it.
+- **A lower priority and price for `/v1/rerank` in the flexible class**: LiteLLM does not pass the priority to the engine, so nobody would give way.
 - **The members of a project**: an application would receive people who have never used it.
 
 ## Impact

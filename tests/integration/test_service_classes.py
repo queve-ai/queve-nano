@@ -105,6 +105,26 @@ def test_flexible_requests_give_way_and_are_cheaper(
     assert cost(flexible) == pytest.approx(cost(normal) / 2)
 
 
+def test_rerank(public: httpx2.Client, team: dict[str, str]) -> None:
+    body = {"model": "use", "query": "a", "documents": ["one", "three", "four"], "top_n": 2}
+    headers = {"Authorization": f"Bearer {team['key']}"}
+
+    def rerank(**fields: Any) -> httpx2.Response:
+        return public.post("/v1/rerank", headers=headers, json={**body, **fields})
+
+    answer = rerank()
+    assert answer.status_code == 200, answer.text
+    assert [result["index"] for result in answer.json()["results"]] == [1, 2]
+    assert cost(answer) == pytest.approx(20 * PRICE)
+    # The engine does not receive any priority, so nobody gives way and it is not cheaper.
+    assert cost(rerank(service_tier="flex")) == pytest.approx(20 * PRICE)
+    assert rerank(service_tier="batch").status_code == 400
+    assert rerank(model="unknown").status_code in {400, 401, 403}
+    assert public.post("/v1/rerank", json=body).status_code == 401
+    for path in ("/rerank", "/v2/rerank"):  # they do not arrive at the gateway
+        assert "results" not in public.post(path, headers=headers, json=body).text
+
+
 def test_a_retry_does_not_change_the_price(public: httpx2.Client, team: dict[str, str]) -> None:
     text = f"fail once {uuid.uuid4().hex}"
     answer = ask(public, team, text=text, service_tier="flex", num_retries=2)

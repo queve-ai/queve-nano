@@ -34,6 +34,16 @@ def embedding(body: dict[str, Any]) -> dict[str, Any]:
     return {"object": "list", "model": body["model"], "data": data, "usage": usage}
 
 
+def rerank(body: dict[str, Any]) -> dict[str, Any]:
+    """The longest one first."""
+    order = sorted(enumerate(body["documents"]), key=lambda item: -len(item[1]))
+    results = [
+        {"index": index, "document": {"text": text}, "relevance_score": len(text) / 100}
+        for index, text in order[: body.get("top_n") or len(order)]
+    ]
+    return {"id": "a", "model": body["model"], "results": results, "usage": {"total_tokens": 20}}
+
+
 def read_form(kind: str, content: bytes) -> dict[str, Any]:
     message = BytesParser().parsebytes(f"Content-Type: {kind}\r\n\r\n".encode() + content)
     body: dict[str, Any] = {}
@@ -96,8 +106,8 @@ class Engine(BaseHTTPRequestHandler):
         if "/images/" in self.path or self.path.endswith(("/audio/transcriptions", "/videos")):
             self.answer(media(self.path, body))
             return
-        if "input" in body:
-            self.answer(embedding(body))
+        if "input" in body or "documents" in body:
+            self.answer(rerank(body) if "documents" in body else embedding(body))
             return
         text = body["messages"][-1]["content"] if "messages" in body else body["prompt"]
         if text.startswith("slow"):

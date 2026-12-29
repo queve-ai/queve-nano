@@ -76,10 +76,26 @@ curl https://ai.example.org/api/v1/models -H "Authorization: Bearer $KEY"
 For embeddings, ask for the exact name. The vectors of two models cannot be compared, so a change of
 model would mean calculating them all again.
 
+### Order what a search finds
+
+A model of the type `rerank` says which texts answer a question best. Search first with embeddings, and give it the best ones:
+
+```bash
+curl https://ai.example.org/v1/rerank -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{
+  "model": "a-rerank-model",
+  "query": "When does the library close?",
+  "documents": ["The library opens at nine.", "It closes at eight in the evening.", "Books are lent for two weeks."],
+  "top_n": 2
+}'
+```
+
+`results` has the best ones first, each one with its `index` in your list and its `relevance_score`. The format is the one of [Cohere](https://docs.cohere.com/reference/rerank), because OpenAI has none, so its
+library does not have this request. It costs the same in the flexible class, and it cannot go in a batch.
+
 ## What there is
 
-The available paths are `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`,
-`/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`. `/api/v1/key` says
+The available paths are `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`, `/v1/rerank`,
+`/v1/audio/transcriptions`, `/v1/models` and, for [batches](#batches), `/v1/files` and `/v1/batches`. `/api/v1/key` says
 [what is left](#what-is-left), and `/api/v1/models`, [what each model is for](#what-each-one-is-for-and-what-it-costs).
 
 ## What is left

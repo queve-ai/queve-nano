@@ -215,3 +215,12 @@ in credits. What nobody has declared MUST be `null`, and never a *no*. It MUST N
 
 - **WHEN** an administrator approves a model
 - **THEN** its longest conversation is the one that the engine says, without writing it
+
+### Requirement: Order what a search finds
+
+The entry point SHALL offer `/v1/rerank`, charged by token to the key as the other requests, and at the same price in the flexible class.
+
+#### Scenario: Texts for a question
+
+- **WHEN** an application sends a question and some texts to a model of the type `rerank`
+- **THEN** it receives the positions of the best ones, from the best to the worst, and its key spends the tokens
