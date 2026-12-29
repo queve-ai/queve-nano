@@ -374,6 +374,9 @@ case $command in
   install | start | stop | status | logs | backup | restore | upgrade | project | people | application | node | uninstall) needs_docker ;;
   *) usage >&2; exit 2 ;;
 esac
+case "$command ${1:-}" in
+  "start --help" | "stop --help" | "status --help" | "backup --help" | "restore --help" | "upgrade --help" | "uninstall --help") usage; exit ;;
+esac
 case $command in
   # In a script that arrives by the standard input, Docker would read the rest of it.
   start | stop | status | backup | upgrade) [ -t 0 ] || exec < /dev/null ;;

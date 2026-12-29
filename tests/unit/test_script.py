@@ -1,6 +1,7 @@
 """What the script checks before doing anything, with a Docker that is not real."""
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -77,7 +78,7 @@ def test_it_does_not_install_twice(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("version", "said"), [("--help", "Write a version"), ("9.9.9", "does not exist")]
+    ("version", "said"), [("--now", "Write a version"), ("9.9.9", "does not exist")]
 )
 def test_an_upgrade_to_nothing_does_not_copy_anything(
     tmp_path: Path, version: str, said: str
@@ -151,3 +152,15 @@ def test_the_rest_of_a_script_that_arrives_by_the_input(tmp_path: Path) -> None:
         text=True,
     )
     assert "the rest" in done.stdout
+
+
+@pytest.mark.parametrize("command", ["uninstall", "upgrade", "restore", "start"])
+def test_asking_for_help_changes_nothing(tmp_path: Path, command: str) -> None:
+    environment = installed(tmp_path, "internal")
+    done = subprocess.run(
+        [tmp_path / "queve-nano", command, "--help"],
+        env=environment, check=True, input="", capture_output=True, text=True,
+    )  # fmt: skip
+    assert "Usage:" in done.stdout
+    log = (tmp_path / "log").read_text(encoding="utf-8")
+    assert not {" up ", " down ", " run "} & set(re.findall(r" \w+ ", log))
