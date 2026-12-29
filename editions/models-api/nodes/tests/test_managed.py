@@ -91,6 +91,13 @@ def test_engines_that_take_turns_in_a_node(tmp_path: Path) -> None:
     assert volumes["audio-cpp"] not in others
 
 
+def test_the_filter_waits_for_a_large_image() -> None:
+    """Creating the container of an engine of 18 GB took more than its 30 seconds."""
+    policy = (ROOT / "editions/models-api/nodes/sockguard/managed-node.yaml").read_text("utf-8")
+    for name in ("response_header_timeout", "request_timeout"):
+        assert re.search(rf"^  {name}: 30m$", policy, re.MULTILINE), name
+
+
 def test_the_agent_knows_the_key_of_the_platform() -> None:
     assert public_key("a" * 32) == public_key("a" * 32) != public_key("b" * 32)
     # The start of any X25519 key.
