@@ -2,6 +2,9 @@
 
 It says what the administrator has declared, in `model_info`. The answers of LiteLLM turn what
 nobody has declared into `false`; here it is `null`. Only about the models of the key of who calls.
+
+It also rejects a request for a model of another type, before the engine receives it. The engine
+answers 404, and LiteLLM takes it as a fault of the machine: nobody has the model for some seconds.
 """
 
 import os
@@ -53,6 +56,34 @@ MODALITIES = {
     "image": ("text", "image"),
     "video": ("text", "video"),
 }
+# The address of each type.
+OPENAI = "/api/openai/v1"
+ADDRESSES = {
+    "chat": f"{OPENAI}/chat/completions",
+    "embedding": f"{OPENAI}/embeddings",
+    "rerank": "/api/queve/v1/rerank",
+    "classification": f"{OPENAI}/decisions",
+    "transcription": f"{OPENAI}/audio/transcriptions",
+    "speech": f"{OPENAI}/audio/speech",
+    "music": f"{OPENAI}/audio/speech",
+    "image": f"{OPENAI}/images/generations",
+    "video": f"{OPENAI}/batches",
+}
+# The types that each kind of request of LiteLLM can use. The others are not checked.
+ACCEPTS = {
+    "acompletion": {"chat"},
+    "atext_completion": {"chat"},
+    "aresponses": {"chat"},
+    "anthropic_messages": {"chat"},
+    "aembedding": {"embedding"},
+    "arerank": {"rerank"},
+    "adecisions": {"classification"},
+    "atranscription": {"transcription"},
+    "aspeech": {"speech", "music"},
+    "aimage_generation": {"image"},
+    "aimage_edit": {"image"},
+    "avideo_generation": {"video"},
+}
 # The engine does not receive the priority of these ones, so nobody gives way.
 NO_PRIORITY = {"rerank", "classification", "speech", "music", "image", "video"}
 
@@ -80,7 +111,7 @@ def describe(name: str, exact: str, deployments: list[Row]) -> Row:
         for price in PRICES
         if (found := [each[price] for each in prices if each.get(price) is not None])
     }
-    kind = first(infos, "type") or TYPES.get(first(infos, "mode") or "")
+    kind = type_of({name: first(infos, name) for name in ("type", "mode")})
     kind = kind or next((PRICES[price][3] for price in costs if PRICES[price][3]), None)
     lengths = [info.get("max_input_tokens") for info in infos]
     vision = common(infos, "supports_vision")
@@ -171,4 +202,19 @@ async def catalogue(request: Request) -> JSONResponse:
     return JSONResponse({"data": found})
 
 
-hook = CustomLogger()
+def type_of(info: Row) -> str | None:
+    """What the administrator has declared, if they have."""
+    return info.get("type") or TYPES.get(info.get("mode") or "")
+
+
+class RightType(CustomLogger):
+    async def async_pre_call_deployment_hook(self, kwargs: Row, call_type: Any) -> Row:
+        kind = type_of(kwargs.get("model_info") or {})
+        accepted = ACCEPTS.get(getattr(call_type, "value", call_type))
+        if kind in ADDRESSES and accepted and kind not in accepted:
+            message = f"This model is of the type {kind}. Its address is {ADDRESSES[kind]}"
+            raise litellm.BadRequestError(message, model="", llm_provider="")
+        return kwargs
+
+
+hook = RightType()

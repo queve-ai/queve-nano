@@ -100,3 +100,54 @@ def test_an_upgrade_to_nothing_does_not_copy_anything(
     asked = log.read_text(encoding="utf-8") if log.exists() else ""
     assert "exec" not in asked
     assert not (tmp_path / "backups").exists()
+
+
+# It has an entry until somebody stops it, and reads whatever arrives, as the real one.
+RUNNING = """#!/bin/sh
+echo "docker $*" >> "$LOG"
+case "$*" in
+  "compose version --short") echo 2.24.0 ;;
+  "compose ps --quiet caddy") grep -q "stop caddy" "$LOG" || echo entry ;;
+  info*) ;;
+  *) cat > /dev/null ;;
+esac
+"""
+
+
+def installed(directory: Path, certificate: str) -> dict[str, str]:
+    shutil.copy(ROOT / "queve-nano", directory)
+    (directory / "compose.yaml").touch()
+    options = f"RELEASE=test\nCERTIFICATE={certificate}\nBASE_URL=https://ai.example.org\n"
+    (directory / ".env").write_text(options, encoding="utf-8")
+    docker = directory / "bin" / "docker"
+    docker.parent.mkdir()
+    docker.write_text(RUNNING, encoding="utf-8")
+    docker.chmod(0o755)
+    path = f"{docker.parent}:{os.environ['PATH']}"
+    return {**os.environ, "PATH": path, "LOG": str(directory / "log")}
+
+
+@pytest.mark.parametrize("certificate", ["files", "internal"])
+def test_the_entry_is_replaced_the_last_one(tmp_path: Path, certificate: str) -> None:
+    """And by itself: with the others, it stops until all of them have started."""
+    environment = installed(tmp_path, certificate)
+    subprocess.run([tmp_path / "queve-nano", "start"], env=environment, check=True, input="")
+    done = (tmp_path / "log").read_text(encoding="utf-8").splitlines()
+    assert "docker compose stop caddy" not in done
+    again = "--force-recreate " if certificate == "files" else ""  # it reads it when it starts
+    entry = done.index(f"docker compose up --detach --wait --no-deps {again}caddy")
+    assert entry < done.index("docker compose up --detach --wait --remove-orphans")
+
+
+def test_the_rest_of_a_script_that_arrives_by_the_input(tmp_path: Path) -> None:
+    environment = installed(tmp_path, "internal")
+    script = f"{tmp_path}/queve-nano start\necho the rest\n"
+    done = subprocess.run(
+        ["/bin/bash", "-s"],
+        env=environment,
+        check=True,
+        input=script,
+        capture_output=True,
+        text=True,
+    )
+    assert "the rest" in done.stdout

@@ -291,6 +291,11 @@ only if it changes.
 - **THEN** the upgrade stops with an error, and the previous one goes on answering
 - **AND** the administrator sees the last messages of the new one, and how to go back
 
+#### Scenario: Upgrade with the certificate of the organization
+
+- **WHEN** a platform with the certificate of the organization is upgraded or started again
+- **THEN** the services are replaced one after another, and the entry the last one, that reads the certificate again
+
 ### Requirement: Editions
 
 An administrator SHALL choose one edition: only the API of the models, also the web pages, or also the services for people. Each
