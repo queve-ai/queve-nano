@@ -195,7 +195,7 @@ You can leave when you want.
     The images of the engines take the most: `docker images` lists them, and `docker rmi` deletes them.
 
 **If the platform no longer exists**, nobody can send you that command, and its engine goes on in your GPU. If you left it to the platform, `docker compose ls` shows two projects of it, such as `queve-nano-agent-lab-1` and
-`queve-nano-lab-1`. Stop first the agent, and then the engine. The models stay:
+`queve-nano-lab-1`. Stop first the agent, and then the engine. The models stay, and a new node with the same name uses them again. To delete them, look at the step 3:
 
 ```bash
 docker compose --project-name queve-nano-agent-lab-1 down --volumes
