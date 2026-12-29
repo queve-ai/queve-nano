@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.1](https://github.com/queve-ai/queve-nano/compare/v0.9.0...v0.9.1) (2026-12-29)
+
+
+### Bug fixes
+
+* a key of a project that does not exist gets a 401, not a 503 ([276ddd0](https://github.com/queve-ai/queve-nano/commit/276ddd05131aeba6c81bc27567065b01e28b0780))
+* install with a .env that only has options ([276ddd0](https://github.com/queve-ai/queve-nano/commit/276ddd05131aeba6c81bc27567065b01e28b0780))
+* start on a machine without IPv6 ([276ddd0](https://github.com/queve-ai/queve-nano/commit/276ddd05131aeba6c81bc27567065b01e28b0780))
+* the first visit can start with the chat, without staying in the sign-in ([276ddd0](https://github.com/queve-ai/queve-nano/commit/276ddd05131aeba6c81bc27567065b01e28b0780))
+* the log of the entry does not keep the codes of the sign-in ([276ddd0](https://github.com/queve-ai/queve-nano/commit/276ddd05131aeba6c81bc27567065b01e28b0780))
+
 ## [0.9.0](https://github.com/queve-ai/queve-nano/compare/v0.8.0...v0.9.0) (2026-12-28)
 
 
