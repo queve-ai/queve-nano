@@ -54,8 +54,11 @@ For another one, look in its guide for *OpenAI compatible* or *custom base URL*.
 
     ```bash
     export NANO_API_KEY=sk-...
+    export OPENCODE_DISABLE_MODELS_FETCH=1
     opencode
     ```
+
+    With the second line it does not connect to `models.opencode.ai` when it starts, to ask for the list of the models of other companies. You do not need that list.
 
 3. Choose a model with `/models`. It reads the list from the platform.
 
