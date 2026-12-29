@@ -112,8 +112,8 @@ not stop the platform: repair what fails and run `./queve-nano start`, or [go ba
 
 The same happens with `./queve-nano start`, after a change in `.env`.
 
-A release can be upgraded from any one with the same second number, or the previous one: to 0.9.2, from any 0.8 or 0.9.
-From an older one, go through each second number: `./queve-nano upgrade 0.9.0`, and then the next one.
+A release can be upgraded from any one with the same second number, or the previous one: to 0.10.2, from any 0.9 or 0.10.
+From an older one, go through each second number: `./queve-nano upgrade 0.10.0`, and then the next one.
 
 > [!IMPORTANT]
 > **0.7 and the ones before cannot be upgraded to 0.8**, which has another structure: `upgrade` says so, and changes

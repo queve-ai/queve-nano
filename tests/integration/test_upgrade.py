@@ -14,13 +14,13 @@ from .test_release import IMAGE, Release, free_port, run
 
 # The first one of the previous minor version, and the last one that is published.
 # The ones before cannot be upgraded. Afterwards, the first one of the previous minor version.
-FIRST_WITH_EDITIONS = (0, 8, 0)
+FIRST_WITH_EDITIONS = (0, 10, 0)
 LATEST = "https://github.com/queve-ai/queve-nano/releases/latest"
 # Seconds without an answer: what the entry takes to be created again, if it changes.
 CUT = 10
 # Without the model, only if its engine changes: it loads the model again.
 ENGINE_CUT = 60
-ANSWERS = "chat/completions"
+ANSWERS = "/api/openai/v1/chat/completions"
 CHAT = "the chat"
 # Seconds in which nobody can sign in and write in the chat: all of its many steps have to work.
 CHAT_CUT = 45
@@ -42,7 +42,7 @@ class People:
         self.long = ""
         self.conversations = 0
         self.stop = threading.Event()
-        parts = ("/", "/healthz", "/auth/realms/nano", "models", ANSWERS)
+        parts = ("/", "/healthz", "/auth/realms/nano", "/api/openai/v1/models", ANSWERS)
         self.threads = [threading.Thread(target=self.ask, args=(part,)) for part in parts]
         self.threads.append(threading.Thread(target=self.write_in_the_chat))
         if long:
@@ -52,21 +52,13 @@ class People:
         messages = [{"role": "user", "content": "Hello"}]
         return {"model": self.deployment.model, "messages": messages, **options}
 
-    def address(self, client: httpx2.Client, path: str) -> str:
-        """Of the version that answers now. Before 0.10 it was another one."""
-        if path.startswith("/"):
-            return path
-        new = f"/api/openai/v1/{path}"
-        return new if client.get(new, headers=self.key).status_code != 404 else f"/v1/{path}"
-
-    def ask(self, name: str) -> None:
-        self.cuts[name] = 0
+    def ask(self, path: str) -> None:
+        self.cuts[path] = 0
         failing = 0.0  # since when
         with self.deployment.client() as client:
             while not self.stop.is_set():
                 asked = time.monotonic()
                 try:
-                    path = self.address(client, name)
                     if path.endswith("completions"):
                         answer = client.post(path, headers=self.key, json=self.body(max_tokens=2))
                     else:
@@ -76,7 +68,7 @@ class People:
                     )
                 except httpx2.HTTPError as error:
                     problem = repr(error)
-                failing = self.note(name, problem, failing or asked)
+                failing = self.note(path, problem, failing or asked)
                 time.sleep(REST)
 
     def note(self, part: str, problem: str, since: float) -> float:
@@ -109,9 +101,7 @@ class People:
         body = self.body(max_tokens=2000, ignore_eos=True, stream=True)
         with (
             self.deployment.client() as client,
-            client.stream(
-                "POST", self.address(client, "chat/completions"), headers=self.key, json=body
-            ) as answer,
+            client.stream("POST", ANSWERS, headers=self.key, json=body) as answer,
         ):
             for line in answer.iter_lines():
                 self.long = line or self.long
