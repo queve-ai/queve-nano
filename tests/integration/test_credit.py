@@ -62,6 +62,17 @@ def test_a_key_that_has_ended(public: httpx2.Client, admin: httpx2.Client, path:
         assert "data" not in answer.json()
 
 
+@pytest.mark.parametrize("path", ["/api/v1/key", "/api/v1/models"])
+def test_a_key_of_a_project_that_does_not_exist(
+    public: httpx2.Client, admin: httpx2.Client, path: str
+) -> None:
+    """LiteLLM lets an administrator create it."""
+    key = create(admin, "/key/generate", team_id=f"team-{uuid.uuid4()}")["key"]
+    answer = public.get(path, headers={"Authorization": f"Bearer {key}"})
+    assert answer.status_code == 401, answer.text
+    assert "data" not in answer.json()
+
+
 def test_the_credit_of_a_key_of_the_page_of_litellm(
     public: httpx2.Client, admin: httpx2.Client
 ) -> None:

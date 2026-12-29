@@ -214,6 +214,8 @@ jobs:
         with:
           version: 0.14.0
       - run: uv sync --locked
+      - if: matrix.part == 'the rest'
+        run: uv run playwright install --with-deps chromium-headless-shell
       - env:
           FILES: ${{ matrix.files }}
         run: |

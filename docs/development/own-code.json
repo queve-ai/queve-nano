@@ -39,10 +39,12 @@
   "The chat, joined to the gateway": {
     "code": [
       "editions/ai-services/chat/litellm/create-chat-key.py",
-      "editions/ai-services/chat/librechat/update-address.js"
+      "editions/ai-services/chat/librechat/update-address.js",
+      "editions/ai-services/chat/librechat/sw-heal.js"
     ],
     "tests": [
-      "tests/integration/test_chat.py"
+      "tests/integration/test_chat.py",
+      "tests/integration/test_real_browser.py"
     ]
   },
   "The sign-in, joined to the platform": {

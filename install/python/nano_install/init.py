@@ -514,7 +514,9 @@ def run(args: argparse.Namespace) -> None:
     path = args.directory / ".env"
     saved = read(path)
     found = modules()
-    if saved.get("DEPLOYMENT") and "DATABASES" not in saved:
+    # With only options, nothing has been installed yet; and development has only secrets.
+    installed = saved.get("DEPLOYMENT") and saved.get("LITELLM_MASTER_KEY")
+    if installed and "DATABASES" not in saved:
         sys.exit(
             "This deployment is from a version before 0.8, and cannot be upgraded. Nothing has"
             " changed. Install this version in another directory, and create the keys again."
@@ -539,7 +541,7 @@ def run(args: argparse.Namespace) -> None:
     # Apart, because people notice when these are created again.
     entry = r"caddyfile|help(-es)?|[\w-]+-(routes|sites)"
     calculated["CADDY_HASH"] = config_hash(paths, values, entry)
-    calculated["CHAT_HASH"] = config_hash(paths, values, "librechat")
+    calculated["CHAT_HASH"] = config_hash(paths, values, r"librechat(-heal)?")
     write_env(path, options | new | calculated, options, found)
     print("The configuration is ready, in .env.")
 

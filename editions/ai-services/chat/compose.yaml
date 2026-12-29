@@ -52,6 +52,8 @@ services:
     configs:
       - source: librechat
         target: /app/librechat.yaml
+      - source: librechat-heal
+        target: /app/client/dist/sw-heal.js
     volumes:
       - ca:/ca:ro
     cap_drop: [ALL]
@@ -178,6 +180,8 @@ configs:
     file: editions/ai-services/chat/litellm/create-chat-key.py
   librechat:
     file: editions/ai-services/chat/librechat/librechat.yaml
+  librechat-heal:
+    file: editions/ai-services/chat/librechat/sw-heal.js
   update-address:
     file: editions/ai-services/chat/librechat/update-address.js
   chat-client:
