@@ -893,7 +893,7 @@ Choose the model, and copy its command:
 - **Qwen4 35B mixes languages.** In Spanish, without reasoning, from 25 to 69 of each 100 answers had some word in another one, almost always a single one in Chinese. In English, from 2 to 4. The
   rest of the answer is right. Do not use a presence penalty: it makes it worse. There are [weights that correct it](#qwen4-35b-with-the-languages-corrected).
 - **Gemma 4 26B does not answer well about long texts in vLLM.** From some 64,000 tokens on, its reasoning repeats itself or changes to another language, and it finds fewer things. On the RTX PRO 4000, with vLLM 0.34.0, of
-  38 questions about legal documents, it answered 27 well with 32,000 tokens, 19 with 64,000 and 20 with 128,000. With llama.cpp it does not happen, from 27 to 30, but it reads three times more slowly.
+  38 questions about legal documents, it answered 27 well with 32,000 tokens, 19 with 64,000 and 20 with 128,000. With llama.cpp it does not happen, from 27 to 30, but it reads somewhat more slowly.
   On the H100 NVL and the GB10 it has not been checked, and their commands have the same limit as a precaution. **For long documents, use Qwen4**, that answered 31 well with 64,000 tokens, and 34 with 128,000.
 - **Muse Glimmer 1.5 ignores the JSON schema**, without an error, in the image of these tests. It only answers in
   JSON if the message also asks for it.

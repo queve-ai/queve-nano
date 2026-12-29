@@ -321,8 +321,13 @@ NVL, it makes 5 seconds of video of 832x480 in 5 minutes, and takes 32 GB of its
       --args "--enforce-eager --vae-use-tiling"
     ```
 
-- Users have to ask for `"num_frames": 81, "fps": 16, "num_inference_steps": 40, "guidance_scale": 4.0,
-  "guidance_scale_2": 3.0, "boundary_ratio": 0.875, "flow_shift": 5.0`.
+Users have to ask for these options, that are not the same for both:
+
+| Video | Options of the request |
+|---|---|
+| From a text | `"num_frames": 81, "fps": 16, "num_inference_steps": 40, "guidance_scale": 4.0, "guidance_scale_2": 3.0, "boundary_ratio": 0.875, "flow_shift": 5.0` |
+| From an image | `"num_frames": 81, "fps": 16, "num_inference_steps": 40, "guidance_scale": 3.5, "guidance_scale_2": 3.5, "boundary_ratio": 0.9, "flow_shift": 3.0` |
+
 - **Give it a GPU of its own.** It works on a video for minutes, and nothing else can go before.
 
 ### Music
@@ -377,7 +382,7 @@ Choose the model, and copy its command:
 - **On an NVIDIA V100**, ACE-Step fails with `found no finite logits`, without the option
   of its command. HeartMuLa does not need anything.
 - With HeartMuLa, the song can end before the length you ask for.
-- **Without a GPU**, 20 seconds of a song take 2 minutes, with 8 processors and 8 GB of memory.
+- **Without a GPU**, 20 seconds of a song of ACE-Step take 2 minutes, with 8 processors and 8 GB of memory.
 - It makes one song at a time, and the others wait. A batch waits up to 6 hours for each one, with the queue.
 - It has no key. On a managed node only the platform reaches it. On another machine, leave its port only in a private
   network.
