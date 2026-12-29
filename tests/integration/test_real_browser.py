@@ -73,8 +73,7 @@ def test_an_application_that_is_not_trusted(
     try:
         page = chromium.new_context(locale="es").new_page()
         asked, url = enter(page, "cancel")
-        assert "notes.example.org" in asked
-        assert "quiere usar tu cuenta" in asked
+        assert f"{name} (notes.example.org) quiere usar tu cuenta" in asked
         assert "de tu proyecto personal" in asked
         assert "error=access_denied" in url
         assert "code=" in enter(page, "accept")[1]

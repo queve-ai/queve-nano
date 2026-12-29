@@ -1,7 +1,7 @@
 {
 	admin off
 	# Browsers do not send the name of the server when it is an IP address.
-	default_sni 127.0.0.1
+	default_sni {$SITE_HOST:127.0.0.1}
 	skip_install_trust
 	# Port 80 has its own site.
 	auto_https disable_redirects

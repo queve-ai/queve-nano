@@ -170,7 +170,7 @@ def test_upgrade_needs_the_copy(release: Release, tmp_path: Path) -> None:
     release.environment["PATH"] = f"{tmp_path}:{path}"
     try:
         with pytest.raises(AssertionError, match="nothing has changed"):
-            release.script("upgrade", "9.9.9")
+            release.script("upgrade", "test")
     finally:
         release.environment["PATH"] = path
     assert release.env_file.read_text(encoding="utf-8") == before
