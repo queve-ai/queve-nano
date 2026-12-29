@@ -28,6 +28,7 @@ ENGINES = {
     "sglang": "SGLang",
     "llama-cpp": "llama.cpp",
     "audio-cpp": "audio.cpp",
+    "sd-cpp": "stable-diffusion.cpp",
 }
 # Where each recipe listens, inside its network.
 ADDRESSES = {
@@ -36,7 +37,10 @@ ADDRESSES = {
     "sglang": "sglang:8000",
     "llama-cpp": "llama-cpp:8080",
     "audio-cpp": "audio-cpp:8080",
+    "sd-cpp": "sd-cpp:8000",
 }
+# What audio.cpp calls each type of model.
+TASKS = {"transcription": "asr", "speech": "tts", "music": "gen"}
 DAY = 86400
 DEPLOY_SECONDS = 1800  # the image of an engine can be 20 GB
 RUNTIME = re.compile(r"^    runtime: .*\n", re.MULTILINE)
@@ -265,6 +269,7 @@ def compose_file(
     service = f"""services:
   tunnel:
     image: {tunnel_image}
+    pull_policy: missing
     restart: unless-stopped
     logging: {{ driver: local }}
     command: {json.dumps(tunnel)}
@@ -306,6 +311,7 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         "MODEL": choice["model"],
         "MODEL_NAME": choice["name"],
         "ENGINE_ARGS": choice["args"],
+        "ENGINE_TASK": TASKS.get(choice.get("type", ""), "gen"),
         "ENGINE_IMAGE": image,
         "ENGINE_GPUS": choice["gpus"],
         "ENGINE_API_KEY": node["engine_key"],
@@ -319,6 +325,8 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         f"      {name}: {json.dumps(value.replace('$', '$$'))}\n"
         for name, value in choice["env"].items()
     )
+    for name in choice["env"]:  # instead of the one of the recipe
+        recipe = re.sub(rf"(?m)^      {re.escape(name)}: .*\n", "", recipe)
     recipe = recipe.replace("    environment:\n", f"    environment:\n{own}", 1)
     if choice["weights"]:
         recipe = with_weights(recipe, choice["weights"])

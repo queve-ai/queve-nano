@@ -332,17 +332,12 @@ class Worker:
     async def send(self, batch: Batch, row: Row) -> None:
         if batch.endpoint in media.MAKERS and media.is_full():
             log.warning("There is no room for more files on the disk")
-            await self.hold(batch, PAUSED_WAIT)
+            await self.hold(batch, PAUSED_WAIT, "disk_full")
             return
-        headers = {
-            "Authorization": f"Bearer {batch.key}",
-            "x-nano-batch": self.settings.batch_token,
-            # As the entry point does: the budget of the chat is not for the keys.
-            "x-litellm-customer-id": "api",
-        }
+        key = batch.key
         request = json.loads(row["body"])
         try:
-            answer = await self.ask(batch, row, request, headers)
+            answer = await self.ask(batch, row, request)
         except httpx2.TransportError:
             await self.retry(batch, row)
             return
@@ -353,10 +348,12 @@ class Worker:
         kind = kind.get("type") if isinstance(kind, dict) else None
 
         if status == BUDGET and kind == "budget_exceeded":
-            await self.hold(batch, self.settings.budget_wait)
+            await self.hold(batch, self.settings.budget_wait, "budget_exceeded")
         elif status == PAUSED and "Model is blocked" in answer.text:
-            await self.hold(batch, PAUSED_WAIT)
-        elif status == UNAUTHORIZED and await self.is_revoked(batch.key):
+            await self.hold(batch, PAUSED_WAIT, "model_paused")
+        elif status == UNAUTHORIZED and await self.renew(batch) != key:
+            await self.retry(batch, row)
+        elif status == UNAUTHORIZED and await self.is_revoked(key):
             await self.stop(batch, row)
         elif status in {UNAUTHORIZED, TIMEOUT, BUSY} or answer.is_server_error:
             alive = time.monotonic() - self.last_success.get(batch.model, -MAX_WAIT) < MAX_WAIT
@@ -384,11 +381,25 @@ class Worker:
                 found[row["id"]] = media.File(row["id"], row["filename"], row["kind"], content)
         return found
 
-    async def ask(
-        self, batch: Batch, row: Row, request: Row, headers: dict[str, str]
-    ) -> httpx2.Response:
+    def headers(self, batch: Batch) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {batch.key}",
+            "x-nano-batch": self.settings.batch_token,
+            # As the entry point does: the budget of the chat is not for the keys.
+            "x-litellm-customer-id": "api",
+        }
+
+    async def renew(self, batch: Batch) -> str:
+        """The key of the batch now: its application may have asked for another one."""
+        for row in await self.execute(
+            "SELECT key FROM batches WHERE id = %s AND key IS NOT NULL", (batch.id,)
+        ):
+            batch.key = decrypt(self.settings.encryption_key, bytes(row["key"]))
+        return batch.key
+
+    async def ask(self, batch: Batch, row: Row, request: Row) -> httpx2.Response:
         if row["job"]:
-            return await self.wait(batch, row, headers)
+            return await self.wait(batch, row)
         names = set[str]()
         if batch.endpoint in media.ENDPOINTS:
             names = {name for names in media.references(request).values() for name in names}
@@ -401,12 +412,12 @@ class Worker:
             return httpx2.Response(MISSING, json={"error": problem})
         body = {**media.prepare(batch.endpoint, request), "service_tier": "batch"}
         options = media.content_of(body, files)
-        answer = await self.gateway.post(batch.endpoint, headers=headers, **options)
+        answer = await self.gateway.post(batch.endpoint, headers=self.headers(batch), **options)
         if batch.endpoint != media.VIDEOS or not answer.is_success:
             return answer
         row["job"] = answer.json()["id"]
         await self.save_job(batch, row)
-        return await self.wait(batch, row, headers)
+        return await self.wait(batch, row)
 
     async def save_job(self, batch: Batch, row: Row) -> None:
         await self.execute(
@@ -414,19 +425,25 @@ class Worker:
             (row["job"], batch.id, row["line"]),
         )
 
-    async def wait(self, batch: Batch, row: Row, headers: dict[str, str]) -> httpx2.Response:
+    async def wait(self, batch: Batch, row: Row) -> httpx2.Response:
         """Until the engine has made it. Also after a restart of the platform."""
         path = f"{batch.endpoint}/{row['job']}"
         seen = time.monotonic()
         while True:
-            answer = None
+            answer, key = None, batch.key
             with contextlib.suppress(httpx2.TransportError):
-                answer = await self.gateway.get(path, headers=headers)
+                answer = await self.gateway.get(path, headers=self.headers(batch))
+            if answer is not None and answer.status_code == UNAUTHORIZED:
+                # The engine goes on with it, so it is not asked for again.
+                if await self.renew(batch) != key:
+                    continue
+                if await self.is_revoked(key):
+                    return answer
             if answer is not None and answer.is_success:
                 seen = time.monotonic()
                 state = answer.json()
                 if state["status"] == "completed":
-                    return await self.gateway.get(f"{path}/content", headers=headers)
+                    return await self.gateway.get(f"{path}/content", headers=self.headers(batch))
                 if state["status"] == "failed":
                     problem = state.get("error") or {"message": "The engine could not make it."}
                     return httpx2.Response(422, json={"error": problem})
@@ -439,11 +456,12 @@ class Worker:
                 return httpx2.Response(503, json={"error": {"message": "The engine lost it."}})
             await asyncio.sleep(LOOK)
 
-    async def hold(self, batch: Batch, seconds: int) -> None:
+    async def hold(self, batch: Batch, seconds: int, reason: str) -> None:
         """The batch sends nothing for a while, and its requests stay pending."""
         await self.execute(
-            "UPDATE batches SET paused_until = now() + make_interval(secs => %s) WHERE id = %s",
-            (seconds, batch.id),
+            "UPDATE batches SET paused_until = now() + make_interval(secs => %s), paused_for = %s"
+            " WHERE id = %s",
+            (seconds, reason, batch.id),
         )
         batch.waiting.clear()
         self.active.discard(batch.id)
@@ -474,6 +492,12 @@ class Worker:
                         batch.id,
                         row["line"],
                     ),
+                )
+                # It goes on. Until a request ends, the reason of the last pause is still true.
+                await connection.execute(
+                    "UPDATE batches SET paused_for = NULL"
+                    " WHERE id = %s AND paused_for IS NOT NULL AND paused_until <= now()",
+                    (batch.id,),
                 )
                 for file in files if files and cursor.rowcount else []:
                     await connection.execute(

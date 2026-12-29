@@ -1,5 +1,15 @@
 # The files and the batches, which are not in LiteLLM.
-@batches path /v1/files /v1/files/* /v1/batches /v1/batches/*
+@batches path /api/openai/v1/files /api/openai/v1/files/* /api/openai/v1/batches /api/openai/v1/batches/*
 handle @batches {
+	uri strip_prefix /api/openai
+	reverse_proxy batches:8000
+}
+# OpenAI does not delete a batch.
+@delete_batch {
+	method DELETE
+	path /api/queve/v1/batches/*
+}
+handle @delete_batch {
+	uri strip_prefix /api/queve
 	reverse_proxy batches:8000
 }

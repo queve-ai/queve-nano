@@ -1,7 +1,6 @@
 # For administrators
 
-Administrators install the platform and look after it: this guide is for them, and here *you* are one. The people who use the models are
-the [users](../users/README.md), and they have their own guide. Almost everything is done with the script `./queve-nano`, in the
+This guide is for you if you install the platform for your organization, or look after it. The people who use its models have [their own guide](../users/README.md). Almost everything is done with the script `./queve-nano`, in the
 directory of the installation, and the rest in the administration of [LiteLLM](https://www.litellm.ai) and, with the web, of [Keycloak](https://www.keycloak.org).
 
 **An administrator chooses which services there are.** The platform has three [editions](editions.md): *Models API*, *Web admin*
@@ -30,8 +29,10 @@ edition a task is possible. Without anything there, it always is.
 | See what is spent | *Usage*, in LiteLLM | [See the spend](projects.md#see-the-spend) | |
 | Publish a model that is not in a node | *Model Management*, in LiteLLM | [Add a model](models.md#add-a-model) | |
 | Replace a model without anybody noticing | Its alias, in LiteLLM | [Replace a model](models.md#replace-and-retire-a-model) | |
+| Let an application spend for its users | `./queve-nano application add` | [Applications](applications.md) | Web admin |
 | Start a model on a GPU | It depends on where the GPU is | [How it works](how-models-work.md) | |
 | Offer images, speech, music or video | `./queve-nano node engine`, with its price | [Images, audio and video](images-and-audio.md) | |
+| Read scanned pages or take data out of documents | `./queve-nano node engine` | [Models for one task](one-task-models.md) | |
 | Choose a language model for a GPU | `./queve-nano node engine`, with the options that work | [Language models](language-models.md) | |
 | Add the machine of somebody | `./queve-nano node add` | [Nodes](nodes.md) | |
 | Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](look-after-nodes.md#turn-off-a-machine-or-use-it-for-something-else) | |

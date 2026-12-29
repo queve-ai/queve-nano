@@ -25,6 +25,7 @@ class Machine:
 
     def __init__(self, stack: Stack, nano: Nano, name: str) -> None:
         self.stack, self.nano, self.name = stack, nano, name
+        self.engine = "vllm"
         self.running = self.queue = 0
         self.priorities: list[int | None] = []
         self.free = threading.Event()  # to end the slow answers
@@ -44,11 +45,15 @@ class Machine:
                     lines = (f"vllm:num_requests_{key} {n}\n" for key, n in counts.items())
                     self.answer("".join(lines))
                     return
-                model = {"id": "own-model", "owned_by": "vllm", "max_model_len": 4096}
+                model = {"id": "own-model", "owned_by": machine.engine, "max_model_len": 4096}
                 self.answer(json.dumps({"object": "list", "data": [model]}))
 
             def do_POST(self) -> None:
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if "documents" in body:
+                    results = [{"index": 0, "relevance_score": 0.5}]
+                    self.answer(json.dumps({"results": results, "usage": {"total_tokens": 20}}))
+                    return
                 machine.priorities.append(body.get("priority"))
                 machine.running += 1
                 if "slow" in body["messages"][-1]["content"]:
@@ -153,7 +158,7 @@ def test_a_machine_brings_its_engine(
 
     # What users see of it: the two machines say the same.
     headers = {"Authorization": f"Bearer {key}"}
-    models = public.get("/api/v1/models", headers=headers).raise_for_status().json()["data"]
+    models = public.get("/api/queve/v1/models", headers=headers).raise_for_status().json()["data"]
     (model,) = [model for model in models if model["id"] == name]
     assert (model["type"], model["tools"]) == ("chat", None)
     assert model["pricing"][0] == {
@@ -192,6 +197,29 @@ def test_a_machine_brings_its_engine(
     wait(lambda: answers() == {first.name})
     second.connect()
     wait(lambda: answers() == {first.name, second.name})
+
+
+def test_a_reranker_in_llama_cpp(
+    machine: Callable[[str], Machine], nano: Nano, public: httpx2.Client, key: str, name: str
+) -> None:
+    """For the gateway it is not a provider like OpenAI, which has no rerankers."""
+    node = machine("a")
+    node.engine = "llamacpp"
+    node.connect()
+    wait(lambda: "llama.cpp" in node.state())
+    nano("nodes", "approve", node.name, "--name", name, "--type", "rerank", "--input-price", "1")
+    headers = {"Authorization": f"Bearer {key}"}
+    body = {"model": name, "query": "a", "documents": ["one"]}
+
+    def ask() -> httpx2.Response:
+        return public.post("/api/queve/v1/rerank", headers=headers, json=body)
+
+    wait(lambda: ask().status_code == 200)
+    assert ask().json()["results"][0]["relevance_score"] == pytest.approx(0.5)
+    models = public.get("/api/queve/v1/models", headers=headers).json()["data"]
+    found = next(model for model in models if model["id"] == name)
+    assert found["type"] == "rerank"
+    assert found["service_classes"] == {"flex": 1, "batch": 0.25}
 
 
 def test_each_node_has_its_projects(
@@ -378,16 +406,18 @@ def send_batch(
     ]
     headers = {"Authorization": f"Bearer {key}"}
     file = public.post(
-        "/v1/files",
+        "/api/openai/v1/files",
         headers=headers,
         data={"purpose": "batch"},
         files={"file": ("a.jsonl", "\n".join(map(json.dumps, lines)))},
     ).raise_for_status()
     options = {"endpoint": "/v1/chat/completions", "completion_window": "24h"}
     created = public.post(
-        "/v1/batches", headers=headers, json={**options, "input_file_id": file.json()["id"]}
+        "/api/openai/v1/batches",
+        headers=headers,
+        json={**options, "input_file_id": file.json()["id"]},
     ).raise_for_status()
-    url = f"/v1/batches/{created.json()['id']}"
+    url = f"/api/openai/v1/batches/{created.json()['id']}"
     return lambda: dict(public.get(url, headers=headers).json())
 
 

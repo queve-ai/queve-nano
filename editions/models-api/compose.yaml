@@ -23,17 +23,19 @@ services:
         target: 4000
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS}
+      SITE_HOST: ${SITE_HOST:-127.0.0.1}
       TLS: ${TLS:-internal}
       EDITION: ${EDITION:-ai-services}
       CHAT: ${CHAT:-yes}
       CONTACT: ${CONTACT:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32}
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
-      - source: help
-        target: /srv/help.html
-      - source: help-es
-        target: /srv/help/es.json
+      - source: start
+        target: /srv/start.html
+      - source: start-es
+        target: /srv/start/es.json
     volumes:
       - caddy:/data
       # The one of the organization, if it has one.
@@ -155,9 +157,9 @@ volumes:
 configs:
   caddyfile:
     file: editions/models-api/caddy/Caddyfile
-  help:
-    file: editions/models-api/caddy/help.html
-  help-es:
+  start:
+    file: editions/models-api/caddy/start.html
+  start-es:
     file: editions/models-api/caddy/locale/es.json
   create-database:
     file: editions/models-api/database/create-database.sh

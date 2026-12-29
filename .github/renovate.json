@@ -120,7 +120,7 @@
     },
     {
       "description": "Lane 3: the engines, that need a GPU. Once a month",
-      "matchPackageNames": ["vllm/**", "lmsysorg/sglang", "ghcr.io/ggml-org/llama.cpp", "ghcr.io/0xshug0/audio.cpp"],
+      "matchPackageNames": ["vllm/**", "lmsysorg/sglang", "ghcr.io/ggml-org/llama.cpp", "ghcr.io/0xshug0/audio.cpp", "ghcr.io/leejet/stable-diffusion.cpp"],
       "groupName": "engines",
       "schedule": ["* 0-5 1 * *"],
       "automerge": false,

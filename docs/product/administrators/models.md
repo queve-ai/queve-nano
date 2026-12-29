@@ -41,7 +41,7 @@ In the same place, *LiteLLM Params* accepts other options, as JSON. With `{"max_
 
 ### Say what it is for
 
-A name does not say if a model sees images, or if it is the right one for a task. What you write here is what users and applications see [with the API](../users/api.md#what-each-one-is-for-and-what-it-costs), also of its
+A name does not say if a model sees images, or if it is the right one for a task. What you write here is what users and applications see [with the API](../developers/api.md#models), also of its
 aliases.
 
 For a model of a node, use these options of `node engine` or `node approve`:
@@ -53,7 +53,8 @@ For a model of a node, use these options of `node engine` or `node approve`:
 
 - `--description`: in a few words, for who has to choose.
 - `--can`: of `images`, `reasoning` and `tools`, the ones that it can do. The others are then a *no*. Without this option, users see that nobody knows. `--can none` is for a model without any.
-- `--type`: `chat`, `embedding`, `rerank`, `transcription`, `speech`, `image`, `video` or `music`. Without it, it is the one of its price, or `chat`.
+- `--type`: `chat`, `embedding`, `rerank`, `classification`, `transcription`, `speech`, `image`, `video` or `music`. Without it, it is the one of its price, or `chat`.
+- `--only-batches`: nobody can use it at once, only in a [batch](../developers/batches.md). Without it, they can do both.
 
 The longest conversation is not written: the engine says it. If the model is already in another node, what you do not write is copied from there.
 
@@ -118,9 +119,9 @@ two models cannot be mixed.
 
 ## Price of the service classes
 
-An application can ask for the [flexible class](../users/api.md#service-classes), which gives way to
+An application can ask for the [flexible class](../developers/api.md#service-classes), which gives way to
 the other requests and is cheaper. `FLEX_PRICE`, in `.env`, is the part of the normal price
-that it costs: `0.5` by default, for every model. For the [batches](../users/api.md#batches) it is
+that it costs: `0.5` by default, for every model. For the [batches](../developers/batches.md) it is
 `BATCH_PRICE`, `0.25` by default.
 
 An engine without priorities, such as [llama.cpp](https://github.com/ggml-org/llama.cpp), answers in order of arrival, so nobody gives way there: a

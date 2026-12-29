@@ -22,7 +22,7 @@ on, except for some seconds without an answer, because the entry changes.
 
 ## Who helps the users
 
-Every platform has a page, `/help`, that says [what users have and if their key works](../users/README.md#start-here). Send them its address. It is public, and needs no
+Every platform has a page, `/start`, that says [what users can do in it, and with their key](../users/start.md). Send them its address. It is public, and needs no
 account.
 
 `CONTACT` is who they can ask, and the page shows it. It is an email, or the address of a page, such as the one where your organization receives questions:

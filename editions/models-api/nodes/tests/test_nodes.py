@@ -69,6 +69,30 @@ def test_an_engine_of_music_says_if_it_is_busy(status: int, expected: int) -> No
     assert asyncio.run(ask()) == expected
 
 
+@pytest.mark.parametrize(("status", "expected"), [("generating", 1), ("completed", 0)])
+def test_an_engine_of_images_says_if_it_is_busy(
+    monkeypatch: pytest.MonkeyPatch, status: str, expected: int
+) -> None:
+    asked = []
+
+    async def at_once(_: float) -> None:
+        pass
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        asked.append(request.url.path)
+        return httpx2.Response(200, json={"id": "job_1", "status": status})
+
+    async def ask() -> int | None:
+        monkeypatch.setattr("nano_nodes.nodes.asyncio.sleep", at_once)
+        transport = httpx2.MockTransport(answer)
+        async with httpx2.AsyncClient(transport=transport, base_url="http://engine") as client:
+            return await in_progress(client, {"engine": "stable-diffusion.cpp", "models": []})
+
+    assert asyncio.run(ask()) == expected
+    # What it leaves waiting is taken away.
+    assert ("/sdcpp/v1/jobs/job_1/cancel" in asked) == bool(expected)
+
+
 def test_engines() -> None:
     vllm = {"data": [{"id": "a", "owned_by": "vllm", "max_model_len": 4096}]}
     assert describe(vllm) == ("vLLM", [{"id": "a", "context": 4096}])

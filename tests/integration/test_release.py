@@ -121,9 +121,11 @@ def test_trial_has_a_key(release: Release) -> None:
     key = {"Authorization": f"Bearer {release.secrets['DEMO_KEY']}"}
     body = {"model": release.model, "messages": [{"role": "user", "content": "Hello"}]}
     with release.client() as client:
-        answer = client.post("/v1/chat/completions", headers=key, json={**body, "max_tokens": 5})
+        answer = client.post(
+            "/api/openai/v1/chat/completions", headers=key, json={**body, "max_tokens": 5}
+        )
         assert answer.status_code == 200, answer.text
-        credit = client.get("/api/v1/key", headers=key).json()["data"]
+        credit = client.get("/api/queve/v1/key", headers=key).json()["data"]
     assert (credit["label"], credit["limit"]) == ("demo", 20)
 
 
@@ -170,7 +172,7 @@ def test_upgrade_needs_the_copy(release: Release, tmp_path: Path) -> None:
     release.environment["PATH"] = f"{tmp_path}:{path}"
     try:
         with pytest.raises(AssertionError, match="nothing has changed"):
-            release.script("upgrade", "9.9.9")
+            release.script("upgrade", "test")
     finally:
         release.environment["PATH"] = path
     assert release.env_file.read_text(encoding="utf-8") == before

@@ -74,3 +74,29 @@ def test_it_does_not_install_twice(tmp_path: Path) -> None:
     said, asked = run_with_a_terminal(tmp_path)
     assert "already installed" in said
     assert not asked
+
+
+@pytest.mark.parametrize(
+    ("version", "said"), [("--help", "Write a version"), ("9.9.9", "does not exist")]
+)
+def test_an_upgrade_to_nothing_does_not_copy_anything(
+    tmp_path: Path, version: str, said: str
+) -> None:
+    (tmp_path / ".env").write_text("DEPLOYMENT=trial\n")
+    (tmp_path / "compose.yaml").write_text("services: {}\n")
+    shutil.copy(ROOT / "queve-nano", tmp_path)
+    docker = tmp_path / "bin" / "docker"
+    docker.parent.mkdir()
+    docker.write_text(DOCKER.format(version="2.24.0"), encoding="utf-8")
+    docker.chmod(0o755)
+    log = tmp_path / "log"
+    environment = {**os.environ, "PATH": f"{docker.parent}:{os.environ['PATH']}", "LOG": str(log)}
+    done = subprocess.run(
+        [tmp_path / "queve-nano", "upgrade", version],
+        env=environment, capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert done.returncode != 0
+    assert said in done.stderr
+    asked = log.read_text(encoding="utf-8") if log.exists() else ""
+    assert "exec" not in asked
+    assert not (tmp_path / "backups").exists()

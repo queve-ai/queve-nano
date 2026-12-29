@@ -1,5 +1,8 @@
 {
   "realm": "nano",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "es"],
+  "defaultLocale": "en",
   "clients": [
     {
       "clientId": "nano",

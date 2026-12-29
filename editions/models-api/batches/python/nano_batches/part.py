@@ -64,6 +64,8 @@ MIGRATIONS = (
     ALTER TABLE files ADD FOREIGN KEY (batch_id) REFERENCES batches ON DELETE CASCADE;
     CREATE INDEX ON files (batch_id);
     """,
+    # Why it sends nothing until `paused_until`.
+    "ALTER TABLE batches ADD paused_for text;",
 )
 
 PART = Part(

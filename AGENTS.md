@@ -51,5 +51,5 @@ everything of the previous one; a **module** is a part of an edition, such as th
 | `tests/unit/`, `tests/integration/` | Tests; the integration ones need Docker |
 | `scripts/` | Checks used by continuous integration and pre-commit |
 | `openspec/` | Specifications (`specs/`) and changes (`changes/`) |
-| `docs/product/` | Documentation of the product, in one part for each reader: `users/`, also those who lend their GPU, and `administrators/` |
+| `docs/product/` | Documentation of the product, in one part for each reader: `users/`, also those who lend their GPU, `developers/`, who write programs that use it, and `administrators/` |
 | `docs/development/` | Requirements, development environment and releases |

@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import httpx2
+import openai
 import pytest
 
 from .conftest import MODEL, Stack, chat
@@ -81,7 +82,7 @@ def ask(
     messages = [{"role": "user", "content": fields.pop("text", "Hello")}]
     body = {"model": model, "messages": messages, **fields}
     headers = {"Authorization": f"Bearer {team['key']}"}
-    return public.post("/v1/chat/completions", headers=headers, json=body)
+    return public.post("/api/openai/v1/chat/completions", headers=headers, json=body)
 
 
 def received(answer: httpx2.Response) -> dict[str, Any]:
@@ -103,6 +104,55 @@ def test_flexible_requests_give_way_and_are_cheaper(
     assert received(flexible)["model"] == received(normal)["model"]
     assert cost(normal) == pytest.approx(20 * PRICE)
     assert cost(flexible) == pytest.approx(cost(normal) / 2)
+
+
+def test_rerank(public: httpx2.Client, team: dict[str, str]) -> None:
+    body = {"model": "use", "query": "a", "documents": ["one", "three", "four"], "top_n": 2}
+    headers = {"Authorization": f"Bearer {team['key']}"}
+
+    def rerank(**fields: Any) -> httpx2.Response:
+        return public.post("/api/queve/v1/rerank", headers=headers, json={**body, **fields})
+
+    answer = rerank()
+    assert answer.status_code == 200, answer.text
+    assert [result["index"] for result in answer.json()["results"]] == [1, 2]
+    assert cost(answer) == pytest.approx(20 * PRICE)
+    # The engine does not receive any priority, so nobody gives way and it is not cheaper.
+    assert cost(rerank(service_tier="flex")) == pytest.approx(20 * PRICE)
+    assert rerank(service_tier="batch").status_code == 400
+    assert rerank(model="unknown").status_code in {400, 401, 403}
+    assert public.post("/api/queve/v1/rerank", json=body).status_code == 401
+    for path in ("/rerank", "/v2/rerank"):  # they do not arrive at the gateway
+        assert "results" not in public.post(path, headers=headers, json=body).text
+
+
+def test_classify(public: httpx2.Client, team: dict[str, str]) -> None:
+    question = {"type": "choice", "instructions": "What is it?", "criteria": {"a": None, "b": None}}
+    body = {"model": "use", "state": "A text", "questions": {"kind": question}}
+    headers = {"Authorization": f"Bearer {team['key']}"}
+    answer = public.post("/api/queve/v1/systemone", headers=headers, json=body)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["answers"]["kind"]["choice"] == "a"
+    assert cost(answer) == pytest.approx(20 * PRICE)
+    assert public.post("/api/queve/v1/systemone", json=body).status_code == 401
+    flexible = public.post(
+        "/api/queve/v1/systemone", headers=headers, json={**body, "service_tier": "flex"}
+    )
+    assert cost(flexible) == pytest.approx(20 * PRICE)
+
+    # The same engine, as OpenAI asks for it.
+    url = str(public.base_url.join("/api/openai/v1"))
+    client = openai.OpenAI(base_url=url, api_key=team["key"], http_client=public, max_retries=0)
+    choices: Any = [{"value": "a"}, {"value": "b"}]
+    decision = client.decisions.create(
+        model="use",
+        input="A text",
+        questions=[{"type": "choice", "instructions": "What is it?", "choices": choices}],
+    )
+    first = decision.answers[0]
+    assert first.type == "choice"
+    assert first.choice == "a"
+    assert first.confidence == pytest.approx(0.9)
 
 
 def test_a_retry_does_not_change_the_price(public: httpx2.Client, team: dict[str, str]) -> None:

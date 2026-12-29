@@ -55,7 +55,7 @@ can be stopped. `./queve-nano node resume physics-1` uses it again.
 - **With [several models on the machine](nodes.md#several-models-on-one-machine)**, each one is a node: pause all
   of them.
 - If the model is in other nodes, users do not notice it. If not, it disappears from the list of
-  models and who asks for it receives `Model is blocked`. The [batches](../users/api.md#batches) wait.
+  models and who asks for it receives `Model is blocked`. The [batches](../developers/batches.md) wait.
 - With llama.cpp, it needs the option `--metrics`, which the recipe has. An engine without metrics
   is paused, but the command cannot say when it ends.
 

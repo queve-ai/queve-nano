@@ -1,0 +1,26 @@
+{
+  "en": {
+    "nanoSpendPersonal": "Use the AI models in your name, and spend the credits of your personal project",
+    "nanoSpendAll": "Use the AI models in your name, and spend the credits of all your projects",
+    "nanoSpendSome": "Use the AI models in your name, and spend the credits of some of your projects",
+    "offlineAccessScopeConsentText": "Go on doing it when you are not using it",
+    "oauthGrantTitle": "{0} wants to use your account",
+    "oauthGrantRequest": "If you accept, it will be able to:",
+    "profileScopeConsentText": "Know your name",
+    "emailScopeConsentText": "Know your email address",
+    "doYes": "Accept",
+    "doNo": "Do not accept"
+  },
+  "es": {
+    "nanoSpendPersonal": "Usar los modelos de IA en tu nombre, y gastar los créditos de tu proyecto personal",
+    "nanoSpendAll": "Usar los modelos de IA en tu nombre, y gastar los créditos de todos tus proyectos",
+    "nanoSpendSome": "Usar los modelos de IA en tu nombre, y gastar los créditos de algunos de tus proyectos",
+    "offlineAccessScopeConsentText": "Seguir haciéndolo cuando no la estés usando",
+    "oauthGrantTitle": "{0} quiere usar tu cuenta",
+    "oauthGrantRequest": "Si aceptas, podrá:",
+    "profileScopeConsentText": "Saber tu nombre",
+    "emailScopeConsentText": "Saber tu dirección de correo",
+    "doYes": "Aceptar",
+    "doNo": "No aceptar"
+  }
+}

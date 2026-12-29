@@ -3,7 +3,7 @@
 If you have a computer with a GPU, you can share it with the other users of the platform, that runs models on it. This page says what you give, what you do, and how
 to leave. That computer is then a **node** of the platform, and you are its **owner**.
 
-It does not matter where the computer is. It connects to the platform by HTTPS, as a browser does, and
+**The computer has to run Linux.** It does not matter where it is: it connects to the platform by HTTPS, as a browser does, and
 **does not open any port**.
 
 ## Two ways to lend it
@@ -56,11 +56,39 @@ that you cannot lose or show.
 
 ## Before you start
 
+> [!IMPORTANT]
+> **Your computer has to run Linux**, with an x86_64 or aarch64 processor. This does not work on Windows nor on macOS, and we have not tested it in the Linux of Windows (WSL).
+
+**Check if your computer is ready.** This script says what it already has, what is missing and how to get it. Write the address of your platform at the end:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/queve-ai/queve-nano/main/check-gpu.sh
+sh check-gpu.sh https://ai.example.org
+```
+
+It only looks: it does not install nor change anything. To try the GPU inside a container, it downloads a small image, `debian:stable-slim`. When everything is right, send the administrator what it says.
+
+```text
+✅ Linux, x86_64
+✅ Docker works
+✅ Docker Compose 2.40.0
+✅ GPU: NVIDIA RTX PRO 4000 Blackwell, 24467 MiB, 580.95.05, 12.0
+✅ The containers see the GPU
+✅ 500 GB free where Docker keeps its data
+✅ It reaches the platform, https://ai.example.org
+
+This computer can be lent.
+Send the lines above to the administrator, who tells you the next step.
+```
+
+This is what it looks for:
+
+- Linux, on x86_64 or aarch64.
 - [Docker](https://docs.docker.com/engine/install/). To leave it to the platform, with Compose 2.23.1 or
   later: `docker compose version` says it.
 - With an NVIDIA GPU, the [NVIDIA Container Toolkit][toolkit].
-- Permission to use Docker on that computer, and to lend it.
-- To leave it to the platform, check that Docker only listens on its socket: `ss -ltn` must not show the ports
+- Permission to use Docker on that computer. The one to lend it, only you can know.
+- To leave it to the platform, Docker must only listen on its socket, or ask for a certificate: `ss -ltn` should not show the ports
   2375 or 2376. Through one without a certificate, the filter would be useless.
 
 To keep the control, start your engine too. The [recipes](../administrators/engines.md#on-another-machine)
@@ -91,6 +119,14 @@ docker volume create --label com.sockguard.owner=queve-nano \
 
 - Lend only `hub`: the directory above it can have your token.
 - **They could read all that there is in it**, also the models that are private.
+- **If the model has symbolic links, what they point to also has to be inside** the directory that you lend. The ones of `hub` are right. If yours are in another place, run this command, that
+  has to write nothing. Each line that it writes is a file that the engine will not find:
+
+  ```bash
+  docker run --rm -v models:/root/.cache/huggingface/hub:ro alpine \
+    find -L /root/.cache/huggingface/hub -type l
+  ```
+
 - Tell the administrator the name of the volume, here `models`, and what it has.
 - To stop lending it, wait until no engine uses it, and run `docker volume rm models`. Your files stay.
 
@@ -159,6 +195,8 @@ You can leave when you want.
     The images of the engines take the most: `docker images` lists them, and `docker rmi` deletes them.
 
 ## If it does not work
+
+Run [the script](#before-you-start) again: it finds most of these ones.
 
 | What happens | Why |
 |---|---|

@@ -9,7 +9,10 @@ import asyncio
 import base64
 import binascii
 import hashlib
+import ipaddress
 import logging
+import time
+from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -27,9 +30,16 @@ from nano_web.settings import Settings
 log = logging.getLogger("nano.applications")
 
 PERSONAL, ALL = "personal", "all"
+ANYWHERE = "any"
+# The entry writes here who asks. From the internal network nobody does.
+SOURCE = "X-Nano-Source"
+# After these mistakes of an address in these seconds, it has to wait for them to pass.
+MISTAKES, PERIOD = 10, 300
 # The previous key, for what is being done with it.
 OVERLAP = timedelta(minutes=10)
-MOST = 1000  # identifiers in a question
+TOO_MANY = 429
+MOST = 1000  # projects in a question
+MOST_PEOPLE = 100  # each one is some requests to LiteLLM
 
 
 class ApplicationError(Exception):
@@ -45,9 +55,50 @@ class Caller:
     claims: Row  # of the token of the person, from Keycloak
 
 
+class Brake:
+    """The wrong credentials of each address of outside, in the memory of this process."""
+
+    def __init__(self) -> None:
+        self.mistakes: dict[str, list[float]] = defaultdict(list)
+
+    def closed(self, source: str) -> bool:
+        now = time.monotonic()
+        for name in [name for name, times in self.mistakes.items() if times[-1] < now - PERIOD]:
+            del self.mistakes[name]
+        return sum(when > now - PERIOD for when in self.mistakes.get(source, ())) >= MISTAKES
+
+    def mistake(self, source: str) -> None:
+        self.mistakes[source] = [*self.mistakes[source][-MISTAKES:], time.monotonic()]
+
+
+brake = Brake()
+
+
+def allowed_from(source: str, sources: list[str]) -> bool:
+    address = ipaddress.ip_address(source)
+    address = getattr(address, "ipv4_mapped", None) or address
+    return ANYWHERE in sources or any(
+        address in ipaddress.ip_network(network) for network in sources
+    )
+
+
 async def identify(request: Request) -> Caller:
+    """From outside, only from its addresses, and not again and again with a wrong credential."""
+    source = request.headers.get(SOURCE, "")
+    if source and brake.closed(source):
+        raise ApplicationError(429, "too_many_mistakes", "Try again in some minutes.")
+    try:
+        return await check_credential(request, source)
+    except ApplicationError as problem:
+        if source and problem.kind == "invalid_application":
+            brake.mistake(source)
+        raise
+
+
+async def check_credential(request: Request, source: str) -> Caller:
     """Keycloak checks the application, and the token that comes with it."""
-    wrong = ApplicationError(401, "invalid_application", "The credential is not valid.")
+    message = "The credential is not valid, or cannot be used from this address."
+    wrong = ApplicationError(401, "invalid_application", message)
     kind, _, encoded = request.headers.get("Authorization", "").partition(" ")
     try:
         name, _, secret = base64.b64decode(encoded, validate=True).decode().partition(":")
@@ -56,10 +107,14 @@ async def identify(request: Request) -> Caller:
     # Keycloak has other clients, such as the one of the chat.
     async with request.app.state.pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT projects FROM applications WHERE name = %s", (name,)
+            "SELECT projects, sources FROM applications WHERE name = %s", (name,)
         )
         row = await rows.fetchone()
     if kind.lower() != "basic" or not row:
+        raise wrong
+    if source and not allowed_from(source, row["sources"]):
+        # Whoever administers the platform has to know why. The one who asks, no.
+        log.warning("Application %s: it asked from %s, which is not allowed", name, source)
         raise wrong
     settings: Settings = request.app.state.settings
     token = request.headers.get("X-Person-Token") or "-"
@@ -134,11 +189,25 @@ async def describe(gateway: Gateway, project: str, person: str) -> Row:
     }
 
 
+def member_of(info: dict[str, list[Row]], person: str) -> list[Row]:
+    return [
+        team
+        for team in info["teams"]
+        if any(member["user_id"] == person for member in team["members_with_roles"])
+    ]
+
+
+def spendable(caller: Caller, person: str) -> set[str]:
+    """The identifiers of the projects where the application can spend, or `all`."""
+    personal = {people.PERSONAL + person} if PERSONAL in caller.projects else set()
+    return {*caller.projects} | personal
+
+
 async def own_projects(
     request: Request, gateway: Gateway, caller: Caller, person: people.Person
 ) -> tuple[list[str], list[Row]]:
     """The projects of the person where it can spend, and all the keys of the person."""
-    settings, personal = request.app.state.settings, people.PERSONAL + person.id
+    settings = request.app.state.settings
     # They may have arrived at the platform by the application, and LiteLLM does not know them.
     known = await gateway.client.get("/v2/user/info", params={"user_id": person.id})
     metadata = (known.json()["metadata"] or {}) if known.is_success else {}
@@ -146,12 +215,8 @@ async def own_projects(
         await people.welcome(gateway, settings, person)
     await people.accept(gateway, request.app.state.pool, person)
     info = await gateway.info(person.id)
-    names = [
-        team["team_id"]
-        for team in info["teams"]
-        if any(member["user_id"] == person.id for member in team["members_with_roles"])
-    ]
-    allowed = {*caller.projects} | ({personal} if PERSONAL in caller.projects else set())
+    names = [team["team_id"] for team in member_of(info, person.id)]
+    allowed = spendable(caller, person.id)
     return [name for name in names if ALL in allowed or name in allowed], info["keys"]
 
 
@@ -186,6 +251,16 @@ async def find_keys(
     ]
 
 
+async def move_batches(settings: Settings, person: str, previous: list[str], key: str) -> None:
+    """What the application left running goes on with its new key."""
+    if not previous:
+        return
+    headers = {"Authorization": f"Bearer {settings.gateway_key}"}
+    body = {"person": person, "previous": previous, "key": key}
+    async with httpx2.AsyncClient(base_url=settings.batches_url, timeout=30) as client:
+        (await client.put("/internal/keys", headers=headers, json=body)).raise_for_status()
+
+
 async def give_key(request: Request) -> Response:
     caller, person = await find_person(request)
     settings, project = request.app.state.settings, request.path_params["project"]
@@ -194,6 +269,8 @@ async def give_key(request: Request) -> Response:
         created = await keys.create(
             settings, person.id, project, caller.application, 1, application=caller.application
         )
+        # Before the previous ones end. If it fails, they stay as they were.
+        await move_batches(settings, person.id, [key["token"] for key in previous], created["key"])
         end = datetime.now(UTC) + OVERLAP
         for key in previous:
             if datetime.fromisoformat(key["expires"]) > end:
@@ -213,18 +290,53 @@ async def end_key(request: Request) -> Response:
     return Response(status_code=204)
 
 
-async def check_projects(request: Request) -> Response:
-    """Which of the projects that the application received have been deleted."""
-    caller = await identify(request)
+async def read_list(request: Request, field: str, most: int) -> list[str]:
     try:
-        uids = (await request.json())["uids"]
-        valid = len(uids) <= MOST and all(isinstance(uid, str) for uid in uids)
+        found: list[str] = (await request.json())[field]
+        valid = isinstance(found, list) and len(found) <= most
+        valid = valid and all(isinstance(item, str) for item in found)
     except (ValueError, KeyError, TypeError):
         valid = False
     if not valid:
         raise ApplicationError(
-            400, "invalid_request", f"It needs a list `uids`, of {MOST} at most."
+            400, "invalid_request", f"It needs a list `{field}`, of {most} at most."
         )
+    return found
+
+
+async def check_people(request: Request) -> Response:
+    """Who can still use the platform, and in which of the projects of the application they are.
+
+    It works without them, so that an application can take away what somebody no longer has.
+    """
+    caller = await identify(request)
+    settings: Settings = request.app.state.settings
+    names = await read_list(request, "ids", MOST_PEOPLE)
+    known = await people.read_people(settings) if names else {}
+
+    async with administer(settings) as gateway:
+
+        async def look(name: str) -> Row:
+            person = known.get(name)
+            if not person or not people.allowed(person, settings.email_domains):
+                return {"id": name, "active": False, "projects": []}
+            teams = member_of(await gateway.info(name), name)
+            allowed = spendable(caller, name)
+            found = [
+                {"id": team["team_id"], "uid": unique(team)}
+                for team in teams
+                if ALL in allowed or team["team_id"] in allowed
+            ]
+            return {"id": name, "active": True, "projects": found}
+
+        found = await asyncio.gather(*(look(name) for name in dict.fromkeys(names)))
+    return JSONResponse({"people": found})
+
+
+async def check_projects(request: Request) -> Response:
+    """Which of the projects that the application received have been deleted."""
+    caller = await identify(request)
+    uids = await read_list(request, "uids", MOST)
     async with request.app.state.pool.connection() as connection:
         rows = await connection.execute(
             "SELECT uid, project FROM application_projects"
@@ -252,7 +364,8 @@ def answering(
             return await handler(request)
         except ApplicationError as problem:
             error = {"type": problem.kind, "message": str(problem)}
-            return JSONResponse({"error": error}, problem.status)
+            busy = {"Retry-After": str(PERIOD)} if problem.status == TOO_MANY else {}
+            return JSONResponse({"error": error}, problem.status, busy)
         except httpx2.HTTPError:
             log.exception("The application could not be answered")
             error = {"type": "busy", "message": "The platform is busy. Try again later."}
@@ -264,6 +377,7 @@ def answering(
 ROUTES = [
     Route("/applications/projects", answering(show_projects)),
     Route("/applications/projects/check", answering(check_projects), methods=["POST"]),
+    Route("/applications/people/check", answering(check_people), methods=["POST"]),
     Route("/applications/projects/{project}/key", answering(give_key), methods=["PUT"]),
     Route("/applications/projects/{project}/key", answering(end_key), methods=["DELETE"]),
 ]

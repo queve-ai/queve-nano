@@ -35,7 +35,7 @@ There is also a more complete version, with other goals, that will be published 
 
 ## Where to start
 
-<div class="grid cards three" markdown>
+<div class="grid cards" markdown>
 
 - **[Try it](product/administrators/first-steps.md)**
 
@@ -47,7 +47,13 @@ There is also a more complete version, with other goals, that will be published 
 
     ---
 
-    Your organization already has it, and you want to chat, use the API, take part in a project or lend your GPU.
+    Your organization already has it, and you want to chat, use it from an application, take part in a project or lend your GPU.
+
+- **[Program with it](product/developers/README.md)**
+
+    ---
+
+    Use the models from your program, or let each user of your application spend their own budget.
 
 - **[Administer it](product/administrators/README.md)**
 

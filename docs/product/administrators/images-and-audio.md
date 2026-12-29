@@ -7,14 +7,21 @@ through queve-nano on real GPUs, with the options that work. Others can work too
 
 | For | Engine | Option for the price | Credits for |
 |---|---|---|---|
-| [Images](#images) | `vllm-omni` | `--image-price` | An image |
-| [Speech](#speech) | `vllm-omni` | `--character-price` | A million characters |
-| [Transcription](#transcription) | `vllm` | `--audio-price` | An hour of audio |
+| [Images](#images) | `vllm-omni`, or `sd-cpp` | `--image-price` | An image |
+| [Speech](#speech) | `vllm-omni`, or `audio-cpp` | `--character-price` | A million characters |
+| [Transcription](#transcription) | `vllm`, or `audio-cpp` | `--audio-price` | An hour of audio |
 | [Video](#video) | `vllm-omni` | `--video-price` | A minute of video |
 | [Music](#music) | `audio-cpp` | `--music-price` | A minute of music |
 
-[Language models](language-models.md) are paid by token, and users use them at once. These ones take seconds or minutes, so **users can only
-use them in [batches](batches.md)**. The guide for users explains [how to ask for them](../users/api.md#images-and-audio).
+[Language models](language-models.md) are paid by token. These ones are paid by what they make. The guide for users explains how to ask for them, [at once](../developers/api.md#what-there-is) or [in a batch](../developers/batches.md#images-audio-and-video).
+
+## At once, or only in batches
+
+**Users can use all of them at once, except video.** You can leave a model only for [batches](batches.md), with `--only-batches` in its command.
+
+It is useful if the model is slow or many users share it. These engines answer in order of arrival and do not know who is waiting: an image of a user can wait for all the ones that arrived before. In a batch they also wait, but nobody is looking at the screen, and it costs less.
+
+To change it later, repeat its command with `--only-batches` or with `--no-only-batches`.
 
 ## Before you start
 
@@ -23,7 +30,7 @@ node first, and write its name instead of `lab-1`. Each command replaces the mod
 the same machine](nodes.md#several-models-on-one-machine).
 
 For a node with the engine of its owner, they start the engine with [its recipe](engines.md#on-another-machine), and you write the
-price in [`node approve`](nodes.md#with-the-engine-of-its-owner). In the machine of the platform, `ENGINE` does not have `vllm-omni` or `audio-cpp`.
+price in [`node approve`](nodes.md#with-the-engine-of-its-owner). In the machine of the platform, `ENGINE` does not have `vllm-omni`, `audio-cpp` or `sd-cpp`.
 
 ## Start one
 
@@ -44,26 +51,26 @@ If you do not want to compare, start with these ones. They are the ones that did
 | For | Model | Why |
 |---|---|---|
 | [Images](#images) | Z-Image Turbo if they have text, such as a poster. If not, FLUX.2 klein | Z-Image wrote well all the text of half of the posters, and FLUX.2 klein of almost none. FLUX.2 klein is three times faster, and can change an image |
-| [Speech](#speech) | Qwen3-TTS 0.6B | It is understood better than the 1.7B |
+| [Speech](#speech) | Qwen3-TTS 0.6B | It is understood better than the 1.7B, and starts to speak at once. VoxCPM2 is understood better, and has no voices to choose: [it is for audio.cpp](#speech-on-a-v100s) |
 | [Transcription](#transcription) | Cohere Transcribe 2.0 | It is the one with fewest wrong words, and faster than Whisper |
-| [Video](#video) | Wan 2.2 | It is the only one tested |
-| [Music](#music) | HeartMuLa | Its lyrics are the best understood. ACE-Step is faster |
+| [Video](#video) | Wan 2.2 14B | It is the one that can be started with a public image |
+| [Music](#music) | ACE-Step 1.5, the large one | It takes seconds for each song, and did not put a voice in any piece without lyrics. HeartMuLa did in some. With lyrics, a program understands both as well, and nobody has compared them by ear |
 
 ## On which GPUs
 
 | | RTX PRO 4000, 24 GB | H100 NVL, 94 GB | GB10, 128 GB | V100S, 32 GB |
 |---|---|---|---|---|
-| [Images](#images) | ✅ | ✅ | ✅ | ❌ |
-| [Speech](#speech) | ✅ | ✅ | ✅ | ❌ |
-| [Transcription](#transcription) | ✅ | ✅ | ✅ | ❌ |
-| [Video](#video) | ❌ | ✅ | ❓ | ❌ |
+| [Images](#images) | ✅ | ✅ | ✅ | ✅ |
+| [Speech](#speech) | ✅ | ✅ | ✅ | ✅ |
+| [Transcription](#transcription) | ✅ | ✅ | ✅ | ✅ |
+| [Video](#video) | ❌ | ✅ | ❌ | ❌ |
 | [Music](#music) | ✅ | ✅ | ❓ | ✅ |
 
-✅ it works, ❌ it does not, ❓ we have not tested it.
+✅ it works, ❌ it cannot be started from the platform on that GPU, ❓ we have not tested it.
 
 ## Tested models
 
-We tested them in December 2026. Z-Image Turbo, Qwen3-TTS 1.7B, Cohere Transcribe 2.0 nano, Whisper and the video from an image were tested only with their
+We tested them in December 2026. Z-Image Turbo, Qwen3-TTS 1.7B, Cohere Transcribe 2.0 nano, Whisper, the video from an image, and what this page has for the V100S were tested only with their
 engine, with these same options, and the others through queve-nano.
 
 ### Images
@@ -76,7 +83,8 @@ make in an hour, and the memory of the GPU that they take:
 | [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | 6,800 | 1,500 | 22 GB |
 | [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | 2,800 | 520 | 26 GB |
 
-They also work on the RTX PRO 4000, where they take all its memory. We did not measure their speed there with the options below.
+They also work on the RTX PRO 4000, where they take all its memory. With the default options of the request they are very slow there: 29 seconds for an image of FLUX.2 klein, and a minute and a half for one of Z-Image
+Turbo. For that GPU, and for a V100S, there is [a faster engine](#on-a-v100s-or-an-rtx-pro-4000).
 
 The request has to say these options. With the default ones it can take many times longer, so tell them to the users:
 
@@ -102,6 +110,36 @@ Choose the model, and copy its command:
       --model Tongyi-MAI/Z-Image-Turbo --name z-image-turbo \
       --image-price 0.02
     ```
+
+#### On a V100S, or an RTX PRO 4000
+
+The engine [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) also works on old GPUs, and takes less memory. This is how many images of 1024x1024 it makes in an hour:
+
+| Model | RTX PRO 4000 | V100S | Memory |
+|---|---|---|---|
+| FLUX.2 klein 4B | 1,130 | 915 | From 11 to 15 GB |
+| Z-Image Turbo | 460 | 380 | From 17 to 21 GB |
+
+=== "FLUX.2 klein 4B"
+
+    ```bash
+    ./queve-nano node engine lab-1 sd-cpp \
+      --model flux2-klein-4b --name flux2-klein --image-price 0.01
+    ```
+
+=== "Z-Image Turbo"
+
+    ```bash
+    ./queve-nano node engine lab-1 sd-cpp \
+      --model z-image-turbo --name z-image-turbo --image-price 0.02
+    ```
+
+- It only has these two models. They are already the right options, so the requests do not need any.
+- **It makes one image at a time**, in order of arrival.
+- **Z-Image Turbo cannot change an image** with this engine, and the platform rejects those requests. FLUX.2 klein can.
+- The first image after starting takes up to two minutes, while it prepares the GPU.
+
+An image can have up to 2048x2048 pixels, with any engine: a larger one takes minutes, and the others wait for it.
 
 ### Speech
 
@@ -145,6 +183,30 @@ Choose the model, and copy its command:
 
     The 0.06 is for a GB10. Write 0.12 on the H100 NVL. On the RTX PRO 4000, leave out both `gpu_memory_utilization`: the default
     ones were tested there.
+
+#### Speech on a V100S
+
+The engine [audio.cpp](https://github.com/0xShug0/audio.cpp) also works on old GPUs, and takes some 3 GB. On a V100S, Qwen3-TTS 1.7B speaks 5.7 times faster than a person, and VoxCPM2, 4.4 times:
+
+=== "Qwen3-TTS 1.7B"
+
+    ```bash
+    ./queve-nano node engine lab-1 audio-cpp \
+      --model qwen3_tts_1_7b_customvoice_q8_0 --name qwen3-tts --character-price 5
+    ```
+
+    The request has to say the voice: `vivian`, `serena`, `ryan`, `aiden`, `eric`, `dylan`, `uncle_fu`, `ono_anna` or `sohee`. With another one, it fails.
+
+=== "VoxCPM2"
+
+    ```bash
+    ./queve-nano node engine lab-1 audio-cpp \
+      --model voxcpm2_q8_0 --name voxcpm2 --character-price 5
+    ```
+
+    It has no voices, so the request has to have `"voice": ""`. With any other one, it fails.
+
+The answer is always a WAV, also if the request asks for another format.
 
 ### Transcription
 
@@ -211,6 +273,28 @@ Choose the model, and copy its command:
 - **Change `--gpu-memory-utilization` for your GPU.** The commands have the one of a GB10. Write 0.3 on the H100 NVL, and 0.5 on the RTX PRO 4000.
 - With the same few sentences again and again, Cohere Transcribe leaves text out: do not test it with a loop.
 - vLLM does not order these requests by priority, so a batch waits only [while the engine has a queue](batches.md#when-they-wait).
+
+#### Transcription on a V100S
+
+The engine audio.cpp also works on old GPUs. Cohere Transcribe 2.0 writes there 66 seconds of audio in one second, with 4 recordings at once and in 3 GB, and gets as many words right as with vLLM:
+
+=== "Cohere Transcribe 2.0"
+
+    ```bash
+    ./queve-nano node engine lab-1 audio-cpp \
+      --model cohere_transcribe_2_q8_0 --name cohere-transcribe --audio-price 0.1
+    ```
+
+=== "Whisper large v3 turbo"
+
+    ```bash
+    ./queve-nano node engine lab-1 audio-cpp \
+      --model whisper_large_v3_turbo_q8_0 --name whisper-turbo --audio-price 0.1
+    ```
+
+    It writes 93 seconds of audio in one second, in 1.4 GB, with some 4 wrong words of each 100. It knows more languages.
+
+This engine only reads WAV. The platform turns MP3, FLAC and OGG into it. M4A and WebM are rejected: turn them into one of the others before.
 
 ### Video
 
@@ -287,8 +371,8 @@ Choose the model, and copy its command:
   ([ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5), MIT, 6 GB) or `heartmula_q8_0`
   ([HeartMuLa](https://github.com/HeartMuLa/heartlib), Apache 2.0, 8 GB). **Look at the license of any other**: some do
   not let you offer the music as a service.
-- `ace_step_xl_turbo_q8dit` is the large [ACE-Step](https://github.com/ace-step/ACE-Step-1.5), 10 GB. In a small test through queve-nano, with 10 songs in Spanish, the lyrics were
-  understood as well with any of the three.
+- `ace_step_xl_turbo_q8dit` is the large [ACE-Step](https://github.com/ace-step/ACE-Step-1.5), 10 GB. In a small test through queve-nano, with only 10 songs in Spanish, the lyrics were
+  understood as well with any of the three. In another one, on the RTX PRO 4000, some 22 words of each 100 were wrong with the large ACE-Step, from 18 to 25 with HeartMuLa, and 49 with the small ACE-Step. **Listen to some songs of each one** before you choose.
 - HeartMuLa needs the style also in `tags`, in the `options` of the request.
 - **On an NVIDIA V100**, ACE-Step fails with `found no finite logits`, without the option
   of its command. HeartMuLa does not need anything.

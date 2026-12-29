@@ -18,6 +18,9 @@ FIRST_WITH_EDITIONS = (0, 8, 0)
 LATEST = "https://github.com/queve-ai/queve-nano/releases/latest"
 # Seconds without an answer: what the entry takes to be created again, if it changes.
 CUT = 10
+# Without the model, only if its engine changes: it loads the model again.
+ENGINE_CUT = 60
+ANSWERS = "chat/completions"
 CHAT = "the chat"
 # Seconds in which nobody can sign in and write in the chat: all of its many steps have to work.
 CHAT_CUT = 45
@@ -39,7 +42,7 @@ class People:
         self.long = ""
         self.conversations = 0
         self.stop = threading.Event()
-        parts = ("/", "/healthz", "/auth/realms/nano", "/v1/models", "/v1/chat/completions")
+        parts = ("/", "/healthz", "/auth/realms/nano", "models", ANSWERS)
         self.threads = [threading.Thread(target=self.ask, args=(part,)) for part in parts]
         self.threads.append(threading.Thread(target=self.write_in_the_chat))
         if long:
@@ -49,13 +52,21 @@ class People:
         messages = [{"role": "user", "content": "Hello"}]
         return {"model": self.deployment.model, "messages": messages, **options}
 
-    def ask(self, path: str) -> None:
-        self.cuts[path] = 0
+    def address(self, client: httpx2.Client, path: str) -> str:
+        """Of the version that answers now. Before 0.10 it was another one."""
+        if path.startswith("/"):
+            return path
+        new = f"/api/openai/v1/{path}"
+        return new if client.get(new, headers=self.key).status_code != 404 else f"/v1/{path}"
+
+    def ask(self, name: str) -> None:
+        self.cuts[name] = 0
         failing = 0.0  # since when
         with self.deployment.client() as client:
             while not self.stop.is_set():
                 asked = time.monotonic()
                 try:
+                    path = self.address(client, name)
                     if path.endswith("completions"):
                         answer = client.post(path, headers=self.key, json=self.body(max_tokens=2))
                     else:
@@ -65,7 +76,7 @@ class People:
                     )
                 except httpx2.HTTPError as error:
                     problem = repr(error)
-                failing = self.note(path, problem, failing or asked)
+                failing = self.note(name, problem, failing or asked)
                 time.sleep(REST)
 
     def note(self, part: str, problem: str, since: float) -> float:
@@ -98,10 +109,19 @@ class People:
         body = self.body(max_tokens=2000, ignore_eos=True, stream=True)
         with (
             self.deployment.client() as client,
-            client.stream("POST", "/v1/chat/completions", headers=self.key, json=body) as answer,
+            client.stream(
+                "POST", self.address(client, "chat/completions"), headers=self.key, json=body
+            ) as answer,
         ):
             for line in answer.iter_lines():
                 self.long = line or self.long
+
+    def waited_little(self, *, same_engine: bool) -> None:
+        print(self.cuts, self.conversations, "the same engine:", same_engine)
+        assert self.conversations, self.failures[-5:]
+        limits = {CHAT: CHAT_CUT, ANSWERS: CUT if same_engine else ENGINE_CUT}
+        for part, cut in self.cuts.items():
+            assert cut < limits.get(part, CUT), (part, self.cuts, self.failures[-5:])
 
     def __enter__(self) -> "People":
         for thread in self.threads:
@@ -139,14 +159,14 @@ def test_upgrade(tmp_path: Path) -> None:
         with_data(deployment)
         assert version(deployment) == previous
 
+        engine = deployment.compose("ps", "--quiet", "llama-cpp")
+        assert engine
         with People(deployment, long=False) as people:
             deployment.environment["QUEVE_NANO_VERSION"] = "test"
             deployment.script("upgrade", "test")
+        same_engine = deployment.compose("ps", "--quiet", "llama-cpp") == engine
         del deployment.secrets
-        print(people.cuts, people.conversations)
-        assert people.conversations, people.failures[-5:]
-        assert people.cuts.pop(CHAT) < CHAT_CUT, people.failures[-5:]
-        assert max(people.cuts.values()) < CUT, people.cuts
+        people.waited_little(same_engine=same_engine)
 
         # The entry does not change now, so an answer in progress arrives complete.
         def containers() -> dict[str, str]:

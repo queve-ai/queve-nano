@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from nano_nodes.managed import (
+    ENGINES,
     UPDATE,
     agent,
     command,
@@ -30,6 +31,64 @@ def test_with_hours_docker_does_not_start_it() -> None:
     closed = restarts(file, "sun 0-24")
     assert closed == '    restart: "no"\n    image: a\n    restart: "no"\n'
     assert restarts(closed, "") == file
+
+
+@pytest.mark.parametrize(
+    "own", [{}, {"CUDA_CACHE_MAXSIZE": "1", "CUDA_CACHE_PATH": "/root/.cache/cuda"}]
+)
+def test_llama_cpp_keeps_what_it_compiles(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, own: dict[str, str]
+) -> None:
+    """The variables of the administrator win, and are not there twice."""
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "editions/models-api"))
+    node = {"name": "lab", "password": "p", "engine_key": "k", "machine": "m", "hours": ""}
+    choice = {
+        "engine": "llama-cpp", "model": "a/b:Q4", "name": "a", "args": "", "image": "", "gpu": True,
+        "gpus": "", "weights": "", "hf_token": "", "env": own,
+    }  # fmt: skip
+    config = stack(settings, node, choice, ["client"])
+    (tmp_path / ".env").write_text(config["environment"])
+    service = read(config["file_contents"], tmp_path)["services"]["llama-cpp"]
+    assert service["environment"]["CUDA_CACHE_PATH"] == "/root/.cache/cuda"
+    size = service["environment"]["CUDA_CACHE_MAXSIZE"]
+    assert size == own.get("CUDA_CACHE_MAXSIZE", "4294967296")
+    assert any(volume["target"] == "/root/.cache" for volume in service["volumes"])
+
+
+@pytest.mark.parametrize(
+    ("kind", "task"), [("transcription", "asr"), ("speech", "tts"), ("music", "gen"), ("", "gen")]
+)
+def test_audio_cpp_knows_its_task(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, kind: str, task: str
+) -> None:
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "editions/models-api"))
+    node = {"name": "lab", "password": "p", "engine_key": "k", "machine": "m", "hours": ""}
+    choice = {
+        "engine": "audio-cpp", "model": "a", "name": "a", "args": "", "image": "", "gpu": True,
+        "gpus": "", "weights": "", "hf_token": "", "env": {}, "type": kind,
+    }  # fmt: skip
+    config = stack(settings, node, choice, ["client"])
+    (tmp_path / ".env").write_text(config["environment"])
+    service = read(config["file_contents"], tmp_path)["services"]["audio-cpp"]
+    assert service["command"][service["command"].index("--task") + 1] == task
+    # What it compiles is in the volume of the models.
+    kept = service["volumes"][0]["target"]
+    assert service["environment"]["CUDA_CACHE_PATH"].startswith(f"{kept}/")
+
+
+def test_engines_that_take_turns_in_a_node(tmp_path: Path) -> None:
+    """The one of audio.cpp has another user, and cannot write in the volume of the others."""
+    volumes = {}
+    for engine in ENGINES:
+        recipe = (ROOT / "editions/models-api/engines" / engine / "compose.yaml").read_text("utf-8")
+        file = compose_file(recipe, IMAGE, ["client"], gpu=True)
+        (tmp_path / ".env").write_text("MODEL=a\nMODEL_NAME=a\nENGINE_API_KEY=k\nNODE_PASSWORD=p\n")
+        config = read(file, tmp_path)
+        volumes[engine] = config["services"][engine]["volumes"][0]["source"]
+        # Without the network of outside, a change of engine goes on if it has the images.
+        assert {service["pull_policy"] for service in config["services"].values()} == {"missing"}
+    others = {volume for engine, volume in volumes.items() if engine != "audio-cpp"}
+    assert volumes["audio-cpp"] not in others
 
 
 def test_the_agent_knows_the_key_of_the_platform() -> None:
@@ -101,7 +160,9 @@ def test_old_agents(settings: Settings, state: str, version: str, expected: bool
 
 
 @pytest.mark.parametrize("gpu", [True, False])
-@pytest.mark.parametrize("engine", ["vllm", "vllm-omni", "sglang", "llama-cpp", "audio-cpp"])
+@pytest.mark.parametrize(
+    "engine", ["vllm", "vllm-omni", "sglang", "llama-cpp", "audio-cpp", "sd-cpp"]
+)
 def test_the_recipe_with_the_tunnel(engine: str, gpu: bool, tmp_path: Path) -> None:
     recipe = (ROOT / "editions/models-api/engines" / engine / "compose.yaml").read_text(
         encoding="utf-8"

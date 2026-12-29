@@ -89,3 +89,33 @@ def test_a_public_certificate() -> None:
             time.sleep(1)
     assert found
     assert found["subjectAltName"] == (("DNS", HOST),)
+
+
+def test_a_platform_whose_address_is_an_ip(configured: Stack) -> None:
+    """Browsers do not send the name of the server when it is an IP address."""
+    service = configured.config()["services"]["caddy"]
+    assert "SITE_HOST" in service["environment"]
+    name = f"{NAME}-ip"
+    try:
+        run("docker", "run", "--detach", "--name", name, "--publish", "127.0.0.1::443",
+            "--env", "SITE_ADDRESS=https://192.0.2.10",
+            "--env", "SITE_HOST=192.0.2.10",
+            "--volume", f"{ROOT}/editions/models-api/caddy/Caddyfile:/etc/caddy/Caddyfile:ro",
+            service["image"])  # fmt: skip
+        port = int(run("docker", "port", name, "443").rpartition(":")[2])
+        context = ssl._create_unverified_context()  # noqa: S323 - it is of the platform
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                with (
+                    socket.create_connection(("127.0.0.1", port), timeout=10) as connection,
+                    context.wrap_socket(connection) as secure,
+                ):
+                    assert secure.getpeercert(binary_form=True)
+                break
+            except OSError:
+                if time.monotonic() > deadline:
+                    pytest.fail(run("docker", "logs", name))
+                time.sleep(1)
+    finally:
+        subprocess.run(["docker", "rm", "--force", "--volumes", name], check=False)  # noqa: S607

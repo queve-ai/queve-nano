@@ -75,6 +75,10 @@
         },
         {
           "type": "generic",
+          "path": "docs/product/developers/on-your-computer.md"
+        },
+        {
+          "type": "generic",
           "path": "docs/product/administrators/engines.md"
         }
       ]

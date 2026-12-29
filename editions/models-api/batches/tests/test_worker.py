@@ -3,6 +3,7 @@ from typing import Any, cast
 
 import httpx2
 import pytest
+from nano.crypto import encrypt
 from nano.database import Pool
 from nano_batches.settings import Settings
 from nano_batches.worker import Batch, Worker
@@ -44,6 +45,44 @@ def test_a_batch_ends_if_all_its_requests_are_rejected_at_once() -> None:
             return worker.ended
 
     assert asyncio.run(run()) == ["batch_a failed"]
+
+
+def video(answers: Any, *, renewed: bool) -> tuple[Batch, httpx2.Response]:
+    """Wait for a video that was already being made, with a key that ends in the middle."""
+
+    class Renewed(NoDatabase):
+        async def execute(self, query: str, values: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
+            await super().execute(query, values)
+            new = encrypt("x", "sk-new" if renewed else "sk-old")
+            return [{"key": new}] if query.startswith("SELECT key") else []
+
+    async def run() -> tuple[Batch, httpx2.Response]:
+        transport = httpx2.MockTransport(answers)
+        async with httpx2.AsyncClient(transport=transport, base_url="http://gateway") as gateway:
+            worker = Renewed(Settings(), cast(Pool, None), gateway)
+            batch = Batch("batch_a", "a", "/v1/videos", "sk-old")
+            row = {"line": 0, "custom_id": "a", "body": "{}", "attempts": 0, "job": "video_1"}
+            return batch, await worker.wait(batch, row)
+
+    return asyncio.run(run())
+
+
+def test_a_video_goes_on_with_the_new_key() -> None:
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        if request.headers["Authorization"] == "Bearer sk-old":
+            return httpx2.Response(401, json={})
+        if request.url.path.endswith("/content"):
+            return httpx2.Response(200, content=b"video")
+        return httpx2.Response(200, json={"status": "completed"})
+
+    batch, result = video(answer, renewed=True)
+    assert result.content == b"video"
+    assert batch.key == "sk-new"
+
+
+def test_a_video_without_another_key_ends_at_once() -> None:
+    _, result = video(lambda _: httpx2.Response(401, json={}), renewed=False)
+    assert result.status_code == 401
 
 
 def simulate(  # noqa: PLR0913

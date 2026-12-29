@@ -77,7 +77,6 @@ Add `--insecure` to the last one if the certificate is the internal one.
 
 | What happens | Look at | Usual reason |
 |---|---|---|
-| The installation ends with `container queve-nano-komodo-1 is unhealthy` | `komodo` | In 0.9.0, a machine with IPv6 disabled: it says `Address family not supported`. Upgrade, and it does not happen |
 | The address does not open | `caddy` | The port is taken, the name does not point to this machine, or the certificate could not be obtained |
 | It is not possible to sign in | `keycloak`, and `chat` or `web` | The redirect address is not registered in the external provider, or its secret has changed |
 | The chat does not answer, and shows *Budget* | [The spend](projects.md#see-the-spend) | The personal budget of that user is exhausted |

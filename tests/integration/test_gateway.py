@@ -17,7 +17,7 @@ def key(admin: httpx2.Client) -> dict[str, Any]:
 
 
 def test_a_key_is_needed(public: httpx2.Client) -> None:
-    assert public.get("/v1/models").status_code == 401
+    assert public.get("/api/openai/v1/models").status_code == 401
     assert chat(public, "sk-wrong", "Hello").status_code == 401
 
 
@@ -51,14 +51,35 @@ def test_only_the_use_of_models_is_public(
     assert response.status_code == 404 or "<title>LibreChat</title>" in response.text
 
 
-def test_the_page_of_help(public: httpx2.Client) -> None:
+def test_the_addresses_say_what_is_of_openai(public: httpx2.Client, key: dict[str, Any]) -> None:
+    headers = {"Authorization": f"Bearer {key['key']}"}
+
+    def ask(path: str) -> int:
+        return public.get(path, headers=headers).status_code
+
+    names = public.get("/api/openai/v1/models", headers=headers).json()["data"]
+    about = public.get("/api/queve/v1/models", headers=headers).json()["data"]
+    assert {model["id"] for model in names} == {model["id"] for model in about}
+    assert ask("/api/queve/v1/key") == 200
+    assert ask("/api/openai/v1/batches?limit=1") == 200
+    for path in (
+        "/api/openai/v1/rerank", "/api/openai/v1/key", "/api/queve/v1/chat/completions",
+        "/api/openai/key/list", "/api/openai/v1/../../key/list", "/api/queve/v1/team/list",
+        "/api/openai",
+        "/api/queve/",
+    ):  # fmt: skip
+        assert ask(path) == 404, path
+
+
+def test_the_start_page(public: httpx2.Client) -> None:
     """It says what the edition has. The rest is in the browser, with the API."""
-    answer = public.get("/help")
+    answer = public.get("/start")
     assert answer.status_code == 200
     assert 'href="/portal"' in answer.text
     assert "{{" not in answer.text
     assert "connect-src 'self'" in answer.headers["Content-Security-Policy"]
-    assert public.get("/help/es.json").json()["models"] == "Modelos"
+    assert public.get("/start/es.json").json()["models"] == "Modelos"
+    assert public.get("/help").headers["location"] == "/start"  # its address in 0.9
 
 
 def test_usage_log_without_content(

@@ -1,6 +1,8 @@
+import base64
 import contextlib
 import io
 import json
+import struct
 import time
 import uuid
 import wave
@@ -31,7 +33,7 @@ BATCH = 0.25  # the part of the price that a batch pays
 
 
 @contextlib.contextmanager
-def registered(admin: httpx2.Client, prices: dict[str, float]) -> Iterator[str]:
+def registered(admin: httpx2.Client, prices: dict[str, float], **info: Any) -> Iterator[str]:
     name = f"media-{uuid.uuid4().hex[:8]}"
     parameters = {
         "model": f"hosted_vllm/{name}",
@@ -39,7 +41,7 @@ def registered(admin: httpx2.Client, prices: dict[str, float]) -> Iterator[str]:
         "api_key": "none",
         **prices,
     }
-    body = {"model_name": name, "litellm_params": parameters, "model_info": {}}
+    body = {"model_name": name, "litellm_params": parameters, "model_info": info}
     identifier = admin.post("/model/new", json=body).raise_for_status().json()["model_id"]
     try:
         yield name
@@ -282,6 +284,33 @@ def test_a_short_transcription_without_a_batch(
     wait_for_spend(admin, client, SECONDS * PRICES["input_cost_per_second"] * part)
 
 
+def test_a_recording_that_the_engine_does_not_read(
+    admin: httpx2.Client, new_client: Callable[..., openai.OpenAI]
+) -> None:
+    """In AU, that is easy to write here. The engine only knows WAV."""
+    header = struct.pack(">4s5I", b".snd", 24, 1600, 3, 8000, 1)
+    client = new_client()
+    with registered(admin, PRICES, only_wav=True) as model:
+        answer = client.audio.transcriptions.create(
+            model=model, file=("a.au", header + b"\0" * 1600)
+        )
+        assert json.loads(answer.text)["file"][0].startswith("RIFF")
+        with pytest.raises(openai.BadRequestError, match="WAV, MP3, FLAC or OGG"):
+            client.audio.transcriptions.create(model=model, file=("a.mp3", b"nothing"))
+
+
+def test_what_would_stop_an_engine(
+    admin: httpx2.Client, new_client: Callable[..., openai.OpenAI]
+) -> None:
+    client = new_client()
+    with registered(admin, PRICES, no_edits=True) as model:
+        assert client.images.generate(model=model, prompt="A cat", size="2048x2048").data
+        with pytest.raises(openai.BadRequestError, match="cannot change them"):
+            client.images.edit(model=model, image=("cat.png", b"image"), prompt="A dog")
+        with pytest.raises(openai.BadRequestError, match="2048x2048"):
+            client.images.generate(model=model, prompt="A cat", size="4096x4096")  # type: ignore[call-overload]
+
+
 def wait_for_spend(admin: httpx2.Client, client: openai.OpenAI, expected: float) -> None:
     """The gateway writes it some seconds later."""
     deadline = time.monotonic() + 90
@@ -292,10 +321,33 @@ def wait_for_spend(admin: httpx2.Client, client: openai.OpenAI, expected: float)
     assert found == pytest.approx(expected)
 
 
-@pytest.mark.parametrize("endpoint", [IMAGES, EDITS, SPEECH, VIDEOS])
-def test_only_in_a_batch(
-    public: httpx2.Client, new_client: Callable[..., openai.OpenAI], model: str, endpoint: str
+def test_images_and_speech_at_once(
+    admin: httpx2.Client, new_client: Callable[..., openai.OpenAI], model: str
 ) -> None:
-    headers = {"Authorization": f"Bearer {new_client().api_key}"}
-    body = {"model": model, "prompt": "A cat", "input": "Hello", "voice": "one"}
-    assert public.post(endpoint, headers=headers, json=body).status_code == 404
+    client = new_client()
+    images = client.images.generate(model=model, prompt="A cat", n=2).data or []
+    assert len(images) == 2
+    assert json.loads(base64.b64decode(images[0].b64_json or ""))["prompt"] == "A cat"
+    changed = client.images.edit(model=model, image=("cat.png", b"image"), prompt="A dog").data
+    assert changed
+    # The engine does not know who can wait, so it is not cheaper.
+    extra = {"service_tier": "flex"}
+    speech = client.audio.speech.create(model=model, input="Hello", voice="one", extra_body=extra)
+    assert json.loads(speech.content)["input"] == "Hello"
+    characters = len("Hello") * PRICES["input_cost_per_character"]
+    wait_for_spend(admin, client, 3 * PRICES["output_cost_per_image"] + characters)
+
+
+def test_only_in_a_batch(
+    admin: httpx2.Client, public: httpx2.Client, new_client: Callable[..., openai.OpenAI]
+) -> None:
+    """What an administrator decides for a model, and any video."""
+    client = new_client()
+    with registered(admin, PRICES, only_batches=True) as later:
+        with pytest.raises(openai.BadRequestError, match="only be used in batches"):
+            client.images.generate(model=later, prompt="A cat")
+        _, answers = results(client, IMAGES, {"model": later, "prompt": "A cat"})
+        assert answers[0]["data"][0]["file_id"]
+        headers = {"Authorization": f"Bearer {client.api_key}"}
+        body = {"model": later, "prompt": "A cat"}
+        assert public.post(VIDEOS, headers=headers, json=body).status_code == 404

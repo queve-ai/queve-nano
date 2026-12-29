@@ -1,0 +1,159 @@
+{{- $edition := env "EDITION" -}}
+{{- $projects := ne $edition "models-api" -}}
+{{- $chat := and (eq $edition "ai-services") (eq (env "CHAT") "yes") -}}
+{{- $contact := env "CONTACT" -}}
+<!doctype html>
+<!-- What a user can do in this platform. It only has this file and its translation, and Caddy fills in the edition. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>queve-nano</title>
+<style>
+  /* The colours of the page of the projects, which the smallest edition does not have. */
+  :root {
+    color-scheme: light dark;
+    --accent: #cb0017; --link: light-dark(#a30013, #ff8593); --bg: light-dark(#eef0f2, #111214); --surface: light-dark(#fff, #1a1b1e);
+    --line: light-dark(#dfe2e6, #2d2f34); --ink: light-dark(#1f2333, #e3e6f1); --muted: light-dark(#5d6479, #9aa1b9);
+  }
+  body { margin: 0; font: 1rem/1.55 "Plus Jakarta Sans", system-ui, sans-serif; background: var(--bg); color: var(--ink) }
+  header { background: var(--surface); border-bottom: 1px solid var(--line) }
+  header div, main { max-width: 46rem; margin: auto; padding: 1rem }
+  header div { display: flex; align-items: center; gap: .6rem; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em }
+  header svg { width: 2.4rem; fill: none; stroke: var(--accent); stroke-width: 21.75 }
+  h1 { font-size: 2rem; line-height: 1.15; letter-spacing: -.02em; margin: 1.2rem 0 .5rem }
+  h2 { font-size: 1.15rem; margin: 0 0 .6rem }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 1.2rem 1.4rem; margin: 1.2rem 0 }
+  section > :last-child { margin-bottom: 0 }
+  li { margin: .4rem 0 }
+  a { color: var(--link) } small { color: var(--muted) }
+  code { font-family: ui-monospace, monospace; overflow-wrap: anywhere } td code { font-size: .85em; color: var(--muted); white-space: nowrap }
+  a.button { display: inline-block; padding: .5rem 1.1rem; margin-right: .5rem; border-radius: 22px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none }
+  form { display: flex; gap: .5rem; margin-bottom: .4rem } input { flex: 1; min-width: 0 }
+  input, button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 22px }
+  button { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; cursor: pointer }
+  table { border-collapse: collapse; width: 100% } th, td { text-align: left; vertical-align: top; padding: .45rem .8rem .45rem 0; border-bottom: 1px solid var(--line) }
+  th { font-size: .85rem; color: var(--muted) } td + td { overflow-wrap: anywhere } td:nth-child(2), td:nth-child(3) { white-space: nowrap } tr.none { color: var(--muted) }
+  #answer { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .6rem } #answer p { margin: .4rem 0 }
+</style>
+</head>
+<body>
+<header><div><svg viewBox="-120 -65 240 125" aria-hidden="true"><circle cx="-62" cy="0" r="46"/><circle cx="62" cy="0" r="46"/><path d="M -27.1,-30 C -14.9,-62 14.9,-62 27.1,-30" stroke-linecap="round"/></svg>queve-nano</div></header>
+<main>
+<h1 data-t="title">Start here</h1>
+<p data-t="intro">This is the local AI platform of your organization. Its models run on the machines that your organization has chosen. Each project has a budget, in credits, and what you use is taken from it.</p>
+
+<section>
+  <h2><span data-t="edition">Edition installed:</span> {{if eq $edition "models-api"}}Models API{{else if eq $edition "web-admin"}}Web admin{{else}}AI services{{end}}</h2>
+  <p data-t="includes">With it you can:</p>
+  <ul>
+    {{if $chat}}<li data-t="has_chat">Talk with the models in a web chat, without programming.</li>
+    {{end}}{{if $projects}}<li data-t="has_projects">Manage your projects: see their budget, create keys and add people.</li>
+    {{end}}<li data-t="has_api">Use the models from your programs, and from applications that work with the API of OpenAI, with a key.</li>
+  </ul>
+  {{if $chat}}<p><a class="button" href="/" data-t="open_chat">Open the chat</a> <span data-t="chat_how">You do not need a key, only your account.</span></p>
+  {{end}}
+</section>
+
+{{if $projects}}<section>
+  <h2 data-t="projects">Your projects</h2>
+  <p data-t="projects_why">There you see how many credits you have left, who is in each project and which models it can use. To use the models from a program or an application, create a key in the project that is going to pay for it.</p>
+  <p><a class="button" href="/portal" data-t="sign_in">Go to your projects</a> <span data-t="sign_in_why">Sign in with the account of your organization.</span></p>
+</section>
+
+{{end}}<section>
+  <h2 data-t="check">What you can do with your key</h2>
+  {{if $projects}}<p data-t="check_own">Write a key, one that you have created or one that somebody has given you, to see what it is for: with which models, and what is done at once or only in batches.</p>
+  {{else}}<p data-t="check_given">The administrator of the platform gives you the key. It is the password of your programs, and says which project pays for what they use. Write it to see what it is for: with which models, and what is done at once or only in batches.</p>
+  {{end}}<form>
+    <input type="password" autocomplete="off" placeholder="sk-..." aria-label="Key" required>
+    <button data-t="button">See it</button>
+  </form>
+  <small data-t="private">The key is only sent to this platform, and this page does not store it. Seeing it does not spend credits.</small>
+  <div id="answer" role="status" hidden></div>
+</section>
+
+<section>
+  <h2 data-t="use">Use it from an application or a program</h2>
+  <p><span data-t="address">Write there your key and this address:</span> <code id="address"></code></p>
+  <p><a href="https://queve-ai.github.io/queve-nano/product/users/use-in-apps/" target="_blank" rel="noopener" data-t="guide_apps">How to do it in an application</a> · <a href="https://queve-ai.github.io/queve-nano/product/developers/" target="_blank" rel="noopener" data-t="guide">Guide for developers</a></p>
+</section>
+
+<section>
+  <h2 data-t="contact">If you need help</h2>
+  <p>{{if $contact}}<span data-t="write">If something does not work, or you need more credits, ask here:</span> <a href="{{if contains "://" $contact}}{{html $contact}}{{else}}mailto:{{html $contact}}{{end}}">{{html $contact}}</a>{{else}}<span data-t="no_contact">If something does not work, or you need more credits, ask the administrator of the platform.</span>{{end}}</p>
+</section>
+</main>
+
+<script>
+const words = {
+  valid: "The key works.", invalid: "This key does not work: it is wrong, or it is blocked.", busy: "The platform is busy. Try again later.",
+  project: "Project", left: "Credits left", of: "of", unlimited: "without a limit", renewed: "Renewed on",
+  can: "What you can do", now: "At once", batch: "In a batch", models: "Models", none: "There is no model for this",
+  chat: "Chat, and write text or code", vision: "Look at images, in a chat", tools: "Let an application do things by itself, with tools",
+  embedding: "Search by meaning", rerank: "Order what a search finds", classification: "Classify texts", transcription: "Turn a recording into text",
+  speech: "Turn a text into speech", image: "Make images", video: "Make videos", music: "Make music", unknown: "Nobody has said what they are for"
+};
+const answer = document.querySelector("#answer");
+document.querySelector("#address").textContent = location.origin + "/api/openai/v1";
+
+const make = (name, options, ...children) => {
+  const made = Object.assign(document.createElement(name), options);
+  made.append(...children);
+  return made;
+};
+
+function show(lines, ...more) {
+  answer.replaceChildren(...lines.map((text) => make("p", { textContent: text })), ...more);
+  answer.hidden = false;
+}
+
+// Also what cannot be done here, because there is no model for it.
+const SERVICES = ["chat", "vision", "tools", "embedding", "rerank", "classification", "transcription", "speech", "image", "video", "music"];
+const serves = {
+  vision: (model) => model.architecture.input_modalities?.includes("image") && (model.type ?? "chat") === "chat",
+  tools: (model) => model.tools,
+  unknown: (model) => !SERVICES.includes(model.type)
+};
+
+function services(models) {
+  const row = (cell, className, ...contents) => make("tr", { className }, ...contents.map((content) => make(cell, {}, ...[content].flat())));
+  // With its name in the API, which is the same in all the languages.
+  const title = (service) => service === "unknown" ? words.unknown : [words[service] + " ", make("code", { textContent: "(" + service + ")" })];
+  const rows = [...SERVICES, "unknown"].map((service) => [service, models.filter(serves[service] ?? ((model) => model.type === service))]);
+  const mark = (yes) => yes ? "✅" : "❌";
+  return make("table", {}, row("th", "", words.can, words.now, words.batch, words.models), ...rows
+    .filter(([service, found]) => found.length || service !== "unknown")
+    .map(([service, found]) => row("td", found.length ? "" : "none", title(service),
+      mark(found.some((model) => !model.only_batches)), mark(found.length > 0),
+      found.map((model) => model.id).join(", ") || words.none)));
+}
+
+document.querySelector("form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const headers = { Authorization: "Bearer " + document.querySelector("input").value.trim() };
+  try {
+    const found = await fetch("/api/queve/v1/key", { headers });
+    if (found.status === 401) return show(["❌ " + words.invalid]);
+    const { data } = await found.json();
+    const models = (await (await fetch("/api/queve/v1/models", { headers })).json()).data;
+    const number = (value) => value.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 2 });
+    const lines = ["✅ " + words.valid];
+    if (data.project) lines.push(words.project + ": " + data.project.name);
+    lines.push(words.left + ": " + (data.limit === null ? words.unlimited : number(data.limit_remaining) + " " + words.of + " " + number(data.limit)));
+    if (data.limit_reset) lines.push(words.renewed + ": " + new Date(data.limit_reset).toLocaleDateString(document.documentElement.lang));
+    const described = models.filter((model) => model.description);
+    show(lines, services(models), ...described.map((model) => make("p", { textContent: model.id + ": " + model.description })));
+  } catch {
+    show([words.busy]);
+  }
+});
+
+if (navigator.language.startsWith("es")) fetch("/start/es.json").then((found) => found.json()).then((translated) => {
+  Object.assign(words, translated);
+  document.documentElement.lang = "es";
+  for (const place of document.querySelectorAll("[data-t]")) place.textContent = translated[place.dataset.t] ?? place.textContent;
+});
+</script>
+</body>
+</html>

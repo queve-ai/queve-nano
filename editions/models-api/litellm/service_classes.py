@@ -4,6 +4,7 @@ LiteLLM loads this hook. The class is the field `service_tier` of the request. H
 becomes the priority that the engine receives and a part of the price of the model.
 """
 
+import asyncio
 import hmac
 import io
 import os
@@ -12,6 +13,7 @@ from functools import partial
 from typing import Any
 
 import litellm
+import soundfile
 from fastapi import HTTPException
 from litellm.integrations.custom_logger import CustomLogger
 from openai import AsyncOpenAI
@@ -23,6 +25,8 @@ PRICE = {"flex": float(os.environ["FLEX_PRICE"]), "batch": float(os.environ["BAT
 PRICES = "_cost_per_"
 # Their engines, or vLLM for these requests, do not have priorities.
 MEDIA = ("aimage_generation", "aimage_edit", "aspeech", "atranscription", "avideo_generation")
+# So nobody gives way, and it is not cheaper.
+NO_FLEX = ("aimage_generation", "aimage_edit", "aspeech", "arerank", "adecisions")
 # The other providers reject a request with a field that they do not know.
 ENGINE = "hosted_vllm"
 # What LiteLLM does not pass to an engine of speech. Not the fields that name a file or an address.
@@ -30,6 +34,8 @@ SPEECH_OPTIONS = ("language", "options", "seed")
 # Seconds that a batch waits for an answer, with the queue of the engine: nobody waits for it with
 # an open connection. After them it asks again, from the beginning.
 LONG = 6 * 3600
+# Of an image, 2048x2048. A larger one takes minutes, and the others wait for it.
+PIXELS = 2048 * 2048
 FPS = 24  # of a video, for vLLM-Omni, if the request does not say it
 
 
@@ -41,6 +47,8 @@ class ServiceClasses(CustomLogger):
         data: dict[str, Any],
         call_type: str,  # noqa: ARG002
     ) -> dict[str, Any]:
+        if pixels(data.get("size")) > PIXELS:
+            raise HTTPException(400, {"error": "An image can have up to 2048x2048 pixels"})
         headers = (data.get("proxy_server_request") or {}).get("headers") or {}
         token = str(headers.get("x-nano-batch", ""))
         if hmac.compare_digest(token.encode(), os.environ["NANO_BATCH_TOKEN"].encode()):
@@ -48,7 +56,7 @@ class ServiceClasses(CustomLogger):
         extra = data.get("extra_body")
         extra = extra if isinstance(extra, dict) else {}
         if "batch" in (data.get("service_tier"), extra.get("service_tier")):
-            message = "The class `batch` is only for the requests of a batch: see /v1/batches"
+            message = "The class `batch` is only for batches: see /api/openai/v1/batches"
             raise HTTPException(400, {"error": message})
         return data
 
@@ -60,8 +68,29 @@ class ServiceClasses(CustomLogger):
         request_kwargs: dict[str, Any] | None = None,
         parent_otel_span: Any = None,  # noqa: ARG002
     ) -> list[Any]:
-        """A flexible request goes where it can give way, if the model is there."""
-        if (request_kwargs or {}).get("service_tier") != "flex":
+        """A flexible request goes where it can give way, if the model is there. What an
+        administrator has left only for batches is not for the others.
+        """
+        tier = (request_kwargs or {}).get("service_tier")
+        if tier != "batch" and healthy_deployments:
+            healthy_deployments = [
+                item
+                for item in healthy_deployments
+                if not (item.get("model_info") or {}).get("only_batches")
+            ]
+            if not healthy_deployments:
+                message = "This model can only be used in batches: see /api/openai/v1/batches"
+                raise HTTPException(400, {"error": message})
+        if (request_kwargs or {}).get("image") is not None and healthy_deployments:
+            healthy_deployments = [
+                item
+                for item in healthy_deployments
+                if not (item.get("model_info") or {}).get("no_edits")
+            ]
+            if not healthy_deployments:
+                message = "This model makes images, and cannot change them"
+                raise HTTPException(400, {"error": message})
+        if tier != "flex":
             return healthy_deployments
         found = [item for item in healthy_deployments if not in_order(item["litellm_params"])]
         return found or healthy_deployments
@@ -77,13 +106,14 @@ class ServiceClasses(CustomLogger):
         for field in ("priority", "service_tier"):
             extra.pop(field, None)
 
-        media = getattr(call_type, "value", call_type) in MEDIA
+        kind = getattr(call_type, "value", call_type)
+        media = kind in MEDIA
         engine = provider(kwargs) == ENGINE
         tier = kwargs.get("service_tier")
         if engine and not media and tier not in PRIORITY and is_owner(kwargs):
             extra["priority"] = OWNER
         if tier in PRIORITY:
-            price = 1 if tier == "flex" and in_order(kwargs) else PRICE[tier]
+            price = 1 if tier == "flex" and (kind in NO_FLEX or in_order(kwargs)) else PRICE[tier]
             for name, value in kwargs.items():
                 if PRICES in name and value is not None:
                     kwargs[name] = float(value) * price
@@ -92,6 +122,8 @@ class ServiceClasses(CustomLogger):
             if tier == "batch":  # it is ours: no engine knows it
                 del kwargs["service_tier"]
                 kwargs["timeout"] = LONG
+        if (kwargs.get("model_info") or {}).get("only_wav"):
+            kwargs["file"] = await asyncio.to_thread(to_wav, kwargs["file"])
         if getattr(call_type, "value", call_type) == "aspeech":
             speech(kwargs)
         elif extra:
@@ -121,6 +153,8 @@ class ServiceClasses(CustomLogger):
         elif kind == "avideo_generation":
             price = request_data.get("output_cost_per_video_per_second")
             units = length(request_data) or (response.usage or {}).get("duration_seconds")
+        elif kind in {"arerank", "adecisions"}:
+            price, units = request_data.get("input_cost_per_token"), tokens(response)
         if price is not None and units is not None:
             response._hidden_params["response_cost"] = float(price) * units
         return response
@@ -164,6 +198,26 @@ def speech(request: dict[str, Any]) -> None:
         request["client"] = client
 
 
+def pixels(size: Any) -> int:
+    """Of `1024x1024`. The engine says what is wrong with anything else."""
+    width, _, height = str(size or "").lower().partition("x")
+    return int(width) * int(height) if width.isdigit() and height.isdigit() else 0
+
+
+def to_wav(file: Any) -> tuple[str, bytes, str]:
+    """audio.cpp only reads WAV, and almost nobody has it."""
+    content = file[1] if isinstance(file, tuple) else file
+    content = content if isinstance(content, bytes) else content.read()
+    made = io.BytesIO()
+    try:
+        samples, rate = soundfile.read(io.BytesIO(content), dtype="int16", always_2d=True)
+    except soundfile.LibsndfileError as problem:
+        message = "The recording has to be WAV, MP3, FLAC or OGG, with this model"
+        raise litellm.BadRequestError(message, model="", llm_provider="") from problem
+    soundfile.write(made, samples, rate, format="WAV", subtype="PCM_16")
+    return "recording.wav", made.getvalue(), "audio/wav"
+
+
 def duration(recording: bytes) -> float:
     with wave.open(io.BytesIO(recording)) as file:
         return file.getnframes() / file.getframerate()
@@ -176,6 +230,15 @@ def length(request: dict[str, Any]) -> float | None:
     asked = {**request, **(request.get("extra_body") or {})}
     frames = asked.get("num_frames")
     return float(frames) / min(float(asked.get("fps") or FPS), FPS) if frames else None
+
+
+def tokens(response: Any) -> int | None:
+    """That a model which does not write has read. Each kind of answer has them in its place."""
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        usage = (getattr(response, "meta", None) or {}).get("billed_units") or {}
+    usage = usage if isinstance(usage, dict) else usage.model_dump()
+    return usage.get("input_tokens") or usage.get("total_tokens")
 
 
 def seconds(response: Any) -> float | None:

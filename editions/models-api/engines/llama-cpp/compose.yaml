@@ -24,6 +24,10 @@ services:
       LLAMA_API_KEY: ${ENGINE_API_KEY:?a long random text}
       HF_TOKEN: ${HF_TOKEN:-}
       NVIDIA_VISIBLE_DEVICES: ${ENGINE_GPUS:-all}
+      # The image does not have what an old GPU needs, such as a V100, and compiles it. By default it
+      # is lost with the container, and does not fit.
+      CUDA_CACHE_PATH: /root/.cache/cuda
+      CUDA_CACHE_MAXSIZE: "4294967296"
     ports:
       - "${ENGINE_BIND:?the address of this machine in the network of the platform}:${ENGINE_PORT:-8000}:8080"
     volumes:

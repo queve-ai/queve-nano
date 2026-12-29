@@ -1,6 +1,6 @@
 # Nodes
 
-A node is another machine that lends its GPU to the platform. **It does not open any port**: it
+A node is another machine, with Linux, that lends its GPU to the platform. **It does not open any port**: it
 connects to the platform, by HTTPS, and the requests arrive through that connection.
 
 This page is for the administrator, who adds the node together with **the owner of the machine**: the person who lends it, and who
@@ -12,7 +12,7 @@ There are two ways to add one:
 | | [Managed from the platform](#managed-from-the-platform) | [With the engine of its owner](#with-the-engine-of-its-owner) |
 |---|---|---|
 | Who chooses the engine and the model | The administrator of the platform | The owner of the machine |
-| What its machine needs | Docker with Compose 2.23.1 or later, and for a GPU the [NVIDIA Container Toolkit][toolkit], installed | Docker, and an engine that is running |
+| What its machine needs | Linux, Docker with Compose 2.23.1 or later, and for a GPU the [NVIDIA Container Toolkit][toolkit], installed | Linux, Docker, and an engine that is running |
 | What the platform can do on the machine | Run any program, in containers without access to the files of the machine | Only talk to the engine |
 
 ## Who does what
@@ -22,7 +22,7 @@ These are the steps for the two ways. Below, each way has the same ones, with th
 | Step | The owner of the machine | The administrator |
 |---|---|---|
 | 1. Agree | Reads [what they give](../users/lend-your-gpu.md#what-you-give), and decides if they start the engine or leave it to the platform | Sends them that page, and decides if the machine can see the requests of users |
-| 2. Prepare | Installs [what the machine needs](../users/lend-your-gpu.md#before-you-start), and starts the engine if it is theirs | Chooses a name that will not change |
+| 2. Prepare | Installs [what the machine needs](../users/lend-your-gpu.md#before-you-start), which a script checks, and starts the engine if it is theirs | Chooses a name that will not change |
 | 3. Create | | `node add`, and sends the command by a private channel: it has a password |
 | 4. Join | Runs the command | Sees it in `node list` |
 | 5. Publish | | `node approve`, or `node engine` if it is managed |

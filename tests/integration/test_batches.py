@@ -30,7 +30,7 @@ def new_client(admin: httpx2.Client, public: httpx2.Client) -> Callable[..., ope
 
     def create(**options: Any) -> openai.OpenAI:
         key = admin.post("/key/generate", json=options).raise_for_status().json()["key"]
-        url = str(public.base_url.join("/v1"))
+        url = str(public.base_url.join("/api/openai/v1"))
         return openai.OpenAI(base_url=url, api_key=key, http_client=public, max_retries=0)
 
     return create
@@ -136,6 +136,36 @@ def test_other_endpoints(
     assert results(client, batch.output_file_id)["one"]["response"]["status_code"] == 200
 
 
+@pytest.mark.parametrize(
+    ("endpoint", "request_body", "expected"),
+    [
+        ("/v1/rerank", {"query": "a", "documents": ["one", "three"]}, "results"),
+        ("/v1/decisions", {"input": "A text", "questions": [
+            {"type": "choice", "instructions": "What is it?",
+             "choices": [{"value": "a"}, {"value": "b"}]}]}, "answers"),
+    ],
+)  # fmt: skip
+def test_models_that_do_not_write(  # noqa: PLR0913, PLR0917
+    new_client: Callable[..., openai.OpenAI], admin: httpx2.Client, model: str,
+    endpoint: str, request_body: dict[str, Any], expected: str,
+) -> None:  # fmt: skip
+    client = new_client()
+    request = {"custom_id": "one", "method": "POST", "url": endpoint,
+               "body": {"model": model, **request_body}}  # fmt: skip
+    batch = wait(client, start(client, json.dumps(request).encode(), endpoint), ended)
+    answer = results(client, batch.output_file_id)["one"]["response"]
+    assert answer["status_code"] == 200
+    assert answer["body"][expected]
+    # The part of the batches, of the 20 tokens that it reads.
+    deadline = time.monotonic() + 45
+    spend = 0.0
+    while not spend and time.monotonic() < deadline:
+        time.sleep(1)
+        info = admin.get("/key/info", params={"key": client.api_key}).json()["info"]
+        spend = info["spend"]
+    assert spend == pytest.approx(20 * PRICE / 4)
+
+
 def test_wrong_file(new_client: Callable[..., openai.OpenAI], model: str) -> None:
     client = new_client()
     batch = wait(client, start(client, lines(model, ["Hello"]) + b"\nnot JSON"), ended)
@@ -190,10 +220,13 @@ def test_exhausted_budget(
         return execute(stack, query) == "1"
 
     wait(client, batch, lambda _: paused())
-    assert client.batches.retrieve(batch.id).status == "in_progress"
+    waiting = client.batches.retrieve(batch.id)
+    assert waiting.status == "in_progress"
+    assert (waiting.to_dict()["paused"] or {})["reason"] == "budget_exceeded"  # type: ignore[index]
     admin.post("/key/update", json={"key": client.api_key, "max_budget": 10}).raise_for_status()
     batch = wait(client, batch, ended)
     assert batch.status == "completed"
+    assert batch.to_dict()["paused"] is None
     assert set(results(client, batch.output_file_id)) == {"request-0", "request-1"}
 
 
@@ -210,6 +243,31 @@ def test_revoked_key(
     assert batch.request_counts
     assert 0 < batch.request_counts.completed < 12
     assert len(results(same, batch.output_file_id)) == batch.request_counts.completed
+
+
+def test_delete(
+    new_client: Callable[..., openai.OpenAI], public: httpx2.Client, model: str, stack: Stack
+) -> None:
+    client, marker = new_client(), uuid.uuid4().hex
+    batch = start(client, lines(model, [f"slow {marker} {number}" for number in range(12)]))
+
+    def delete(who: openai.OpenAI) -> int:
+        headers = {"Authorization": f"Bearer {who.api_key}"}
+        return public.delete(f"/api/queve/v1/batches/{batch.id}", headers=headers).status_code
+
+    assert delete(client) == 409
+    batch = wait(client, batch, ended)
+    assert delete(new_client()) == 404
+    assert delete(client) == 200
+    for attempt in (
+        lambda: client.batches.retrieve(batch.id),
+        lambda: client.files.content(batch.output_file_id or ""),
+    ):
+        with pytest.raises(openai.NotFoundError):
+            attempt()
+    client.files.delete(batch.input_file_id)
+    dump = stack.compose("exec", "-T", "postgres", "pg_dump", "-U", "litellm", "nano")
+    assert marker not in dump
 
 
 def test_cancel(new_client: Callable[..., openai.OpenAI], model: str) -> None:
