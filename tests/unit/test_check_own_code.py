@@ -56,3 +56,34 @@ def test_rejects_an_old_number_of_lines(root):
 def test_rejects_code_in_no_feature(root):
     (root / "editions/web-admin/hook.sh").write_text("true\n")
     assert "editions/web-admin/hook.sh: it is in no feature" in check(root).stdout
+
+
+SUMMARY = """\
+**[Web edition](#the-web-edition)**
+Some {said} lines more
+
+## The web edition
+
+| Web | 100 | 0 | Nothing |
+| **Total** | **{total}** | **0** | |
+
+[`editions/web-admin`]({github}/editions/web-admin)
+"""
+
+
+def test_accepts_the_right_sums(root):
+    page = SUMMARY.format(said=100, total=100, github=GITHUB)
+    (root / "docs/development/code-overview.md").write_text(page)
+    assert check(root).stdout.strip() == ""
+
+
+def test_rejects_a_total_that_is_not_the_sum(root):
+    page = SUMMARY.format(said=100, total=90, github=GITHUB)
+    (root / "docs/development/code-overview.md").write_text(page)
+    assert "The web edition: the total says 90 and 0, and it is 100 and 0" in check(root).stdout
+
+
+def test_rejects_an_old_summary(root):
+    page = SUMMARY.format(said=60, total=100, github=GITHUB)
+    (root / "docs/development/code-overview.md").write_text(page)
+    assert "#the-web-edition: the summary says 60 lines, and there are 100" in check(root).stdout

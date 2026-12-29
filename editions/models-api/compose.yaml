@@ -86,6 +86,10 @@ services:
         target: /etc/litellm/models.yaml
       - source: catalogue
         target: /etc/litellm/catalogue.py
+      - source: connect
+        target: /etc/litellm/connect.py
+      - source: connections
+        target: /etc/litellm/connections.py
       - source: credit
         target: /etc/litellm/credit.py
       - source: extension
@@ -165,6 +169,10 @@ configs:
     file: editions/models-api/database/create-database.sh
   catalogue:
     file: editions/models-api/litellm/catalogue.py
+  connect:
+    file: editions/models-api/litellm/connect.py
+  connections:
+    file: editions/models-api/litellm/connections.py
   credit:
     file: editions/models-api/litellm/credit.py
   litellm:

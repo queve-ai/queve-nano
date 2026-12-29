@@ -139,9 +139,13 @@ def test_the_entry_is_replaced_the_last_one(tmp_path: Path, certificate: str) ->
     assert entry < done.index("docker compose up --detach --wait --remove-orphans")
 
 
-def test_the_rest_of_a_script_that_arrives_by_the_input(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "command",
+    ["start", "connect status", "connect --help", "disconnect https://ai.example.org"],
+)
+def test_the_rest_of_a_script_that_arrives_by_the_input(tmp_path: Path, command: str) -> None:
     environment = installed(tmp_path, "internal")
-    script = f"{tmp_path}/queve-nano start\necho the rest\n"
+    script = f"{tmp_path}/queve-nano {command}\necho the rest\n"
     done = subprocess.run(
         ["/bin/bash", "-s"],
         env=environment,

@@ -28,6 +28,7 @@ edition a task is possible. Without anything there, it always is.
 | Change a project | Its team, in LiteLLM | [Change or delete a project](projects.md#change-or-delete-a-project) | |
 | See what is spent | *Usage*, in LiteLLM | [See the spend](projects.md#see-the-spend) | |
 | Publish a model that is not in a node | *Model Management*, in LiteLLM | [Add a model](models.md#add-a-model) | |
+| Use the models of another queve-nano | `./queve-nano connect` | [Another platform](models.md#use-the-models-of-another-platform) | |
 | Replace a model without anybody noticing | Its alias, in LiteLLM | [Replace a model](models.md#replace-and-retire-a-model) | |
 | Let an application spend for its users | `./queve-nano application add` | [Applications](applications.md) | Web admin |
 | Start a model on a GPU | It depends on where the GPU is | [How it works](how-models-work.md) | |

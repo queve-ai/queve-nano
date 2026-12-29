@@ -14,7 +14,7 @@ users can use, with their price for a million tokens:
 ![The models of LiteLLM, with the name and the price of each one](../images/litellm-models.png)
 
 **The ones of the [nodes](nodes.md) and the one of [this machine](engines.md#on-the-machine-of-the-platform) appear by themselves.** Do not add
-them again. You only have to add, by hand, the ones of an engine that is not in a node, and the ones of an external provider.
+them again. The ones of another queve-nano are added [with one command](#use-the-models-of-another-platform). You only have to add, by hand, the ones of an engine that is not in a node, and the ones of an external provider.
 
 ## Add a model
 
@@ -84,6 +84,36 @@ one](images-and-audio.md#what-is-different). If you add the model by hand, write
 | Music | `output_cost_per_second`, of the song | `/v1/audio/speech`, that answers in WAV |
 | Transcription | `input_cost_per_second`, of the recording | `/v1/audio/transcriptions` |
 | Video | `output_cost_per_video_per_second`, and no other | `/v1/videos`, that answers at once and makes it later |
+
+## Use the models of another platform
+
+A department can have its own queve-nano, and also use the large models of the one of its organization. With a key of a project of the other platform, one command adds all the models that the key can use, with their type, their description and their prices:
+
+```bash
+./queve-nano connect https://ai.example.org
+```
+
+It asks for the key, and does not show it. Your users then see those models with the others, and spend from their budget here.
+
+Before you do it:
+
+- **The other platform receives what your users write to those models.** So the projects created with `--trusted-nodes` cannot use them.
+- **Everything is paid by your key.** For the other platform, all your users are one. If its credits run out, those models stop for everybody here, with a message that tells them to ask you.
+
+| To | Do |
+|---|---|
+| Add only some models | `./queve-nano connect https://ai.example.org --model llm-chat --model bge-m3` |
+| Put something before their names, because yours are the same | `./queve-nano connect https://ai.example.org --prefix org-` |
+| **Update them**, when there are new ones or a price has changed | The first command again. Press Enter in place of the key, and it uses the one of before |
+| Change the key | The first command again, with the new one |
+| See what is connected, and what is left to each key | `./queve-nano connect status` |
+| Stop using them | `./queve-nano disconnect https://ai.example.org` |
+
+- **They do not update by themselves.** If a model disappears there, it fails here until you repeat the command.
+- It never changes a model of yours: if the name already exists here, it says so and does not add it.
+- What waits here does not wait there: a [flexible](../developers/api.md#service-classes) request costs the normal price, and **a batch costs your user the price of the batches, but your key the normal one**.
+- The models that the other platform only has for batches are not added.
+- The other platform has to be queve-nano 0.10 or newer, with a certificate that every computer knows, such as the ones of Let's Encrypt.
 
 ## Change the price
 

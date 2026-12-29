@@ -227,33 +227,20 @@ The other commands of this part use the variables of `.env`: run them in this sa
 
 You can leave this for later, and start with the small model, `demo-model`.
 
-Write the address of the real platform, your key, and the name of the model there. `my-model` is how it is called on your computer:
+Connect your queve-nano to the real platform. It asks for your key, and adds the models that the key can use, with their real prices:
 
 ```bash
-curl http://127.0.0.1:4000/model/new \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H "Content-Type: application/json" -d '{
-  "model_name": "my-model",
-  "litellm_params": {
-    "model": "openai/llm-chat",
-    "api_base": "https://ai.example.org/api/openai/v1",
-    "api_key": "sk-...",
-    "input_cost_per_token": 0.0000002,
-    "output_cost_per_token": 0.0000006
-  },
-  "model_info": {"type": "chat", "supports_function_calling": true}
-}'
+./queve-nano connect https://ai.example.org --prefix org-
 ```
 
-- In `model`, leave `openai/` before the name.
-- The two prices are for the example budgets: here, 0.2 and 0.6 credits for a million tokens. [The real ones](api.md#models) are in your platform.
-- To add another model, repeat it with other names.
+`org-` goes before their names, so that you know which ones are not on your computer: `llm-chat` is here `org-llm-chat`. The command says which ones it has added, and `./queve-nano connect status` what is left to your key. [More about it](../administrators/models.md#use-the-models-of-another-platform).
 
 Try it. The first time it can take some seconds to appear:
 
 ```bash
 curl http://127.0.0.1:8080/api/openai/v1/chat/completions \
   -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H "Content-Type: application/json" \
-  -d '{"model": "my-model", "messages": [{"role": "user", "content": "Hello"}]}'
+  -d '{"model": "org-llm-chat", "messages": [{"role": "user", "content": "Hello"}]}'
 ```
 
 ### 3. Register your application
