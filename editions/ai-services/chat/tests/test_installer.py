@@ -381,8 +381,24 @@ def test_a_project_without_the_larger_editions(tmp_path, share):
     assert values["COMPOSE_FILE"].startswith("compose.yaml:editions/models-api-database.yaml:")
 
 
+def test_the_options_can_be_written_before(tmp_path):
+    options = "DEPLOYMENT=production\nEDITION=models-api\nBASE_URL=https://ai.example.org\n"
+    (tmp_path / ".env").write_text(options, encoding="utf-8")
+    after = init(tmp_path)
+    assert after["EDITION"] == "models-api"
+    assert after["BASE_URL"] == "https://ai.example.org"
+    assert after["LITELLM_MASTER_KEY"].startswith("sk-")
+
+
+def test_the_secrets_of_development_can_be_completed(tmp_path):
+    before = init(tmp_path, "--secrets-only")
+    assert "DEPLOYMENT" not in before
+    assert init(tmp_path, "--secrets-only") == before
+
+
 def test_a_deployment_without_editions_is_not_upgraded(tmp_path):
     before = "DEPLOYMENT=production\nBASE_URL=https://ai.example.org\nCHAT=yes\n"
+    before += "LITELLM_MASTER_KEY=sk-1\n"
     (tmp_path / ".env").write_text(before, encoding="utf-8")
     with pytest.raises(SystemExit, match="cannot be upgraded"):
         init(tmp_path)

@@ -514,7 +514,9 @@ def run(args: argparse.Namespace) -> None:
     path = args.directory / ".env"
     saved = read(path)
     found = modules()
-    if saved.get("DEPLOYMENT") and "DATABASES" not in saved:
+    # With only options, nothing has been installed yet; and development has only secrets.
+    installed = saved.get("DEPLOYMENT") and saved.get("LITELLM_MASTER_KEY")
+    if installed and "DATABASES" not in saved:
         sys.exit(
             "This deployment is from a version before 0.8, and cannot be upgraded. Nothing has"
             " changed. Install this version in another directory, and create the keys again."
