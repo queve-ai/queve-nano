@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import httpx2
+import openai
 import pytest
 
 from .conftest import MODEL, Stack, chat
@@ -134,6 +135,22 @@ def test_classify(public: httpx2.Client, team: dict[str, str]) -> None:
     assert answer.json()["answers"]["kind"]["choice"] == "a"
     assert cost(answer) == pytest.approx(20 * PRICE)
     assert public.post("/v1/systemone", json=body).status_code == 401
+    flexible = public.post("/v1/systemone", headers=headers, json={**body, "service_tier": "flex"})
+    assert cost(flexible) == pytest.approx(20 * PRICE)
+
+    # The same engine, as OpenAI asks for it.
+    url = str(public.base_url.join("/v1"))
+    client = openai.OpenAI(base_url=url, api_key=team["key"], http_client=public, max_retries=0)
+    choices: Any = [{"value": "a"}, {"value": "b"}]
+    decision = client.decisions.create(
+        model="use",
+        input="A text",
+        questions=[{"type": "choice", "instructions": "What is it?", "choices": choices}],
+    )
+    first = decision.answers[0]
+    assert first.type == "choice"
+    assert first.choice == "a"
+    assert first.confidence == pytest.approx(0.9)
 
 
 def test_a_retry_does_not_change_the_price(public: httpx2.Client, team: dict[str, str]) -> None:

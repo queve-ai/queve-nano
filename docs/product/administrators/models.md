@@ -53,7 +53,7 @@ For a model of a node, use these options of `node engine` or `node approve`:
 
 - `--description`: in a few words, for who has to choose.
 - `--can`: of `images`, `reasoning` and `tools`, the ones that it can do. The others are then a *no*. Without this option, users see that nobody knows. `--can none` is for a model without any.
-- `--type`: `chat`, `embedding`, `rerank`, `transcription`, `speech`, `image`, `video` or `music`. Without it, it is the one of its price, or `chat`.
+- `--type`: `chat`, `embedding`, `rerank`, `classification`, `transcription`, `speech`, `image`, `video` or `music`. Without it, it is the one of its price, or `chat`.
 
 The longest conversation is not written: the engine says it. If the model is already in another node, what you do not write is copied from there.
 

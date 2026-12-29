@@ -56,6 +56,8 @@ ADDRESS = re.compile(r"[A-Za-z0-9.-]+:\d{1,5}")
 ENGINES = {"vllm": "vLLM", "sglang": "SGLang", "llamacpp": "llama.cpp", "engine": "audio.cpp"}
 # The gateway sends to these ones their own fields, such as the priority or the lyrics of a song.
 OWN_FIELDS = {"vLLM", "SGLang", "audio.cpp"}
+# And these requests, to any engine: they are not in OpenAI, or not in the same way.
+OWN_PATHS = {"rerank", "classification"}
 PRICES = {"input": INPUT_PRICE, "output": OUTPUT_PRICE}
 # How the gateway calls each price, and for how many units people read it.
 UNITS = {
@@ -68,7 +70,10 @@ UNITS = {
     "music": ("output_cost_per_second", 60),
 }
 # What a model is for. Without it, the one that has each price.
-TYPES = ("chat", "embedding", "rerank", "transcription", "speech", "image", "video", "music")
+TYPES = (
+    "chat", "embedding", "rerank", "classification", "transcription", "speech", "image", "video",
+    "music",
+)  # fmt: skip
 PRICED = {
     "image": "image",
     "character": "speech",
@@ -714,7 +719,7 @@ def known(args: argparse.Namespace, node: Row, model: str, prices: Row, same: li
     if args.can is not None:
         found |= {field: name in args.can for name, field in ABILITIES.items()}
     context = next((item["context"] for item in node["models"] if item["id"] == model), None)
-    if context and found["type"] in {"chat", "embedding", "rerank"}:
+    if context and found["type"] in {"chat", "embedding", "rerank", "classification"}:
         found["max_input_tokens"] = context
     return found
 
@@ -727,8 +732,10 @@ async def publish(
     everything = (await gateway.get("/model/info"))["data"]
     same = [item for item in everything if item["model_name"] == name]
     prices = new_prices(given_prices(args), same)
+    about = known(args, node, model, prices, same)
+    own = node["engine"] in OWN_FIELDS or about["type"] in OWN_PATHS
     parameters = {
-        "model": f"{'hosted_vllm' if node['engine'] in OWN_FIELDS else 'openai'}/{model}",
+        "model": f"{'hosted_vllm' if own else 'openai'}/{model}",
         "api_base": f"http://{settings.tunnel_host}:{node['port']}/v1",
         "api_key": node["engine_key"] or "none",
         **{UNITS[side][0]: value / UNITS[side][1] for side, value in prices.items()},
@@ -741,7 +748,7 @@ async def publish(
             "model_name": name,
             "litellm_params": parameters,
             "model_info": {
-                **known(args, node, model, prices, same),
+                **about,
                 "node": node["name"],
                 "node_model": model,
             },

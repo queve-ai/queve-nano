@@ -36,6 +36,7 @@ TYPES = {
     "completion": "chat",
     "embedding": "embedding",
     "rerank": "rerank",
+    "decisions": "classification",
     "audio_transcription": "transcription",
     "audio_speech": "speech",
     "image_generation": "image",
@@ -45,6 +46,7 @@ MODALITIES = {
     "chat": ("text", "text"),
     "embedding": ("text", "embeddings"),
     "rerank": ("text", "scores"),
+    "classification": ("text", "probabilities"),
     "transcription": ("audio", "text"),
     "speech": ("text", "audio"),
     "music": ("text", "audio"),
@@ -52,6 +54,8 @@ MODALITIES = {
     "video": ("text", "video"),
 }
 ONLY_BATCHES = {"speech", "music", "image", "video"}
+# The engine does not receive their priority, and no batch has them.
+NO_CLASSES = {"rerank", "classification"}
 
 
 def common(infos: list[Row], name: str) -> bool | None:
@@ -90,7 +94,8 @@ def describe(name: str, exact: str, deployments: list[Row]) -> Row:
         or item["litellm_params"]["model"].startswith("hosted_vllm/")
         for item in deployments
     )
-    flexible = float(os.environ["FLEX_PRICE"]) if priorities else 1
+    gives_way = priorities and kind not in NO_CLASSES
+    flexible = float(os.environ["FLEX_PRICE"]) if gives_way else 1
     return {
         "id": name,
         "model": exact if exact != name else None,
@@ -110,7 +115,7 @@ def describe(name: str, exact: str, deployments: list[Row]) -> Row:
         ],
         "service_classes": {
             "flex": None if kind in ONLY_BATCHES else flexible,
-            "batch": float(os.environ["BATCH_PRICE"]),
+            "batch": None if kind in NO_CLASSES else float(os.environ["BATCH_PRICE"]),
         },
     }
 
