@@ -28,6 +28,7 @@ ENGINES = {
     "sglang": "SGLang",
     "llama-cpp": "llama.cpp",
     "audio-cpp": "audio.cpp",
+    "sd-cpp": "stable-diffusion.cpp",
 }
 # Where each recipe listens, inside its network.
 ADDRESSES = {
@@ -36,6 +37,7 @@ ADDRESSES = {
     "sglang": "sglang:8000",
     "llama-cpp": "llama-cpp:8080",
     "audio-cpp": "audio-cpp:8080",
+    "sd-cpp": "sd-cpp:8000",
 }
 # What audio.cpp calls each type of model.
 TASKS = {"transcription": "asr", "speech": "tts", "music": "gen"}

@@ -62,7 +62,9 @@ def read_form(kind: str, content: bytes) -> dict[str, Any]:
     for part in message.get_payload():
         assert not isinstance(part, str)
         name = str(part.get_param("name", header="content-disposition"))
-        body.setdefault(name, []).append(part.get_payload(decode=True).decode().strip())
+        body.setdefault(name, []).append(
+            part.get_payload(decode=True).decode(errors="replace").strip()
+        )
     return body
 
 

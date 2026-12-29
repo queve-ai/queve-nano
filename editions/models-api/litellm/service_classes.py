@@ -4,6 +4,7 @@ LiteLLM loads this hook. The class is the field `service_tier` of the request. H
 becomes the priority that the engine receives and a part of the price of the model.
 """
 
+import asyncio
 import hmac
 import io
 import os
@@ -12,6 +13,7 @@ from functools import partial
 from typing import Any
 
 import litellm
+import soundfile
 from fastapi import HTTPException
 from litellm.integrations.custom_logger import CustomLogger
 from openai import AsyncOpenAI
@@ -31,6 +33,8 @@ SPEECH_OPTIONS = ("language", "options", "seed")
 # Seconds that a batch waits for an answer, with the queue of the engine: nobody waits for it with
 # an open connection. After them it asks again, from the beginning.
 LONG = 6 * 3600
+# Of an image, 2048x2048. A larger one takes minutes, and the others wait for it.
+PIXELS = 2048 * 2048
 FPS = 24  # of a video, for vLLM-Omni, if the request does not say it
 
 
@@ -42,6 +46,8 @@ class ServiceClasses(CustomLogger):
         data: dict[str, Any],
         call_type: str,  # noqa: ARG002
     ) -> dict[str, Any]:
+        if pixels(data.get("size")) > PIXELS:
+            raise HTTPException(400, {"error": "An image can have up to 2048x2048 pixels"})
         headers = (data.get("proxy_server_request") or {}).get("headers") or {}
         token = str(headers.get("x-nano-batch", ""))
         if hmac.compare_digest(token.encode(), os.environ["NANO_BATCH_TOKEN"].encode()):
@@ -73,6 +79,15 @@ class ServiceClasses(CustomLogger):
             ]
             if not healthy_deployments:
                 message = "This model can only be used in batches: see /v1/batches"
+                raise HTTPException(400, {"error": message})
+        if (request_kwargs or {}).get("image") is not None and healthy_deployments:
+            healthy_deployments = [
+                item
+                for item in healthy_deployments
+                if not (item.get("model_info") or {}).get("no_edits")
+            ]
+            if not healthy_deployments:
+                message = "This model makes images, and cannot change them"
                 raise HTTPException(400, {"error": message})
         if tier != "flex":
             return healthy_deployments
@@ -106,6 +121,8 @@ class ServiceClasses(CustomLogger):
             if tier == "batch":  # it is ours: no engine knows it
                 del kwargs["service_tier"]
                 kwargs["timeout"] = LONG
+        if (kwargs.get("model_info") or {}).get("only_wav"):
+            kwargs["file"] = await asyncio.to_thread(to_wav, kwargs["file"])
         if getattr(call_type, "value", call_type) == "aspeech":
             speech(kwargs)
         elif extra:
@@ -176,6 +193,26 @@ def speech(request: dict[str, Any]) -> None:
         create = partial(client.audio.speech.create, extra_body=options)
         client.audio.speech.create = create  # type: ignore[method-assign]
         request["client"] = client
+
+
+def pixels(size: Any) -> int:
+    """Of `1024x1024`. The engine says what is wrong with anything else."""
+    width, _, height = str(size or "").lower().partition("x")
+    return int(width) * int(height) if width.isdigit() and height.isdigit() else 0
+
+
+def to_wav(file: Any) -> tuple[str, bytes, str]:
+    """audio.cpp only reads WAV, and almost nobody has it."""
+    content = file[1] if isinstance(file, tuple) else file
+    content = content if isinstance(content, bytes) else content.read()
+    made = io.BytesIO()
+    try:
+        samples, rate = soundfile.read(io.BytesIO(content), dtype="int16", always_2d=True)
+    except soundfile.LibsndfileError as problem:
+        message = "The recording has to be WAV, MP3, FLAC or OGG, with this model"
+        raise litellm.BadRequestError(message, model="", llm_provider="") from problem
+    soundfile.write(made, samples, rate, format="WAV", subtype="PCM_16")
+    return "recording.wav", made.getvalue(), "audio/wav"
 
 
 def duration(recording: bytes) -> float:

@@ -2,6 +2,7 @@ import base64
 import contextlib
 import io
 import json
+import struct
 import time
 import uuid
 import wave
@@ -281,6 +282,33 @@ def test_a_short_transcription_without_a_batch(
     answer = client.audio.transcriptions.create(model=model, file=recording, extra_body=extra)
     assert json.loads(answer.text)["file"] == ["recording"]
     wait_for_spend(admin, client, SECONDS * PRICES["input_cost_per_second"] * part)
+
+
+def test_a_recording_that_the_engine_does_not_read(
+    admin: httpx2.Client, new_client: Callable[..., openai.OpenAI]
+) -> None:
+    """In AU, that is easy to write here. The engine only knows WAV."""
+    header = struct.pack(">4s5I", b".snd", 24, 1600, 3, 8000, 1)
+    client = new_client()
+    with registered(admin, PRICES, only_wav=True) as model:
+        answer = client.audio.transcriptions.create(
+            model=model, file=("a.au", header + b"\0" * 1600)
+        )
+        assert json.loads(answer.text)["file"][0].startswith("RIFF")
+        with pytest.raises(openai.BadRequestError, match="WAV, MP3, FLAC or OGG"):
+            client.audio.transcriptions.create(model=model, file=("a.mp3", b"nothing"))
+
+
+def test_what_would_stop_an_engine(
+    admin: httpx2.Client, new_client: Callable[..., openai.OpenAI]
+) -> None:
+    client = new_client()
+    with registered(admin, PRICES, no_edits=True) as model:
+        assert client.images.generate(model=model, prompt="A cat", size="2048x2048").data
+        with pytest.raises(openai.BadRequestError, match="cannot change them"):
+            client.images.edit(model=model, image=("cat.png", b"image"), prompt="A dog")
+        with pytest.raises(openai.BadRequestError, match="2048x2048"):
+            client.images.generate(model=model, prompt="A cat", size="4096x4096")  # type: ignore[call-overload]
 
 
 def wait_for_spend(admin: httpx2.Client, client: openai.OpenAI, expected: float) -> None:

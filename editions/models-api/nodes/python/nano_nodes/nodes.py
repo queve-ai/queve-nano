@@ -53,9 +53,13 @@ INPUT_PRICE, OUTPUT_PRICE = 1.0, 2.0
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 ADDRESS = re.compile(r"[A-Za-z0-9.-]+:\d{1,5}")
-ENGINES = {"vllm": "vLLM", "sglang": "SGLang", "llamacpp": "llama.cpp", "engine": "audio.cpp"}
+ENGINES = {
+    "vllm": "vLLM", "sglang": "SGLang", "llamacpp": "llama.cpp", "engine": "audio.cpp",
+    "local": "stable-diffusion.cpp",
+}  # fmt: skip
+SD_MODEL = "sd-cpp-local"  # it calls all of them like this
 # The gateway sends to these ones their own fields, such as the priority or the lyrics of a song.
-OWN_FIELDS = {"vLLM", "SGLang", "audio.cpp"}
+OWN_FIELDS = {"vLLM", "SGLang", "audio.cpp", "stable-diffusion.cpp"}
 # And these requests, to any engine: they are not in OpenAI, or not in the same way.
 OWN_PATHS = {"rerank", "classification"}
 PRICES = {"input": INPUT_PRICE, "output": OUTPUT_PRICE}
@@ -338,6 +342,16 @@ async def in_progress(client: httpx2.AsyncClient, node: Row) -> int | None:
         wrong = {"input": "-", "options": {"duration_sec": "none"}, "busy_timeout_ms": 1}
         body = {"model": node["models"][0]["id"], **wrong}
         return int((await client.post("/v1/audio/speech", json=body)).status_code == BUSY)
+    if node["engine"] == "stable-diffusion.cpp":
+        # No metrics either. It does one thing at a time, so one that is nothing has to wait.
+        jobs = "/sdcpp/v1/jobs"
+        answer = await client.post("/sdcpp/v1/dgl/jobs", json={"source": "fn main() { }"})
+        job = f"{jobs}/{answer.raise_for_status().json()['id']}"
+        await asyncio.sleep(1)
+        done = (await client.get(job)).raise_for_status().json()["status"] == "completed"
+        if not done:
+            await client.post(f"{job}/cancel")
+        return int(not done)
     answer = await client.get("/metrics")
     return requests(answer.text) if answer.is_success else None
 
@@ -731,15 +745,18 @@ def known(args: argparse.Namespace, node: Row, model: str, prices: Row, same: li
     return found
 
 
-async def publish(
-    settings: Settings, gateway: Gateway, node: Row, model: str, args: argparse.Namespace
-) -> Row:
+async def publish(  # noqa: PLR0913, PLR0917
+    settings: Settings, gateway: Gateway, node: Row, model: str, args: argparse.Namespace,
+    limits: Row | None = None,
+) -> Row:  # fmt: skip
     """A new deployment, paused until it is checked. It returns its price."""
     name = args.name or model
     everything = (await gateway.get("/model/info"))["data"]
     same = [item for item in everything if item["model_name"] == name]
     prices = new_prices(given_prices(args), same)
-    about = known(args, node, model, prices, same)
+    about = known(args, node, model, prices, same) | (limits or {})
+    if node["engine"] == "audio.cpp" and about["type"] == "transcription":
+        about["only_wav"] = True
     own = node["engine"] in OWN_FIELDS or about["type"] in OWN_PATHS
     parameters = {
         "model": f"{'hosted_vllm' if own else 'openai'}/{model}",
@@ -816,11 +833,11 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     if args.no_gpu and args.engine != "llama-cpp":
         message = "Without a GPU, choose llama-cpp."
         raise ValueError(message)
-    if args.engine in {"vllm-omni", "audio-cpp"} and not given_prices(args):
+    if args.engine in {"vllm-omni", "audio-cpp", "sd-cpp"} and not given_prices(args):
         message = "Say what it costs, with the option of its price: see `node engine --help`."
         raise ValueError(message)
-    if args.engine == "audio-cpp" and args.weights:
-        message = "audio-cpp downloads its models: it cannot use the ones of the machine."
+    if args.engine in {"audio-cpp", "sd-cpp"} and args.weights:
+        message = f"{args.engine} downloads its models: it cannot use the ones of the machine."
         raise ValueError(message)
     given = given_prices(args)
     choice = {
@@ -845,7 +862,10 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     node["engine"] = managed.ENGINES[args.engine]
     async with administer(settings) as gateway:
         old = await deployments(gateway, node["name"])
-        prices = await publish(settings, gateway, node, args.name, args)
+        model = SD_MODEL if args.engine == "sd-cpp" else args.name
+        # A request to change an image stops the whole engine with this model.
+        limits = {"no_edits": True} if args.model == "z-image-turbo" else {}
+        prices = await publish(settings, gateway, node, model, args, limits)
         for item in old:
             await gateway.post("/model/delete", {"id": item["model_info"]["id"]})
     await set_paused(pool, node, paused=False)
