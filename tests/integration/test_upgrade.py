@@ -18,6 +18,9 @@ FIRST_WITH_EDITIONS = (0, 8, 0)
 LATEST = "https://github.com/queve-ai/queve-nano/releases/latest"
 # Seconds without an answer: what the entry takes to be created again, if it changes.
 CUT = 10
+# Without the model, only if its engine changes: it loads the model again.
+ENGINE_CUT = 60
+ANSWERS = "chat/completions"
 CHAT = "the chat"
 # Seconds in which nobody can sign in and write in the chat: all of its many steps have to work.
 CHAT_CUT = 45
@@ -39,7 +42,7 @@ class People:
         self.long = ""
         self.conversations = 0
         self.stop = threading.Event()
-        parts = ("/", "/healthz", "/auth/realms/nano", "models", "chat/completions")
+        parts = ("/", "/healthz", "/auth/realms/nano", "models", ANSWERS)
         self.threads = [threading.Thread(target=self.ask, args=(part,)) for part in parts]
         self.threads.append(threading.Thread(target=self.write_in_the_chat))
         if long:
@@ -113,6 +116,13 @@ class People:
             for line in answer.iter_lines():
                 self.long = line or self.long
 
+    def waited_little(self, *, same_engine: bool) -> None:
+        print(self.cuts, self.conversations, "the same engine:", same_engine)
+        assert self.conversations, self.failures[-5:]
+        limits = {CHAT: CHAT_CUT, ANSWERS: CUT if same_engine else ENGINE_CUT}
+        for part, cut in self.cuts.items():
+            assert cut < limits.get(part, CUT), (part, self.cuts, self.failures[-5:])
+
     def __enter__(self) -> "People":
         for thread in self.threads:
             thread.start()
@@ -149,14 +159,14 @@ def test_upgrade(tmp_path: Path) -> None:
         with_data(deployment)
         assert version(deployment) == previous
 
+        engine = deployment.compose("ps", "--quiet", "llama-cpp")
+        assert engine
         with People(deployment, long=False) as people:
             deployment.environment["QUEVE_NANO_VERSION"] = "test"
             deployment.script("upgrade", "test")
+        same_engine = deployment.compose("ps", "--quiet", "llama-cpp") == engine
         del deployment.secrets
-        print(people.cuts, people.conversations)
-        assert people.conversations, people.failures[-5:]
-        assert people.cuts.pop(CHAT) < CHAT_CUT, people.failures[-5:]
-        assert max(people.cuts.values()) < CUT, people.cuts
+        people.waited_little(same_engine=same_engine)
 
         # The entry does not change now, so an answer in progress arrives complete.
         def containers() -> dict[str, str]:
