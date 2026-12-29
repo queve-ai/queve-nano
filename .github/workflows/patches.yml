@@ -1,6 +1,6 @@
 name: Patches
 
-# Once a week, it publishes the fixes of the last release, that are in a branch such as 0.7.x: see
+# Once a week, it publishes the fixes of the last release, that are in a branch such as 0.9.x: see
 # docs/development/releases.md.
 on:
   schedule:
@@ -24,10 +24,12 @@ jobs:
         run: echo "::warning::The secret RENOVATE_TOKEN is missing."
       - if: env.GH_TOKEN != ''
         run: |
+          # Only the one of the last release. A patch of an older one would be published as the latest.
+          branch=$(gh api --paginate "repos/$GH_REPO/branches" --jq '.[].name' \
+            | grep -E '^[0-9]+\.[0-9]+\.x$' | sort --version-sort | tail -1)
           pending=$(gh pr list --author app/github-actions --label "autorelease: pending" \
-            --json number,title,headRefOid,baseRefName \
-            --jq '.[] | select(.baseRefName | endswith(".x"))
-              | "\(.number) \(.headRefOid) \(.title | split(" ") | last)"')
+            --base "$branch" --json number,title,headRefOid \
+            --jq '.[] | "\(.number) \(.headRefOid) \(.title | split(" ") | last)"')
           read -r number head version <<< "$pending" || true
           [ -n "$version" ] || { echo "::notice::There is nothing to publish."; exit; }
           # The pull request is of GitHub Actions, so its checks wait for somebody.
