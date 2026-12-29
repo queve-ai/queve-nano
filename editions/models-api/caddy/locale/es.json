@@ -11,7 +11,7 @@
   "sign_in": "Ir a tus proyectos",
   "sign_in_why": "Entra con la cuenta de tu organización.",
   "address": "Escribe allí tu clave y esta dirección:",
-  "guide": "Guía de la API, para quien programa (en inglés)",
+  "guide": "Guía para desarrolladores (en inglés)",
   "check": "Qué puedes hacer con tu clave",
   "check_own": "Escribe una clave, que hayas creado o que te hayan dado, para ver para qué sirve: con qué modelos, y qué se hace en el momento o solo por lotes.",
   "check_given": "La clave te la da quien administra la plataforma. Es la contraseña de tus programas, e indica qué proyecto paga lo que usan. Escríbela para ver para qué sirve: con qué modelos, y qué se hace en el momento o solo por lotes.",

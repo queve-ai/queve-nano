@@ -27,7 +27,7 @@
   section > :last-child { margin-bottom: 0 }
   li { margin: .4rem 0 }
   a { color: var(--link) } small { color: var(--muted) }
-  code { font-family: ui-monospace, monospace; overflow-wrap: anywhere }
+  code { font-family: ui-monospace, monospace; overflow-wrap: anywhere } td code { font-size: .85em; color: var(--muted); white-space: nowrap }
   a.button { display: inline-block; padding: .5rem 1.1rem; margin-right: .5rem; border-radius: 22px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none }
   form { display: flex; gap: .5rem; margin-bottom: .4rem } input { flex: 1; min-width: 0 }
   input, button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 22px }
@@ -76,7 +76,7 @@
 <section>
   <h2 data-t="use">Use it from an application or a program</h2>
   <p><span data-t="address">Write there your key and this address:</span> <code id="address"></code></p>
-  <p><a href="https://queve-ai.github.io/queve-nano/product/users/use-in-apps/" target="_blank" rel="noopener" data-t="guide_apps">How to do it in an application</a> · <a href="https://queve-ai.github.io/queve-nano/product/users/api/" target="_blank" rel="noopener" data-t="guide">Guide of the API, for who programs</a></p>
+  <p><a href="https://queve-ai.github.io/queve-nano/product/users/use-in-apps/" target="_blank" rel="noopener" data-t="guide_apps">How to do it in an application</a> · <a href="https://queve-ai.github.io/queve-nano/product/developers/" target="_blank" rel="noopener" data-t="guide">Guide for developers</a></p>
 </section>
 
 <section>
@@ -117,12 +117,14 @@ const serves = {
 };
 
 function services(models) {
-  const row = (cell, className, ...texts) => make("tr", { className }, ...texts.map((textContent) => make(cell, { textContent })));
+  const row = (cell, className, ...contents) => make("tr", { className }, ...contents.map((content) => make(cell, {}, ...[content].flat())));
+  // With its name in the API, which is the same in all the languages.
+  const title = (service) => service === "unknown" ? words.unknown : [words[service] + " ", make("code", { textContent: "(" + service + ")" })];
   const rows = [...SERVICES, "unknown"].map((service) => [service, models.filter(serves[service] ?? ((model) => model.type === service))]);
   const mark = (yes) => yes ? "✅" : "❌";
   return make("table", {}, row("th", "", words.can, words.now, words.batch, words.models), ...rows
     .filter(([service, found]) => found.length || service !== "unknown")
-    .map(([service, found]) => row("td", found.length ? "" : "none", words[service],
+    .map(([service, found]) => row("td", found.length ? "" : "none", title(service),
       mark(found.some((model) => !model.only_batches)), mark(found.some((model) => model.service_classes.batch !== null)),
       found.map((model) => model.id).join(", ") || words.none)));
 }
