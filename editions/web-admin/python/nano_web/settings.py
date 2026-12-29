@@ -12,6 +12,7 @@ class Settings(settings.Settings):
     identity_url: str = field(
         default_factory=lambda: os.environ.get("IDENTITY_URL", "http://keycloak:8080/auth")
     )
+    batches_url: str = "http://batches:8000"
     identity_secret: str = field(default_factory=lambda: os.environ["NANO_CLIENT_SECRET"])
     # Where people open the platform, without a slash at the end.
     base_url: str = field(default_factory=lambda: os.environ["BASE_URL"])

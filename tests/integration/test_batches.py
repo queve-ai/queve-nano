@@ -190,10 +190,13 @@ def test_exhausted_budget(
         return execute(stack, query) == "1"
 
     wait(client, batch, lambda _: paused())
-    assert client.batches.retrieve(batch.id).status == "in_progress"
+    waiting = client.batches.retrieve(batch.id)
+    assert waiting.status == "in_progress"
+    assert (waiting.to_dict()["paused"] or {})["reason"] == "budget_exceeded"  # type: ignore[index]
     admin.post("/key/update", json={"key": client.api_key, "max_budget": 10}).raise_for_status()
     batch = wait(client, batch, ended)
     assert batch.status == "completed"
+    assert batch.to_dict()["paused"] is None
     assert set(results(client, batch.output_file_id)) == {"request-0", "request-1"}
 
 
@@ -210,6 +213,31 @@ def test_revoked_key(
     assert batch.request_counts
     assert 0 < batch.request_counts.completed < 12
     assert len(results(same, batch.output_file_id)) == batch.request_counts.completed
+
+
+def test_delete(
+    new_client: Callable[..., openai.OpenAI], public: httpx2.Client, model: str, stack: Stack
+) -> None:
+    client, marker = new_client(), uuid.uuid4().hex
+    batch = start(client, lines(model, [f"slow {marker} {number}" for number in range(12)]))
+
+    def delete(who: openai.OpenAI) -> int:
+        headers = {"Authorization": f"Bearer {who.api_key}"}
+        return public.delete(f"/v1/batches/{batch.id}", headers=headers).status_code
+
+    assert delete(client) == 409
+    batch = wait(client, batch, ended)
+    assert delete(new_client()) == 404
+    assert delete(client) == 200
+    for attempt in (
+        lambda: client.batches.retrieve(batch.id),
+        lambda: client.files.content(batch.output_file_id or ""),
+    ):
+        with pytest.raises(openai.NotFoundError):
+            attempt()
+    client.files.delete(batch.input_file_id)
+    dump = stack.compose("exec", "-T", "postgres", "pg_dump", "-U", "litellm", "nano")
+    assert marker not in dump
 
 
 def test_cancel(new_client: Callable[..., openai.OpenAI], model: str) -> None:

@@ -112,6 +112,8 @@ curl http://web:8000/applications/projects \
 With the key, call the models as in [the API](../users/api.md), in `http://litellm:4000/v1` from the internal network. Keep it, and ask for another one before it expires, or if the answer is an error 401. The previous one goes on
 for 10 minutes, for what is being done.
 
+**The [batches](../users/api.md#batches) that your application has running go on with the new key.** Ask for it before the previous one expires, also if nobody is using your application: a batch whose key has ended stops. It also stops if you end the keys.
+
 [`GET /api/v1/key`](../users/api.md#what-is-left) says if a key is still valid, what is left, and its project with the same `uid`.
 
 ### Know that a project was deleted
@@ -125,6 +127,32 @@ curl http://web:8000/applications/projects/check \
 ```
 
 It answers which ones were deleted, `{"deleted": []}`. It only knows the ones that your application has received.
+
+### Know who is still here
+
+Somebody can be disabled, or leave a project, and not sign in to your application again. To take away what you had shared with them, ask for up to 100 users, without their tokens:
+
+```bash
+curl http://web:8000/applications/people/check \
+  --user "$CLIENT_ID:$CLIENT_SECRET" -H "Content-Type: application/json" \
+  -d '{"ids": ["7d3c1a52-0d7e-4a53-9a55-0c0b7d2f6a11"]}'
+```
+
+```json
+{
+  "people": [
+    {
+      "id": "7d3c1a52-0d7e-4a53-9a55-0c0b7d2f6a11",
+      "active": true,
+      "projects": [{"id": "physics-lab", "uid": "4f0c1d6be2a94e0b8c1d5a7f3e9b2c60"}]
+    }
+  ]
+}
+```
+
+- The `id` is the `sub` of their token.
+- `active` is `false` if they are disabled, or they do not exist.
+- `projects` only has the ones where your application can spend.
 
 ### Errors
 

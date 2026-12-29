@@ -168,14 +168,18 @@ if batch.output_file_id:
 - `completion_window` is from `24h` to `7d`. When it ends, the batch ends as `expired`, with
   the results that it has. You only pay for what was done, also if you cancel it.
 - It can stay some hours without progress, because it gives way to the users who are waiting for an answer.
-- If the budget of the key is exhausted, the batch waits until it is renewed. If the key is
-  revoked, the batch ends.
+- **If it cannot go on for now, `paused` says why**, in `reason`, and when it tries again, in `until`:
+  `budget_exceeded`, until the budget of the key or of its project is renewed; `model_paused`, if no machine can serve the
+  model; and `disk_full`. If not, it is `null`. OpenAI does not have this field.
+- If the key is revoked, the batch ends.
 - A file can have 50,000 requests and 100 MB, unless the administrator has changed it. The
   endpoints are `/v1/chat/completions`, `/v1/completions` and `/v1/embeddings`, without
   `stream`, and the ones of [images and audio](#images-and-audio).
 - Only you can see your files and batches, with any of your keys. If the key belongs to no
   person, only with that key. **They are deleted 7 days** after the batch ends, so download
   the results before.
+- **To delete one before**, with its requests and its results, use `DELETE /v1/batches/{id}` when it has ended. OpenAI does not
+  have it. The file that you uploaded is another one: `client.files.delete(batch.input_file_id)`.
 - After a restart of the platform, a request that was running may be sent, and charged,
   again.
 

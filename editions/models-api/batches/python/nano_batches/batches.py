@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 import httpx2
-from nano.crypto import encrypt
+from nano.crypto import decrypt, encrypt
 from nano.database import Pool
 from nano.metrics import line
 from psycopg.types.json import Jsonb
@@ -265,6 +265,9 @@ def batch_object(row: Row) -> Row:
     suffix = row["id"].removeprefix("batch_")
     status, ended = row["status"], timestamp(row["ended_at"])
     errors = {"object": "list", "data": row["errors"]} if row["errors"] else None
+    paused = None
+    if status == "in_progress" and row["paused_for"]:
+        paused = {"reason": row["paused_for"], "until": timestamp(row["paused_until"])}
     return {
         "id": row["id"],
         "object": "batch",
@@ -291,6 +294,8 @@ def batch_object(row: Row) -> Row:
             "failed": row["failed"],
         },
         "metadata": row["metadata"],
+        # OpenAI does not have it.
+        "paused": paused,
     }
 
 
@@ -390,6 +395,50 @@ async def cancel_batch(request: Request) -> Response:
     return JSONResponse(batch_object(await find_batch(request, name, owner)))
 
 
+async def delete_batch(request: Request) -> Response:
+    """With its requests, its answers and what it made. OpenAI does not have it."""
+    _, owner = await authenticate(request)
+    name = request.path_params["id"]
+    await find_batch(request, name, owner)
+    async with pool(request).connection() as connection, connection.transaction():
+        cursor = await connection.execute("SELECT id FROM files WHERE batch_id = %s", (name,))
+        files = [row["id"] for row in await cursor.fetchall()]
+        cursor = await connection.execute(
+            "DELETE FROM batches WHERE id = %s AND ended_at IS NOT NULL", (name,)
+        )
+    if not cursor.rowcount:
+        raise HTTPException(409, "The batch has not ended. Cancel it first.")
+    for file in files:
+        (media.DIRECTORY / file).unlink(missing_ok=True)
+    return JSONResponse({"id": name, "object": "batch", "deleted": True})
+
+
+async def replace_key(request: Request) -> Response:
+    """The batches of a person go on with another key: an application has renewed the one that
+    created them. Only for the other services.
+    """
+    secret = settings(request).gateway_key
+    if not secrets.compare_digest(
+        request.headers.get("Authorization", "").encode(), f"Bearer {secret}".encode()
+    ):
+        raise HTTPException(401, "It is only for the platform.")
+    body = await request.json()
+    cipher = settings(request).encryption_key
+    async with pool(request).connection() as connection, connection.transaction():
+        cursor = await connection.execute(
+            "SELECT id, key FROM batches WHERE owner = %s AND key IS NOT NULL FOR UPDATE",
+            (f"person:{body['person']}",),
+        )
+        for row in await cursor.fetchall():
+            key = decrypt(cipher, bytes(row["key"]))
+            if hashlib.sha256(key.encode()).hexdigest() in body["previous"]:
+                await connection.execute(
+                    "UPDATE batches SET key = %s WHERE id = %s",
+                    (encrypt(cipher, body["key"]), row["id"]),
+                )
+    return Response(status_code=204)
+
+
 async def show_error(_request: Request, problem: Exception) -> Response:
     """The errors of the API of OpenAI."""
     assert isinstance(problem, HTTPException)  # noqa: S101
@@ -424,6 +473,7 @@ def route(path: str, method: str, endpoint: Endpoint) -> Route:
 
 ROUTES = [
     route("/internal/metrics", "GET", metrics),
+    route("/internal/keys", "PUT", replace_key),
     route("/v1/files", "POST", create_file),
     route("/v1/files", "GET", list_files),
     route("/v1/files/{id}", "GET", get_file),
@@ -432,5 +482,6 @@ ROUTES = [
     route("/v1/batches", "POST", create_batch),
     route("/v1/batches", "GET", list_batches),
     route("/v1/batches/{id}", "GET", get_batch),
+    route("/v1/batches/{id}", "DELETE", delete_batch),
     route("/v1/batches/{id}/cancel", "POST", cancel_batch),
 ]

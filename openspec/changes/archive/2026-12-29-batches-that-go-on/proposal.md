@@ -1,0 +1,28 @@
+# Batches that go on, and people that leave
+
+## Why
+
+Several applications have used the platform together, and found what they need from it:
+
+- **A batch depends on the key that created it.** An application renews its keys every day, and the previous one ends in 10 minutes. The batch ended as `failed`, and asking for it again paid twice for what was half
+  done. With a video it was worse: the platform waited 10 minutes for the engine and asked for the same video again.
+- **A batch that waits for its budget does not say it.** It looks as if it was working.
+- **A batch cannot be deleted.** What a person wrote stays 7 days.
+- **An application does not know who has left** until they sign in again, which may never happen.
+
+## What Changes
+
+- When an application asks for another key, its batches go on with it. If its keys are ended, or the person or the project are no longer active, they stop as before: that is how a stolen key is cut.
+- The object of a batch has `paused`, with a reason and when it tries again.
+- `DELETE /v1/batches/{id}`, for a batch that has ended.
+- `POST /applications/people/check` says who is active, and in which of the projects of the application.
+
+## Discarded
+
+- **Batches that only depend on the person and the project**, without any key: LiteLLM charges and limits by key, and a person could not stop a batch by deleting it.
+- **Another status**, such as `paused`: the libraries of OpenAI do not know it.
+- **The members of a project**: an application would receive people who have never used it.
+
+## Impact
+
+A column in the table of the batches. During an upgrade, for some seconds, an application that asks for a key can receive a 503 and has to repeat it.

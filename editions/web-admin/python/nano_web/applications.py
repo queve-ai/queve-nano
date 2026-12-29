@@ -29,7 +29,8 @@ log = logging.getLogger("nano.applications")
 PERSONAL, ALL = "personal", "all"
 # The previous key, for what is being done with it.
 OVERLAP = timedelta(minutes=10)
-MOST = 1000  # identifiers in a question
+MOST = 1000  # projects in a question
+MOST_PEOPLE = 100  # each one is some requests to LiteLLM
 
 
 class ApplicationError(Exception):
@@ -134,11 +135,25 @@ async def describe(gateway: Gateway, project: str, person: str) -> Row:
     }
 
 
+def member_of(info: dict[str, list[Row]], person: str) -> list[Row]:
+    return [
+        team
+        for team in info["teams"]
+        if any(member["user_id"] == person for member in team["members_with_roles"])
+    ]
+
+
+def spendable(caller: Caller, person: str) -> set[str]:
+    """The identifiers of the projects where the application can spend, or `all`."""
+    personal = {people.PERSONAL + person} if PERSONAL in caller.projects else set()
+    return {*caller.projects} | personal
+
+
 async def own_projects(
     request: Request, gateway: Gateway, caller: Caller, person: people.Person
 ) -> tuple[list[str], list[Row]]:
     """The projects of the person where it can spend, and all the keys of the person."""
-    settings, personal = request.app.state.settings, people.PERSONAL + person.id
+    settings = request.app.state.settings
     # They may have arrived at the platform by the application, and LiteLLM does not know them.
     known = await gateway.client.get("/v2/user/info", params={"user_id": person.id})
     metadata = (known.json()["metadata"] or {}) if known.is_success else {}
@@ -146,12 +161,8 @@ async def own_projects(
         await people.welcome(gateway, settings, person)
     await people.accept(gateway, request.app.state.pool, person)
     info = await gateway.info(person.id)
-    names = [
-        team["team_id"]
-        for team in info["teams"]
-        if any(member["user_id"] == person.id for member in team["members_with_roles"])
-    ]
-    allowed = {*caller.projects} | ({personal} if PERSONAL in caller.projects else set())
+    names = [team["team_id"] for team in member_of(info, person.id)]
+    allowed = spendable(caller, person.id)
     return [name for name in names if ALL in allowed or name in allowed], info["keys"]
 
 
@@ -186,6 +197,16 @@ async def find_keys(
     ]
 
 
+async def move_batches(settings: Settings, person: str, previous: list[str], key: str) -> None:
+    """What the application left running goes on with its new key."""
+    if not previous:
+        return
+    headers = {"Authorization": f"Bearer {settings.gateway_key}"}
+    body = {"person": person, "previous": previous, "key": key}
+    async with httpx2.AsyncClient(base_url=settings.batches_url, timeout=30) as client:
+        (await client.put("/internal/keys", headers=headers, json=body)).raise_for_status()
+
+
 async def give_key(request: Request) -> Response:
     caller, person = await find_person(request)
     settings, project = request.app.state.settings, request.path_params["project"]
@@ -194,6 +215,8 @@ async def give_key(request: Request) -> Response:
         created = await keys.create(
             settings, person.id, project, caller.application, 1, application=caller.application
         )
+        # Before the previous ones end. If it fails, they stay as they were.
+        await move_batches(settings, person.id, [key["token"] for key in previous], created["key"])
         end = datetime.now(UTC) + OVERLAP
         for key in previous:
             if datetime.fromisoformat(key["expires"]) > end:
@@ -213,18 +236,53 @@ async def end_key(request: Request) -> Response:
     return Response(status_code=204)
 
 
-async def check_projects(request: Request) -> Response:
-    """Which of the projects that the application received have been deleted."""
-    caller = await identify(request)
+async def read_list(request: Request, field: str, most: int) -> list[str]:
     try:
-        uids = (await request.json())["uids"]
-        valid = len(uids) <= MOST and all(isinstance(uid, str) for uid in uids)
+        found: list[str] = (await request.json())[field]
+        valid = isinstance(found, list) and len(found) <= most
+        valid = valid and all(isinstance(item, str) for item in found)
     except (ValueError, KeyError, TypeError):
         valid = False
     if not valid:
         raise ApplicationError(
-            400, "invalid_request", f"It needs a list `uids`, of {MOST} at most."
+            400, "invalid_request", f"It needs a list `{field}`, of {most} at most."
         )
+    return found
+
+
+async def check_people(request: Request) -> Response:
+    """Who can still use the platform, and in which of the projects of the application they are.
+
+    It works without them, so that an application can take away what somebody no longer has.
+    """
+    caller = await identify(request)
+    settings: Settings = request.app.state.settings
+    names = await read_list(request, "ids", MOST_PEOPLE)
+    known = await people.read_people(settings) if names else {}
+
+    async with administer(settings) as gateway:
+
+        async def look(name: str) -> Row:
+            person = known.get(name)
+            if not person or not people.allowed(person, settings.email_domains):
+                return {"id": name, "active": False, "projects": []}
+            teams = member_of(await gateway.info(name), name)
+            allowed = spendable(caller, name)
+            found = [
+                {"id": team["team_id"], "uid": unique(team)}
+                for team in teams
+                if ALL in allowed or team["team_id"] in allowed
+            ]
+            return {"id": name, "active": True, "projects": found}
+
+        found = await asyncio.gather(*(look(name) for name in dict.fromkeys(names)))
+    return JSONResponse({"people": found})
+
+
+async def check_projects(request: Request) -> Response:
+    """Which of the projects that the application received have been deleted."""
+    caller = await identify(request)
+    uids = await read_list(request, "uids", MOST)
     async with request.app.state.pool.connection() as connection:
         rows = await connection.execute(
             "SELECT uid, project FROM application_projects"
@@ -264,6 +322,7 @@ def answering(
 ROUTES = [
     Route("/applications/projects", answering(show_projects)),
     Route("/applications/projects/check", answering(check_projects), methods=["POST"]),
+    Route("/applications/people/check", answering(check_people), methods=["POST"]),
     Route("/applications/projects/{project}/key", answering(give_key), methods=["PUT"]),
     Route("/applications/projects/{project}/key", answering(end_key), methods=["DELETE"]),
 ]

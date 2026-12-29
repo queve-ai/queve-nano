@@ -7,10 +7,12 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import httpx2
+import openai
 import pytest
 
 from .browser import Browser
 from .conftest import MODEL, Keycloak, Stack, chat
+from .test_batches import ended, lines, results, start, wait
 
 URL = "https://notes.example.org"
 CALLBACK = f"{URL}/sign-in/callback/"
@@ -150,6 +152,37 @@ def test_it_spends_as_the_person(  # noqa: PLR0913, PLR0917
     assert "sk-" not in stack.compose("logs", "web")
 
 
+def test_a_batch_goes_on_with_the_next_key(
+    public: httpx2.Client, admin: httpx2.Client, nano: Nano, register: Callable[..., Application],
+    name: str,
+) -> None:  # fmt: skip
+    nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+    application = register(f"batches-{name}", "--projects", name)
+    token = application.token("alice")
+
+    def client() -> openai.OpenAI:
+        key = application.key(token, name).raise_for_status().json()["key"]
+        url = str(public.base_url.join("/v1"))
+        return openai.OpenAI(base_url=url, api_key=key, http_client=public, max_retries=0)
+
+    first = client()
+    batch = start(first, lines(MODEL, [f"slow {number}" for number in range(16)]))
+    wait(first, batch, lambda b: b.request_counts is not None and b.request_counts.completed > 0)
+    second = client()
+    # Its ten minutes have passed.
+    admin.post("/key/delete", json={"keys": [first.api_key]}).raise_for_status()
+    batch = wait(second, batch, ended)
+    assert batch.status == "completed"
+    assert len(results(second, batch.output_file_id)) == 16
+
+    # Without another one, it stops.
+    batch = start(second, lines(MODEL, [f"slow {number}" for number in range(16)]))
+    wait(second, batch, lambda b: b.request_counts is not None and b.request_counts.completed > 0)
+    path = f"/applications/projects/{name}/key"
+    application.http.delete(path, headers={"X-Person-Token": token}).raise_for_status()
+    assert wait(client(), batch, ended).status == "failed"
+
+
 def test_only_where_it_is_allowed(
     nano: Nano, register: Callable[..., Application], name: str, public: httpx2.Client
 ) -> None:
@@ -249,6 +282,40 @@ def test_a_project_that_was_deleted(
     nano(*create)
     assert application.projects(token)[name]["uid"] != uid
     assert deleted() == [uid]
+
+
+def test_who_is_still_here(
+    keycloak: Keycloak, nano: Nano, register: Callable[..., Application], name: str
+) -> None:
+    nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+    application = register(f"people-{name}", "--projects", f"personal,{name}")
+    found = application.projects(application.token("alice"))
+    application.projects(application.token("bob"))
+    (alice,), (bob,) = (
+        keycloak.admin.get("users", params={"username": username, "exact": True}).json()
+        for username in ("alice", "bob")
+    )
+
+    def check(*ids: str) -> dict[str, dict[str, Any]]:
+        answer = application.http.post("/applications/people/check", json={"ids": ids})
+        return {person["id"]: person for person in answer.raise_for_status().json()["people"]}
+
+    people = check(alice["id"], bob["id"], "unknown", alice["id"])
+    assert set(people) == {alice["id"], bob["id"], "unknown"}
+    assert people[alice["id"]]["active"]
+    projects = {project["id"]: project["uid"] for project in people[alice["id"]]["projects"]}
+    assert projects == {project["id"]: project["uid"] for project in found.values()}
+    assert [project["id"] for project in people[bob["id"]]["projects"]] == [f"personal-{bob['id']}"]
+    nobody = {"id": "unknown", "active": False, "projects": []}
+    assert people["unknown"] == nobody
+    keycloak.enable(bob["id"], enabled=False)
+    try:
+        assert check(bob["id"]) == {bob["id"]: {**nobody, "id": bob["id"]}}
+    finally:
+        keycloak.enable(bob["id"], enabled=True)
+    for wrong in ({}, {"ids": "alice"}, {"ids": ["a"] * 101}):
+        answer = application.http.post("/applications/people/check", json=wrong)
+        assert problem(answer) == (400, "invalid_request")
 
 
 def test_mistakes(stack: Stack, nano: Nano, name: str) -> None:

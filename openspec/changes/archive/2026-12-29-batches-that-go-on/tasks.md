@@ -1,0 +1,7 @@
+# Tasks
+
+- [x] 1.1 The batches go on with the next key of their application, also in the middle of a video
+- [x] 1.2 Why a batch waits
+- [x] 1.3 Delete a batch
+- [x] 1.4 Ask who is still here
+- [x] 1.5 The guides of the API and of the applications
