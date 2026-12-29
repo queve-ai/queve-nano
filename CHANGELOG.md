@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.10.0](https://github.com/queve-ai/queve-nano/compare/v0.9.0...v0.10.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* `/v1` is now `/api/openai/v1`, and `/api/v1/models` and `/api/v1/key` are in `/api/queve/v1`. Change the address in your programs and applications. In the internal network of the platform, and in the file of a batch, nothing changes.
+
+### Features
+
+* a batch says why it waits, and can be deleted ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* a script says if a computer is ready to lend its GPU ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* an application can ask who is still active, and an administrator can change its secret ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* applications on other machines, only from the addresses that the administrator says ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* images, speech and music at once, and models only for batches ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* images, speech and transcription on old GPUs, with stable-diffusion.cpp and audio.cpp ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* order what a search finds, and classify texts, at once or in batches ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* people accept the applications that are not trusted ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* the API has two addresses, one for what OpenAI also has and another for the rest ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* the page /start, before /help, shows what a key can do and with which models ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+
+
+### Bug fixes
+
+* a batch goes on when its application renews its key ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* a key of a project that does not exist gets a 401, not a 503 ([0b57410](https://github.com/queve-ai/queve-nano/commit/0b574104a98f58a0ca6eecefbdc47512ec59090a))
+* a platform whose address is an IP answers to browsers ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* an upgrade checks that the version exists before copying anything ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* install with a .env that only has options ([0b57410](https://github.com/queve-ai/queve-nano/commit/0b574104a98f58a0ca6eecefbdc47512ec59090a))
+* start on a machine without IPv6 ([0b57410](https://github.com/queve-ai/queve-nano/commit/0b574104a98f58a0ca6eecefbdc47512ec59090a))
+* the first visit can start with the chat, without staying in the sign-in ([0b57410](https://github.com/queve-ai/queve-nano/commit/0b574104a98f58a0ca6eecefbdc47512ec59090a))
+* the log of the entry does not keep the codes of the sign-in ([0b57410](https://github.com/queve-ai/queve-nano/commit/0b574104a98f58a0ca6eecefbdc47512ec59090a))
+* the nodes connect again in some seconds after an upgrade ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+* what the installation says to try has the new address of the API ([#258](https://github.com/queve-ai/queve-nano/issues/258)) ([c05b1db](https://github.com/queve-ai/queve-nano/commit/c05b1db0b44bec877f111c5a4fa75a0c183a9c37))
+
+
+### Performance
+
+* llama.cpp and audio.cpp keep what they compile for an old GPU ([dcfd4eb](https://github.com/queve-ai/queve-nano/commit/dcfd4eb58821b18379a9e3bed41687b655d7a071))
+
 ## [0.9.0](https://github.com/queve-ai/queve-nano/compare/v0.8.0...v0.9.0) (2026-12-28)
 
 
