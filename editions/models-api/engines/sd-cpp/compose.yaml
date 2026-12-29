@@ -36,7 +36,10 @@ services:
         done > /tmp/files.dgl
         echo 'fn main() { }' >> /tmp/files.dgl
         /sd-cli -M dgl --script /tmp/files.dgl --autodl on --allow-download-dir /models
-        exec /sd-server --diffusion-model "/models/$${diffusion%% *}" --llm "/models/$${text%% *}" --vae "/models/$${vae%% *}" "$$@"
+        # It rejects the requests to a name that it does not know, as the ones that arrive through the
+        # tunnel of a node, which have one of these ports. They still need the key.
+        origins=$$(seq -s , -f 'http://tunnel:%g' 20000 21999)
+        exec /sd-server --cors-origins "$$origins" --diffusion-model "/models/$${diffusion%% *}" --llm "/models/$${text%% *}" --vae "/models/$${vae%% *}" "$$@"
       - sd-cpp
     command: >-
       --cfg-scale 1.0

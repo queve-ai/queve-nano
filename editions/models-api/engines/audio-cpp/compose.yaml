@@ -40,7 +40,8 @@ services:
     ports:
       - "${ENGINE_BIND:?the address of this machine in the network of the platform}:${ENGINE_PORT:-8000}:8080"
     volumes:
-      - models:/app/models
+      # Not the volume of the other engines: this one is not root, and could not write in it.
+      - audio-models:/app/models
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:
@@ -51,4 +52,4 @@ services:
       start_period: 1h
 
 volumes:
-  models:
+  audio-models:

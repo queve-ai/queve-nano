@@ -269,6 +269,7 @@ def compose_file(
     service = f"""services:
   tunnel:
     image: {tunnel_image}
+    pull_policy: missing
     restart: unless-stopped
     logging: {{ driver: local }}
     command: {json.dumps(tunnel)}

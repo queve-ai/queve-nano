@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from nano_nodes.managed import (
+    ENGINES,
     UPDATE,
     agent,
     command,
@@ -73,6 +74,21 @@ def test_audio_cpp_knows_its_task(
     # What it compiles is in the volume of the models.
     kept = service["volumes"][0]["target"]
     assert service["environment"]["CUDA_CACHE_PATH"].startswith(f"{kept}/")
+
+
+def test_engines_that_take_turns_in_a_node(tmp_path: Path) -> None:
+    """The one of audio.cpp has another user, and cannot write in the volume of the others."""
+    volumes = {}
+    for engine in ENGINES:
+        recipe = (ROOT / "editions/models-api/engines" / engine / "compose.yaml").read_text("utf-8")
+        file = compose_file(recipe, IMAGE, ["client"], gpu=True)
+        (tmp_path / ".env").write_text("MODEL=a\nMODEL_NAME=a\nENGINE_API_KEY=k\nNODE_PASSWORD=p\n")
+        config = read(file, tmp_path)
+        volumes[engine] = config["services"][engine]["volumes"][0]["source"]
+        # Without the network of outside, a change of engine goes on if it has the images.
+        assert {service["pull_policy"] for service in config["services"].values()} == {"missing"}
+    others = {volume for engine, volume in volumes.items() if engine != "audio-cpp"}
+    assert volumes["audio-cpp"] not in others
 
 
 def test_the_agent_knows_the_key_of_the_platform() -> None:
