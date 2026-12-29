@@ -1,6 +1,6 @@
 # Batches
 
-Users can send [batches](../users/api.md#batches) through the API. These options go in `.env`:
+Users can send [batches](../developers/batches.md) through the API. These options go in `.env`:
 
 | Option | Default | What it is |
 |---|---|---|

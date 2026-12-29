@@ -53,5 +53,6 @@ Each engine is a Compose file, that the platform, the managed nodes and whoever 
 | vLLM | [`engines/vllm/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/vllm/compose.yaml) |
 | SGLang | [`engines/sglang/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/sglang/compose.yaml) |
 | vLLM-Omni | [`engines/vllm-omni/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/vllm-omni/compose.yaml) |
-| audio.cpp | [`engines/audio-cpp/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/audio-cpp/compose.yaml) |
+| stable-diffusion.cpp, `sd-cpp` | [`engines/sd-cpp/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/sd-cpp/compose.yaml) |
+| audio.cpp, `audio-cpp` | [`engines/audio-cpp/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/audio-cpp/compose.yaml) |
 | llama.cpp | [`engines/llama-cpp/compose.yaml`](https://github.com/queve-ai/queve-nano/blob/main/editions/models-api/engines/llama-cpp/compose.yaml) |

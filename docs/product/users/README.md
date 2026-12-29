@@ -3,15 +3,7 @@
 Users are the people who use the models of the platform: this guide is for them, and here *you* are one. Who installs it and manages it
 is an [administrator](../administrators/README.md), of your organization.
 
-## Start here
-
-What you can do depends on what your organization has installed. **Open `/help` in the address of the platform**, for example `https://ai.example.org/help`. It says
-which edition is installed and what it includes, how to start, and who can help you:
-
-![The page of help, with the edition, how to start and the result of checking a key](../images/help.png)
-
-If you already have a key, write it there to see if it works, how much is left and which models you can use. If the page does not open, ask your administrator for the
-address.
+**[Start here](start.md)**: a page of your platform says what you can do with it.
 
 ## Three ideas
 
@@ -51,7 +43,7 @@ You use the models from your programs, with a key
 
 </div>
 
-If you do not know which one you have, [open `/help`](#start-here).
+If you do not know which one you have, [look at its start page](start.md).
 
 ### With the Models API edition
 
@@ -60,9 +52,11 @@ administrator creates your project, decides its budget, and gives you a key.
 
 With that key, you can:
 
-- [Ask the models](api.md), with the same API as OpenAI, so most programs only need another address and another key.
-- [Send many requests at once](api.md#batches), and collect the answers later. It is also how you make images, audio and video.
-- [Know how much you can still spend](api.md#what-is-left).
+- [Use an application that already exists](use-in-apps.md), such as a code editor. You do not have to program.
+- [Write your own program](../developers/README.md). It has its own guide, for developers.
+- [Know how much you can still spend](../developers/api.md#what-is-left).
+
+What you can ask for [depends on the models](../developers/api.md#what-you-can-do) that your administrator has chosen.
 
 ### With the Web admin edition
 
@@ -88,7 +82,7 @@ you can leave when you want.
 ## What is kept about you
 
 - The conversations of the chat, if there is one, until you delete them.
-- The files of the [batches](api.md#batches), until 7 days after they end, and the files that you upload
+- The files of the [batches](../developers/batches.md), until 7 days after they end, and the files that you upload
   for them, 14 days. The administrator can change it.
 - How much you have spent, and with which model. **Not what you ask or generate.**
 

@@ -57,8 +57,8 @@ has no reason here, or if a number is old.
 | The base: database, options and start | 270 | 70 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | The credit of a key | 80 | 75 | Whoever only has a key does not know how much is left, until a request is rejected |
 | What each model is for | 145 | 75 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
-| The start page | 115 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
-| Flexible and batch prices | 160 | 165 | Who can wait pays the same, and does not leave its place to the others |
+| The start page | 144 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
+| Flexible and batch prices | 204 | 165 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 1075 | 435 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 95 | 315 | People can only ask for text. An image needs its own program, with its own queue and its own files |
 | Nodes with the engine of their owner | 915 | 500 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |

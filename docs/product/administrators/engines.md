@@ -3,7 +3,7 @@
 An [engine](how-models-work.md#three-words) is the program that runs a model. This page is to look things up: which engines there are, their options, and
 how to start one by hand. To start your first model, go to [From a GPU to a model for users](how-models-work.md).
 
-**The platform can start these five engines, and no other.** It has a recipe for each one, which is a file that starts the engine in a container with the
+**The platform can start these six engines, and no other.** It has a recipe for each one, which is a file that starts the engine in a container with the
 options that the platform needs. If you want to use a different one, [you start it](#an-engine-that-is-not-in-the-list), and the platform uses it:
 
 | Engine | For | Priorities | Tested |
@@ -11,15 +11,16 @@ options that the platform needs. If you want to use a different one, [you start 
 | [vLLM](https://vllm.ai) | NVIDIA GPUs | ✅ | On CPU, and with 13 models on GPUs |
 | [SGLang](https://www.sglang.io) | NVIDIA GPUs | ✅ | On CPU, and with 1 model on a GPU |
 | [vLLM-Omni](https://docs.vllm.ai/projects/vllm-omni/en/latest/) | [Images, speech and video](images-and-audio.md), on NVIDIA GPUs | ❌ | With 3 models on 2 GPUs |
-| [audio.cpp](https://github.com/0xShug0/audio.cpp) | [Music](images-and-audio.md#music), on NVIDIA GPUs | ❌ | On CPU, and with 3 models on 2 GPUs |
+| [audio.cpp](https://github.com/0xShug0/audio.cpp) | [Music, speech and transcription](images-and-audio.md), on NVIDIA GPUs, also old ones | ❌ | On CPU, and with 3 models of music on 2 GPUs |
+| [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) | [Images](images-and-audio.md#images), on NVIDIA GPUs, also old ones | ❌ | With 1 model on CPU |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Machines without a GPU, or with a small one | ❌ | On CPU, and with 4 models on GPUs |
 
-The pages of the [language models](language-models.md) and of [images, audio and video](images-and-audio.md) have the options of each one for
+The pages of the [language models](language-models.md), of [images, audio and video](images-and-audio.md) and of the [models for one task](one-task-models.md) have the options of each one for
 several GPUs. They were tested in
 managed nodes, that use these same recipes.
 
 With **priorities**, when the engine is full the interactive requests go first, then the
-[flexible ones](../users/api.md#service-classes) and then the [batches](../users/api.md#batches). llama.cpp
+[flexible ones](../developers/api.md#service-classes) and then the [batches](../developers/batches.md). llama.cpp
 answers in order of arrival, so there the flexible requests cost the same as the others.
 
 ## The options of each engine
@@ -41,6 +42,7 @@ The authors of each engine document them all:
 | `sglang` | [Server arguments](https://docs.sglang.io/docs/advanced_features/server_arguments) | [Its documentation](https://docs.sglang.io/) |
 | `vllm-omni` | [vllm serve --omni](https://docs.vllm.ai/projects/vllm-omni/en/latest/cli/serve/) | [The stages of a model](https://docs.vllm.ai/projects/vllm-omni/en/latest/configuration/stage_configs/), for `--deploy-config` and `--stage-overrides` |
 | `audio-cpp` | [The server of audio.cpp](https://github.com/0xShug0/audio.cpp/blob/HEAD/app/server/README.md) | [Its documentation](https://github.com/0xShug0/audio.cpp) |
+| `sd-cpp` | [The server of stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/blob/master/examples/server/README.md) | [Its documentation](https://github.com/leejet/stable-diffusion.cpp) |
 | `llama-cpp` | [The server of llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) | [Its documentation](https://github.com/ggml-org/llama.cpp) |
 
 - These pages are of the last version of each engine. Yours can be older, and not have a new option: then it does not
@@ -58,6 +60,7 @@ value. With another one it may not find the engine, or the chat may wait for the
 | `sglang` | `--model-path`, `--served-model-name`, `--host`, `--port`, `--api-key`, `--enable-metrics`, `--enable-priority-scheduling`, `--schedule-low-priority-values-first`, `--default-priority-value` |
 | `vllm-omni` | `--model`, `--served-model-name`, `--host`, `--port`, `--api-key`, `--omni` |
 | `audio-cpp` | `--model`, `--model-id`, `--family`, `--task`, `--host`, `--port`, `--no-ui`, `--busy-timeout-ms` |
+| `sd-cpp` | `--diffusion-model`, `--llm`, `--vae`, `--cfg-scale`, `--listen-ip`, `--listen-port`, `--api-key` |
 | `llama-cpp` | `--hf-repo`, `--alias`, `--host`, `--port`, `--api-key`, `--metrics`, `--no-slots` |
 
 The model and its name are the `--model` and the `--name` of `node engine`.
@@ -86,10 +89,10 @@ of `.env`, except the key, the address and the image for the GPU, which are auto
 
 ## On another machine
 
-This is to start one of the five by hand, in a machine that the platform does not manage.
+This is to start one of the six by hand, in a machine that the platform does not manage.
 
 It needs Docker, and for a GPU also the [NVIDIA Container Toolkit][toolkit]. Download
-the recipe in an empty directory. This is the one of vLLM. For the others, change `vllm` for `sglang`, `vllm-omni`, `audio-cpp` or
+the recipe in an empty directory. This is the one of vLLM. For the others, change `vllm` for `sglang`, `vllm-omni`, `audio-cpp`, `sd-cpp` or
 `llama-cpp`:
 
 <!-- x-release-please-start-version -->

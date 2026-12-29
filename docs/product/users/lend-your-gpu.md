@@ -91,6 +91,14 @@ docker volume create --label com.sockguard.owner=queve-nano \
 
 - Lend only `hub`: the directory above it can have your token.
 - **They could read all that there is in it**, also the models that are private.
+- **If the model has symbolic links, what they point to also has to be inside** the directory that you lend. The ones of `hub` are right. If yours are in another place, run this command, that
+  has to write nothing. Each line that it writes is a file that the engine will not find:
+
+  ```bash
+  docker run --rm -v models:/root/.cache/huggingface/hub:ro alpine \
+    find -L /root/.cache/huggingface/hub -type l
+  ```
+
 - Tell the administrator the name of the volume, here `models`, and what it has.
 - To stop lending it, wait until no engine uses it, and run `docker volume rm models`. Your files stay.
 

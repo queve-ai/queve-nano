@@ -17,11 +17,19 @@ nav = [
   ] },
   { "Users" = [
     "product/users/README.md",
+    { "Start here" = "product/users/start.md" },
     { "The web chat" = "product/users/chat.md" },
     { "Projects and keys" = "product/users/projects.md" },
     { "Manage a project" = "product/users/manage-a-project.md" },
-    { "The API" = "product/users/api.md" },
+    { "Use it from an application" = "product/users/use-in-apps.md" },
     { "Lend your GPU" = "product/users/lend-your-gpu.md" },
+  ] },
+  { "Developers" = [
+    "product/developers/README.md",
+    { "The API" = "product/developers/api.md" },
+    { "Batches" = "product/developers/batches.md" },
+    { "With the library of OpenAI" = "product/developers/python.md" },
+    { "Let your users sign in" = "product/developers/sign-in.md" },
   ] },
   { "Administrators" = [
     "product/administrators/README.md",
@@ -36,6 +44,7 @@ nav = [
       { "Look after the nodes" = "product/administrators/look-after-nodes.md" },
       { "Language models" = "product/administrators/language-models.md" },
       { "Images, audio and video" = "product/administrators/images-and-audio.md" },
+      { "Models for one task" = "product/administrators/one-task-models.md" },
       { "Manage the models" = "product/administrators/models.md" },
       { "Batches" = "product/administrators/batches.md" },
       { "Engines" = "product/administrators/engines.md" },
@@ -54,7 +63,7 @@ nav = [
       { "Troubleshooting" = "product/administrators/troubleshooting.md" },
     ] },
   ] },
-  { "Development" = [
+  { "Contribute" = [
     "development/README.md",
     { "How it is developed" = "development/process.md" },
     { "Requirements" = "development/requirements.md" },

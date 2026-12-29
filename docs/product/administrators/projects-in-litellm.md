@@ -54,7 +54,7 @@ Create one for each user or program, to know what each one spends and to be able
 **LiteLLM only shows the key once.** Copy it, and send it to the user by a private way, with the address of the platform, such as
 `https://ai.example.org/v1`. The address that LiteLLM shows next to it is only for the machine itself.
 
-The user has [the API](../users/api.md), and can ask [what is left](../users/api.md#what-is-left).
+The user has [the API](../developers/api.md), and can ask [what is left](../developers/api.md#what-is-left).
 
 ## Limit what a key spends in some hours
 
@@ -79,7 +79,7 @@ It replaces the limits of this kind that the key had. An empty list, `[]`, remov
 
 - When it is exhausted, the requests receive an error that says which limit it is, such as `Key over 5h budget`.
 - After the hour when it is renewed, LiteLLM can take up to some 10 minutes to accept requests again.
-- [What is left](../users/api.md#what-is-left) of a key does not count this limit, only the others.
+- [What is left](../developers/api.md#what-is-left) of a key does not count this limit, only the others.
 
 ## Block or delete a key
 

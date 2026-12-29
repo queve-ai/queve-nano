@@ -148,7 +148,7 @@ Your organization already has the platform, and you want to use its models:
 
 1. [See what you can do](../users/README.md), which depends on the edition that it has.
 2. [Chat](../users/chat.md) in the browser, without keys or programs.
-3. [Create a key](../users/projects.md#create-a-key), and [use the API](../users/api.md) from your programs.
+3. [Create a key](../users/projects.md#create-a-key), and [use the API](../developers/api.md) from your programs.
 
 ### If you have a GPU to lend
 
