@@ -303,7 +303,7 @@ def client_options(settings: Settings, node: Row, engine: str) -> list[str]:
     """It checks the fingerprint, so it does not need the certificate."""
     return [
         "client", "--fingerprint", fingerprint(settings.encryption_key), "--tls-skip-verify",
-        "--max-retry-interval", "30s", f"{settings.nodes_url}/nodes",
+        "--max-retry-interval", "5s", f"{settings.nodes_url}/nodes",
         f"R:0.0.0.0:{node['port']}:{engine}",
     ]  # fmt: skip
 

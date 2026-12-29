@@ -325,8 +325,15 @@ restore() {
 
 upgrade() {
   needs_installation
+  local release=${1:-latest}
+  case $release in
+    -* | *[!0-9A-Za-z._-]*) fail "Write a version, such as 0.9.1, or nothing for the latest one: ./queve-nano upgrade [version]" ;;
+  esac
+  # Before the copy, which can take minutes. A version made on this machine is not in Docker Hub.
+  docker image inspect "$image:$release" > /dev/null 2>&1 || docker pull "$image:$release" \
+    || fail "The version $release does not exist, or it cannot be downloaded. Nothing has changed."
   backup
-  init "${1:-latest}"
+  init "$release"
   # The function of the new script, which the previous command has written.
   exec "$directory/queve-nano" start
 }
