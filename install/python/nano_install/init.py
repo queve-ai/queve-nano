@@ -484,18 +484,6 @@ def write_release(directory: Path, chosen: list[Module], engine_name: str, *, lo
         new.write_text(text.replace(LOCAL, SYSLOG) if logs else text, encoding="utf-8")
         new.chmod(mode)
         new.replace(directory / name)
-    remove_layers(directory / "layers")
-
-
-def remove_layers(old: Path) -> None:
-    """Where 0.8 had the modules. Only what it wrote."""
-    if not old.is_dir():
-        return
-    for path in old.glob("*.yaml"):
-        if WRITTEN in path.read_text(encoding="utf-8"):
-            path.unlink()
-    if not any(old.iterdir()):
-        old.rmdir()
 
 
 def config_hash(paths: list[Path], values: dict[str, str], name: str = "") -> str:

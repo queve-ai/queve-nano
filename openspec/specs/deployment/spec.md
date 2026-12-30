@@ -336,12 +336,6 @@ trial and in production, and an administrator SHALL be able to turn off each opt
 - **WHEN** the chat is chosen, and the edition does not have it
 - **THEN** it does not run, and it is there as soon as the edition has it
 
-#### Scenario: Upgrade from 0.8, and back
-
-- **WHEN** an administrator upgrades a deployment of 0.8, whose files were in the directory `layers`
-- **THEN** the new files are in `editions`, and of `layers` only what somebody else wrote there is left
-- **AND** the copy of the upgrade goes back to 0.8, with its data
-
 ### Requirement: Installation of another architecture
 
 An upgrade from a version without editions SHALL stop before changing anything, and say that it has to be installed again.
@@ -360,11 +354,6 @@ to listen on port 443 and read the private key of the organization, and the serv
 
 - **WHEN** a pull request adds a service with more privileges
 - **THEN** the continuous integration rejects it
-
-#### Scenario: The databases of an installation of 0.8
-
-- **WHEN** an administrator upgrades it, or restores one of its copies
-- **THEN** the databases start with their own user, and have the same data
 
 ### Requirement: Machine without IPv6
 

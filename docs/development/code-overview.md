@@ -369,9 +369,9 @@ Where: [`editions/ai-services/chat/litellm`](https://github.com/queve-ai/queve-n
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| Installation, copies and upgrades | 843 | 1251 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| Installation, copies and upgrades | 833 | 1237 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | Check of a computer that is lent | 139 | 94 | Its owner finds what is missing one failure at a time, with the administrator waiting |
-| **Total** | **982** | **1345** | |
+| **Total** | **972** | **1331** | |
 
 ### Installation, copies and upgrades
 

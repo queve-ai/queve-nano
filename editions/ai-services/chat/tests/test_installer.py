@@ -362,23 +362,6 @@ def test_only_the_models(tmp_path):
     assert after["POSTGRES_PASSWORD"] == values["POSTGRES_PASSWORD"]
 
 
-def test_upgrade_from_the_directories_of_0_8(tmp_path):
-    """It leaves what somebody else has written there."""
-    init(tmp_path, *TRIAL)
-    old = tmp_path / "layers"
-    old.mkdir()
-    written = (tmp_path / "editions/web-admin.yaml").read_text(encoding="utf-8")
-    (old / "web.yaml").write_text(written, encoding="utf-8")
-    init(tmp_path)
-    assert not old.exists()
-
-    old.mkdir()
-    (old / "web.yaml").write_text(written, encoding="utf-8")
-    (old / "notes.yaml").write_text("mine: true\n", encoding="utf-8")
-    init(tmp_path)
-    assert [path.name for path in old.iterdir()] == ["notes.yaml"]
-
-
 def test_a_project_without_the_larger_editions(tmp_path, share):
     """Somebody has removed their directories in a fork."""
     for path in (share / "editions").glob("*"):
