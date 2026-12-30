@@ -128,9 +128,11 @@ services:
   gpu:
     image: {image}
     entrypoint:
-      - nvidia-smi
-      - --query-gpu=name,memory.total,compute_cap
-      - --format=csv,noheader,nounits
+      - sh
+      - -c
+      - >-
+        nvidia-smi --query-gpu=name,memory.total,compute_cap --format=csv,noheader,nounits
+        && grep MemTotal /proc/meminfo
     restart: "no"
     network_mode: none
     cap_drop: [ALL]

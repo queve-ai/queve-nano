@@ -868,6 +868,12 @@ async def follow_recipe(args: argparse.Namespace, settings: Settings, node: Row)
         print("Looking at the GPU of the machine...", flush=True)
         async with managed.connect(settings) as komodo:
             machine = recipes.read_gpus(await managed.look_at_gpus(settings, komodo, node))
+    if args.gpus and machine:
+        chosen = [int(number) for number in args.gpus.split(",")]
+        if max(chosen) >= len(machine):
+            message = f"The machine has {len(machine)} GPUs, from 0 to {len(machine) - 1}."
+            raise ValueError(message)
+        machine = [machine[number] for number in chosen]
     print(recipes.describe(recipe))
     warnings = recipes.differences(recipe, machine)
     if not args.source.startswith(settings.recipes):

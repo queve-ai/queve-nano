@@ -138,6 +138,13 @@ def test_nobody_writes_in_the_terminal() -> None:
 def test_the_gpu_of_the_machine() -> None:
     same = read_gpus("RTX 1, 24576, 12.0\n")
     assert same == [Gpu("RTX 1", 24, "12.0")]
+    # As four real machines answer. The GB10 has the memory of its machine.
+    machine = "MemTotal:       127506432 kB\n"
+    assert read_gpus(f"NVIDIA GB10, [N/A], 12.1\n{machine}") == [Gpu("NVIDIA GB10", 122, "12.1")]
+    assert read_gpus(f"NVIDIA H100 NVL, 95830, 9.0\n{machine}") == [
+        Gpu("NVIDIA H100 NVL", 94, "9.0")
+    ]
+    assert len(read_gpus("Tesla V100S-PCIE-32GB, 32768, 7.0\n" * 8 + machine)) == 8
     found = read(json.dumps(LLAMA))
     assert differences(found, same) == []
     (unknown,) = differences(found, read_gpus("nvidia-smi: not found"))

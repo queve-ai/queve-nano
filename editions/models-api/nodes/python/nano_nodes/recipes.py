@@ -259,12 +259,18 @@ async def fetch(source: str, transport: httpx2.AsyncBaseTransport | None = None)
 
 
 def read_gpus(output: str) -> list[Gpu]:
-    """From nvidia-smi: the name, the MiB and the compute capability of each one."""
+    """From nvidia-smi: the name, the MiB and the compute capability of each one.
+
+    Some do not have a memory of their own, such as the GB10: it is the one of the machine.
+    """
     found = []
+    shared = re.search(r"MemTotal:\s+(\d+) kB", output)
+    machine = int(shared[1]) // 1024 if shared else 0
     for line in output.splitlines():
         parts = [part.strip() for part in line.split(",")]
-        if len(parts) == 3 and parts[1].isdigit():  # noqa: PLR2004
-            found.append(Gpu(parts[0], round(int(parts[1]) / 1024), parts[2]))
+        if len(parts) == 3 and re.fullmatch(r"\d+\.\d+", parts[2]):  # noqa: PLR2004
+            memory = int(parts[1]) if parts[1].isdigit() else machine
+            found.append(Gpu(text(parts[0]), round(memory / 1024), text(parts[2])))
     return found
 
 
