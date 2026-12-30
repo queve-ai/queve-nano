@@ -370,8 +370,7 @@ def test_its_owner_goes_first(
             for path, said in every_address(public, key, name).items():
                 assert said.status_code == 503, (path, said.text)
                 assert "Model is blocked" in said.text, path
-                # LiteLLM does not pass on the headers of this one.
-                assert said.headers.get("Retry-After") == "5" or "transcriptions" in path, path
+                assert said.headers.get("Retry-After") == "5", path
             (folder / "end").touch()
             assert running.wait(30) == 3
         finally:  # if not, a failure waits for the program for ever
