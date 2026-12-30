@@ -13,6 +13,8 @@ import pytest
 from .browser import Browser
 from .conftest import MODEL, Keycloak, Stack, chat
 from .test_batches import ended, lines, results, start, wait
+from .test_limits import first_rejection
+from .test_pages import enter
 
 URL = "https://notes.example.org"
 CALLBACK = f"{URL}/sign-in/callback/"
@@ -200,6 +202,71 @@ def test_only_where_it_is_allowed(
     application.register("--projects", "all")
     assert chat(public, secret, "Hello").status_code == 401  # what is allowed has changed
     assert len(application.projects(alice)) > 1
+
+
+def test_its_own_project(
+    public: httpx2.Client, admin: httpx2.Client, stack: Stack,
+    register: Callable[..., Application], name: str,
+) -> None:  # fmt: skip
+    """The credits are of the application, so nobody is asked, and they are only for it."""
+    price = 0.00001  # credits for a request, at least
+    limits = ("--own-project", "--each-user", str(price), "--budget", "50")
+    application = register(name, "--third-party", *limits)
+    other = register(f"other-{name}", "--projects", "all")
+
+    # Without accepting anything, nor being a member before.
+    alice, bob = application.token("alice"), application.token("bob")
+    found = application.projects(alice)
+    assert set(found) == {name}
+    assert (found[name]["limit"], found[name]["owner"], found[name]["personal"]) == (
+        price, False, False,
+    )  # fmt: skip
+    assert found[name]["limit_reset"]
+    assert admin.get("/team/info", params={"team_id": name}).json()["team_info"]["max_budget"] == 50
+
+    # One uses up theirs, and the others do not notice it.
+    key = application.key(alice, name).raise_for_status().json()["key"]
+    _, rejected = first_rejection(public, [key])
+    assert rejected.json()["error"]["type"] == "budget_exceeded"
+    assert chat(public, application.key(bob, name).json()["key"], "Hello").status_code == 200
+
+    # What changes is for who was already in it too, and what is not said stays as it was.
+    application.register("--own-project", "--each-user", "3")
+    assert application.projects(alice)[name]["limit"] == 3
+    assert admin.get("/team/info", params={"team_id": name}).json()["team_info"]["max_budget"] == 50
+    key = application.key(alice, name).json()["key"]
+    assert chat(public, key, "Hello").status_code == 200
+
+    # Neither another application, nor alice, can spend it in something else.
+    assert name not in other.projects(other.token("alice"))
+    with enter(stack, "alice") as browser:
+        page = browser.http.get("/portal")
+        assert "/portal/projects/personal-" in page.text
+        assert name not in page.text
+        path = f"/portal/projects/{name}"
+        assert browser.http.get(path).status_code == 404
+        origin, form = {"Origin": stack.base_url}, {"name": "mine", "days": "30"}
+        answer = browser.http.post(f"{path}/keys", headers=origin, data=form)
+        assert answer.status_code == 404
+
+    output = application.register("--own-project", "--budget", "none")
+    assert "no limit for all of them" in output
+    team = admin.get("/team/info", params={"team_id": name}).json()["team_info"]
+    assert team["max_budget"] is None
+
+    # It is not lost with the application, and it goes on if it comes back.
+    uid = application.projects(alice)[name]["uid"]
+    application.remove()
+    found_secret = re.search(r"(?m)^client_secret: (\S+)$", application.register("--own-project"))
+    assert found_secret
+    application.secret = found_secret[1]
+    application.http.auth = (name, application.secret)
+    assert application.projects(application.token("alice"))[name]["uid"] == uid
+
+    # If it is going to spend what is of each person, they are asked.
+    application.register("--projects", "personal")
+    with pytest.raises(AssertionError, match="form"):
+        application.sign_in("alice")
 
 
 def test_who_arrives_by_the_application(
@@ -390,5 +457,16 @@ def test_mistakes(stack: Stack, nano: Nano, name: str) -> None:
         with pytest.raises(subprocess.CalledProcessError) as error:
             nano("applications", "add", application, "--url", URL, "--projects", projects,
                  **password)  # fmt: skip
+        assert expected in error.value.stderr
+    nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+    for application, options, expected in (
+        (f"x-{name}", ("--own-project",), "--each-user"),
+        (f"x-{name}", ("--own-project", "--each-user", "2", "--trusted"), "nobody is asked"),
+        (f"x-{name}", ("--projects", "all", "--budget", "2"), "--own-project"),
+        (f"x-{name}", ("--own-project", "--projects", "all"), "not allowed with"),
+        (name, ("--own-project", "--each-user", "2"), "already exists"),
+    ):
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            nano("applications", "add", application, "--url", URL, *options, **password)
         assert expected in error.value.stderr
     assert name not in nano("applications", "list")

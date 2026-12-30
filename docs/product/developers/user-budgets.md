@@ -6,6 +6,8 @@ To avoid it, let each user spend **from their own budget**, the one that they al
 
 For that, the platform has to know who each user is. So they sign in to your application with the account of their organization, and it asks for the models in the name of each one.
 
+**If it is your organization who pays for the application**, ask the administrator to give it [its own credits](../administrators/applications.md#with-its-own-credits), with a limit for each user. You write the same: users sign in, and in [the list of projects](#see-their-projects) there is only one, the one of the application. They are not asked for permission, so tell them that you receive their name and their email.
+
 It needs the Web admin edition or the AI services edition, which have accounts.
 
 ## Why it is better than a key of the application
@@ -280,7 +282,7 @@ Sign in as `alice`, and as `bob` in a private window, and look at what your appl
 |---|---|
 | **A user has no credits left** | Lower the budget of one of their projects. The next request is answered with [a 422, `budget_exceeded`](api.md#errors) |
 | **A user leaves a project** | Take them out of it, as its owner, in the page of the project: `https://127.0.0.1:8443/portal` |
-| **A user does not accept** | Run `./queve-nano application add my-app --no-trusted`, and press *Do not accept* in the page that asks for it |
+| **A user does not accept** | Run `./queve-nano application add my-app --url http://localhost:3000 --projects all --no-trusted`, and press *Do not accept* in the page that asks for it |
 
 To lower a budget, open <http://127.0.0.1:4000/ui>, sign in as `admin` with the password of `echo $LITELLM_MASTER_KEY`, and change *Max Budget* in *Teams*. Raise it again to go on.
 

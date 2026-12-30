@@ -35,6 +35,8 @@ MIGRATIONS = (
     ALTER TABLE applications ADD sources text[] NOT NULL DEFAULT '{}';
     ALTER TABLE applications ADD trusted boolean NOT NULL DEFAULT true;
     """,
+    # It spends its own project, that has its name, and not the ones of each person.
+    "ALTER TABLE applications ADD own_project boolean NOT NULL DEFAULT false;",
 )
 
 PART = Part(

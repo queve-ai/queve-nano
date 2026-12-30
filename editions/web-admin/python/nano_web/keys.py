@@ -68,11 +68,22 @@ def read(info: dict[str, Any], project: str) -> list[Key]:
     return sorted(found, key=lambda key: key.name.lower())
 
 
-async def create(
-    settings: Settings, person: str, project: str, name: str, days: int, **metadata: str
+async def create(  # noqa: PLR0913
+    settings: Settings,
+    person: str,
+    project: str,
+    name: str,
+    days: int,
+    *,
+    as_administrator: bool = False,
+    **metadata: str,
 ) -> dict[str, Any]:
-    """Return what LiteLLM answers, with the key and when it expires."""
-    async with act_as(settings, person) as gateway:
+    """Return what LiteLLM answers, with the key and when it expires.
+
+    In the project of an application, people cannot create keys, so it is not done as them.
+    """
+    acting = administer(settings) if as_administrator else act_as(settings, person)
+    async with acting as gateway:
         body = {
             "user_id": person,
             # Always: a key without a project would not have a budget.

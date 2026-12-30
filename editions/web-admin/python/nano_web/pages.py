@@ -85,7 +85,8 @@ def read_projects(info: dict[str, Any], person: str) -> list[Project]:
         metadata, name = team["metadata"] or {}, team["team_id"]
         # LiteLLM adds its own administrator to every team.
         members = {member["user_id"] for member in team["members_with_roles"]} - {"default_user_id"}
-        if person not in members:
+        # The credits of an application are not of who uses it.
+        if person not in members or metadata.get("application"):
             continue
         renewal = team["budget_reset_at"]
         projects.append(
