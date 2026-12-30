@@ -12,7 +12,3 @@ Two corrections of 0.11.0 did not work in all the cases. It was seen on a real d
 - The gateway looks at whether the machines of a model are away before it starts the request, and not after the failure. It is the same in all the addresses.
 - When the key of a connection is rejected, the error itself is changed, and also what the gateway returns.
 - With the length of a model, the platform writes a field of its own, `node_context`, that LiteLLM does not share. If it is not there, it writes both. The ones that were empty are filled by themselves.
-
-## Known
-
-- In the transcriptions, LiteLLM does not pass on `Retry-After`.

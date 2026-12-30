@@ -29,6 +29,13 @@
 		# The internal address of the engine.
 		header_down -x-litellm-model-api-base
 		flush_interval -1
+		# While it is replaced, the one that leaves takes no more connections, and they go to the new
+		# one. Without keeping them open, it does not close one that is being used. If something is cut
+		# anyway, only what reads is asked again: an answer that costs may have started.
+		lb_try_duration 5s
+		transport http {
+			keepalive off
+		}
 	}
 }
 

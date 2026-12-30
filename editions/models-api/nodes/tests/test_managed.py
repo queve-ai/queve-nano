@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import json
 import os
 import re
@@ -7,8 +8,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import pytest
-from nano_nodes import nodes
+from nano_nodes import managed, nodes
 from nano_nodes.managed import (
     ENGINES,
     FETCHERS,
@@ -412,3 +414,24 @@ def test_ctrl_c_is_not_a_failure(
         nodes.run(argparse.Namespace())
     assert error.value.code == 130
     assert capsys.readouterr().err.startswith("Cancelled.")
+
+
+@pytest.mark.parametrize(
+    ("log", "said"),
+    [
+        ('<span style="color: red">ERROR</span>: Resource is busy', "Wait a moment"),
+        ('<span style="color: red">ERROR</span>: no space left', "do it:\nERROR: no space left"),
+    ],
+)
+def test_what_komodo_says_is_for_a_terminal(log: str, said: str) -> None:
+    logs = [{"success": False, "stderr": log, "stdout": ""}]
+    update = {"status": "Complete", "success": False, "logs": logs}
+    answers = httpx2.MockTransport(lambda _: httpx2.Response(200, json=update))
+
+    async def deploy() -> None:
+        async with httpx2.AsyncClient(transport=answers, base_url="http://komodo") as client:
+            await managed.Komodo(client).execute("DeployStack", "one")
+
+    with pytest.raises(ValueError, match=re.escape(said)) as error:
+        asyncio.run(deploy())
+    assert "span" not in str(error.value)

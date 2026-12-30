@@ -17,6 +17,8 @@ import re
 import secrets
 import sys
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -42,6 +44,8 @@ ACCESS = ("projects", "trusted", "first")
 MARGIN = timedelta(minutes=10)  # for the last answers, before the end of its hours
 HOURS_SECONDS = 20
 LOCK = 4  # one change of the deployments at a time
+# What changes the machine of a node: two of them at once would undo each other.
+ALONE = {"engine", "start", "stop", "hours", "update", "remove", "recipes"}
 SECONDS = 5  # between two checks, and the longest wait for an engine
 UPDATE_SECONDS = 300  # between two looks at the versions of the agents
 AWAY = 15  # seconds without an answer
@@ -527,8 +531,10 @@ async def update_agents(settings: Settings, pool: Pool) -> None:
         for node in await read(settings, pool):
             server = servers.get(node["name"])
             if node["managed"] and server and managed.old(settings, server):
-                log.warning("Node %s: its agent is replaced", node["name"])
-                await managed.update(settings, komodo, node["name"], node["label"])
+                async with changing(pool, node["name"]) as free:
+                    if free:
+                        log.warning("Node %s: its agent is replaced", node["name"])
+                        await managed.update(settings, komodo, node["name"], node["label"])
 
 
 async def repeat_updates(settings: Settings, pool: Pool) -> None:
@@ -539,6 +545,22 @@ async def repeat_updates(settings: Settings, pool: Pool) -> None:
             await update_agents(settings, pool)
         except Exception as problem:
             log.error("The agents of the nodes could not be updated: %s", problem)
+
+
+@asynccontextmanager
+async def changing(pool: Pool, node: str) -> AsyncIterator[bool]:
+    """If nothing else is changing this node. The database forgets it when a command dies."""
+    who = (LOCK, node)
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT pg_try_advisory_lock(%s, hashtext(%s)) AS free", who
+        )
+        free = bool((await rows.fetchone() or {}).get("free"))
+        try:
+            yield free
+        finally:
+            if free:
+                await connection.execute("SELECT pg_advisory_unlock(%s, hashtext(%s))", who)
 
 
 async def keep_hours(settings: Settings, pool: Pool) -> None:
@@ -556,11 +578,14 @@ async def keep_hours(settings: Settings, pool: Pool) -> None:
                 action = managed.stop
             else:
                 continue
-            log.info("Node %s: %s at its hours", node["name"], action.__name__)
-            try:
-                await action(komodo, node["name"])
-            except (ValueError, httpx2.HTTPError) as problem:
-                log.error("Node %s: %s", node["name"], problem)
+            async with changing(pool, node["name"]) as free:
+                if not free:  # a command is changing it: it tries again later
+                    continue
+                log.info("Node %s: %s at its hours", node["name"], action.__name__)
+                try:
+                    await action(komodo, node["name"])
+                except (ValueError, httpx2.HTTPError) as problem:
+                    log.error("Node %s: %s", node["name"], problem)
 
 
 async def repeat_hours(settings: Settings, pool: Pool) -> None:
@@ -1146,39 +1171,53 @@ async def remove(args: argparse.Namespace, settings: Settings, pool: Pool) -> No
 
 async def execute(args: argparse.Namespace, settings: Settings) -> None:
     async with create_pool(settings.database_url) as pool:
-        actions = {
-            "add": add, "approve": approve, "access": set_access, "hours": set_hours,
-            "engine": start_engine, "recipes": show_recipes, "stop": stop, "remove": remove,
-        }  # fmt: skip
-        if args.action in actions:
-            await actions[args.action](args, settings, pool)
+        if args.action not in ALONE:
+            await act(args, settings, pool)
             return
-        match args.action:
-            case "start":
-                await start(settings, pool, args.node)
-            case "owner":
-                await show_owner(settings, pool, args.node)
-            case "renew":
-                await renew(settings, pool, args.node)
-            case "list":
-                await show_list(settings, pool)
-            case "pause":
-                await drain(settings, pool, await find(settings, pool, args.node), args.timeout)
-                print("Its engine can be stopped.")
-            case "logs":
-                await find_managed(settings, pool, args.node)
-                async with managed.connect(settings) as komodo:
-                    print(await managed.logs(komodo, args.node, args.lines))
-            case "resume":
-                await set_paused(pool, await find(settings, pool, args.node), paused=False)
-                await follow(settings, pool)
-                print(f"{args.node} is in use again.")
-            case "update":
-                node = await find_managed(settings, pool, args.node)
-                async with managed.connect(settings) as komodo:
-                    machine = await find(settings, pool, node["machine"])
-                    await managed.update(settings, komodo, machine["name"], machine["label"])
-                print(f"{args.node} replaces its agent, and its engine goes on.")
+        async with changing(pool, args.node) as free:
+            if not free:
+                message = (
+                    f"Another command is changing {args.node}. Wait until it ends, or cancel it"
+                    " with Ctrl+C. If its terminal is closed: docker compose restart nodes"
+                )
+                raise ValueError(message)
+            await act(args, settings, pool)
+
+
+async def act(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
+    actions = {
+        "add": add, "approve": approve, "access": set_access, "hours": set_hours,
+        "engine": start_engine, "recipes": show_recipes, "stop": stop, "remove": remove,
+    }  # fmt: skip
+    if args.action in actions:
+        await actions[args.action](args, settings, pool)
+        return
+    match args.action:
+        case "start":
+            await start(settings, pool, args.node)
+        case "owner":
+            await show_owner(settings, pool, args.node)
+        case "renew":
+            await renew(settings, pool, args.node)
+        case "list":
+            await show_list(settings, pool)
+        case "pause":
+            await drain(settings, pool, await find(settings, pool, args.node), args.timeout)
+            print("Its engine can be stopped.")
+        case "logs":
+            await find_managed(settings, pool, args.node)
+            async with managed.connect(settings) as komodo:
+                print(await managed.logs(komodo, args.node, args.lines))
+        case "resume":
+            await set_paused(pool, await find(settings, pool, args.node), paused=False)
+            await follow(settings, pool)
+            print(f"{args.node} is in use again.")
+        case "update":
+            node = await find_managed(settings, pool, args.node)
+            async with managed.connect(settings) as komodo:
+                machine = await find(settings, pool, node["machine"])
+                await managed.update(settings, komodo, machine["name"], machine["label"])
+            print(f"{args.node} replaces its agent, and its engine goes on.")
 
 
 def run(args: argparse.Namespace) -> None:

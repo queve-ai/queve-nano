@@ -61,6 +61,15 @@ needs_docker() {
   esac
 }
 
+# Two of these at once would leave it half done. The next command of an upgrade takes the place of
+# this one, and the file descriptor 9 with it.
+alone() {
+  command -v flock > /dev/null || return 0
+  exec 9< "$directory"
+  flock --nonblock --conflict-exit-code 75 9 || [ $? != 75 ] \
+    || fail "Another command is changing this platform. Wait until it ends. Nothing has changed."
+}
+
 needs_installation() {
   [ -f "$directory/.env" ] && [ -f "$directory/compose.yaml" ] \
     || fail "It is not installed in $directory. Run: ./queve-nano install"
@@ -104,7 +113,7 @@ replace() {
     for new in $(compose ps --all --quiet "$service"); do
       [ "$new" != "$old" ] || continue
       docker logs --tail 20 "$new" >&2
-      docker rm --force "$new" > /dev/null
+      docker rm --force --volumes "$new" > /dev/null
     done
     fail "The new $service does not work: its last messages are above. The previous one goes on, but
 $directory has the files of the new one: repair it and run ./queve-nano start,
@@ -118,7 +127,7 @@ or go back to the copy: ./queve-nano restore backups/<date>"
     done
   fi
   docker stop -t 600 "$old" > /dev/null
-  docker rm "$old" > /dev/null
+  docker rm --volumes "$old" > /dev/null # only the ones without a name
 }
 
 # In the order in which they need each other, which `nano init` writes. The databases stop some
@@ -393,6 +402,7 @@ case $command in
   # In a script that arrives by the standard input, Docker would read the rest of it.
   start | stop | status | backup | upgrade) [ -t 0 ] || exec < /dev/null ;;
 esac
+case $command in install | start | stop | backup | restore | upgrade | uninstall) alone ;; esac
 case $command in
   install) install "$@" ;;
   backup) needs_installation; backup ;;

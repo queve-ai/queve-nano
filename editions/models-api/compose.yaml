@@ -94,6 +94,8 @@ services:
         target: /etc/litellm/credit.py
       - source: extension
         target: /etc/litellm/extension.py
+      - source: leaving
+        target: /etc/litellm/leaving.py
       - source: service-classes
         target: /etc/litellm/service_classes.py
       # Python finds it before the package of the image with the same name.
@@ -182,6 +184,8 @@ configs:
       from litellm.integrations.custom_logger import CustomLogger
 
       hook = CustomLogger()
+  leaving:
+    file: editions/models-api/litellm/leaving.py
   models-external:
     content: |
       model_list: []

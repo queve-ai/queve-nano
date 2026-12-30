@@ -22,6 +22,16 @@ from .test_nodes import wait
 Nano = Callable[..., str]
 
 
+# The image has no `pkill`. The first process is the service.
+KILL = """
+import os, pathlib, signal
+for path in pathlib.Path("/proc").glob("[0-9]*/cmdline"):
+    number = int(path.parent.name)
+    if number not in {1, os.getpid()} and b"changing(pool" in path.read_bytes():
+        os.kill(number, signal.SIGKILL)
+"""
+
+
 def docker(*args: str) -> str:
     done = subprocess.run(["docker", *args], capture_output=True, text=True, check=False)  # noqa: S607
     return done.stdout
@@ -307,6 +317,38 @@ def test_two_engines_on_a_machine(
     finally:
         nano("nodes", "remove", other)
     assert chat(public, key, "Hello", model=node).status_code == 200
+
+
+def test_one_command_at_a_time(node: str, nano: Nano, stack: Stack) -> None:
+    wait(lambda: "without engine" in nano("nodes", "list"))
+    # It holds the node until it dies, as a command that downloads a model.
+    program = (
+        "import asyncio\n"
+        "from nano.database import create_pool\n"
+        "from nano_nodes.nodes import changing\n"
+        "from nano_nodes.settings import Settings\n"
+        "async def main():\n"
+        "    async with create_pool(Settings().database_url) as pool:\n"
+        f"        async with changing(pool, {node!r}) as free:\n"
+        "            print(free, flush=True)\n"
+        "            await asyncio.sleep(600)\n"
+        "asyncio.run(main())\n"
+    )
+    container = stack.compose("ps", "--quiet", "nodes").strip()
+    command = ["docker", "exec", container, "python", "-c", program]
+    with subprocess.Popen(command, stdout=subprocess.PIPE, text=True) as other:
+        assert other.stdout
+        assert other.stdout.readline() == "True\n"
+        try:
+            for action in ("stop", "start", "hours", "update", "remove"):
+                options = ["mon-fri 20-24"] if action == "hours" else []
+                with pytest.raises(subprocess.CalledProcessError) as error:
+                    nano("nodes", action, node, *options)
+                assert f"Another command is changing {node}" in error.value.stderr
+            assert node in nano("nodes", "list")
+        finally:
+            docker("exec", container, "python", "-c", KILL)
+    nano("nodes", "hours", node, "")
 
 
 def test_what_the_machine_says(node: str, nano: Nano) -> None:

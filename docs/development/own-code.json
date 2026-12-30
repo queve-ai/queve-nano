@@ -77,6 +77,14 @@
       "tests/integration/test_catalogue.py"
     ]
   },
+  "The change of the gateway": {
+    "code": [
+      "editions/models-api/litellm/leaving.py"
+    ],
+    "tests": [
+      "tests/integration/test_leaving.py"
+    ]
+  },
   "The models of another platform": {
     "code": [
       "editions/models-api/litellm/connect.py",
@@ -250,7 +258,8 @@
       "tests/integration/test_engines.py",
       "tests/engines/test_engine.py",
       "tests/integration/test_certificates.py",
-      "tests/integration/test_other_provider.py"
+      "tests/integration/test_other_provider.py",
+      "tests/integration/test_entry.py"
     ]
   },
   "The environment of the tests": {
