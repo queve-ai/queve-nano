@@ -905,7 +905,14 @@ async def follow_recipe(args: argparse.Namespace, settings: Settings, node: Row)
 
 async def show_recipes(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
     node = await find_managed(settings, pool, args.node)
-    offers = await recipes.fetch_offers(settings.recipes)
+    try:
+        offers, others = await recipes.fetch_offers(settings.recipes)
+    except ValueError as problem:
+        message = (
+            f"There are no recipes in {settings.recipes}: {problem} To read them from another site,"
+            " write its address in .env, in RECIPES_URL, and run ./queve-nano start"
+        )
+        raise ValueError(message) from problem
     async with managed.connect(settings) as komodo:
         machine = recipes.read_gpus(await managed.look_at_gpus(settings, komodo, node))
     if not machine:
@@ -928,6 +935,8 @@ async def show_recipes(args: argparse.Namespace, settings: Settings, pool: Pool)
         print(f"\n{offer.title} ({offer.type}, {offer.engine}{number}){uses}\n  {offer.source}")
     if len(shown) < len(found):
         print(f"\nThere are {len(found) - len(shown)} more, with --all.")
+    if others:
+        print(f"\nThe site has {others} of other engines or types, that cannot be started here.")
     print(f"\nTo start one: ./queve-nano node engine {args.node} --from <address>")
 
 
@@ -971,6 +980,7 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
             await managed.fetch(komodo, node, choice)
             await drain(settings, pool, node, 600)
         print("Starting it...", flush=True)
+        await managed.save(komodo, managed.stack_name(node["name"]), config)
         await managed.deploy(komodo, node["name"])
         if "invitation" in node:
             await managed.end_invitation(komodo, node["invitation"])

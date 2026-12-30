@@ -224,6 +224,15 @@ def test_a_recipe_that_somebody_publishes(
     assert "nothing has changed" in error.value.stderr
     assert json.loads(docker("inspect", found["Name"][1:]))[0]["Id"] == found["Id"]
     assert chat(public, key, "Hello", model=node).status_code == 200
+    # Neither an image that does not exist, nor that file, are what starts later.
+    missing = ("llama-cpp", "--model", "a/b", "--no-gpu", "--name", "b", "--image")
+    with pytest.raises(subprocess.CalledProcessError):
+        nano("nodes", "engine", node, *missing, "127.0.0.1:1/missing")
+    nano("nodes", "stop", node)
+    nano("nodes", "start", node)
+    reach(node)
+    wait(lambda: chat(public, key, "Hello", model=node).status_code == 200, 60)
+    assert f"as {node}" in nano("nodes", "list")
 
     # And with the right one, it is already there when the engine starts.
     program = program.replace("0" * 64, "")

@@ -325,8 +325,8 @@ class Offer:
     uses: list[str]  # what it is the first choice for, there
 
 
-async def fetch_offers(site: str) -> list[Offer]:
-    """The recipes of the last edition of a site, that this version can start."""
+async def fetch_offers(site: str) -> tuple[list[Offer], int]:
+    """The recipes of the last edition of a site, and how many this version cannot start."""
     try:
         editions = json.loads(await fetch(f"{site}editions.json"))["editions"]
         folder = f"{site}{editions[0]['version']}/"
@@ -335,7 +335,7 @@ async def fetch_offers(site: str) -> list[Offer]:
             name: Gpu(text(gpu["name"]), float(gpu["memory_gb"]), text(gpu["compute_capability"]))
             for name, gpu in found["gpus"].items()
         }
-        return [
+        offers = [
             Offer(
                 source=folder + valid(FILE, item["file"], "the place of a recipe"),
                 title=text(item["model"]),
@@ -348,6 +348,7 @@ async def fetch_offers(site: str) -> list[Offer]:
             for item in found["recipes"]
             if item["engine"] in ENGINES and item["kind"] in TYPES
         ]
+        return offers, len(found["recipes"]) - len(offers)
     except (KeyError, IndexError, TypeError, AttributeError, json.JSONDecodeError) as problem:
         message = f"{site} does not have a list of recipes that this version can read."
         raise ValueError(message) from problem

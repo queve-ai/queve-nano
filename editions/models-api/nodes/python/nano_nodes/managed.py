@@ -148,9 +148,12 @@ volumes:
 """
 FETCHED = "nano: the model is here"
 HUB = """\
-python3 -c 'import os
+python3 -c 'import os, sys
 from huggingface_hub import snapshot_download as get
-get(os.environ["MODEL"], revision=os.environ["REVISION"] or None)'
+try:
+    get(os.environ["MODEL"], revision=os.environ["REVISION"] or None)
+except Exception as problem:
+    sys.exit(f"{type(problem).__name__}: {problem}")'
 """
 # How to download with each image, and where. The others are small, or download in their own way.
 FETCHERS = {
@@ -454,14 +457,21 @@ async def save(komodo: Komodo, stack: str, config: Row) -> None:
 
 
 async def prepare(komodo: Komodo, node: Row, config: Row) -> None:
-    """Download its image, while the node still serves what it had."""
+    """Download its image, while the node still serves what it had.
+
+    In another stack: what is saved in the one of the node is what starts after a stop, or in its
+    hours, so it only changes when everything is ready.
+    """
     server = (await komodo.servers()).get(node["machine"])
     if server is None or server["info"]["state"] != "Ok":
         message = f"The machine of {node['name']} is not connected."
         raise ValueError(message)
-    name = stack_name(node["name"])
+    name = f"{agent_name(node['name'])}-image"
     await save(komodo, name, config)
-    await komodo.execute("PullStack", name)
+    try:
+        await komodo.execute("PullStack", name)
+    finally:
+        await komodo.call("/write/DeleteStack", id=name)
 
 
 def fetching(node: str, choice: Row) -> str:
