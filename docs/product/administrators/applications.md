@@ -3,6 +3,15 @@
 If your organization has its own web application that uses the models, it can **spend in the name of who has signed in to it**, from the budget that this user already has. Users neither
 create nor copy any key, and what they spend there, in the chat and with their keys is in the same account.
 
+It can also **spend its own credits**, that you give to it, with a limit for each user:
+
+| | The credits of each user | [Its own credits](#with-its-own-credits) |
+|---|---|---|
+| **For** | An application where each one does their own work, such as a notebook | An application that the organization offers and pays for, such as a tutor |
+| **Who pays** | Each user, from their projects | The project of the application |
+| **What stops an abuse** | The budget of each user | The limit for each user that you write |
+| **Are users asked** | Yes, unless it is [trusted](#trusted-or-of-others) | No |
+
 It needs the Web admin edition or the AI services edition, which have the sign-in. There is no application until an administrator registers it. Who writes the application has [their own guide](../developers/user-budgets.md).
 
 ## Register it
@@ -41,6 +50,31 @@ To change something, run the same command with the new values. What you do not w
 
 - `secret` changes its secret, for example if somebody has seen it. The previous one and the keys of the application stop working at once.
 - `remove` also deletes its keys, so it stops spending at once.
+
+## With its own credits
+
+With `--own-project`, in place of `--projects`, the application has a project only for it:
+
+```bash
+./queve-nano application add tutor --url https://tutor.example.org \
+  --own-project --each-user 2 --budget 200
+```
+
+- `--each-user`: the credits that each user can spend each week. When they run out, the others go on.
+- `--budget`: the credits for all of them together, each week. It is not compulsory, but **write it for safety**: without it, the spend grows with the number of users. `--budget none` removes it.
+
+You do not have to add anybody: each user joins the first time that they use the application. **Everybody who can sign in to the platform can use it.**
+
+To change a limit, run the same command with the new value. It is also for who was already using the application, and what you do not write stays as it was:
+
+```bash
+./queve-nano application add tutor --url https://tutor.example.org --own-project --each-user 5
+```
+
+- **Only the application spends these credits.** Users do not see the project in their page, and cannot create keys in it.
+- **Users are not asked for permission**, because the credits are not theirs. But the application receives their name and their email, so it has to tell them.
+- What it spends, and the other options of the project, such as its models, are in [LiteLLM](projects-in-litellm.md), with the name of the application.
+- If you remove the application, the project stays there, with what was spent. If you register it again with the same name, it goes on with it.
 
 ## Trusted, or of others
 

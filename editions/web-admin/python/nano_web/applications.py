@@ -52,6 +52,7 @@ class ApplicationError(Exception):
 class Caller:
     application: str
     projects: list[str]
+    own_project: bool  # and nothing else: its credits are not of the people
     claims: Row  # of the token of the person, from Keycloak
 
 
@@ -107,7 +108,7 @@ async def check_credential(request: Request, source: str) -> Caller:
     # Keycloak has other clients, such as the one of the chat.
     async with request.app.state.pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT projects, sources FROM applications WHERE name = %s", (name,)
+            "SELECT projects, own_project, sources FROM applications WHERE name = %s", (name,)
         )
         row = await rows.fetchone()
     if kind.lower() != "basic" or not row:
@@ -125,7 +126,7 @@ async def check_credential(request: Request, source: str) -> Caller:
         )
     if answer.status_code == HTTPStatus.UNAUTHORIZED:
         raise wrong
-    return Caller(name, row["projects"], answer.raise_for_status().json())
+    return Caller(name, row["projects"], row["own_project"], answer.raise_for_status().json())
 
 
 async def find_person(request: Request) -> tuple[Caller, people.Person]:
@@ -197,10 +198,17 @@ def member_of(info: dict[str, list[Row]], person: str) -> list[Row]:
     ]
 
 
-def spendable(caller: Caller, person: str) -> set[str]:
-    """The identifiers of the projects where the application can spend, or `all`."""
+def spendable(caller: Caller, person: str, info: dict[str, list[Row]]) -> list[Row]:
+    """The projects of the person where the application can spend."""
     personal = {people.PERSONAL + person} if PERSONAL in caller.projects else set()
-    return {*caller.projects} | personal
+    allowed = {*caller.projects} | personal
+    return [
+        team
+        for team in member_of(info, person)
+        if (ALL in allowed or team["team_id"] in allowed)
+        # The credits of another application are only for it.
+        and (team["metadata"] or {}).get("application") in {None, caller.application}
+    ]
 
 
 async def own_projects(
@@ -215,9 +223,11 @@ async def own_projects(
         await people.welcome(gateway, settings, person)
     await people.accept(gateway, request.app.state.pool, person)
     info = await gateway.info(person.id)
-    names = [team["team_id"] for team in member_of(info, person.id)]
-    allowed = spendable(caller, person.id)
-    return [name for name in names if ALL in allowed or name in allowed], info["keys"]
+    if caller.own_project and not spendable(caller, person.id, info):
+        await people.join(gateway, caller.application, person.id)
+        log.info("Person %s: uses the application %s", person.id, caller.application)
+        info = await gateway.info(person.id)
+    return [team["team_id"] for team in spendable(caller, person.id, info)], info["keys"]
 
 
 async def show_projects(request: Request) -> Response:
@@ -267,8 +277,9 @@ async def give_key(request: Request) -> Response:
     async with administer(settings) as gateway:
         previous = await find_keys(request, gateway, caller, person)
         created = await keys.create(
-            settings, person.id, project, caller.application, 1, application=caller.application
-        )
+            settings, person.id, project, caller.application, 1,
+            as_administrator=caller.own_project, application=caller.application,
+        )  # fmt: skip
         # Before the previous ones end. If it fails, they stay as they were.
         await move_batches(settings, person.id, [key["token"] for key in previous], created["key"])
         end = datetime.now(UTC) + OVERLAP
@@ -320,13 +331,8 @@ async def check_people(request: Request) -> Response:
             person = known.get(name)
             if not person or not people.allowed(person, settings.email_domains):
                 return {"id": name, "active": False, "projects": []}
-            teams = member_of(await gateway.info(name), name)
-            allowed = spendable(caller, name)
-            found = [
-                {"id": team["team_id"], "uid": unique(team)}
-                for team in teams
-                if ALL in allowed or team["team_id"] in allowed
-            ]
+            teams = spendable(caller, name, await gateway.info(name))
+            found = [{"id": team["team_id"], "uid": unique(team)} for team in teams]
             return {"id": name, "active": True, "projects": found}
 
         found = await asyncio.gather(*(look(name) for name in dict.fromkeys(names)))
