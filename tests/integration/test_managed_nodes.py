@@ -98,7 +98,7 @@ def test_the_platform_chooses_the_engine(
     nano("nodes", "stop", node)
     assert "ready" not in nano("nodes", "list")
     assert not docker("ps", "--quiet", "--filter", f"name={container}")
-    assert chat(public, key, "Hello", model=f"{node}-b").status_code == 403
+    assert chat(public, key, "Hello", model=f"{node}-b").status_code == 503
     nano("nodes", "start", node)
     reach(node)
     wait(lambda: chat(public, key, "Hello", model=f"{node}-b").status_code == 200, 60)
@@ -228,7 +228,7 @@ def test_an_engine_leaves_the_machine_to_its_hours_and_its_owner(
     nano("nodes", "hours", node, f"{today} {other}-{other + 1}")
     assert "outside its hours" in nano("nodes", "list")
     wait(lambda: not docker("ps", "--quiet", "--filter", f"name={container}"), 60)
-    assert chat(public, key, "Hello", model=node).status_code == 403
+    assert chat(public, key, "Hello", model=node).status_code == 503
     nano("nodes", "hours", node, "mon-sun 0-24")
     wait(lambda: docker("ps", "--quiet", "--filter", f"name={container}"), 60)
     # If the machine is turned on at another time, Docker does not start it.

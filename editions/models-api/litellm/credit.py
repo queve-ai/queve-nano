@@ -54,7 +54,7 @@ def identity(info: dict[str, Any], person: str | None) -> dict[str, Any]:
         "uid": hashlib.sha256(f"{info['team_id']} {created}".encode()).hexdigest()[:32],
         "name": info["team_alias"] or info["team_id"],
         "personal": bool(metadata.get("personal")),
-        "owner": person in metadata.get("owners", []),
+        "owner": bool(metadata.get("personal")) or person in metadata.get("owners", []),
         "trusted_nodes": bool(metadata.get("trusted_nodes")),
     }
 

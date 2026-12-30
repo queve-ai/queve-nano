@@ -142,3 +142,12 @@ but not the one of each person.
 
 - **WHEN** a member reaches their weekly limit
 - **THEN** the owners see it in the list of members
+
+### Requirement: Small amounts
+
+The pages SHALL show an amount of credits that is not zero in a way that does not look like zero.
+
+#### Scenario: A small budget
+
+- **WHEN** a project has a budget of 0.05 credits
+- **THEN** its page shows 0.05, and not 0.0

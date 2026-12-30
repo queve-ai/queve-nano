@@ -126,6 +126,10 @@ def test_it_spends_as_the_person(  # noqa: PLR0913, PLR0917
         "limit_reset": project["limit_reset"],
     }  # fmt: skip
     assert personal["models"] is None
+    assert personal["owner"]  # nobody else is in it
+    key = application.key(token, personal["id"]).raise_for_status().json()["key"]
+    headers = {"Authorization": f"Bearer {key}"}
+    assert public.get("/api/queve/v1/key", headers=headers).json()["data"]["project"]["owner"]
 
     first = application.key(token, name).raise_for_status().json()
     assert first["expires"]

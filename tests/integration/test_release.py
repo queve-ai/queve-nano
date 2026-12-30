@@ -297,9 +297,30 @@ def test_logs_in_one_place(release: Release) -> None:
     release.compose("up", "--detach", *recreate, "logs", "web")
     arrives()
     assert found(first)
+
+    # Docker does not start again a service that failed at the start, as with a full disk: the
+    # alert of the services that do not answer has to know it.
+    def wait_until(value: str) -> None:
+        query = ["promtool", "query", "instant", "http://127.0.0.1:9090", 'up{job="logs"}']
+        deadline = time.monotonic() + 60
+        while True:
+            output = release.compose("exec", "-T", "prometheus", *query)
+            if f"=> {value} @" in output:
+                return
+            assert time.monotonic() < deadline, output
+            time.sleep(2)
+
+    wait_until("1")
+    release.compose("stop", "logs")
+    wait_until("0")
     release.change("LOGS", "no")
     release.script("start")
     assert "logs" not in release.compose("ps", "--services").split()
+    # Without them, nothing asks: `up` still has the last answer for some minutes.
+    targets = ["wget", "-qO-", "http://127.0.0.1:9090/api/v1/targets"]
+    watched = release.compose("exec", "-T", "prometheus", *targets)
+    assert "litellm:4000" in watched
+    assert "logs:9428" not in watched
 
 
 def test_metrics_of_the_release(release: Release) -> None:

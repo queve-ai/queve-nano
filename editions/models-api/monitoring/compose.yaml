@@ -73,6 +73,8 @@ services:
         target: /etc/prometheus/prometheus.yaml
       - source: engines-${MODELS:-external}
         target: /etc/prometheus/engines.yaml
+      - source: watch-logs-${LOGS:-no}
+        target: /etc/prometheus/parts/logs.yaml
       - source: batches-${BATCHES:-no}
         target: /etc/prometheus/parts/batches.yaml
       - source: nodes-${NODES:-no}
@@ -149,6 +151,20 @@ volumes:
   prometheus:
 
 configs:
+  watch-logs-no:
+    content: |
+      scrape_configs: []
+  watch-logs-yes:
+    content: |
+      scrape_configs:
+        # Only if they answer.
+        - job_name: logs
+          static_configs:
+            - targets: [logs:9428]
+          metric_relabel_configs:
+            - source_labels: [__name__]
+              regex: .*
+              action: drop
   batches-no:
     content: |
       scrape_configs: []

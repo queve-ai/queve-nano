@@ -57,3 +57,13 @@ def test_formats():
     assert languages.day(monday, "en") == "December 28"
     assert languages.day(monday, "es") == "28 de diciembre"
     assert languages.available() == {"en": "English", "es": "Espa\u00f1ol"}
+
+
+@pytest.mark.parametrize(
+    ("value", "shown"),
+    [(0, "0.0"), (12.25, "12.2"), (0.1, "0.1"), (0.05, "0.05"), (0.00123, "0.0012"),
+     (0.0000004, "0.0000004"), (1234.5, "1,234.5")],
+)  # fmt: skip
+def test_a_small_number_is_not_nothing(value, shown):
+    """A budget of 0.05 credits is not 0.0 of 0.0."""
+    assert languages.number(value, "en") == shown

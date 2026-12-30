@@ -305,7 +305,10 @@ def test_its_owner_goes_first(
         node.free.set()
         slow.join(30)
         wait((folder / "started").exists)
-        assert chat(public, key, "Hello", model=name).status_code == 403
+        # It is not forbidden: it comes back.
+        answer = chat(public, key, "Hello", model=name)
+        assert (answer.status_code, answer.headers["Retry-After"]) == (503, "5"), answer.text
+        assert "Model is blocked" in answer.json()["error"]["message"]
         (folder / "end").touch()
         assert running.wait(30) == 3
     wait(lambda: chat(public, key, "Hello", model=name).status_code == 200)

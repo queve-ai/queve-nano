@@ -302,5 +302,5 @@ For what can wait hours, [a batch](batches.md) costs less.
 | 400, `This model is of the type` | The model is not for this address: for example, one of transcription in the chat | Use the address that the message says, or a model of the right type |
 | 401 | The key is missing, wrong or expired | Check the key |
 | 422, type `budget_exceeded` | The budget of the key or of its project is exhausted | Wait until [it is renewed](#budget); trying again does not help |
-| 403, `Model is blocked` | The machines that have this model are paused or off | Use another model, or try later |
+| 503, `Model is blocked` | The machines that have this model are paused or off now | Use another model, or try again after the seconds in `Retry-After` |
 | 429 | Too many requests or tokens per minute | Try again after the seconds in `Retry-After` |

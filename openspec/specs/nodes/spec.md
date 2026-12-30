@@ -415,3 +415,12 @@ An administrator SHALL be able to see the published recipes for the GPU of a man
 
 - **WHEN** there is no recipe for that GPU
 - **THEN** the platform shows the ones of its generation that fit in its memory, and says that they may not work
+
+### Requirement: A model that comes back
+
+When all the machines of a model are away or paused, the gateway SHALL answer that it is temporary, and when to try again.
+
+#### Scenario: The only machine of a model is off
+
+- **WHEN** somebody asks for a model whose only machine is off
+- **THEN** the answer is an error 503 with `Retry-After`, and not that it is forbidden
