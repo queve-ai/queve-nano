@@ -17,7 +17,7 @@ Some 120 lines more, in `editions/ai-services`
 Some 3,200 lines more, in `editions/web-admin`
 
 🔌 **[Models API edition](#the-models-api-edition)**
-Some 4,500 lines, in `editions/models-api`
+Some 4,600 lines, in `editions/models-api`
 
 </div>
 
@@ -62,15 +62,15 @@ has no reason here, or if a number is old.
 | Flexible and batch prices | 213 | 206 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 1147 | 516 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 93 | 373 | People can only ask for text. An image needs its own program, with its own queue and its own files |
-| Nodes with the engine of their owner | 1057 | 545 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
-| Nodes managed from the platform | 466 | 596 | The owner of each machine starts and changes its engine |
+| Nodes with the engine of their owner | 1062 | 545 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes managed from the platform | 579 | 670 | The owner of each machine starts and changes its engine |
 | Recipes that others publish | 316 | 189 | You look for the options that work on each GPU, and copy a long command for each model |
 | The owner takes their machine back | 73 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
 | Projects of each node | 38 | 0 | Everybody uses every machine, or each model has another name on the machines that are only for some |
 | Metrics of the nodes and the batches | 48 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 49 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 39 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **4468** | **2884** | |
+| **Total** | **4586** | **2958** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
@@ -235,11 +235,11 @@ Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-
 |---|---|---|---|
 | The sign-in, joined to the platform | 7 | 0 | The chat cannot reach the sign-in, because it only accepts HTTPS. The rest of the sign-in is the configuration of Keycloak |
 | Personal quota, and blocking who leaves | 229 | 26 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
-| Page of projects and keys | 905 | 392 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
+| Page of projects and keys | 922 | 428 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 908 | 0 | It works the same, without the look of queve |
-| Owners who manage their project | 316 | 249 | An administrator adds and removes every member, and changes their limits |
+| Owners who manage their project | 325 | 249 | An administrator adds and removes every member, and changes their limits |
 | Applications that spend for people | 817 | 513 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
-| **Total** | **3182** | **1180** | |
+| **Total** | **3208** | **1216** | |
 
 The design is the largest file of the project. The personal quota is also tested with the projects.
 
@@ -359,9 +359,9 @@ Where: [`editions/ai-services/chat/litellm`](https://github.com/queve-ai/queve-n
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| Installation, copies and upgrades | 836 | 1223 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| Installation, copies and upgrades | 836 | 1228 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | Check of a computer that is lent | 139 | 94 | Its owner finds what is missing one failure at a time, with the administrator waiting |
-| **Total** | **975** | **1317** | |
+| **Total** | **975** | **1322** | |
 
 ### Installation, copies and upgrades
 

@@ -151,3 +151,17 @@ The pages SHALL show an amount of credits that is not zero in a way that does no
 
 - **WHEN** a project has a budget of 0.05 credits
 - **THEN** its page shows 0.05, and not 0.0
+
+### Requirement: Delete a project
+
+An owner SHALL be able to delete their project, after writing its name. Its keys and its invitations SHALL end at once.
+
+#### Scenario: The project ends
+
+- **WHEN** an owner writes the name of the project and deletes it
+- **THEN** nobody sees it, its keys stop, and the log has who did it
+
+#### Scenario: Somebody who is not an owner
+
+- **WHEN** a member who is not an owner tries it, or an owner writes another name
+- **THEN** nothing is deleted

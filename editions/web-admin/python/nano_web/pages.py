@@ -334,6 +334,25 @@ async def remove_member(request: Request) -> Response:
     return to_members(request)
 
 
+async def ask_delete(request: Request, *, wrong: bool = False) -> Response:
+    if not session.current(request):
+        return session.start(request)
+    await own_project(request)
+    project = request.path_params["project"]
+    return await show(request, "delete.html", project, status=422 if wrong else 200, wrong=wrong)
+
+
+async def delete_project(request: Request) -> Response:
+    signed_in(request)
+    person, info = await own_project(request)
+    name = info["team_info"]["team_alias"] or request.path_params["project"]
+    if str((await request.form()).get("name", "")).strip() != name:
+        return await ask_delete(request, wrong=True)
+    state = request.app.state
+    await members.delete(state.settings, state.pool, request.path_params["project"], person["id"])
+    return RedirectResponse(session.HOME, 303)
+
+
 async def callback(request: Request) -> Response:
     settings = request.app.state.settings
     try:
@@ -394,6 +413,8 @@ ROUTES = [
     Route(PROJECT, guarded(show_project)),
     Route(f"{PROJECT}/members", guarded(show_members)),
     Route(f"{PROJECT}/members", guarded(add_members), methods=["POST"]),
+    Route(f"{PROJECT}/delete", guarded(ask_delete)),
+    Route(f"{PROJECT}/delete", guarded(delete_project), methods=["POST"]),
     Route(f"{PROJECT}/cancel", guarded(cancel_invitation), methods=["POST"]),
     Route(f"{PROJECT}/members/{{member}}", guarded(show_member)),
     Route(f"{PROJECT}/members/{{member}}", guarded(limit_member), methods=["POST"]),

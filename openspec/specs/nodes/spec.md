@@ -424,3 +424,31 @@ When all the machines of a model are away or paused, the gateway SHALL answer th
 
 - **WHEN** somebody asks for a model whose only machine is off
 - **THEN** the answer is an error 503 with `Retry-After`, and not that it is forbidden
+
+### Requirement: Download before the cut
+
+When a managed node that is serving a model changes to another one, the platform SHALL download the new model before it stops the previous engine, if the new engine can download it apart.
+
+#### Scenario: A large model
+
+- **WHEN** an administrator changes the model of a node to one that is not on its machine
+- **THEN** the previous one answers until the new one has been downloaded
+
+#### Scenario: The download fails
+
+- **WHEN** the new model cannot be downloaded
+- **THEN** the previous one goes on, and the administrator reads why
+
+### Requirement: Several platforms on one machine
+
+A platform SHALL NOT be able to use, change or stop what another platform has created on the same machine.
+
+#### Scenario: Two platforms
+
+- **WHEN** a platform tries to mount a volume that another one has created on a machine that both use
+- **THEN** the filter of the machine rejects it
+
+#### Scenario: Machine that joined before
+
+- **WHEN** the platform is upgraded, and a machine had joined with the label of before
+- **THEN** it goes on working, and its agent is still replaced without its owner

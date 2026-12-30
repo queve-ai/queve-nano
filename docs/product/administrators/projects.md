@@ -74,7 +74,7 @@ Press the name of a project to open it:
 - **To change its budget or its models**, open *Settings* and press *Edit Settings*.
 - **To change its members**, use *Members*. Its owners can also do it, in the page.
 - **To change its owners**, press *Edit Settings* and change `owners`, in the metadata. They are the identifiers of the users, which are in Keycloak.
-- **To delete it**, use the bin of the list of teams.
+- **To delete it**, use the bin of the list of teams. Its owners can also do it, in the page.
 
 The changes are immediate.
 

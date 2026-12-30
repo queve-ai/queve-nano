@@ -110,12 +110,15 @@ version of the filter. Nobody can do that for you.
 
 If you leave it to the platform and the models are already in the cache of [Hugging Face](https://huggingface.co), you can lend that
 directory, so that they are not downloaded again. The engines only read it, and the platform cannot change nor
-delete it:
+delete it. When your computer has already joined, with the name of its node, here `lab-1`:
 
 ```bash
-docker volume create --label com.sockguard.owner=queve-nano \
+label=$(docker inspect --format '{{index .Config.Labels "com.sockguard.owner"}}' queve-nano-agent-lab-1-agent-1)
+docker volume create --label "com.sockguard.owner=$label" \
   --opt type=none --opt o=bind,ro --opt device=$HOME/.cache/huggingface/hub models
 ```
+
+The label says to which platform you lend it. Without it, the filter does not let the platform use it.
 
 - Lend only `hub`: the directory above it can have your token.
 - **They could read all that there is in it**, also the models that are private.

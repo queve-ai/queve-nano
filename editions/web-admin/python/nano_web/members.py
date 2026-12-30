@@ -125,3 +125,12 @@ async def remove(settings: Settings, project: str, person: str, owner: str) -> N
     async with administer(settings) as gateway:
         await gateway.post("/team/member_delete", {"team_id": project, "user_id": person})
     log.info("Person %s: removed %s from the project %s", owner, person, project)
+
+
+async def delete(settings: Settings, pool: Pool, project: str, owner: str) -> None:
+    """LiteLLM also deletes its keys. Nobody who was invited joins another one with its name."""
+    async with administer(settings) as gateway:
+        await gateway.post("/team/delete", {"team_ids": [project]})
+    async with pool.connection() as connection:
+        await connection.execute("DELETE FROM invitations WHERE project = %s", (project,))
+    log.info("Person %s: deleted the project %s", owner, project)

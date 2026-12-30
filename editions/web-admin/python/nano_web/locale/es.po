@@ -298,3 +298,26 @@ msgstr "Se borran al momento sus claves de este proyecto. Su proyecto personal y
 #, python-format
 msgid "Remove %(name)s"
 msgstr "Quitar a %(name)s"
+
+msgid "Delete the project"
+msgstr "Borrar el proyecto"
+
+msgid "Delete it…"
+msgstr "Borrarlo…"
+
+msgid "Delete %(name)s"
+msgstr "Borrar %(name)s"
+
+msgid "It has %(num)s member."
+msgid_plural "It has %(num)s members."
+msgstr[0] "Tiene %(num)s miembro."
+msgstr[1] "Tiene %(num)s miembros."
+
+msgid "The keys of all of them stop working at once, and also the applications and the batches that use this project. It cannot be undone."
+msgstr "Las claves de todos dejan de funcionar al momento, y también las aplicaciones y los lotes que usen este proyecto. No se puede deshacer."
+
+msgid "That is not its name. Nothing has been deleted."
+msgstr "Ese no es su nombre. No se ha borrado nada."
+
+msgid "To delete it, write its name: %(name)s"
+msgstr "Para borrarlo, escribe su nombre: %(name)s"

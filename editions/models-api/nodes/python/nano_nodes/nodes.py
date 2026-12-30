@@ -431,6 +431,7 @@ async def read(settings: Settings, pool: Pool) -> list[Row]:
     return [
         {
             **row,
+            "label": managed.LABEL,
             **json.loads(decrypt(settings.encryption_key, bytes(row["secrets"]))),
             "port": FIRST_PORT + row["id"],
             "open": is_open(settings, row["hours"]),
@@ -526,7 +527,7 @@ async def update_agents(settings: Settings, pool: Pool) -> None:
             server = servers.get(node["name"])
             if node["managed"] and server and managed.old(settings, server):
                 log.warning("Node %s: its agent is replaced", node["name"])
-                await managed.update(settings, komodo, node["name"])
+                await managed.update(settings, komodo, node["name"], node["label"])
 
 
 async def repeat_updates(settings: Settings, pool: Pool) -> None:
@@ -593,6 +594,7 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
         if not args.on:
             async with managed.connect(settings) as komodo:
                 values["invitation"] = await managed.invite(komodo, args.name)
+            values["label"] = managed.own_label(settings)
     elif args.engine_key:
         values["engine_key"] = ask("Key of the engine")
     async with pool.connection() as connection:
@@ -615,7 +617,7 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
 
 async def renew(settings: Settings, pool: Pool, name: str) -> None:
     node = await find(settings, pool, name)
-    values = {"password": node["password"], "engine_key": node["engine_key"]}
+    values = {name: node[name] for name in ("password", "engine_key", "label")}
     if node["managed"]:
         if node["machine"] != name:
             message = f"Its machine is the one of {node['machine']}."
@@ -665,7 +667,7 @@ async def show(settings: Settings, pool: Pool, name: str) -> None:
         print("Run this on its machine before a day passes. Whoever administers the platform")
         print("will be able to run any program on it, inside containers that do not see its")
         print("files or its other containers:\n")
-        print(managed.command(settings, name, node["invitation"]))
+        print(managed.command(settings, name, node["label"], node["invitation"]))
         return
     print("Run this on its machine. It has the password of the node:\n")
     print(command(settings, node))
@@ -965,6 +967,8 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
         print("Its machine downloads the image, if it does not have it...", flush=True)
         await managed.prepare(komodo, node, config)
         if (await find(settings, pool, node["name"]))["present"]:
+            print("It downloads the model, and the previous one goes on...", flush=True)
+            await managed.fetch(komodo, node, choice)
             await drain(settings, pool, node, 600)
         print("Starting it...", flush=True)
         await managed.deploy(komodo, node["name"])
@@ -1155,7 +1159,8 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
             case "update":
                 node = await find_managed(settings, pool, args.node)
                 async with managed.connect(settings) as komodo:
-                    await managed.update(settings, komodo, node["machine"])
+                    machine = await find(settings, pool, node["machine"])
+                    await managed.update(settings, komodo, machine["name"], machine["label"])
                 print(f"{args.node} replaces its agent, and its engine goes on.")
 
 

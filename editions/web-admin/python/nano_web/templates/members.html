@@ -42,4 +42,6 @@
 <p class="help">{{ _("One per line, or separated by commas. Whoever has never signed in stays invited for %(days)s days, and joins when they do it. We do not send emails: tell them.", days=days) }}</p>
 <button>{{ _("Add") }}</button>
 </form>
+<h2>{{ _("Delete the project") }}</h2>
+<p><a class="button secondary" href="/portal/projects/{{ project.id }}/delete">{{ _("Delete it…") }}</a></p>
 {% endblock %}
