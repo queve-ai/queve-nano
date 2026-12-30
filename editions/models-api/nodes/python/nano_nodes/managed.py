@@ -153,7 +153,7 @@ from huggingface_hub import snapshot_download as get
 try:
     get(os.environ["MODEL"], revision=os.environ["REVISION"] or None)
 except Exception as problem:
-    sys.exit(f"{type(problem).__name__}: {problem}")'
+    sys.exit(" ".join(f"{type(problem).__name__}: {problem}".split()))'
 """
 # How to download with each image, and where. The others are small, or download in their own way.
 FETCHERS = {
@@ -541,6 +541,9 @@ async def fetch(komodo: Komodo, node: Row, choice: Row) -> None:
                 )
                 raise ValueError(message)
             await asyncio.sleep(FETCH_LOOK)
+    except asyncio.CancelledError:
+        print("Cancelling the download. The previous model goes on...", flush=True)
+        raise
     finally:
         await komodo.execute("DestroyStack", name)
         await komodo.call("/write/DeleteStack", id=name)

@@ -205,7 +205,7 @@ def test_the_recipes_for_a_machine(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(recipes, "fetch", fetch)
     offers, others = asyncio.run(recipes.fetch_offers("https://example.org/"))
-    assert others == 1  # the one for telling voices apart
+    assert others == [Gpu("NVIDIA RTX 1", 24, "12.0")]  # the one for telling voices apart
     assert [offer.title for offer in offers] == ["Big", "Better", "Pair", "Old"]
     assert offers[0].source == "https://example.org/2.0/recipes/a/b/c.json"
 
@@ -219,6 +219,9 @@ def test_the_recipes_for_a_machine(monkeypatch: pytest.MonkeyPatch) -> None:
     assert names(Gpu("RTX 9", 48, "12.0")) == ["Better", "Big"]
     assert names(Gpu("RTX 0", 12, "12.0")) == []
 
-    pages["2.0/recipes.json"] = {"recipes": [{**OFFER, "file": "https://other.example.org"}]}
-    with pytest.raises(ValueError, match="list of recipes"):
+    pages["2.0/recipes.json"] = {
+        **LIST,
+        "recipes": [{**OFFER, "file": "https://other.example.org"}],
+    }
+    with pytest.raises(ValueError, match="the place of a recipe"):
         asyncio.run(recipes.fetch_offers("https://example.org/"))
