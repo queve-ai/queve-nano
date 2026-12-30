@@ -167,3 +167,30 @@ def test_asking_for_help_changes_nothing(tmp_path: Path, command: str) -> None:
     assert "Usage:" in done.stdout
     log = (tmp_path / "log").read_text(encoding="utf-8")
     assert not {" up ", " down ", " run "} & set(re.findall(r" \w+ ", log))
+
+
+@pytest.mark.parametrize("command", ["start", "upgrade", "uninstall"])
+def test_two_commands_at_once(tmp_path: Path, command: str) -> None:
+    environment = installed(tmp_path, "internal")
+    with subprocess.Popen(
+        ["/usr/bin/flock", tmp_path, "sh", "-c", "echo ready; read end"],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    ) as other:  # fmt: skip
+        assert other.stdout
+        other.stdout.readline()
+        done = subprocess.run(
+            [tmp_path / "queve-nano", command],
+            env=environment, check=False, input="", capture_output=True, text=True,
+        )  # fmt: skip
+        other.communicate(b"\n")
+    assert done.returncode == 1
+    assert "Another command is changing this platform" in done.stderr
+    log = (tmp_path / "log").read_text(encoding="utf-8")
+    assert not {" up ", " down ", " run "} & set(re.findall(r" \w+ ", log))
+
+
+def test_an_upgrade_goes_on_with_the_new_script(tmp_path: Path) -> None:
+    """It takes the place of the one before, which had said that it was changing the platform."""
+    environment = installed(tmp_path, "internal")
+    script = f"exec 9< {tmp_path}; flock --nonblock 9; exec {tmp_path}/queve-nano start"
+    subprocess.run(["/bin/bash", "-c", script], env=environment, check=True, input="", text=True)

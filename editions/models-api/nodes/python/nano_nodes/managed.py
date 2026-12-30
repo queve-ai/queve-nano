@@ -211,6 +211,9 @@ LABEL = "queve-nano"
 Row = dict[str, Any]
 
 
+BUSY = "Resource is busy"  # what Komodo says while it does something else with an engine
+
+
 class Komodo:
     def __init__(self, client: httpx2.AsyncClient) -> None:
         self.client = client
@@ -243,7 +246,12 @@ class Komodo:
             update = await self.call("/read/GetUpdate", id=update["_id"]["$oid"])
         if not update["success"]:
             logs = [log["stderr"] or log["stdout"] for log in update["logs"] if not log["success"]]
-            message = "\n".join(["The machine could not do it:", *logs])
+            said = re.sub(r"</?span[^>]*>", "", "\n".join(logs))  # it is for a page
+            message = (
+                "Its machine is still ending the previous command. Wait a moment, and repeat it."
+                if BUSY in said
+                else f"The machine could not do it:\n{said}"
+            )
             raise ValueError(message)
 
 

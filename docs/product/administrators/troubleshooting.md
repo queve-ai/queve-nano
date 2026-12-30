@@ -88,6 +88,7 @@ Add `--insecure` to the last one if the certificate is the internal one.
 | The answers start late when many users ask | `litellm`, and `docker stats` | It uses a whole processor: give it [more processes](operate.md#many-users-at-the-same-time) |
 | A batch does not advance | `batches` | It waits for the budget to be renewed, or for the engine to have room |
 | A node does not connect | `tunnel`, and [its page](nodes.md#if-it-does-not-connect) | An old password, or a proxy without WebSocket |
+| `Another command is changing` a node, or the platform | Your other terminals | Somebody else is changing it, or a command goes on after its terminal was closed: wait until it ends. For a node, [you can cancel it](nodes.md) |
 | After an upgrade, it does not start | The one that says `Restarting` | [Go back](operate.md#go-back) to the copy |
 
 ## Repair
