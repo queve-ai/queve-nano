@@ -354,11 +354,11 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
             async with pool.connection() as connection:
                 rows = await connection.execute("SELECT * FROM applications ORDER BY name")
                 async for row in rows:
-                    trusted = "trusted" if row["trusted"] else "each person accepts it"
-                    trusted = "nobody is asked" if row["own_project"] else trusted
+                    asked = "trusted" if row["trusted"] else "each person accepts it"
+                    asked = "nobody is asked" if row["own_project"] else asked
                     where = "its own project" if row["own_project"] else ",".join(row["projects"])
                     sources = ",".join(row["sources"]) or "internal network"
-                    print(row["name"], row["url"], where, sources, trusted,
+                    print(row["name"], row["url"], where, sources, asked,
                           sep="\t")  # fmt: skip
             return
         identity = Identity(http)
