@@ -753,10 +753,16 @@ def new_prices(given: Row, same: list[Row]) -> Row:
 
 
 def length(node: Row, model: str, kind: str | None) -> Row:
-    """The longest text that its engine takes, if it is a model that reads text."""
+    """The longest text that its engine takes, if it is a model that reads text.
+
+    LiteLLM answers the one of any machine with the same model in all of them, also in the ones that
+    do not have it written. `node_context` is ours, so it is only where it was written.
+    """
     context = next((item["context"] for item in node["models"] if item["id"] == model), None)
     reads = kind in {None, "chat", "embedding", "rerank", "classification"}
-    return {"max_input_tokens": context} if context and reads else {}
+    if not context or not reads:
+        return {}
+    return {"max_input_tokens": context, "node_context": context}
 
 
 def known(args: argparse.Namespace, node: Row, model: str, prices: Row, same: list[Row]) -> Row:

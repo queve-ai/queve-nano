@@ -57,12 +57,12 @@ has no reason here, or if a number is old.
 | The base: database, options and start | 269 | 71 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | The credit of a key | 78 | 73 | Whoever only has a key does not know how much is left, until a request is rejected |
 | What each model is for | 188 | 80 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
-| The models of another platform | 338 | 137 | An administrator looks for the address, the type and the prices of each model, and writes them by hand. And again when they change |
+| The models of another platform | 351 | 157 | An administrator looks for the address, the type and the prices of each model, and writes them by hand. And again when they change |
 | The start page | 144 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
 | Flexible and batch prices | 213 | 206 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 1147 | 516 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 93 | 373 | People can only ask for text. An image needs its own program, with its own queue and its own files |
-| Nodes with the engine of their owner | 1076 | 545 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes with the engine of their owner | 1081 | 603 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
 | Nodes managed from the platform | 591 | 705 | The owner of each machine starts and changes its engine |
 | Recipes that others publish | 322 | 193 | You look for the options that work on each GPU, and copy a long command for each model |
 | The owner takes their machine back | 73 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
@@ -70,7 +70,7 @@ has no reason here, or if a number is old.
 | Metrics of the nodes and the batches | 48 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 49 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 39 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **4618** | **2997** | |
+| **Total** | **4636** | **3075** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.

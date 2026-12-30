@@ -89,6 +89,36 @@ class Machine:
         return next(line for line in lines if line.startswith(f"{self.name} "))
 
 
+def every_address(public: httpx2.Client, key: str, model: str) -> dict[str, httpx2.Response]:
+    """The same model in all of them: LiteLLM answers the errors of each one in its own way."""
+    openai, own = "/api/openai/v1", "/api/queve/v1"
+    asked: dict[str, dict[str, Any]] = {
+        f"{openai}/embeddings": {"input": "a"},
+        f"{openai}/images/generations": {"prompt": "a"},
+        f"{openai}/audio/speech": {"input": "a", "voice": "a"},
+        f"{own}/rerank": {"query": "a", "documents": ["a"]},
+        f"{openai}/decisions": {
+            "input": "a",
+            "questions": [
+                {
+                    "type": "choice",
+                    "instructions": "a?",
+                    "choices": [{"value": "a"}, {"value": "b"}],
+                }
+            ],
+        },
+    }
+    headers = {"Authorization": f"Bearer {key}"}
+    answers = {
+        path: public.post(path, headers=headers, json={"model": model, **body})
+        for path, body in asked.items()
+    }
+    path = f"{openai}/audio/transcriptions"
+    file = {"file": ("a.wav", b"RIFF", "audio/wav")}
+    answers[path] = public.post(path, headers=headers, data={"model": model}, files=file)
+    return answers
+
+
 def wait(condition: Callable[[], Any], seconds: float = 40) -> None:
     deadline = time.monotonic() + seconds
     while not condition():
@@ -116,6 +146,33 @@ def machine(stack: Stack, nano: Nano, name: str) -> Iterator[Callable[[str], Mac
 @pytest.fixture
 def key(admin: httpx2.Client) -> str:
     return str(admin.post("/key/generate", json={}).raise_for_status().json()["key"])
+
+
+def test_the_length_of_a_model_that_was_published_before_its_engine_said_it(  # noqa: PLR0913, PLR0917
+    machine: Callable[[str], Machine], nano: Nano, public: httpx2.Client, admin: httpx2.Client,
+    key: str, name: str,
+) -> None:  # fmt: skip
+    """As in a managed node. LiteLLM says that it has the one of another machine with that model."""
+    node = machine("a")
+    node.connect()
+    wait(lambda: "own-model" in node.state())
+    nano("nodes", "approve", node.name, "--name", name)
+    body = {
+        "model_name": f"{name}-late",
+        "litellm_params": {"model": "hosted_vllm/own-model", "api_base": "http://nowhere/v1"},
+        "model_info": {"type": "chat", "node": node.name, "node_model": "own-model"},
+    }
+    late = admin.post("/model/new", json=body).raise_for_status().json()["model_id"]
+    headers = {"Authorization": f"Bearer {key}"}
+
+    def length() -> int | None:
+        models = public.get("/api/queve/v1/models", headers=headers).json()["data"]
+        return next((m["context_length"] for m in models if m["id"] == f"{name}-late"), None)
+
+    try:
+        wait(lambda: length() == 4096)
+    finally:
+        admin.post("/model/delete", json={"id": late}).raise_for_status()
 
 
 def test_a_machine_brings_its_engine(
@@ -299,18 +356,26 @@ def test_its_owner_goes_first(
     wait(lambda: node.running)
     program = f"touch {folder}/started; while [ ! -e {folder}/end ]; do sleep 0.2; done; exit 3"
     with subprocess.Popen([script, "sh", "-c", program]) as running:
-        wait(lambda: "its owner is using it" in node.state())
-        time.sleep(3)
-        assert not (folder / "started").exists()
-        node.free.set()
-        slow.join(30)
-        wait((folder / "started").exists)
-        # It is not forbidden: it comes back.
-        answer = chat(public, key, "Hello", model=name)
-        assert (answer.status_code, answer.headers["Retry-After"]) == (503, "5"), answer.text
-        assert "Model is blocked" in answer.json()["error"]["message"]
-        (folder / "end").touch()
-        assert running.wait(30) == 3
+        try:
+            wait(lambda: "its owner is using it" in node.state())
+            time.sleep(3)
+            assert not (folder / "started").exists()
+            node.free.set()
+            slow.join(30)
+            wait((folder / "started").exists)
+            # It is not forbidden: it comes back.
+            answer = chat(public, key, "Hello", model=name)
+            assert (answer.status_code, answer.headers["Retry-After"]) == (503, "5"), answer.text
+            assert "Model is blocked" in answer.json()["error"]["message"]
+            for path, said in every_address(public, key, name).items():
+                assert said.status_code == 503, (path, said.text)
+                assert "Model is blocked" in said.text, path
+                # LiteLLM does not pass on the headers of this one.
+                assert said.headers.get("Retry-After") == "5" or "transcriptions" in path, path
+            (folder / "end").touch()
+            assert running.wait(30) == 3
+        finally:  # if not, a failure waits for the program for ever
+            (folder / "end").touch()
     wait(lambda: chat(public, key, "Hello", model=name).status_code == 200)
     for path in ("take", "return"):
         assert public.post(f"/nodes/{path}").status_code == 401
