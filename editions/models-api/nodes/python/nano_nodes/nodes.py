@@ -36,6 +36,7 @@ from nano_nodes.settings import Settings
 log = logging.getLogger("nano.nodes")
 
 BUSY = 503
+CANCELLED = 130  # what a program answers after Ctrl+C
 # What the gateway needs to know to choose the machines of each project.
 ACCESS = ("projects", "trusted", "first")
 MARGIN = timedelta(minutes=10)  # for the last answers, before the end of its hours
@@ -935,8 +936,8 @@ async def show_recipes(args: argparse.Namespace, settings: Settings, pool: Pool)
         print(f"\n{offer.title} ({offer.type}, {offer.engine}{number}){uses}\n  {offer.source}")
     if len(shown) < len(found):
         print(f"\nThere are {len(found) - len(shown)} more, with --all.")
-    if others:
-        print(f"\nThe site has {others} of other engines or types, that cannot be started here.")
+    if left := sum(recipes.same_gpu(gpu, own) for gpu in others):
+        print(f"\nThe site has {left} more for it, of engines or types that cannot start here.")
     print(f"\nTo start one: ./queve-nano node engine {args.node} --from <address>")
 
 
@@ -1179,3 +1180,6 @@ def run(args: argparse.Namespace) -> None:
         asyncio.run(execute(args, Settings()))
     except (ValueError, httpx2.HTTPError) as problem:
         sys.exit(f"nano: {problem}")
+    except KeyboardInterrupt:
+        print("Cancelled. ./queve-nano node list says what each node runs.", file=sys.stderr)
+        sys.exit(CANCELLED)

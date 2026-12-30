@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -7,8 +8,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from nano_nodes import nodes
 from nano_nodes.managed import (
     ENGINES,
+    FETCHERS,
     LABEL,
     UPDATE,
     agent,
@@ -380,3 +383,32 @@ def test_each_platform_has_its_label(settings: Settings) -> None:
     assert "owner: queve-nano," not in text
     # Whoever joined before still has the filter of then, and only its owner can change it.
     assert "com.sockguard.owner: queve-nano }" in agent(settings, "lab", LABEL)
+
+
+def test_the_reason_of_a_download_is_one_line(tmp_path: Path) -> None:
+    """The library writes several, with empty ones."""
+    error = "OSError('401 Client Error\\n\\nRepository Not Found')"
+    library = f"def snapshot_download(*a, **b): raise {error}"
+    (tmp_path / "huggingface_hub.py").write_text(library)
+    script, _ = FETCHERS["vllm"]
+    done = subprocess.run(
+        ["bash", "-ec", script],  # noqa: S607
+        env={**os.environ, "PYTHONPATH": str(tmp_path), "MODEL": "a/b", "REVISION": ""},
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert done.returncode == 1
+    assert done.stderr == "OSError: 401 Client Error Repository Not Found\n"
+
+
+def test_ctrl_c_is_not_a_failure(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    async def execute(*_: Any) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(nodes, "execute", execute)
+    monkeypatch.setattr(nodes, "Settings", lambda: None)
+    with pytest.raises(SystemExit) as error:
+        nodes.run(argparse.Namespace())
+    assert error.value.code == 130
+    assert capsys.readouterr().err.startswith("Cancelled.")
