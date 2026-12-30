@@ -17,7 +17,7 @@ Some 120 lines more, in `editions/ai-services`
 Some 3,200 lines more, in `editions/web-admin`
 
 🔌 **[Models API edition](#the-models-api-edition)**
-Some 4,600 lines, in `editions/models-api`
+Some 4,700 lines, in `editions/models-api`
 
 </div>
 
@@ -57,20 +57,21 @@ has no reason here, or if a number is old.
 | The base: database, options and start | 269 | 71 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | The credit of a key | 78 | 73 | Whoever only has a key does not know how much is left, until a request is rejected |
 | What each model is for | 188 | 80 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
+| The change of the gateway | 38 | 100 | Some requests are lost in each upgrade, more if there are many users |
 | The models of another platform | 351 | 157 | An administrator looks for the address, the type and the prices of each model, and writes them by hand. And again when they change |
 | The start page | 144 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
 | Flexible and batch prices | 213 | 206 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 1147 | 516 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 93 | 373 | People can only ask for text. An image needs its own program, with its own queue and its own files |
-| Nodes with the engine of their owner | 1081 | 603 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
-| Nodes managed from the platform | 591 | 705 | The owner of each machine starts and changes its engine |
+| Nodes with the engine of their owner | 1115 | 603 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes managed from the platform | 597 | 760 | The owner of each machine starts and changes its engine |
 | Recipes that others publish | 322 | 193 | You look for the options that work on each GPU, and copy a long command for each model |
 | The owner takes their machine back | 73 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
 | Projects of each node | 38 | 0 | Everybody uses every machine, or each model has another name on the machines that are only for some |
 | Metrics of the nodes and the batches | 48 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 49 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 39 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **4636** | **3075** | |
+| **Total** | **4714** | **3230** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
@@ -109,6 +110,15 @@ Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tr
 - **What exists.** **LiteLLM** stores it, and `/model_group/info` shows it, but it turns what nobody has declared into a *no*, does not say the exact model of an alias, and counts the machines that
   the project cannot use. It also sends a request to a model of another type, and then sets the machine apart for everybody because its engine answers 404: here it is rejected before.
 - **Remove it when** LiteLLM says what is not known, and checks the type.
+
+### The change of the gateway
+
+Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/litellm).
+
+- **What it does.** When the gateway is replaced, the one that leaves stops taking connections, and answers all the ones that had arrived.
+- **What exists.** **Uvicorn**, the web server of LiteLLM, ends the answers in progress, but closes the connections that it had not read yet. With several processes, the main one goes on taking
+  connections that nobody answers. **Caddy** can ask again, but it does not know if a question that costs had started.
+- **Remove it when** Uvicorn answers what has arrived before it leaves.
 
 ### The models of another platform
 
@@ -359,9 +369,9 @@ Where: [`editions/ai-services/chat/litellm`](https://github.com/queve-ai/queve-n
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| Installation, copies and upgrades | 836 | 1228 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| Installation, copies and upgrades | 843 | 1251 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | Check of a computer that is lent | 139 | 94 | Its owner finds what is missing one failure at a time, with the administrator waiting |
-| **Total** | **975** | **1322** | |
+| **Total** | **982** | **1345** | |
 
 ### Installation, copies and upgrades
 
@@ -388,11 +398,11 @@ None of this is in what people install.
 
 | What | Code | Tests | Without it |
 |---|---|---|---|
-| The components that are only configured | 0 | 856 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
+| The components that are only configured | 0 | 867 | Nobody notices that a new version of LiteLLM, Keycloak or an engine breaks the budgets, the sign-in or the privacy |
 | The environment of the tests | 0 | 349 | There are no integration tests |
 | Rules of the repository | 281 | 248 | Somebody checks by hand each change: private data, language, documentation, specification and this page |
 | Publishing a version | 45 | 0 | Whoever installs it has to download the repository, and not one file |
-| **Total** | **326** | **1453** | |
+| **Total** | **326** | **1464** | |
 
 They are in [`scripts`](https://github.com/queve-ai/queve-nano/tree/main/scripts), and why each one is there:
 
