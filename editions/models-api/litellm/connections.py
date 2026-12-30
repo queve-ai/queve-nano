@@ -71,6 +71,27 @@ def is_of(deployment: Row) -> bool:
 
 
 class Connections(CustomLogger):
+    async def async_pre_call_hook(
+        self,
+        user_api_key_dict: Any,
+        cache: Any,  # noqa: ARG002
+        data: Row,
+        call_type: str,  # noqa: ARG002
+    ) -> Row:
+        """A model whose machines are away is not forbidden: it comes back.
+
+        LiteLLM says that it is, and it does not let that answer be changed in all its addresses.
+        """
+        router, model = proxy_server.llm_router, data.get("model")
+        if router and isinstance(model, str):
+            team = getattr(user_api_key_dict, "team_id", None)
+            found = router.registry().deployments(model_name=model, team_id=team) or []
+            if found and router.health().all_blocked(found):
+                message = f"{PAUSED}: the machines that have it are off or paused now."
+                error = {"error": f"{message} Try again later"}
+                raise HTTPException(503, error, {"Retry-After": "5"})
+        return data
+
     async def async_filter_deployments(
         self,
         model: str,
@@ -97,18 +118,10 @@ class Connections(CustomLogger):
         user_api_key_dict: Any,  # noqa: ARG002
         traceback_str: str | None = None,  # noqa: ARG002
     ) -> HTTPException | None:
-        """What LiteLLM would say in a way that is not what has happened.
-
-        A model whose machines are away is not forbidden: it comes back. And the other platform
-        rejects the key of the connection, and not the one of the user, who would look for a fault
-        in theirs.
+        """The other platform rejects the key of the connection, and not the one of the user, who
+        would look for a fault in theirs.
         """
         router = proxy_server.llm_router
-        if isinstance(original_exception, litellm.PermissionDeniedError) and PAUSED in str(
-            original_exception
-        ):
-            message = f"{PAUSED}: the machines that have it are off or paused now. Try again later"
-            return HTTPException(503, {"error": message}, {"Retry-After": "5"})
         # The budget of the user has its own exception, which can also have a provider.
         rejected = (
             getattr(original_exception, "llm_provider", "")
@@ -126,6 +139,8 @@ class Connections(CustomLogger):
             f"The platform that has {model} does not accept the key of this one, or it has no "
             "credits left. Tell an administrator"
         )
+        # Some addresses, such as the images, answer this one and not what is returned.
+        vars(original_exception).update(status_code=503, message=message)
         return HTTPException(503, {"error": message})
 
 

@@ -470,3 +470,12 @@ An administrator SHALL be able to cancel the change of an engine while its model
 
 - **WHEN** an administrator presses Ctrl+C while the new model is being downloaded
 - **THEN** the command says that it is cancelled, nothing is left on the machine, and the previous model goes on
+
+### Requirement: The length of each model
+
+The platform SHALL publish the longest conversation of each model of a node when its engine says it, also if another machine has the same model.
+
+#### Scenario: Two machines with the same model
+
+- **WHEN** a model is published before its engine has loaded it, and another machine already has the same model
+- **THEN** its length is written when its engine says it
