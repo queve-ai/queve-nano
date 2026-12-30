@@ -1,3 +1,5 @@
+import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -51,6 +53,17 @@ def test_no_container_has_more_privileges_than_it_needs(configured: Stack) -> No
         assert service.get("cap_drop") == ["ALL"], name
         assert service.get("security_opt") == ["no-new-privileges:true"], name
         assert not service.get("privileged"), name
+
+
+def test_no_volume_without_a_name(stack: Stack) -> None:
+    """An image can ask for one. Nobody deletes it when the edition changes."""
+    containers = stack.compose("ps", "--all", "--quiet").split()
+    command = ["docker", "inspect", "--format", "{{json .Mounts}}", *containers]
+    found = subprocess.run(command, check=True, capture_output=True, text=True).stdout
+    mounts = [mount for line in found.splitlines() for mount in json.loads(line)]
+    volumes = {mount["Destination"]: mount["Name"] for mount in mounts if mount.get("Name")}
+    assert volumes
+    assert not {place for place, name in volumes.items() if re.fullmatch("[0-9a-f]{64}", name)}
 
 
 def test_no_database_without_an_open_source_licence(configured: Stack) -> None:

@@ -102,6 +102,7 @@ services:
     environment:
       FERRETDB_POSTGRESQL_URL: postgres://komodo:${KOMODO_DB_PASSWORD}@komodo-database:5432/postgres
       FERRETDB_TELEMETRY: disable
+    tmpfs: ["/state:uid=1000,gid=1000"] # it keeps nothing, and the image asks for a volume
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:

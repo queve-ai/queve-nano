@@ -13,6 +13,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       NAME: keycloak
       PASSWORD: ${KEYCLOAK_DB_PASSWORD:?create the configuration with nano init, see the README}
+    tmpfs: [/var/lib/postgresql] # it keeps nothing, and the image asks for a volume
     configs:
       - source: create-database
         target: /config/create-database.sh

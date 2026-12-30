@@ -77,6 +77,14 @@
       "tests/integration/test_catalogue.py"
     ]
   },
+  "The change of the gateway": {
+    "code": [
+      "editions/models-api/litellm/leaving.py"
+    ],
+    "tests": [
+      "tests/integration/test_leaving.py"
+    ]
+  },
   "The models of another platform": {
     "code": [
       "editions/models-api/litellm/connect.py",

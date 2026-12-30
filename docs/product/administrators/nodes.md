@@ -159,6 +159,8 @@ The cut is from some seconds, with a small model, to several minutes, with a lar
 
 **If a download fails, nothing changes**: the previous model goes on, and the command says why. To cancel it, press Ctrl+C: closing the terminal does not stop it, and the change is made when the download ends. The machine needs room on its disk for both.
 
+**Only one command at a time changes a node.** Another one ends at once and says it, also if the terminal of the first one was closed. To cancel that one: `docker compose restart nodes`. The engines go on.
+
 With stable-diffusion.cpp and audio.cpp, the weights are downloaded in step 4, so the cut is longer the first time. `./queve-nano node list` says `starting` until it ends.
 
 **To go back**, repeat the command of before. It downloads nothing, because the previous image and weights stay on the disk. So write down the command that works, with its version of the image.
