@@ -49,8 +49,15 @@ def choose(chosen: str | None, header: str) -> str:
     return negotiate_locale(codes, available(), sep="-") or DEFAULT
 
 
-def number(value: float, language: str) -> str:
-    return format_decimal(value, "#,##0.0", locale=language)
+def number(value: float, language: str, whole: float | None = None) -> str:
+    """With one decimal, or two figures if it is so small that it would look like nothing.
+
+    What is spent of a normal budget does not need them, and `whole` is that budget.
+    """
+    small = 0 < abs(value if whole is None else whole) < 0.1  # noqa: PLR2004
+    if small:
+        value = float(f"{value:.1e}")
+    return format_decimal(value, "0.0#########" if small else "#,##0.0", locale=language)
 
 
 def date(value: datetime, language: str) -> str:

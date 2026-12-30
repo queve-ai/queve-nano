@@ -23,6 +23,7 @@ WRONG = (
     litellm.PermissionDeniedError,
     litellm.NotFoundError,
 )
+PAUSED = "Model is blocked"  # what LiteLLM says of a model whose machines are paused
 Row = dict[str, Any]
 
 
@@ -96,10 +97,18 @@ class Connections(CustomLogger):
         user_api_key_dict: Any,  # noqa: ARG002
         traceback_str: str | None = None,  # noqa: ARG002
     ) -> HTTPException | None:
-        """The other platform rejects the key of the connection, and not the one of the user, who
-        would look for a fault in theirs.
+        """What LiteLLM would say in a way that is not what has happened.
+
+        A model whose machines are away is not forbidden: it comes back. And the other platform
+        rejects the key of the connection, and not the one of the user, who would look for a fault
+        in theirs.
         """
         router = proxy_server.llm_router
+        if isinstance(original_exception, litellm.PermissionDeniedError) and PAUSED in str(
+            original_exception
+        ):
+            message = f"{PAUSED}: the machines that have it are off or paused now. Try again later"
+            return HTTPException(503, {"error": message}, {"Retry-After": "5"})
         # The budget of the user has its own exception, which can also have a provider.
         rejected = (
             getattr(original_exception, "llm_provider", "")

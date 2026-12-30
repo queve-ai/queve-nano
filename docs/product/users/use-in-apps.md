@@ -93,4 +93,4 @@ This is what the applications usually need:
 | 404, or *not found* | Check that the address ends in `/api/openai/v1`, without another slash. If it is right, the application uses a part of the API of OpenAI that is not here |
 | 400, with the name of the model | Write the name exactly as [the start page](start.md#what-you-can-do-with-your-key) shows it |
 | 422, or *budget has been exceeded* | The budget is exhausted: [see when it is renewed](projects.md) |
-| 403, *Model is blocked* | The machine of that model is off or paused. Use another model, or try later |
+| 503, *Model is blocked* | The machine of that model is off or paused. Use another model, or try later |

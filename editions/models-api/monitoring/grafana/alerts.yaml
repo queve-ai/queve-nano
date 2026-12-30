@@ -21,7 +21,7 @@ groups:
               refId: A
               instant: true
               expr: >-
-                (1 - probe_success) or (1 - up{job=~"entry|machine|litellm|batches|nodes-state|web|engines"})
+                (1 - probe_success) or (1 - up{job=~"entry|machine|litellm|logs|batches|nodes-state|web|engines"})
       - uid: disk
         title: The disk is almost full
         condition: A

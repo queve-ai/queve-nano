@@ -32,7 +32,9 @@ BUFFER = 50  # requests of each batch in memory
 MAX_WAIT = 300  # seconds between two attempts
 # After these attempts, a request that fails while others succeed is the problem.
 PATIENCE = 8
-UNAUTHORIZED, PAUSED, TIMEOUT, BUDGET, BUSY = 401, 403, 408, 422, 429
+UNAUTHORIZED, TIMEOUT, BUDGET, BUSY = 401, 408, 422, 429
+# With the machines away, or only the ones that the project can use.
+PAUSED = (503, 403)
 # Requests of batches at the same time, for each model: the first ones, and the most.
 START, MOST = 4, 256
 LOOK = 5  # seconds between two looks at the queues of the engines, or at a long work
@@ -349,7 +351,7 @@ class Worker:
 
         if status == BUDGET and kind == "budget_exceeded":
             await self.hold(batch, self.settings.budget_wait, "budget_exceeded")
-        elif status == PAUSED and "Model is blocked" in answer.text:
+        elif status in PAUSED and "Model is blocked" in answer.text:
             await self.hold(batch, PAUSED_WAIT, "model_paused")
         elif status == UNAUTHORIZED and await self.renew(batch) != key:
             await self.retry(batch, row)

@@ -9,7 +9,7 @@
 <tr>
 <td><b>{{ member.email }}</b>{% if member.id == person.id %} ({{ _("you") }}){% endif %}</td>
 <td data-label="{{ _("Role") }}">{{ _("Owner") if member.owner else _("Member") }}</td>
-<td data-label="{{ _("Spent this week") }}">{{ number(member.spend) }}</td>
+<td data-label="{{ _("Spent this week") }}">{{ number(member.spend, member.limit or project.budget or 1) }}</td>
 <td data-label="{{ _("Weekly limit") }}">{{ _("No limit") if member.limit is none else number(member.limit) }}{% if member.stopped %} <span class="badge warn">{{ _("Limit reached") }}</span>{% endif %}</td>
 <td><a href="/portal/projects/{{ project.id }}/members/{{ member.id }}" aria-label="{{ _("Change %(name)s", name=member.email) }}">{{ _("Change") }}</a></td>
 </tr>

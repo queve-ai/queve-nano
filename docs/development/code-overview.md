@@ -57,12 +57,12 @@ has no reason here, or if a number is old.
 | The base: database, options and start | 269 | 71 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | The credit of a key | 78 | 73 | Whoever only has a key does not know how much is left, until a request is rejected |
 | What each model is for | 188 | 80 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
-| The models of another platform | 330 | 137 | An administrator looks for the address, the type and the prices of each model, and writes them by hand. And again when they change |
+| The models of another platform | 338 | 137 | An administrator looks for the address, the type and the prices of each model, and writes them by hand. And again when they change |
 | The start page | 144 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
 | Flexible and batch prices | 213 | 206 | Who can wait pays the same, and does not leave its place to the others |
-| Batches | 1146 | 516 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
+| Batches | 1147 | 516 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 93 | 373 | People can only ask for text. An image needs its own program, with its own queue and its own files |
-| Nodes with the engine of their owner | 1057 | 543 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes with the engine of their owner | 1057 | 545 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
 | Nodes managed from the platform | 466 | 596 | The owner of each machine starts and changes its engine |
 | Recipes that others publish | 316 | 189 | You look for the options that work on each GPU, and copy a long command for each model |
 | The owner takes their machine back | 73 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
@@ -70,7 +70,7 @@ has no reason here, or if a number is old.
 | Metrics of the nodes and the batches | 48 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 49 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 39 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **4459** | **2882** | |
+| **Total** | **4468** | **2884** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
@@ -235,11 +235,11 @@ Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-
 |---|---|---|---|
 | The sign-in, joined to the platform | 7 | 0 | The chat cannot reach the sign-in, because it only accepts HTTPS. The rest of the sign-in is the configuration of Keycloak |
 | Personal quota, and blocking who leaves | 229 | 26 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
-| Page of projects and keys | 899 | 378 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
+| Page of projects and keys | 905 | 392 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 908 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 316 | 249 | An administrator adds and removes every member, and changes their limits |
-| Applications that spend for people | 817 | 509 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
-| **Total** | **3176** | **1162** | |
+| Applications that spend for people | 817 | 513 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
+| **Total** | **3182** | **1180** | |
 
 The design is the largest file of the project. The personal quota is also tested with the projects.
 
@@ -359,9 +359,9 @@ Where: [`editions/ai-services/chat/litellm`](https://github.com/queve-ai/queve-n
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| Installation, copies and upgrades | 836 | 1207 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
+| Installation, copies and upgrades | 836 | 1223 | You write the options and some 25 secrets in `.env`, and copy and restore each database yourself |
 | Check of a computer that is lent | 139 | 94 | Its owner finds what is missing one failure at a time, with the administrator waiting |
-| **Total** | **975** | **1301** | |
+| **Total** | **975** | **1317** | |
 
 ### Installation, copies and upgrades
 

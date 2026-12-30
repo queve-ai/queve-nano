@@ -5,7 +5,7 @@ The platform writes to the administrators when something fails, and again when i
 
 | Alert | When |
 |---|---|
-| **A service does not answer** | For 5 minutes: the chat, the sign-in, the pages, the gateway or the engine of this machine |
+| **A service does not answer** | For 5 minutes: the chat, the sign-in, the pages, the gateway, the [logs](logs.md) or the engine of this machine |
 | **The disk is almost full** | Less than 10 % of the disk of Docker is free |
 | **The certificate expires soon** | In less than a week, and nothing has renewed it |
 | **Many requests fail** | More than 10 % in 10 minutes, and more than 10, by a failure of the platform or of an engine |

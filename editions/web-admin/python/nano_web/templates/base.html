@@ -23,7 +23,7 @@
 {% endif %}
 </nav>
 {% if personal and personal.budget %}
-<a class="mt my-quota{{ " warn" if personal.near }}" href="/portal/projects/{{ personal.id }}"><span>{{ _("Your quota") }}</span><b>{{ number(personal.spend) }} / {{ number(personal.budget) }}</b>{{ bar(personal) }}</a>
+<a class="mt my-quota{{ " warn" if personal.near }}" href="/portal/projects/{{ personal.id }}"><span>{{ _("Your quota") }}</span><b>{{ number(personal.spend, personal.budget or 1) }} / {{ number(personal.budget) }}</b>{{ bar(personal) }}</a>
 {% endif %}
 <div class="user">
 <form class="inline" method="post" action="/portal/language">

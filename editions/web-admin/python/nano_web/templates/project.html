@@ -20,7 +20,7 @@
 <td><b>{{ key.name }}</b>{% if key.blocked %} <span class="badge warn">{{ _("Blocked") }}</span>{% endif %}</td>
 <td data-label="{{ _("Key") }}"><code class="hint">{{ key.hint }}</code></td>
 <td data-label="{{ _("Expires") }}">{{ date(key.expires) if key.expires else _("Never") }}</td>
-<td data-label="{{ _("Spent this week") }}">{{ number(key.spend) }}</td>
+<td data-label="{{ _("Spent this week") }}">{{ number(key.spend, project.budget or 1) }}</td>
 <td><a href="/portal/projects/{{ project.id }}/keys/{{ key.token }}" aria-label="{{ _("Revoke %(name)s", name=key.name) }}">{{ _("Revoke") }}</a></td>
 </tr>
 {% endfor %}
