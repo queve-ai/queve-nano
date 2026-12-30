@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.11.0](https://github.com/queve-ai/queve-nano/compare/v0.10.0...v0.11.0) (2026-12-30)
+
+
+### Features
+
+* a managed node downloads the next model before it stops the previous one ([3841aae](https://github.com/queve-ai/queve-nano/commit/3841aaeffbc1a1b9ad4a3608bce4570b953e1677))
+* applications with their own credits, and a limit for each user ([#266](https://github.com/queve-ai/queve-nano/issues/266)) ([48fd508](https://github.com/queve-ai/queve-nano/commit/48fd508a107545beb8a9eb2956b370034afafa8e))
+* choose who can use an application ([#267](https://github.com/queve-ai/queve-nano/issues/267)) ([f1bf116](https://github.com/queve-ai/queve-nano/commit/f1bf11611f3e3c22fcf5c4c0ed3a0c47302ee290))
+* owners delete their project ([3841aae](https://github.com/queve-ai/queve-nano/commit/3841aaeffbc1a1b9ad4a3608bce4570b953e1677))
+* start an engine from a published recipe ([d489363](https://github.com/queve-ai/queve-nano/commit/d48936356098c88f194a45774c00c45635f0943f))
+* use the models of another queve-nano with one command ([#265](https://github.com/queve-ai/queve-nano/issues/265)) ([7dbf1f1](https://github.com/queve-ai/queve-nano/commit/7dbf1f143249d91f56e9a0b0a2acbd1cf4815c99))
+
+
+### Bug fixes
+
+* a model whose machines are away answers 503, and not that it is forbidden ([4cc350c](https://github.com/queve-ai/queve-nano/commit/4cc350cc825df770c1987817566fcd0db12c2a09))
+* a node does not start later a model that could not be downloaded ([6ae1631](https://github.com/queve-ai/queve-nano/commit/6ae1631fe02ad64b0fe14ecd5796c2e5ed6485b4))
+* a platform that is upgraded shows the new start page ([7a33590](https://github.com/queve-ai/queve-nano/commit/7a33590665d8dd20b24cd1b8f3e88f572e5ec032))
+* a small budget is not shown as zero ([4cc350c](https://github.com/queve-ai/queve-nano/commit/4cc350cc825df770c1987817566fcd0db12c2a09))
+* a user is the owner of their personal project ([4cc350c](https://github.com/queve-ai/queve-nano/commit/4cc350cc825df770c1987817566fcd0db12c2a09))
+* a wrong request for a model of another type does not leave the others without it ([7a33590](https://github.com/queve-ai/queve-nano/commit/7a33590665d8dd20b24cd1b8f3e88f572e5ec032))
+* an alert when the service of the logs stops ([4cc350c](https://github.com/queve-ai/queve-nano/commit/4cc350cc825df770c1987817566fcd0db12c2a09))
+* clearer messages when an engine changes ([#272](https://github.com/queve-ai/queve-nano/issues/272)) ([e95ec0b](https://github.com/queve-ai/queve-nano/commit/e95ec0b4b514735ac4bf4ca18221969c9c811ebe))
+* the commands of the script show their help, and do not read the rest of a script ([7a33590](https://github.com/queve-ai/queve-nano/commit/7a33590665d8dd20b24cd1b8f3e88f572e5ec032))
+* the filter of a node waits for the container of a large engine ([2bc2314](https://github.com/queve-ai/queve-nano/commit/2bc2314db18111bc49e180eb12ac613200cb60f9))
+* the guide to delete models frees the disk with the new versions of the library ([6ae1631](https://github.com/queve-ai/queve-nano/commit/6ae1631fe02ad64b0fe14ecd5796c2e5ed6485b4))
+* the longest conversation of the models of the managed nodes ([d489363](https://github.com/queve-ai/queve-nano/commit/d48936356098c88f194a45774c00c45635f0943f))
+* the page of a project shows the address of the API that works ([7a33590](https://github.com/queve-ai/queve-nano/commit/7a33590665d8dd20b24cd1b8f3e88f572e5ec032))
+* two platforms on the same machine cannot touch each other ([3841aae](https://github.com/queve-ai/queve-nano/commit/3841aaeffbc1a1b9ad4a3608bce4570b953e1677))
+* with the certificate of the organization, an upgrade does not cut everything at once ([7a33590](https://github.com/queve-ai/queve-nano/commit/7a33590665d8dd20b24cd1b8f3e88f572e5ec032))
+
 ## [0.10.0](https://github.com/queve-ai/queve-nano/compare/v0.9.0...v0.10.0) (2026-12-29)
 
 
