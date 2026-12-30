@@ -148,6 +148,28 @@ def test_the_faults_of_the_connection_are_not_of_the_user(
     assert "not valid" in connect("status")
 
 
+def test_the_faults_of_the_connection_in_the_other_addresses(
+    admin: httpx2.Client, public: httpx2.Client, name: str, connect: Connect,
+    add: Add,  # noqa: F811
+) -> None:  # fmt: skip
+    """LiteLLM answers the errors of each one in its own way."""
+    kinds = {"embeddings": "embedding", "images/generations": "image", "audio/speech": "speech"}
+    for kind in kinds.values():
+        add(f"{name}-{kind}", {"type": kind}, output_cost_per_image=0.1)
+    key = key_for(admin, *(f"{name}-{kind}" for kind in kinds.values()))
+    connect("connect", OTHER, "--prefix", "far-", key=key)
+    create(admin, "/key/delete", keys=[key])
+    user = key_for(admin, *(f"far-{name}-{kind}" for kind in kinds.values()))
+    for path, kind in kinds.items():
+        answer = public.post(
+            f"/api/openai/v1/{path}",
+            headers={"Authorization": f"Bearer {user}"},
+            json={"model": f"far-{name}-{kind}", "input": "a", "prompt": "a", "voice": "a"},
+        )
+        assert answer.status_code == 503, (path, answer.text)
+        assert "administrator" in answer.text, path
+
+
 @pytest.mark.parametrize(
     ("address", "key", "said"),
     [
