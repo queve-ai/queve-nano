@@ -9,11 +9,14 @@ from typing import Any
 import pytest
 from nano_nodes.managed import (
     ENGINES,
+    LABEL,
     UPDATE,
     agent,
     command,
     compose_file,
+    fetching,
     old,
+    own_label,
     public_key,
     quote,
     restarts,
@@ -53,6 +56,47 @@ def test_llama_cpp_keeps_what_it_compiles(
     size = service["environment"]["CUDA_CACHE_MAXSIZE"]
     assert size == own.get("CUDA_CACHE_MAXSIZE", "4294967296")
     assert any(volume["target"] == "/root/.cache" for volume in service["volumes"])
+
+
+CHOICE: dict[str, Any] = {
+    "engine": "vllm", "model": "lab/Big", "name": "a", "args": "", "image": "", "gpu": True,
+    "gpus": "", "weights": "", "hf_token": "", "env": {}, "files": [],
+}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("change", "place", "says"),
+    [
+        ({"args": "--jinja --revision abc"}, "/root/.cache/huggingface", "snapshot_download"),
+        ({"engine": "llama-cpp"}, "/root/.cache", "/app/llama download"),
+        ({"engine": "llama-cpp", "files": ["https://a|/b|-"]}, "/root/.cache", "curl"),
+    ],
+)
+def test_it_downloads_the_model_before(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, change: dict[str, Any], place: str, says: str,
+) -> None:  # fmt: skip
+    """In the volume where the engine looks for it, and with the same image."""
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "editions/models-api"))
+    file = fetching("lab", CHOICE | change | {"hf_token": "a$b"})
+    (tmp_path / ".env").write_text("")
+    found = read(file, tmp_path)
+    service = found["services"]["download"]
+    assert "@sha256:" in service["image"]
+    script = service["entrypoint"][2].replace("$$", "$")
+    assert says in script
+    subprocess.run(["bash", "-n", "-c", script], check=True)  # noqa: S607
+    assert [volume["target"] for volume in service["volumes"]] == [place]
+    assert found["volumes"]["models"]["name"] == "queve-nano-lab_models"
+    assert service["environment"]["HF_TOKEN"].replace("$$", "$") == "a$b"
+    assert service["environment"]["REVISION"] == ("abc" if "args" in change else "")
+    assert service["cap_drop"] == ["ALL"]
+
+
+@pytest.mark.parametrize(
+    "change", [{"weights": "lent"}, {"engine": "sd-cpp"}, {"model": "/root/.cache/huggingface/a"}]
+)
+def test_there_is_nothing_to_download(change: dict[str, Any]) -> None:
+    assert not fetching("lab", CHOICE | change)
 
 
 def test_the_files_of_a_recipe(
@@ -156,7 +200,7 @@ def read(file: str, folder: Path) -> dict[str, Any]:
 
 
 def test_only_the_filter_reaches_docker(settings: Settings, tmp_path: Path) -> None:
-    text = command(settings, "lab", {"key": "invited"})
+    text = command(settings, "lab", "queve-nano-1", {"key": "invited"})
     config = read(text[text.index("services:") : text.rindex("END")], tmp_path)
     guard, agent = config["services"]["guard"], config["services"]["agent"]
     assert "/var/run/docker.sock" in str(guard["volumes"])
@@ -173,10 +217,12 @@ def test_only_the_filter_reaches_docker(settings: Settings, tmp_path: Path) -> N
 
 
 def test_the_update_does_not_have_the_invitation(settings: Settings, tmp_path: Path) -> None:
-    assert "ONBOARDING" not in agent(settings, "lab")
-    file = json.dumps(agent(settings, "lab").replace("$", "$$"))
+    assert "ONBOARDING" not in agent(settings, "lab", "queve-nano-1")
+    file = json.dumps(agent(settings, "lab", "queve-nano-1").replace("$", "$$"))
     config = read(UPDATE.format(image="agent:1", project="p", file=file), tmp_path)
-    assert config["services"]["update"]["environment"]["FILE"] == agent(settings, "lab")
+    assert config["services"]["update"]["environment"]["FILE"] == agent(
+        settings, "lab", "queve-nano-1"
+    )
 
 
 @pytest.mark.parametrize(
@@ -323,3 +369,14 @@ def test_the_commands_of_the_guide(page: str) -> None:
         for option in shlex.split(choice.args):
             if option.startswith("{"):
                 json.loads(option)
+
+
+def test_each_platform_has_its_label(settings: Settings) -> None:
+    label = own_label(settings)
+    assert re.fullmatch(r"queve-nano-[0-9a-f]{8}", label)
+    text = command(settings, "lab", label, {"key": "invited"})
+    assert f"owner: {label}," in text  # what the filter lets pass
+    assert f"com.sockguard.owner: {label} " in text
+    assert "owner: queve-nano," not in text
+    # Whoever joined before still has the filter of then, and only its owner can change it.
+    assert "com.sockguard.owner: queve-nano }" in agent(settings, "lab", LABEL)

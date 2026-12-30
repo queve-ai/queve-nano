@@ -150,12 +150,16 @@ To update a model, or its engine, is to stop one and start another. It needs two
 | Step | Does the previous model answer? |
 |---|---|
 | 1. The machine downloads the image, if it does not have it | ✅ |
-| 2. The answers in progress end, 10 minutes at most | ✅ those ones, and no new requests |
-| 3. The previous engine stops, and the new one starts | ❌ |
-| 4. It downloads the weights, if it does not have them | ❌ |
-| 5. It loads them in the GPU | ❌ |
+| 2. It downloads the weights, if it does not have them | ✅ |
+| 3. The answers in progress end, 10 minutes at most | ✅ those ones, and no new requests |
+| 4. The previous engine stops, and the new one starts | ❌ |
+| 5. It loads the weights in the GPU | ❌ |
 
-The cut is from some seconds, with a small model that is already on the disk, to many minutes, with a large one that has to be downloaded. Do it when few people use it. `./queve-nano node list` says `starting` until it ends.
+The cut is from some seconds, with a small model, to several minutes, with a large one. Do it when few people use it.
+
+**If a download fails, nothing changes**: the previous model goes on, and the command says why. The machine needs room on its disk for both.
+
+With stable-diffusion.cpp and audio.cpp, the weights are downloaded in step 4, so the cut is longer the first time. `./queve-nano node list` says `starting` until it ends.
 
 **To go back**, repeat the command of before. It downloads nothing, because the previous image and weights stay on the disk. So write down the command that works, with its version of the image.
 

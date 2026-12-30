@@ -4,6 +4,7 @@ The agent uses the Docker of the tests, so this machine is also the node.
 """
 
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -30,6 +31,12 @@ def guard_image(node: str) -> str:
     """One that the machine already has."""
     found = json.loads(docker("inspect", f"queve-nano-agent-{node}-guard-1"))
     return str(found[0]["Config"]["Image"])
+
+
+def owner_label(node: str) -> str:
+    """The one of this platform, as the guide reads it."""
+    shown = """{{index .Config.Labels "com.sockguard.owner"}}"""
+    return docker("inspect", "--format", shown, f"queve-nano-agent-{node}-agent-1").strip()
 
 
 def tunnel(node: str) -> str:
@@ -81,7 +88,7 @@ def test_the_platform_chooses_the_engine(
     docker("commit", "--change", "VOLUME /its-own", container, image)
     volume = json.loads(docker("volume", "inspect", f"queve-nano-{node}_models"))[0]["Mountpoint"]
     bind = ["type=none", "o=bind,ro", f"device={volume}/huggingface/hub"]
-    label = ["--label", "com.sockguard.owner=queve-nano"]
+    label = ["--label", f"com.sockguard.owner={owner_label(node)}"]
     docker("volume", "create", *label, *(f"--opt={item}" for item in bind), lent)
     local = ["--image", image, "--weights", lent, f"--args={arguments}"]
     nano("nodes", "engine", node, "llama-cpp", *options, f"{node}-b", *local[:-1])
@@ -207,6 +214,26 @@ def test_a_recipe_that_somebody_publishes(
     assert found["Config"]["Image"].endswith(RECIPE["engine"]["digest"])
     assert '{"enable_thinking":false}' in found["Args"]
 
+    # The next one has a wrong file. The one that there is goes on, without a cut.
+    weights = {**RECIPE["weights"][0], "file": "SmolLM2-135M-Instruct-Q8_0.gguf"}
+    other = {**RECIPE, "weights": [{**weights, "sha256": "0" * 64}]}
+    program = program.replace(json.dumps(json.dumps(RECIPE)), json.dumps(json.dumps(other)))
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        start("--no-gpu", "--yes", answer="")
+    assert "is not the file of the recipe" in error.value.stderr
+    assert "nothing has changed" in error.value.stderr
+    assert json.loads(docker("inspect", found["Name"][1:]))[0]["Id"] == found["Id"]
+    assert chat(public, key, "Hello", model=node).status_code == 200
+
+    # And with the right one, it is already there when the engine starts.
+    program = program.replace("0" * 64, "")
+    said = start("--no-gpu", "--yes", answer="")
+    assert said.index("downloads the model") < said.index("receives nothing new")
+    reach(node)
+    wait(lambda: chat(public, key, "Hello", model=node).status_code == 200, 60)
+    assert "Downloading" not in docker("logs", f"queve-nano-{node}-llama-cpp-1")
+    assert not docker("ps", "--all", "--quiet", "--filter", f"name=agent-{node}-download")
+
 
 def test_an_engine_leaves_the_machine_to_its_hours_and_its_owner(
     node: str,
@@ -307,9 +334,14 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
     folder = Path(tempfile.mkdtemp())
     (folder / "model").write_text("weights")
     bind = ["type=none", "o=bind,ro", f"device={folder}"]
-    label = ["--label", "com.sockguard.owner=queve-nano"]
+    label = ["--label", f"com.sockguard.owner={owner_label(node)}"]
     docker("volume", "create", *label, *(f"--opt={item}" for item in bind), f"{volume}-models")
     docker("network", "create", network)
+    # Of another platform that uses the same machine, and of the ones before each had its own label.
+    assert re.fullmatch(r"queve-nano-[0-9a-f]{8}", owner_label(node))
+    others = {f"{volume}-{number}": of for number, of in enumerate(("queve-nano-0", "queve-nano"))}
+    for other, of in others.items():
+        docker("volume", "create", "--label", f"com.sockguard.owner={of}", other)
     try:
         for options in (
             [],
@@ -326,6 +358,7 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
             ["--volume", "/:/machine"],
             ["--volume", "/var/run/docker.sock:/docker.sock"],
             ["--volume", f"{volume}:/data"],
+            *(["--volume", f"{other}:/data"] for other in others),
             ["--mount", f"type=volume,src={volume},dst=/data"],
             [
                 "--mount",
@@ -376,7 +409,7 @@ def test_whoever_controls_the_agent_does_not_control_the_machine(
             assert state.strip() == "true"
         assert owner[:12] not in order("ps", "--all", "--quiet").stdout
     finally:
-        docker("volume", "rm", volume, f"{volume}-models")
+        docker("volume", "rm", volume, f"{volume}-models", *others)
         shutil.rmtree(folder)
         docker("network", "rm", network)
 

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Delete the project") }}{% endblock %}
+{% block content %}
+<section class="card">
+<h1>{{ _("Delete %(name)s", name=project.name) }}</h1>
+<p>{{ ngettext("It has %(num)s member.", "It has %(num)s members.", project.members) }} {{ _("The keys of all of them stop working at once, and also the applications and the batches that use this project. It cannot be undone.") }}</p>
+{% if wrong %}
+<ul class="messages" role="alert"><li class="error">{{ _("That is not its name. Nothing has been deleted.") }}</li></ul>
+{% endif %}
+<form method="post" action="/portal/projects/{{ project.id }}/delete">
+<label for="name">{{ _("To delete it, write its name: %(name)s", name=project.name) }}</label>
+<input id="name" name="name" required autocomplete="off">
+<p><button class="danger">{{ _("Delete the project") }}</button> <a class="button secondary" href="/portal/projects/{{ project.id }}/members">{{ _("Go back") }}</a></p>
+</form>
+</section>
+{% endblock %}

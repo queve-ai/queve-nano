@@ -86,7 +86,9 @@ instant, they wait for each other. With more processes they wait less: write `GA
 | Requests in a second | 21 | 85 |
 | Memory | 0.9 GB | 4.4 GB |
 
-- **One is enough for a few dozen users.** Long answers do not need more: the wait is only before the first word.
+- **One is enough for a few dozen users who chat.** Long answers do not need more: the wait is only before the first word.
+- **Applications need more before.** Searching in documents, for example, makes many small requests for each question. With 20 users at once in several applications, 4 processes answered twice as many requests, and the usual wait went from 4 seconds to 2.
+- **Look first at the free memory**, with `free -h`: each process needs some 1.2 GB more.
 - Do not write more than half of the processors of the machine.
 - A blocked key stops at once in all of them. A change in the models takes up to 5 seconds, so pausing a node takes 10
   seconds more.

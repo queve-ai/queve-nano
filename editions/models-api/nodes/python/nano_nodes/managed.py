@@ -6,8 +6,11 @@ Sockguard, that denies whatever these recipes do not need: see `nodes/sockguard`
 """
 
 import asyncio
+import hashlib
 import json
 import re
+import shlex
+import textwrap
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -83,7 +86,7 @@ services:
     image: {image}
     restart: unless-stopped
     logging: {{ driver: local }}
-    labels: &own {{ com.sockguard.owner: queve-nano }}
+    labels: &own {{ com.sockguard.owner: {label} }}
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     environment:
@@ -105,6 +108,10 @@ DOWNLOAD = """\
       - bash
       - -ec
       - |
+{files}        exec /app/llama-server "$$@"
+      - llama-cpp
+"""
+FILES = """\
         for file in $$FILES; do
           IFS="|" read -r url path sum <<< "$$file"
           [ ! -e "$$path" ] || continue
@@ -119,9 +126,43 @@ DOWNLOAD = """\
           fi
           mv "$$path.part" "$$path"
         done
-        exec /app/llama-server "$$@"
-      - llama-cpp
 """
+# The model of the next engine, while the previous one goes on. With the image of the engine, that
+# has what it needs, and in the volume where the engine looks for it. Its last line is FETCHED.
+FETCH = """\
+services:
+  download:
+    image: {image}
+    pull_policy: missing
+    restart: "no"
+    logging: {{ driver: local }}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+{environment}
+    entrypoint: [bash, -ec, {script}]
+    volumes:
+      - models:{place}
+volumes:
+  models: {{ name: {volume} }}
+"""
+FETCHED = "nano: the model is here"
+HUB = """\
+python3 -c 'import os
+from huggingface_hub import snapshot_download as get
+get(os.environ["MODEL"], revision=os.environ["REVISION"] or None)'
+"""
+# How to download with each image, and where. The others are small, or download in their own way.
+FETCHERS = {
+    "vllm": (HUB, "/root/.cache/huggingface"),
+    "vllm-omni": (HUB, "/root/.cache/huggingface"),
+    "sglang": (HUB, "/root/.cache/huggingface"),
+    "llama-cpp": ('/app/llama download --hf-repo "$MODEL"\n', "/root/.cache"),
+}
+DEFAULT_IMAGE = re.compile(r"^    image: \$\{ENGINE_IMAGE:-(.+)\}$", re.MULTILINE)
+FETCH_SECONDS = 6 * 3600
+FETCH_LOOK = 5  # seconds between two looks
+ENDED = 4  # looks without it running, and without its last line
 # What the machine has. Its agent is already there, so nothing is downloaded.
 LOOK = """\
 services:
@@ -162,6 +203,8 @@ services:
 volumes:
   guard: {{ external: true, name: {project}_guard }}
 """
+# Of the machines that joined before each platform had its own. Their filter still looks for it.
+LABEL = "queve-nano"
 Row = dict[str, Any]
 
 
@@ -243,7 +286,12 @@ async def end_invitation(komodo: Komodo, invitation: Row) -> None:
         await komodo.call("/write/DeleteOnboardingKey", public_key=invitation["id"])
 
 
-def agent(settings: Settings, name: str, invitation: str = "") -> str:
+def own_label(settings: Settings) -> str:
+    """What this platform creates on the machines. Another one, on the same machine, has its own."""
+    return f"{LABEL}-{hashlib.sha256(public_key(settings.komodo_key).encode()).hexdigest()[:8]}"
+
+
+def agent(settings: Settings, name: str, label: str, invitation: str = "") -> str:
     """Its file of Docker Compose. After the invitation, it uses the key that it has."""
     variables = {
         "DOCKER_HOST": "unix:///guard/docker.sock",
@@ -259,15 +307,16 @@ def agent(settings: Settings, name: str, invitation: str = "") -> str:
     if invitation:
         variables["PERIPHERY_ONBOARDING_KEY"] = invitation
     environment = "\n".join(f"      {key}: {json.dumps(text)}" for key, text in variables.items())
-    return AGENT.format(image=settings.agent_image, environment=environment)
+    return AGENT.format(image=settings.agent_image, environment=environment, label=label)
 
 
-def command(settings: Settings, name: str, invitation: Row) -> str:
+def command(settings: Settings, name: str, label: str, invitation: Row) -> str:
     """For the machine: the agent, which only reaches Docker through the filter."""
     policy = Path(SHARE, "sockguard", "managed-node.yaml").read_text(encoding="utf-8")
+    policy = policy.replace(f"owner: {LABEL},", f"owner: {label},")
     lines = [f"      {x}" for x in policy.splitlines() if not x.lstrip().startswith("#")]
     guard = GUARD.format(image=settings.guard_image)
-    services, mark, rest = agent(settings, name, invitation["key"]).partition("services:\n")
+    services, mark, rest = agent(settings, name, label, invitation["key"]).partition("services:\n")
     file = "".join([services, mark, guard, rest, POLICY.format(policy="\n".join(lines))])
     return (
         f"docker compose --project-name {agent_name(name)} --file - up --detach <<'END'\n{file}END"
@@ -366,7 +415,9 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         # As it was tested: the ones at the same time share the length of the conversations.
         recipe = recipe.replace("      --parallel ${ENGINE_PARALLEL:-8}\n", "")
         variables["FILES"] = " ".join(choice["files"])
-        recipe = recipe.replace("    command: >-\n", f"{DOWNLOAD}    command: >-\n", 1)
+        recipe = recipe.replace(
+            "    command: >-\n", f"{DOWNLOAD.format(files=FILES)}    command: >-\n", 1
+        )
         recipe = recipe.replace(
             "    environment:\n", "    environment:\n      FILES: ${FILES}\n", 1
         )
@@ -413,6 +464,78 @@ async def prepare(komodo: Komodo, node: Row, config: Row) -> None:
     await komodo.execute("PullStack", name)
 
 
+def fetching(node: str, choice: Row) -> str:
+    """A file of Docker Compose that only downloads the model, or nothing if there is no way."""
+    if (
+        choice["engine"] not in FETCHERS
+        or choice["weights"]
+        or choice["model"].startswith("/root/.cache/h")
+    ):
+        return ""
+    script, place = FETCHERS[choice["engine"]]
+    if choice.get("files"):
+        script = textwrap.dedent(FILES).replace("$$", "$")
+    image = choice["image"] or (
+        LLAMA_CPP_GPU if choice["engine"] == "llama-cpp" and choice["gpu"] else ""
+    )
+    if not image:
+        recipe = Path(SHARE, "engines", choice["engine"], "compose.yaml").read_text(
+            encoding="utf-8"
+        )
+        found = DEFAULT_IMAGE.search(recipe)
+        if not found:
+            return ""
+        image = found[1]
+    options = shlex.split(choice["args"])
+    revision = options[options.index("--revision") + 1] if "--revision" in options[:-1] else ""
+    variables = {
+        "MODEL": choice["model"], "REVISION": revision,
+        "FILES": " ".join(choice.get("files") or ()), "HF_TOKEN": choice["hf_token"],
+        **choice["env"],
+    }  # fmt: skip
+    return FETCH.format(
+        image=image,
+        environment="\n".join(
+            f"      {name}: {json.dumps(value.replace('$', '$$'))}"
+            for name, value in variables.items()
+        ),
+        script=json.dumps(f"{script}echo '{FETCHED}'".replace("$", "$$")),
+        place=place,
+        volume=f"{stack_name(node)}_models",
+    )
+
+
+async def fetch(komodo: Komodo, node: Row, choice: Row) -> None:
+    """Download the model of the next engine. If it fails, the one that there is goes on."""
+    file = fetching(node["name"], choice)
+    if not file:
+        return
+    name = f"{agent_name(node['name'])}-download"
+    await save(komodo, name, {"server": node["machine"], "file_contents": file})
+    try:
+        await komodo.execute("DeployStack", name)
+        deadline = time.monotonic() + FETCH_SECONDS
+        away = 0  # Komodo takes some seconds to know that it has started
+        while True:
+            found = await komodo.call(
+                "/read/GetStackLog", stack=name, services=[], tail=20, timestamps=False
+            )
+            if FETCHED in found["stdout"]:
+                return
+            away = 0 if (await komodo.stacks()).get(name) in RUNNING else away + 1
+            if away == ENDED or time.monotonic() > deadline:
+                said = "\n".join([found["stdout"], found["stderr"]]).strip()
+                message = (
+                    f"The model could not be downloaded, so nothing has changed:\n{said}\n"
+                    f"To start it anyway: ./queve-nano node stop {node['name']}, and repeat it."
+                )
+                raise ValueError(message)
+            await asyncio.sleep(FETCH_LOOK)
+    finally:
+        await komodo.execute("DestroyStack", name)
+        await komodo.call("/write/DeleteStack", id=name)
+
+
 async def deploy(komodo: Komodo, node: str) -> None:
     await komodo.execute("DeployStack", stack_name(node))
 
@@ -434,12 +557,12 @@ def old(settings: Settings, server: Row) -> bool:
     return bool(server["info"]["state"] == "Ok" and server["info"]["version"] != version)
 
 
-async def update(settings: Settings, komodo: Komodo, node: str) -> None:
+async def update(settings: Settings, komodo: Komodo, node: str, label: str) -> None:
     """Replace the agent of a node, without its owner. The engine goes on."""
     file = UPDATE.format(
         image=settings.agent_image,
         project=agent_name(node),
-        file=json.dumps(agent(settings, node).replace("$", "$$")),
+        file=json.dumps(agent(settings, node, label).replace("$", "$$")),
     )
     name = f"{agent_name(node)}-update"
     await save(komodo, name, {"server": node, "file_contents": file})

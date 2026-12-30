@@ -40,6 +40,10 @@ not change.
 
 Whoever is disabled in the organization loses all their keys without anybody acting.
 
+## Delete the project
+
+At the end of *Members*, press *Delete it…* and write its name. The keys of all its members stop working at once, and also the applications and the batches that use it. **It cannot be undone.** What was spent stays in the platform, for the administrators.
+
 ## What you have to ask an administrator for
 
-Another budget, other models, other owners, or deleting the project.
+Another budget, other models or other owners.

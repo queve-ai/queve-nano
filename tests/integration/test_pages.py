@@ -55,6 +55,49 @@ def test_first_visit(stack: Stack, keycloak: Keycloak, name: str) -> None:
         assert personal(ann)
 
 
+def test_an_owner_deletes_their_project(
+    stack: Stack, admin: httpx2.Client, public: httpx2.Client, nano: Callable[..., str], name: str
+) -> None:
+    nano("projects", "create", name, "--name", "Old lab", "--budget", "20",
+         "--owner", "alice@example.org")  # fmt: skip
+    path, origin = f"/portal/projects/{name}", {"Origin": stack.base_url}
+    with enter(stack, "alice") as alice, enter(stack, "bob") as bob:
+        new = {"emails": "bob@example.org, nobody@example.org"}
+        alice.http.post(f"{path}/members", data=new, headers=origin)
+        page = bob.http.post(
+            f"{path}/keys", data={"name": "mine", "days": "30"}, headers=origin
+        ).text
+        key = page[page.index("sk-") :].partition("<")[0]
+        assert chat(public, key, "Hello").status_code == 200
+
+        # Only an owner, from these pages, and who writes its name.
+        for person in (bob, alice):
+            allowed = 404 if person is bob else 200
+            assert person.http.get(f"{path}/delete").status_code == allowed
+        good = {"name": "Old lab"}
+        assert bob.http.post(f"{path}/delete", data=good, headers=origin).status_code == 404
+        assert alice.http.post(f"{path}/delete", data=good).status_code == 403
+        answer = alice.http.post(f"{path}/delete", data={"name": name}, headers=origin)
+        assert answer.status_code == 422
+        assert chat(public, key, "Hello").status_code == 200
+
+        answer = alice.http.post(f"{path}/delete", data=good, headers=origin)
+        assert (answer.status_code, answer.headers["Location"]) == (303, "/portal")
+        assert alice.http.get(path).status_code == 404
+        assert "Old lab" not in bob.http.get("/portal").text
+        assert chat(public, key, "Hello").status_code == 401
+        # The personal one is not deleted here.
+        personal = re.search(r"/portal/projects/personal-[\w-]+", alice.http.get("/portal").text)
+        assert personal
+        assert alice.http.get(f"{personal[0]}/delete").status_code == 404
+    assert admin.get("/team/info", params={"team_id": name}).status_code == 404
+    assert "deleted the project" in stack.compose("logs", "web")
+    # Who was invited does not join another project with the same identifier.
+    nano("projects", "create", name, "--budget", "20", "--owner", "bob@example.org")
+    with enter(stack, "bob") as bob:
+        assert "nobody@example.org" not in bob.http.get(f"{path}/members").text
+
+
 def test_only_own_projects(
     stack: Stack,
     name: str,

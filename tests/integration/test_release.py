@@ -85,6 +85,12 @@ def release(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Release]:
             "install", "--deployment", "trial", "--base-url", f"https://127.0.0.1:{free_port()}"
         )
         assert f"Ready: {deployment.base_url}" in deployment.installed
+    except AssertionError:
+        # Which service has failed, and what it said.
+        print(deployment.compose("ps", "--all"), deployment.compose("logs", "--tail", "40"))
+        deployment.script("uninstall", "--delete-data", answer="delete\n")
+        raise
+    try:
         yield deployment
     finally:
         deployment.script("uninstall", "--delete-data", answer="delete\n")
