@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.2](https://github.com/queve-ai/queve-nano/compare/v0.11.1...v0.11.2) (2026-12-30)
+
+
+### Bug fixes
+
+* no question to a model is lost when the gateway is replaced ([c00618b](https://github.com/queve-ai/queve-nano/commit/c00618b5652314333e00196f69f3e232e2e10451))
+* no volume without a name is left in Docker after an upgrade or after changing the edition ([c00618b](https://github.com/queve-ai/queve-nano/commit/c00618b5652314333e00196f69f3e232e2e10451))
+* only one command at a time changes a node, or the platform, and the other one says it ([c00618b](https://github.com/queve-ai/queve-nano/commit/c00618b5652314333e00196f69f3e232e2e10451))
+* the entry asks again what only reads, while the gateway is replaced ([c00618b](https://github.com/queve-ai/queve-nano/commit/c00618b5652314333e00196f69f3e232e2e10451))
+
 ## [0.11.1](https://github.com/queve-ai/queve-nano/compare/v0.11.0...v0.11.1) (2026-12-30)
 
 
