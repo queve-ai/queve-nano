@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.1](https://github.com/queve-ai/queve-nano/compare/v0.11.0...v0.11.1) (2026-12-30)
+
+
+### Bug fixes
+
+* a model whose machines are away answers 503 also for images, speech and the rest ([62aac52](https://github.com/queve-ai/queve-nano/commit/62aac5215c6bc984a2fb792941143c7840b964d9))
+* the longest conversation of a model that several machines have ([62aac52](https://github.com/queve-ai/queve-nano/commit/62aac5215c6bc984a2fb792941143c7840b964d9))
+
 ## [0.11.0](https://github.com/queve-ai/queve-nano/compare/v0.10.0...v0.11.0) (2026-12-30)
 
 
