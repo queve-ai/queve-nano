@@ -163,16 +163,25 @@ With stable-diffusion.cpp and audio.cpp, the weights are downloaded in step 4, s
 
 **To go back**, repeat the command of before. It downloads nothing, because the previous image and weights stay on the disk. So write down the command that works, with its version of the image.
 
-**Nobody deletes what is no longer used.** On the machine, this says what each model of Hugging Face takes in the node `lab-1`:
+**If the new model has another name, whoever asks for the previous one receives a 400**, as soon as the previous engine stops. To avoid it, ask always for [an alias](models.md#aliases-by-use), and change where it points.
+
+**Nobody deletes what is no longer used.** On the machine, with the image of its engine, this shows what each model takes in the node `lab-1`, with vLLM, vLLM-Omni or SGLang:
 
 ```bash
-docker run --rm -v queve-nano-lab-1_models:/models alpine find /models -name 'models--*' -prune -exec du -sh {} +
+image=$(docker ps --filter name=queve-nano-lab-1- --format '{{.Image}}' | grep -v chisel)
+docker run --rm -v queve-nano-lab-1_models:/root/.cache/huggingface --entrypoint hf "$image" cache ls
 ```
 
-To delete one that you are not going to use, write its directory as the previous command shows it, because it is not the same with all the engines. For example:
+And this deletes one that you are not going to use:
 
 ```bash
-docker run --rm -v queve-nano-lab-1_models:/models alpine rm -r /models/hub/models--OWNER--NAME
+docker run --rm -v queve-nano-lab-1_models:/root/.cache/huggingface --entrypoint hf "$image" cache rm model/OWNER/NAME --yes
+```
+
+With llama.cpp, look for its files and delete the ones that you do not want:
+
+```bash
+docker run --rm -v queve-nano-lab-1_models:/models alpine find /models -name '*.gguf' -exec ls -lhL {} +
 ```
 
 The images are deleted with `docker images` and `docker rmi`.

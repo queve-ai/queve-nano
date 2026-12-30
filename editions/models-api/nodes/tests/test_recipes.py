@@ -204,7 +204,8 @@ def test_the_recipes_for_a_machine(monkeypatch: pytest.MonkeyPatch) -> None:
         return json.dumps(pages[source.removeprefix("https://example.org/")])
 
     monkeypatch.setattr(recipes, "fetch", fetch)
-    offers = asyncio.run(recipes.fetch_offers("https://example.org/"))
+    offers, others = asyncio.run(recipes.fetch_offers("https://example.org/"))
+    assert others == 1  # the one for telling voices apart
     assert [offer.title for offer in offers] == ["Big", "Better", "Pair", "Old"]
     assert offers[0].source == "https://example.org/2.0/recipes/a/b/c.json"
 

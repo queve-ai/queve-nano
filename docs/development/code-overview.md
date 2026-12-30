@@ -62,15 +62,15 @@ has no reason here, or if a number is old.
 | Flexible and batch prices | 213 | 206 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 1147 | 516 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 93 | 373 | People can only ask for text. An image needs its own program, with its own queue and its own files |
-| Nodes with the engine of their owner | 1062 | 545 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
-| Nodes managed from the platform | 579 | 670 | The owner of each machine starts and changes its engine |
-| Recipes that others publish | 316 | 189 | You look for the options that work on each GPU, and copy a long command for each model |
+| Nodes with the engine of their owner | 1072 | 545 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes managed from the platform | 588 | 678 | The owner of each machine starts and changes its engine |
+| Recipes that others publish | 317 | 190 | You look for the options that work on each GPU, and copy a long command for each model |
 | The owner takes their machine back | 73 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
 | Projects of each node | 38 | 0 | Everybody uses every machine, or each model has another name on the machines that are only for some |
 | Metrics of the nodes and the batches | 48 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 49 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 39 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **4586** | **2958** | |
+| **Total** | **4606** | **2967** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
