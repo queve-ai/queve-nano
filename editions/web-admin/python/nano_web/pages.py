@@ -120,7 +120,7 @@ def render(request: Request, template: str, status: int = 200, **values: Any) ->
     html = page.get_template(template).render(
         language=language,
         languages=languages.available(),
-        number=lambda value: languages.number(value, language),
+        number=lambda value, whole=None: languages.number(value, language, whole),
         day=lambda value: languages.day(value, language),
         date=lambda value: languages.date(value, language),
         chat=bool(settings.chat_secret),

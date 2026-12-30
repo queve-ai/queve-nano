@@ -235,11 +235,11 @@ Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-
 |---|---|---|---|
 | The sign-in, joined to the platform | 7 | 0 | The chat cannot reach the sign-in, because it only accepts HTTPS. The rest of the sign-in is the configuration of Keycloak |
 | Personal quota, and blocking who leaves | 229 | 26 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
-| Page of projects and keys | 903 | 386 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
+| Page of projects and keys | 905 | 392 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 908 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 316 | 249 | An administrator adds and removes every member, and changes their limits |
 | Applications that spend for people | 817 | 513 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
-| **Total** | **3180** | **1174** | |
+| **Total** | **3182** | **1180** | |
 
 The design is the largest file of the project. The personal quota is also tested with the projects.
 

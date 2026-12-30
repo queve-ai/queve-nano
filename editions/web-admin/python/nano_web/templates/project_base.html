@@ -17,7 +17,7 @@
 {% if project.budget %}
 <div class="head-use">
 <span class="head-use-title">{{ icon("usage") }}{{ _("Budget of the project") }}</span>
-<span class="mt{{ " warn" if project.near }}"><span>{{ _("Spent") }}</span><b>{{ _("%(spend)s of %(budget)s credits", spend=number(project.spend), budget=number(project.budget)) }}</b>{{ bar(project) }}</span>
+<span class="mt{{ " warn" if project.near }}"><span>{{ _("Spent") }}</span><b>{{ _("%(spend)s of %(budget)s credits", spend=number(project.spend, project.budget or 1), budget=number(project.budget)) }}</b>{{ bar(project) }}</span>
 {% if project.renewal %}
 <small class="renew">{{ _("Renewed on %(day)s", day=day(project.renewal)) }}</small>
 {% endif %}
@@ -26,7 +26,7 @@
 </div></header>
 {% if project.near %}
 <ul class="messages"><li class="warning">
-{{ _("There are %(left)s credits left. When they run out, everything that spends from this project stops until it is renewed.", left=number(project.left)) }}
+{{ _("There are %(left)s credits left. When they run out, everything that spends from this project stops until it is renewed.", left=number(project.left, project.budget or 1)) }}
 </li></ul>
 {% endif %}
 {% if project.owner %}
