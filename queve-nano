@@ -315,8 +315,7 @@ restore() {
   [ "$(ask 'This replaces the conversations, the projects and the keys. Write "restore"')" = restore ] \
     || fail "Nothing has changed."
   compose --profile '*' down --remove-orphans
-  # The copies of 0.8 have the modules in "layers".
-  for file in .env compose.yaml engine.yaml editions layers queve-nano; do
+  for file in .env compose.yaml engine.yaml editions queve-nano; do
     if [ -e "$copy/$file" ]; then cp -R "$copy/$file" "$directory"; fi
   done
   for service in $(list DATABASES); do
