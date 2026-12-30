@@ -17,7 +17,7 @@ Some 120 lines more, in `editions/ai-services`
 Some 3,200 lines more, in `editions/web-admin`
 
 🔌 **[Models API edition](#the-models-api-edition)**
-Some 4,000 lines, in `editions/models-api`
+Some 4,500 lines, in `editions/models-api`
 
 </div>
 
@@ -62,14 +62,15 @@ has no reason here, or if a number is old.
 | Flexible and batch prices | 213 | 206 | Who can wait pays the same, and does not leave its place to the others |
 | Batches | 1146 | 516 | There is no `/v1/batches`. Each person writes a program that sends their requests, and that goes on after a failure |
 | Batches of images, audio and video | 93 | 373 | People can only ask for text. An image needs its own program, with its own queue and its own files |
-| Nodes with the engine of their owner | 948 | 543 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
-| Nodes managed from the platform | 398 | 513 | The owner of each machine starts and changes its engine |
+| Nodes with the engine of their owner | 1057 | 543 | You configure the tunnel of each machine, and add and withdraw its models, by hand. Nobody tells you when its last answer has ended |
+| Nodes managed from the platform | 466 | 596 | The owner of each machine starts and changes its engine |
+| Recipes that others publish | 316 | 189 | You look for the options that work on each GPU, and copy a long command for each model |
 | The owner takes their machine back | 73 | 0 | The owner asks an administrator, or stops the containers and cuts the answers |
 | Projects of each node | 38 | 0 | Everybody uses every machine, or each model has another name on the machines that are only for some |
 | Metrics of the nodes and the batches | 48 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 49 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 39 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **3966** | **2610** | |
+| **Total** | **4459** | **2882** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
@@ -187,6 +188,14 @@ Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-
   gateway, or waiting for the answers in progress. The rules are the preset of **Sockguard** for Komodo,
   stricter.
 - **Remove it when** you do not manage machines of others, or they join a cluster, as with Kubernetes.
+
+### Recipes that others publish
+
+Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/nodes/python/nano_nodes).
+
+- **What it does.** It reads a recipe of the format `queve-recipe/1`, rejects what is not fixed or not known, and compares its GPU with the one of the machine.
+- **What exists.** The tools that start models from a catalogue, such as **Ollama**, bring their own engine and their own list. None starts vLLM or SGLang with the options that others have tested on a GPU.
+- **Remove it when** you only use models whose command you write.
 
 ### The owner takes their machine back
 

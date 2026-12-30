@@ -99,6 +99,47 @@ volumes:
 networks:
   default: {{ labels: *own }}
 """
+# The files of a recipe that somebody publishes, before the engine starts.
+DOWNLOAD = """\
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        for file in $$FILES; do
+          IFS="|" read -r url path sum <<< "$$file"
+          [ ! -e "$$path" ] || continue
+          echo "Downloading $$path"
+          mkdir -p "$${path%/*}"
+          curl --fail --silent --show-error --location --retry 5 --continue-at - \\
+            $${HF_TOKEN:+--header "Authorization: Bearer $$HF_TOKEN"} --output "$$path.part" "$$url"
+          if [ "$$sum" != - ] && ! echo "$$sum  $$path.part" | sha256sum --check --quiet; then
+            rm "$$path.part"
+            echo "$$path is not the file of the recipe"
+            exit 1
+          fi
+          mv "$$path.part" "$$path"
+        done
+        exec /app/llama-server "$$@"
+      - llama-cpp
+"""
+# What the machine has. Its agent is already there, so nothing is downloaded.
+LOOK = """\
+services:
+  gpu:
+    image: {image}
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        nvidia-smi --query-gpu=name,memory.total,compute_cap --format=csv,noheader,nounits
+        && grep MemTotal /proc/meminfo
+    restart: "no"
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    gpus: [{{ driver: nvidia, count: all }}]
+"""
+LOOK_SECONDS = 20
 # An agent cannot replace itself: this does it from outside, once.
 UPDATE = """\
 services:
@@ -321,6 +362,14 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
     recipe = Path(SHARE, "engines", choice["engine"], "compose.yaml").read_text(encoding="utf-8")
     if choice["model"].startswith("/"):  # the other engines have one option for both
         recipe = recipe.replace("--hf-repo ", "--model ")
+    if choice.get("files"):
+        # As it was tested: the ones at the same time share the length of the conversations.
+        recipe = recipe.replace("      --parallel ${ENGINE_PARALLEL:-8}\n", "")
+        variables["FILES"] = " ".join(choice["files"])
+        recipe = recipe.replace("    command: >-\n", f"{DOWNLOAD}    command: >-\n", 1)
+        recipe = recipe.replace(
+            "    environment:\n", "    environment:\n      FILES: ${FILES}\n", 1
+        )
     own = "".join(
         f"      {name}: {json.dumps(value.replace('$', '$$'))}\n"
         for name, value in choice["env"].items()
@@ -397,6 +446,31 @@ async def update(settings: Settings, komodo: Komodo, node: str) -> None:
     try:
         await komodo.execute("DeployStack", name)
     finally:
+        await komodo.call("/write/DeleteStack", id=name)
+
+
+async def look_at_gpus(settings: Settings, komodo: Komodo, node: Row) -> str:
+    """What nvidia-smi says on its machine, or nothing if it has no GPU for Docker."""
+    name = f"{agent_name(node['name'])}-gpu"
+    file = LOOK.format(image=settings.agent_image)
+    await save(komodo, name, {"server": node["machine"], "file_contents": file})
+    try:
+        await komodo.execute("DeployStack", name)
+        deadline = time.monotonic() + LOOK_SECONDS
+        output = ""
+        while not output and time.monotonic() < deadline:
+            found = await komodo.call(
+                "/read/GetStackLog", stack=name, services=[], tail=50, timestamps=False
+            )
+            output = str(found["stdout"])
+            await asyncio.sleep(1)
+    except ValueError:  # Docker has no GPU
+        return ""
+    else:
+        # Each line has the name of its container before.
+        return re.sub(r"(?m)^\S+\s+\| ", "", output)
+    finally:
+        await komodo.execute("DestroyStack", name)
         await komodo.call("/write/DeleteStack", id=name)
 
 

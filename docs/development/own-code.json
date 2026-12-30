@@ -201,6 +201,14 @@
       "editions/models-api/nodes/tests/test_managed.py"
     ]
   },
+  "Recipes that others publish": {
+    "code": [
+      "editions/models-api/nodes/python/nano_nodes/recipes.py"
+    ],
+    "tests": [
+      "editions/models-api/nodes/tests/test_recipes.py"
+    ]
+  },
   "The owner takes their machine back": {
     "code": [
       "editions/models-api/nodes/python/nano_nodes/owners.py"

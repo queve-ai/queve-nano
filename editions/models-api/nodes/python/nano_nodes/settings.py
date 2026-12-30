@@ -23,5 +23,14 @@ class Settings(settings.Settings):
         default_factory=lambda: with_profile("managed-nodes", "KOMODO_ADMIN_PASSWORD")
     )
     komodo_key: str = field(default_factory=lambda: os.environ.get("KOMODO_PRIVATE_KEY", ""))
+    # The recipes of this site are known. The others too, after a warning.
+    recipes: str = field(
+        default_factory=lambda: (
+            (os.environ.get("RECIPES_URL") or "https://queve-ai.github.io/engines-models").rstrip(
+                "/"
+            )
+            + "/"
+        )
+    )
     guard_image: str = field(default_factory=lambda: os.environ.get("GUARD_IMAGE", ""))
     agent_image: str = field(default_factory=lambda: os.environ.get("AGENT_IMAGE", ""))

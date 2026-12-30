@@ -75,6 +75,8 @@ These are the ones that you will need most, because they depend on the size of t
 | Longest context | `--max-model-len` | `--context-length` | `--ctx-size` |
 | Requests at the same time | `--max-num-seqs` | `--max-running-requests` | `ENGINE_PARALLEL` |
 
+**llama.cpp divides `--ctx-size` among the requests at the same time**, that are 8 by default. With `--ctx-size 32768`, each conversation can have 4,096 tokens. Multiply the length that you want by 8, or have fewer requests: in a node, with `--parallel` inside `--args`, such as `--args "--ctx-size 131072 --parallel 4"`. What each conversation can have is in `./queve-nano node list`.
+
 ## On a managed node
 
 The platform starts the engine, with [`node engine`](nodes.md#managed-from-the-platform), and there is nothing to install or to
