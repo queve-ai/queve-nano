@@ -153,6 +153,7 @@ curl https://ai.example.org/api/queve/v1/applications/people/check \
     {
       "id": "7d3c1a52-0d7e-4a53-9a55-0c0b7d2f6a11",
       "active": true,
+      "allowed": true,
       "projects": [{"id": "physics-lab", "uid": "4f0c1d6be2a94e0b8c1d5a7f3e9b2c60"}]
     }
   ]
@@ -161,6 +162,7 @@ curl https://ai.example.org/api/queve/v1/applications/people/check \
 
 - The `id` is the `sub` of their token.
 - `active` is `false` if they are disabled, or they do not exist.
+- `allowed` is `false` if the administrator has chosen who can use your application, and they no longer can.
 - `projects` only has the ones where your application can spend.
 
 ### Errors
@@ -172,6 +174,7 @@ They have the form `{"error": {"type": "...", "message": "..."}}`:
 | 401 `invalid_application` | The credential is wrong, the application is not registered, or it cannot ask from that address | Ask the administrator, whose logs say which one it is |
 | 429 `too_many_mistakes` | Too many wrong credentials from that address | Check the credential, and wait for the seconds of `Retry-After` |
 | 401 `invalid_person` | The token has expired, is of another application, or the user is disabled | Renew it, or ask the user to sign in |
+| 403 `not_allowed` | The administrator has [chosen who can use](../administrators/applications.md#who-can-use-it) your application, and this user cannot | Tell the user, and do not ask again until they sign in another time |
 | 404 `project_not_found` | It does not exist, the user is not a member, or it is not allowed | Read the list of projects again |
 | 400 `invalid_request` | The question is not written well | |
 | 503 `busy` | The platform is busy | Repeat it after the seconds of `Retry-After` |
@@ -293,7 +296,8 @@ When it works, only its configuration changes. **An administrator has to [regist
 - its address, that cannot change, such as `https://notes.example.org`;
 - in which projects it needs to spend: the personal one of each user, all of them, or some;
 - **from which IP address it is going to ask**, if it does not run on the machine of the platform;
-- if it has to work when the user is not there.
+- if it has to work when the user is not there;
+- if it is only for some people.
 
 They give you three values, `issuer`, `client_id` and `client_secret`, that take the place of the ones of your computer. Change also the address of the platform. The secret is private: with it, and somebody who signs in, your application can spend.
 

@@ -63,7 +63,7 @@ With `--own-project`, in place of `--projects`, the application has a project on
 - `--each-user`: the credits that each user can spend each week. When they run out, the others go on.
 - `--budget`: the credits for all of them together, each week. It is not compulsory, but **write it for safety**: without it, the spend grows with the number of users. `--budget none` removes it.
 
-You do not have to add anybody: each user joins the first time that they use the application. **Everybody who can sign in to the platform can use it.**
+You do not have to add anybody: each user joins the first time that they use the application. Everybody who can sign in to the platform can use it, unless you [choose who can](#who-can-use-it).
 
 To change a limit, run the same command with the new value. It is also for who was already using the application, and what you do not write stays as it was:
 
@@ -75,6 +75,46 @@ To change a limit, run the same command with the new value. It is also for who w
 - **Users are not asked for permission**, because the credits are not theirs. But the application receives their name and their email, so it has to tell them.
 - What it spends, and the other options of the project, such as its models, are in [LiteLLM](projects-in-litellm.md), with the name of the application.
 - If you remove the application, the project stays there, with what was spent. If you register it again with the same name, it goes on with it.
+
+## Who can use it
+
+Without saying anything, everybody who can sign in to the platform can use an application. If it is only for some, write who with `--allow`:
+
+```bash
+./queve-nano application add tutor --url https://tutor.example.org --own-project --each-user 2 \
+  --allow group:teachers --allow ana@example.org
+```
+
+| Rule | Who |
+|---|---|
+| `ana@example.org` | That person |
+| `@physics.example.org` | Everybody with an email of that domain |
+| `group:teachers` | The members of that group. It can be of the provider of your organization, or created by you in *Groups*, in [Keycloak](projects.md#users) |
+| `department=physics` | Those of whom the provider of your organization says it: the name of the claim, and its value |
+
+**One rule is enough.** It is for any application, with its own credits or not.
+
+- To change them, run the command again with all the rules: they replace the previous ones, and the keys of the application end. If you do not write any `--allow`, they stay as they were. `--allow any` removes them.
+- Who is not in the rules can sign in, but the application is told that they cannot use it, and receives no key.
+- If somebody stops fulfilling them, the application does not receive more keys for them. The one that it already had lasts up to 24 hours.
+
+### What the provider of your organization sends
+
+`group:` and `department=physics` need that your provider sends it in the sign-in. Ask who manages it:
+
+- if it sends the groups, in a claim with the name `groups`. If it has another name, such as `memberOf`, write the rule as `memberOf=teachers`;
+- if the groups arrive with their name, or with an identifier. Write in the rule exactly what arrives;
+- if they have to be asked for with another *scope*. Then write all of them in `.env`, and run `./queve-nano start`:
+
+```bash
+IDP_SCOPES="openid profile email groups"
+```
+
+**They are known from the next time that each person signs in**, and also when they change. Who had already signed in may have to sign out and in again.
+
+The platform only keeps what some rule needs. When no application needs it, it is deleted. The applications do not receive it.
+
+> This has been tested with a simulated provider, and not with a real one. Try it first with a person of each kind.
 
 ## Trusted, or of others
 

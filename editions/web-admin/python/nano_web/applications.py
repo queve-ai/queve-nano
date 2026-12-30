@@ -24,7 +24,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from nano_web import keys, people
+from nano_web import access, keys, people
 from nano_web.settings import Settings
 
 log = logging.getLogger("nano.applications")
@@ -53,6 +53,7 @@ class Caller:
     application: str
     projects: list[str]
     own_project: bool  # and nothing else: its credits are not of the people
+    rules: list[str]  # who can use it
     claims: Row  # of the token of the person, from Keycloak
 
 
@@ -108,7 +109,8 @@ async def check_credential(request: Request, source: str) -> Caller:
     # Keycloak has other clients, such as the one of the chat.
     async with request.app.state.pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT projects, own_project, sources FROM applications WHERE name = %s", (name,)
+            "SELECT projects, own_project, rules, sources FROM applications WHERE name = %s",
+            (name,),
         )
         row = await rows.fetchone()
     if kind.lower() != "basic" or not row:
@@ -126,7 +128,9 @@ async def check_credential(request: Request, source: str) -> Caller:
         )
     if answer.status_code == HTTPStatus.UNAUTHORIZED:
         raise wrong
-    return Caller(name, row["projects"], row["own_project"], answer.raise_for_status().json())
+    return Caller(
+        name, row["projects"], row["own_project"], row["rules"], answer.raise_for_status().json()
+    )
 
 
 async def find_person(request: Request) -> tuple[Caller, people.Person]:
@@ -140,6 +144,13 @@ async def find_person(request: Request) -> tuple[Caller, people.Person]:
     ):
         message = "The token of the person is not valid for this application, or has expired."
         raise ApplicationError(401, "invalid_person", message)
+    if caller.rules:
+        async with people.open_reader(settings) as reader:
+            if not await access.allowed(reader, caller.rules, person):
+                message = (
+                    "This person cannot use this application: an administrator chooses who can."
+                )
+                raise ApplicationError(403, "not_allowed", message)
     return caller, person
 
 
@@ -325,15 +336,17 @@ async def check_people(request: Request) -> Response:
     names = await read_list(request, "ids", MOST_PEOPLE)
     known = await people.read_people(settings) if names else {}
 
-    async with administer(settings) as gateway:
+    async with administer(settings) as gateway, people.open_reader(settings) as reader:
 
         async def look(name: str) -> Row:
             person = known.get(name)
             if not person or not people.allowed(person, settings.email_domains):
-                return {"id": name, "active": False, "projects": []}
+                return {"id": name, "active": False, "allowed": False, "projects": []}
+            if not await access.allowed(reader, caller.rules, person):
+                return {"id": name, "active": True, "allowed": False, "projects": []}
             teams = spendable(caller, name, await gateway.info(name))
             found = [{"id": team["team_id"], "uid": unique(team)} for team in teams]
-            return {"id": name, "active": True, "projects": found}
+            return {"id": name, "active": True, "allowed": True, "projects": found}
 
         found = await asyncio.gather(*(look(name) for name in dict.fromkeys(names)))
     return JSONResponse({"people": found})

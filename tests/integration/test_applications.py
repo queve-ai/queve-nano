@@ -1,5 +1,6 @@
 """An application of the organization, that spends in the name of who has signed in to it."""
 
+import base64
 import re
 import subprocess
 from collections.abc import Callable, Iterator
@@ -269,6 +270,119 @@ def test_its_own_project(
         application.sign_in("alice")
 
 
+@pytest.fixture
+def provider(stack: Stack, keycloak: Keycloak) -> Iterator[Callable[..., None]]:
+    """The provider of the organization starts to send something about everybody, or a group."""
+    realm = keycloak.admin.base_url.join("../organization/")
+    (client,) = keycloak.admin.get(realm.join("clients"), params={"clientId": "queve-nano"}).json()
+    created: list[str] = []
+
+    def send(claim: str, value: str = "", member: str = "") -> None:
+        sent = {"claim.name": claim, "id.token.claim": "true"}
+        kind = "oidc-hardcoded-claim-mapper"
+        if member:
+            kind, sent = "oidc-group-membership-mapper", {**sent, "full.path": "true"}
+            answer = keycloak.admin.post(realm.join("groups"), json={"name": value})
+            created.append(answer.raise_for_status().headers["Location"])
+            users = realm.join("users")
+            (who,) = keycloak.admin.get(users, params={"username": member, "exact": True}).json()
+            group = created[-1].rpartition("/")[2]
+            path = realm.join(f"users/{who['id']}/groups/{group}")
+            keycloak.admin.put(path).raise_for_status()
+        else:
+            sent |= {"claim.value": value, "jsonType.label": "String"}
+        mapper = {"name": claim, "protocol": "openid-connect", "protocolMapper": kind}
+        path = realm.join(f"clients/{client['id']}/protocol-mappers/models")
+        answer = keycloak.admin.post(path, json={**mapper, "config": sent}).raise_for_status()
+        created.append(answer.headers["Location"])
+
+    yield send
+    for address in created:
+        Keycloak(stack).admin.delete(address).raise_for_status()
+
+
+def test_who_can_use_it(
+    keycloak: Keycloak, register: Callable[..., Application], nano: Nano, name: str
+) -> None:
+    application = register(f"who-{name}", "--third-party", "--own-project", "--each-user", "1")
+    alice, bob = application.token("alice"), application.token("bob")
+
+    def can(token: str) -> bool:
+        person = {"X-Person-Token": token}
+        answer = application.http.get("/applications/projects", headers=person)
+        assert answer.status_code == 200 or problem(answer) == (403, "not_allowed")
+        key = application.key(token, application.name)
+        assert key.is_success == answer.is_success
+        return answer.is_success
+
+    assert (can(alice), can(bob)) == (True, True)
+    application.register("--own-project", "--allow", "Alice@example.org")
+    assert (can(alice), can(bob)) == (True, False)
+    # What is not said again stays as it was.
+    application.register("--own-project", "--each-user", "2")
+    assert (can(alice), can(bob)) == (True, False)
+    assert "alice@example.org" in nano("applications", "list")
+    (who,) = keycloak.admin.get("users", params={"username": "bob", "exact": True}).json()
+    answer = application.http.post("/applications/people/check", json={"ids": [who["id"]]})
+    assert answer.json()["people"] == [
+        {"id": who["id"], "active": True, "allowed": False, "projects": []}
+    ]
+
+    # A group that an administrator creates in Keycloak, and one rule is enough.
+    group = keycloak.admin.post("groups", json={"name": name}).raise_for_status()
+    identifier = group.headers["Location"].rpartition("/")[2]
+    application.register("--own-project", "--allow", f"group:{name}", "--allow", "@example.com")
+    assert (can(alice), can(bob)) == (False, False)
+    keycloak.admin.put(f"users/{who['id']}/groups/{identifier}").raise_for_status()
+    assert (can(alice), can(bob)) == (False, True)
+    keycloak.admin.delete(f"groups/{identifier}").raise_for_status()
+    assert not can(bob)
+
+    application.register("--own-project", "--allow", "@example.org")
+    assert (can(alice), can(bob)) == (True, True)
+    application.register("--own-project", "--allow", "any")
+    assert (can(alice), can(bob)) == (True, True)
+
+
+def test_what_the_provider_sends(
+    stack: Stack, register: Callable[..., Application], name: str,
+    provider: Callable[..., None],
+) -> None:  # fmt: skip
+    provider("groups", f"teachers-{name}", member="alice")
+    provider("department", "Physics")
+    group = ("--own-project", "--allow", f"group:teachers-{name}")
+    application = register(f"sso-{name}", "--third-party", *group, "--each-user", "1")
+
+    def sso(username: str) -> list[str]:
+        (who,) = Keycloak(stack).admin.get(
+            "users", params={"username": username, "exact": True}
+        ).json()  # fmt: skip
+        return sorted(who.get("attributes") or {})
+
+    def can(username: str) -> bool:
+        token = application.token(username)
+        # The application only knows if they can use it.
+        claims = token.split(".")[1]
+        text = base64.urlsafe_b64decode(claims + "=" * (-len(claims) % 4)).decode()
+        assert "teachers" not in text
+        assert "Physics" not in text
+        answer = application.http.get("/applications/projects", headers={"X-Person-Token": token})
+        return answer.is_success
+
+    assert (can("alice"), can("bob")) == (True, False)
+    assert sso("alice") == ["sso.groups"]  # nobody has asked for the department
+    application.register("--own-project", "--allow", "department=physics")
+    assert sso("alice") == []  # nobody needs the groups now
+    assert can("bob")
+    assert sso("bob") == ["sso.department"]
+    # Each start of the platform writes the configuration of Keycloak again.
+    stack.compose("run", "--rm", "--no-deps", "-T", "identity")
+    assert can("bob")
+    assert sso("bob") == ["sso.department"]
+    application.register("--own-project", "--allow", "any")
+    assert sso("bob") == []
+
+
 def test_who_arrives_by_the_application(
     stack: Stack, keycloak: Keycloak, nano: Nano, register: Callable[..., Application], name: str
 ) -> None:
@@ -374,7 +488,7 @@ def test_who_is_still_here(
     projects = {project["id"]: project["uid"] for project in people[alice["id"]]["projects"]}
     assert projects == {project["id"]: project["uid"] for project in found.values()}
     assert [project["id"] for project in people[bob["id"]]["projects"]] == [f"personal-{bob['id']}"]
-    nobody = {"id": "unknown", "active": False, "projects": []}
+    nobody = {"id": "unknown", "active": False, "allowed": False, "projects": []}
     assert people["unknown"] == nobody
     keycloak.enable(bob["id"], enabled=False)
     try:
@@ -461,6 +575,7 @@ def test_mistakes(stack: Stack, nano: Nano, name: str) -> None:
     nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
     for application, options, expected in (
         (f"x-{name}", ("--own-project",), "--each-user"),
+        (f"x-{name}", ("--projects", "all", "--allow", "teachers"), "group:teachers"),
         (f"x-{name}", ("--own-project", "--each-user", "2", "--trusted"), "nobody is asked"),
         (f"x-{name}", ("--projects", "all", "--budget", "2"), "--own-project"),
         (f"x-{name}", ("--own-project", "--projects", "all"), "not allowed with"),

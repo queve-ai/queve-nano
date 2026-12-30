@@ -172,10 +172,12 @@
   "Applications that spend for people": {
     "code": [
       "editions/web-admin/python/nano_web/applications.py",
-      "editions/web-admin/python/nano_web/register.py"
+      "editions/web-admin/python/nano_web/register.py",
+      "editions/web-admin/python/nano_web/access.py"
     ],
     "tests": [
-      "tests/integration/test_applications.py"
+      "tests/integration/test_applications.py",
+      "editions/web-admin/tests/test_access.py"
     ]
   },
   "Nodes with the engine of their owner": {
