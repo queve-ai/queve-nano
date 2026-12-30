@@ -24,10 +24,20 @@ def chromium() -> Iterator[Browser]:
         browser.close()
 
 
+def visit(page: Page, address: str) -> None:
+    """Again if Docker creates a network meanwhile, that cancels what the browser is loading."""
+    try:
+        page.goto(address)
+    except Error as error:
+        if "ERR_NETWORK_CHANGED" not in str(error):
+            raise
+        page.goto(address)
+
+
 def test_the_first_visit_is_to_the_chat(stack: Stack, chromium: Browser) -> None:
     """Nobody types their password in less than the time that the chat takes to be installed."""
     page = chromium.new_context(locale="en").new_page()
-    page.goto(stack.base_url)
+    visit(page, stack.base_url)
     name = page.locator("#username")
     name.fill("alice")
     page.wait_for_timeout(WORKER_SECONDS * 1000)

@@ -340,8 +340,8 @@ come from the groups of the organization, or if LiteLLM is replaced.
 
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
-| The chat, joined to the gateway | 119 | 200 | The chat does not have its list of models ready, stops recognising people if the address changes, and breaks the sign-in of who starts there |
-| **Total** | **119** | **200** | |
+| The chat, joined to the gateway | 119 | 208 | The chat does not have its list of models ready, stops recognising people if the address changes, and breaks the sign-in of who starts there |
+| **Total** | **119** | **208** | |
 
 ### The chat, joined to the gateway
 
