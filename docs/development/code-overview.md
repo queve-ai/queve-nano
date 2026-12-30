@@ -57,6 +57,7 @@ has no reason here, or if a number is old.
 | The base: database, options and start | 269 | 71 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | The credit of a key | 78 | 73 | Whoever only has a key does not know how much is left, until a request is rejected |
 | What each model is for | 188 | 80 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
+| The change of the gateway | 38 | 100 | Some requests are lost in each upgrade, more if there are many users |
 | The models of another platform | 351 | 157 | An administrator looks for the address, the type and the prices of each model, and writes them by hand. And again when they change |
 | The start page | 144 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
 | Flexible and batch prices | 213 | 206 | Who can wait pays the same, and does not leave its place to the others |
@@ -70,7 +71,7 @@ has no reason here, or if a number is old.
 | Metrics of the nodes and the batches | 48 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 49 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 39 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **4676** | **3130** | |
+| **Total** | **4714** | **3230** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
@@ -109,6 +110,15 @@ Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tr
 - **What exists.** **LiteLLM** stores it, and `/model_group/info` shows it, but it turns what nobody has declared into a *no*, does not say the exact model of an alias, and counts the machines that
   the project cannot use. It also sends a request to a model of another type, and then sets the machine apart for everybody because its engine answers 404: here it is rejected before.
 - **Remove it when** LiteLLM says what is not known, and checks the type.
+
+### The change of the gateway
+
+Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/litellm).
+
+- **What it does.** When the gateway is replaced, the one that leaves stops taking connections, and answers all the ones that had arrived.
+- **What exists.** **Uvicorn**, the web server of LiteLLM, ends the answers in progress, but closes the connections that it had not read yet. With several processes, the main one goes on taking
+  connections that nobody answers. **Caddy** can ask again, but it does not know if a question that costs had started.
+- **Remove it when** Uvicorn answers what has arrived before it leaves.
 
 ### The models of another platform
 
