@@ -5,7 +5,7 @@
 An administrator SHALL be able to register an application that spends its own project, with a limit for each user and another one for all of them together. Each user SHALL join it when they use the application
 for the first time. The users SHALL NOT be asked to accept it, and only that application SHALL be able to spend in the project.
 
-#### Scenario: First time
+#### Scenario: First time with its own project
 
 - **WHEN** somebody who has never used the application signs in to it
 - **THEN** they are not asked anything, and the application only receives its own project, with what is left to that user
