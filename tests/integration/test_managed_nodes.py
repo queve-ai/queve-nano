@@ -10,6 +10,7 @@ import tempfile
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import httpx2
 import pytest
@@ -127,6 +128,84 @@ def test_the_platform_chooses_the_engine(
     assert not docker("ps", "--all", "--quiet", "--filter", f"name={container}")
     docker("volume", "rm", lent)
     docker("rmi", image)
+
+
+RECIPE = {
+    "format": "queve-recipe/1",
+    "report": {"publisher": {"name": "Example lab"}},
+    "model": {"name": "Small", "kind": "llm", "can": ["tools"]},
+    "gpu": {"name": "RTX 1", "memory_gb": 24, "count": 1, "compute_capability": "12.0"},
+    "engine": {
+        "name": "llama.cpp",
+        "version": "b13642",
+        "image": "ghcr.io/ggml-org/llama.cpp:server-b13642",
+        "digest": "sha256:f023d5250214d4f28efa3edba6d095d8fe60cd8717d18f195135bf51827c4170",
+    },
+    "weights": [
+        {
+            "role": "model",
+            "repository": "unsloth/SmolLM2-135M-Instruct-GGUF",
+            "revision": "9e6855bc4be717fca1ef21360a1db4b29d5c559a",
+            "file": "SmolLM2-135M-Instruct-Q4_K_M.gguf",
+            "sha256": "ed5fa30c487b282ec156c29062f1222e5c20875a944ac98289dbd242e947f747",
+        }
+    ],
+    "options": ["--ctx-size", "2048", "--chat-template-kwargs", '{"enable_thinking":false}'],
+    "environment": {},
+}
+# There is no other site with a certificate that the platform trusts: only the download changes.
+PROGRAM = """
+import sys
+from nano import __main__
+from nano_nodes import recipes
+
+async def fetch(source):
+    return RECIPE
+
+recipes.fetch = fetch
+__main__.main(sys.argv[1:])
+"""
+
+
+def test_a_recipe_that_somebody_publishes(
+    stack: Stack, node: str, nano: Nano, admin: httpx2.Client, public: httpx2.Client
+) -> None:
+    wait(lambda: "without engine" in nano("nodes", "list"))
+    program = f"RECIPE = {json.dumps(json.dumps(RECIPE))}\n{PROGRAM}"
+
+    def start(*options: str, answer: str) -> str:
+        return stack.compose(
+            "exec", "-T", "nodes", "python", "-c", program, "nodes", "engine", node,
+            "--from", "https://example.org/a.json", "--name", node, *options, answers=answer,
+        )  # fmt: skip
+
+    # It looks at the machine, that has no GPU, and nothing starts without a yes.
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        start(answer="n\n")
+    assert "Nothing has changed" in error.value.stderr
+    said = error.value.stdout
+    assert "you trust https://example.org" in said
+    assert "Example lab" in said
+    assert "GPU of this machine is not known" in said
+    assert "without engine" in nano("nodes", "list")
+    assert not docker("ps", "--all", "--quiet", "--filter", f"name=agent-{node}-gpu")
+
+    start("--no-gpu", answer="y\n")
+    reach(node)
+    key = admin.post("/key/generate", json={}).raise_for_status().json()["key"]
+    wait(lambda: chat(public, key, "Hello", model=node).status_code == 200, 60)
+    headers = {"Authorization": f"Bearer {key}"}
+
+    def model() -> dict[str, Any]:
+        models = public.get("/api/queve/v1/models", headers=headers).json()["data"]
+        return next(model for model in models if model["id"] == node)
+
+    # The engine says it when it has loaded the model, after it was published.
+    wait(lambda: model()["context_length"] == 2048, 30)
+    assert (model()["type"], model()["tools"]) == ("chat", True)
+    (found,) = json.loads(docker("inspect", f"queve-nano-{node}-llama-cpp-1"))
+    assert found["Config"]["Image"].endswith(RECIPE["engine"]["digest"])
+    assert '{"enable_thinking":false}' in found["Args"]
 
 
 def test_an_engine_leaves_the_machine_to_its_hours_and_its_owner(

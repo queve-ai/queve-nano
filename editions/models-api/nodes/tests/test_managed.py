@@ -55,6 +55,27 @@ def test_llama_cpp_keeps_what_it_compiles(
     assert any(volume["target"] == "/root/.cache" for volume in service["volumes"])
 
 
+def test_the_files_of_a_recipe(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "editions/models-api"))
+    node = {"name": "lab", "password": "p", "engine_key": "k", "machine": "m", "hours": ""}
+    files = ["https://example.org/a.gguf|/models/a.gguf|-", "https://example.org/b|/models/b|-"]
+    choice = {
+        "engine": "llama-cpp", "model": "/models/a.gguf", "name": "a", "args": "--jinja",
+        "image": "a", "gpu": True, "gpus": "", "weights": "", "hf_token": "", "env": {},
+        "files": files,
+    }  # fmt: skip
+    config = stack(settings, node, choice, ["client"])
+    (tmp_path / ".env").write_text(config["environment"])
+    service = read(config["file_contents"], tmp_path)["services"]["llama-cpp"]
+    assert service["environment"]["FILES"].split() == files
+    assert service["entrypoint"][:2] == ["bash", "-ec"]
+    assert service["command"][:2] == ["--model", "/models/a.gguf"]
+    # Only what the recipe says: with more at the same time, each conversation is shorter.
+    assert "--parallel" not in service["command"]
+
+
 @pytest.mark.parametrize(
     ("kind", "task"), [("transcription", "asr"), ("speech", "tts"), ("music", "gen"), ("", "gen")]
 )

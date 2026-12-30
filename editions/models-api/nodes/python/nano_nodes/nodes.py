@@ -30,7 +30,7 @@ from nano.crypto import decrypt, encrypt
 from nano.database import Pool, create_pool
 from nano.gateway import Gateway, administer
 
-from nano_nodes import managed
+from nano_nodes import managed, recipes
 from nano_nodes.settings import Settings
 
 log = logging.getLogger("nano.nodes")
@@ -137,6 +137,14 @@ def variable(text: str) -> tuple[str, str]:
     return name, value
 
 
+def recipe_address(text: str) -> str:
+    try:
+        return recipes.address(text)
+    except ValueError as problem:
+        message = "write the address of a recipe, that starts with https://"
+        raise argparse.ArgumentTypeError(message) from problem
+
+
 def price(text: str) -> float:
     amount = float(text)
     if not 0 <= amount < float("inf"):
@@ -179,6 +187,37 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
     )  # fmt: skip
 
 
+def add_engine_arguments(engine: argparse.ArgumentParser) -> None:
+    engine.add_argument("node")
+    engine.add_argument("engine", choices=managed.ENGINES, nargs="?")
+    engine.add_argument(
+        "--from", dest="source", type=recipe_address, metavar="URL",
+        help="a recipe that somebody publishes, in place of the engine, the model and its options",
+    )  # fmt: skip
+    engine.add_argument("--yes", action="store_true", help="with --from: do not ask")
+    engine.add_argument("--model", help="as in Hugging Face")
+    engine.add_argument("--name", type=identifier_of_model, help="for people")
+    engine.add_argument("--args", default="", help="other options of the engine, in one text")
+    engine.add_argument("--image", default="", help="another image of the engine")
+    engine.add_argument(
+        "--env", type=variable, action="append", default=[], metavar="NAME=VALUE",
+        help="a variable of the environment of the engine; it can be repeated",
+    )  # fmt: skip
+    engine.add_argument(
+        "--weights",
+        type=identifier_of_model,
+        help="a volume of the machine with the models, made by its owner: no downloads",
+    )
+    which = engine.add_mutually_exclusive_group()
+    which.add_argument(
+        "--gpus", type=gpu_numbers, help="only these GPUs, such as 0,1 (default: all)"
+    )
+    which.add_argument("--no-gpu", action="store_true", help="only with llama-cpp")
+    engine.add_argument("--hf-token", action="store_true", help="ask for a token of Hugging Face")
+    engine.set_defaults(files=[])
+    add_model_arguments(engine)
+
+
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     commands = parser.add_subparsers(dest="action", required=True)
     add = commands.add_parser("add", help="add a node, and show the command for its machine")
@@ -197,29 +236,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     approve.add_argument("--model", help="as the node calls it, if it has several")
     approve.add_argument("--name", help="the name for people (default: the one of the node)")
     add_model_arguments(approve)
-    engine = commands.add_parser("engine", help="start this engine on a managed node")
-    engine.add_argument("node")
-    engine.add_argument("engine", choices=managed.ENGINES)
-    engine.add_argument("--model", required=True, help="as in Hugging Face")
-    engine.add_argument("--name", type=identifier_of_model, required=True, help="for people")
-    engine.add_argument("--args", default="", help="other options of the engine, in one text")
-    engine.add_argument("--image", default="", help="another image of the engine")
-    engine.add_argument(
-        "--env", type=variable, action="append", default=[], metavar="NAME=VALUE",
-        help="a variable of the environment of the engine; it can be repeated",
-    )  # fmt: skip
-    engine.add_argument(
-        "--weights",
-        type=identifier_of_model,
-        help="a volume of the machine with the models, made by its owner: no downloads",
-    )
-    which = engine.add_mutually_exclusive_group()
-    which.add_argument(
-        "--gpus", type=gpu_numbers, help="only these GPUs, such as 0,1 (default: all)"
-    )
-    which.add_argument("--no-gpu", action="store_true", help="only with llama-cpp")
-    engine.add_argument("--hf-token", action="store_true", help="ask for a token of Hugging Face")
-    add_model_arguments(engine)
+    add_engine_arguments(commands.add_parser("engine", help="start this engine on a managed node"))
+    offered = commands.add_parser("recipes", help="the published recipes for its GPU")
+    offered.add_argument("node")
+    offered.add_argument("--all", action="store_true", help="also the ones that are not the first")
+    offered.add_argument("--type", choices=TYPES, help="only the ones of this type")
     access = commands.add_parser("access", help="choose which projects can use a node")
     access.add_argument("node")
     access.add_argument(
@@ -464,10 +485,12 @@ async def follow(settings: Settings, pool: Pool) -> None:
             for item in await deployments(gateway):
                 info = item["model_info"]
                 node = nodes.get(info["node"])
-                access = {key: node[key] for key in ACCESS} if node else {}
-                if any(info.get(key) != value for key, value in access.items()):
+                about = {key: node[key] for key in ACCESS} if node else {}
+                # A managed engine only says it when it has loaded the model.
+                about |= length(node, info["node_model"], info.get("type")) if node else {}
+                if any(info.get(key) != value for key, value in about.items()):
                     path = f"/model/{info['id']}/update"
-                    change = {"model_info": {"id": info["id"], **access}}
+                    change = {"model_info": {"id": info["id"], **about}}
                     (await gateway.client.patch(path, json=change)).raise_for_status()
                 blocked = not usable(node, info["node_model"])
                 if blocked == bool(info.get("blocked")):
@@ -726,6 +749,13 @@ def new_prices(given: Row, same: list[Row]) -> Row:
     return (prices_of(same[0]) if same else PRICES) | given
 
 
+def length(node: Row, model: str, kind: str | None) -> Row:
+    """The longest text that its engine takes, if it is a model that reads text."""
+    context = next((item["context"] for item in node["models"] if item["id"] == model), None)
+    reads = kind in {None, "chat", "embedding", "rerank", "classification"}
+    return {"max_input_tokens": context} if context and reads else {}
+
+
 def known(args: argparse.Namespace, node: Row, model: str, prices: Row, same: list[Row]) -> Row:
     """What users see of the model. What is not given is as in the other machines with it."""
     info = same[0]["model_info"] if same else {}
@@ -739,10 +769,7 @@ def known(args: argparse.Namespace, node: Row, model: str, prices: Row, same: li
         found["only_batches"] = args.only_batches
     if args.can is not None:
         found |= {field: name in args.can for name, field in ABILITIES.items()}
-    context = next((item["context"] for item in node["models"] if item["id"] == model), None)
-    if context and found["type"] in {"chat", "embedding", "rerank", "classification"}:
-        found["max_input_tokens"] = context
-    return found
+    return found | length(node, model, found["type"])
 
 
 async def publish(  # noqa: PLR0913, PLR0917
@@ -826,14 +853,93 @@ async def find_managed(settings: Settings, pool: Pool, name: str) -> Row:
     return node
 
 
+async def follow_recipe(args: argparse.Namespace, settings: Settings, node: Row) -> Row:
+    """Write in the options what a recipe says, if the administrator accepts it."""
+    if args.engine or args.model or args.weights:
+        message = "With --from, the engine and its model are the ones of the recipe."
+        raise ValueError(message)
+    recipe = recipes.read(await recipes.fetch(args.source))
+    kind = args.type or recipe.type
+    if not kind:
+        message = "The recipe does not say what the model is for in a known way: write it, --type"
+        raise ValueError(message)
+    machine: list[recipes.Gpu] = []
+    if not args.no_gpu:
+        print("Looking at the GPU of the machine...", flush=True)
+        async with managed.connect(settings) as komodo:
+            machine = recipes.read_gpus(await managed.look_at_gpus(settings, komodo, node))
+    print(recipes.describe(recipe))
+    warnings = recipes.differences(recipe, machine)
+    if not args.source.startswith(settings.recipes):
+        site = "/".join(args.source.split("/")[:3])
+        warnings.insert(0, f"You have not said that you trust {site}. The recipe says that it is"
+                        f" of {recipe.publisher}, and nobody has checked it.")  # fmt: skip
+    if recipe.runs_code:
+        warnings.append("It runs code that comes with the model, on that machine.")
+    for warning in warnings:
+        print(f"WARNING: {warning}")
+    if not args.yes:
+        print("Start it? (y/n) ", end="", flush=True)
+        if sys.stdin.readline().strip().lower() not in {"y", "yes"}:
+            message = "Nothing has changed."
+            raise ValueError(message)
+    args.engine, args.model, args.type = recipe.engine, recipe.model, kind
+    args.name = args.name or recipe.name
+    args.image = args.image or recipe.image
+    args.args = " ".join(filter(None, [recipe.arguments, args.args]))  # the last one wins
+    args.env = [*(recipe.environment | dict(args.env)).items()]
+    if not args.gpus and len(machine) > recipe.gpus:
+        args.gpus = ",".join(map(str, range(recipe.gpus)))
+        print(f"It uses the GPU {args.gpus}, of {len(machine)}. Choose others with --gpus.")
+    args.files = recipe.files
+    return dict(recipe.can) if args.can is None else {}
+
+
+async def show_recipes(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
+    node = await find_managed(settings, pool, args.node)
+    offers = await recipes.fetch_offers(settings.recipes)
+    async with managed.connect(settings) as komodo:
+        machine = recipes.read_gpus(await managed.look_at_gpus(settings, komodo, node))
+    if not machine:
+        message = f"The machine of {args.node} has no NVIDIA GPU, or Docker cannot use it."
+        raise ValueError(message)
+    own = machine[0]
+    print(f"{args.node} has {len(machine)} x {own.name}, of {own.memory:g} GB.")
+    found = [
+        offer for offer in recipes.for_machine(offers, machine) if args.type in {None, offer.type}
+    ]
+    if not found:
+        print(f"{settings.recipes} has no recipe for it. You can start any other model.")
+        return
+    if not recipes.same_gpu(found[0].gpu, own):
+        print("There is none for this GPU. These ones are of a similar one, and may not work.")
+    shown = found if args.all else [offer for offer in found if offer.uses] or found
+    for offer in shown:
+        uses = f" - recommended for {', '.join(offer.uses)}" if offer.uses else ""
+        number = f", {offer.gpus} GPUs" if offer.gpus > 1 else ""
+        print(f"\n{offer.title} ({offer.type}, {offer.engine}{number}){uses}\n  {offer.source}")
+    if len(shown) < len(found):
+        print(f"\nThere are {len(found) - len(shown)} more, with --all.")
+    print(f"\nTo start one: ./queve-nano node engine {args.node} --from <address>")
+
+
 async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool) -> None:
     """Change what a managed node runs, without cutting the answers of what it had."""
     node = await find_managed(settings, pool, args.node)
     not_taken(node)
+    known_of_it: Row = {}
+    if args.source:
+        known_of_it = await follow_recipe(args, settings, node)
+    elif not (args.engine and args.model and args.name):
+        message = "Write the engine, --model and --name, or the address of a recipe with --from."
+        raise ValueError(message)
     if args.no_gpu and args.engine != "llama-cpp":
         message = "Without a GPU, choose llama-cpp."
         raise ValueError(message)
-    if args.engine in {"vllm-omni", "audio-cpp", "sd-cpp"} and not given_prices(args):
+    unpriced = args.engine in {"vllm-omni", "audio-cpp", "sd-cpp"} or (
+        args.source and args.type in PRICED.values()
+    )
+    if unpriced and not given_prices(args):
         message = "Say what it costs, with the option of its price: see `node engine --help`."
         raise ValueError(message)
     if args.engine in {"audio-cpp", "sd-cpp"} and args.weights:
@@ -843,7 +949,7 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
     choice = {
         "engine": args.engine, "model": args.model, "name": args.name, "args": args.args,
         "image": args.image, "gpu": not args.no_gpu, "gpus": args.gpus or "",
-        "weights": args.weights or "", "env": dict(args.env),
+        "weights": args.weights or "", "files": args.files, "env": dict(args.env),
         "type": args.type or next((PRICED[side] for side in given if side in PRICED), ""),
         "hf_token": ask("Token of Hugging Face") if args.hf_token else "",
     }  # fmt: skip
@@ -864,7 +970,7 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
         old = await deployments(gateway, node["name"])
         model = SD_MODEL if args.engine == "sd-cpp" else args.name
         # A request to change an image stops the whole engine with this model.
-        limits = {"no_edits": True} if args.model == "z-image-turbo" else {}
+        limits = {"no_edits": True} if args.model == "z-image-turbo" else known_of_it
         prices = await publish(settings, gateway, node, model, args, limits)
         for item in old:
             await gateway.post("/model/delete", {"id": item["model_info"]["id"]})
@@ -1015,7 +1121,7 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
     async with create_pool(settings.database_url) as pool:
         actions = {
             "add": add, "approve": approve, "access": set_access, "hours": set_hours,
-            "engine": start_engine, "stop": stop, "remove": remove,
+            "engine": start_engine, "recipes": show_recipes, "stop": stop, "remove": remove,
         }  # fmt: skip
         if args.action in actions:
             await actions[args.action](args, settings, pool)

@@ -110,6 +110,35 @@ The owner of the machine runs one command, once. The administrator does everythi
 - The machine has to reach the platform at its `BASE_URL`: a trial on `127.0.0.1` cannot have
   managed nodes.
 
+### Start it from a recipe
+
+Finding the options with which a model works well on a GPU takes time. Others publish the ones that they have tested, as *recipes*: files that say the engine, its image, the model and its options. In place of copying a long command, give the address of one:
+
+```bash
+./queve-nano node engine lab-1 --from https://recipes.example.org/1.0/recipes/a-gpu/a-model/a-recipe.json
+```
+
+It shows what it is going to start, and asks. **Read it: it is a program of others that is going to run on that machine.** It warns you:
+
+| If | Because |
+|---|---|
+| You do not have that site as the known one | Nobody has checked who publishes it. The recipe only says a name |
+| The GPU is not the one of the recipe | It may not fit, or not start. If it is almost the same one, it can work |
+| The model brings code of its own | That code runs on the machine |
+
+To see the ones for the GPU of a machine, the recommended ones first:
+
+```bash
+./queve-nano node recipes lab-1
+```
+
+- **The name, the price and the rest are yours**: add `--name`, [`--input-price`](#the-price-of-a-model) or any other option to the command, and it wins over the recipe.
+- With `--args`, you add options to the ones of the recipe. The last one wins.
+- `--yes` does not ask, for a script.
+- The same address always starts the same thing: the image and the model never change.
+- The known site is `https://queve-ai.github.io/engines-models/`. To have another one, write its address in `.env`, in `RECIPES_URL`, and run `./queve-nano start`.
+- There can be recipes for vLLM, vLLM-Omni, SGLang and llama.cpp. For the other engines, use the commands of [images, audio and video](images-and-audio.md).
+
 ### Update a model
 
 To update a model, or its engine, is to stop one and start another. It needs two things on the disk of the machine: the **image**, that is the program, and the **weights**, that are the model.

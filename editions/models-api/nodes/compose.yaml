@@ -18,6 +18,7 @@ services:
       TIMEZONE: ${TIMEZONE:-UTC}
       HOLIDAYS: ${HOLIDAYS:-}
       PROFILES: ${COMPOSE_PROFILES}
+      RECIPES_URL: ${RECIPES_URL:-}
       BASE_URL: ${BASE_URL:?create the configuration with nano init, see the README}
       TUNNEL_IMAGE: jpillora/chisel:1.13.1@sha256:4b6e4c590a55d9f6aa733404277d1e5fa5879e9cad324b4a30d9f33dab335c95
       # What Komodo runs on the nodes. The same version as the service `komodo`.
