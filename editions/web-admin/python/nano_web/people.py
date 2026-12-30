@@ -9,8 +9,11 @@ can only read people.
 import asyncio
 import logging
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from http import HTTPStatus
+from typing import Any
 
 import httpx2
 from nano.database import Pool
@@ -45,27 +48,45 @@ def in_domains(email: str, domains: tuple[str, ...]) -> bool:
     return not domains or email.rpartition("@")[2] in domains
 
 
-async def read_people(settings: Settings, **search: str) -> dict[str, Person]:
-    """Everybody who has signed in at least once, or only those of the search."""
-    url = settings.identity_url
+class Reader:
+    """The account of `nano` in Keycloak."""
+
+    def __init__(self, client: httpx2.AsyncClient) -> None:
+        self.client = client
+
+    async def get(self, path: str, **options: str) -> Any:
+        answer = await self.client.get(f"/admin/realms/nano/users{path}", params=options)
+        return answer.raise_for_status().json()
+
+    async def data(self, person: str) -> tuple[dict[str, list[str]], list[str]]:
+        """Their attributes, and the names of their groups."""
+        user, groups = await asyncio.gather(
+            self.get(f"/{person}"), self.get(f"/{person}/groups", max="1000")
+        )
+        return user.get("attributes") or {}, [group["name"] for group in groups]
+
+
+@asynccontextmanager
+async def open_reader(settings: Settings) -> AsyncIterator[Reader]:
     credentials = {
         "grant_type": "client_credentials",
         "client_id": "nano",
         "client_secret": settings.identity_secret,
     }
-    found: dict[str, Person] = {}
-    async with httpx2.AsyncClient(timeout=30) as client:
-        path = f"{url}/realms/nano/protocol/openid-connect/token"
+    async with httpx2.AsyncClient(base_url=settings.identity_url, timeout=30) as client:
+        path = "/realms/nano/protocol/openid-connect/token"
         answer = (await client.post(path, data=credentials)).raise_for_status()
-        headers = {"Authorization": f"Bearer {answer.json()['access_token']}"}
+        client.headers["Authorization"] = f"Bearer {answer.json()['access_token']}"
+        yield Reader(client)
+
+
+async def read_people(settings: Settings, **search: str) -> dict[str, Person]:
+    """Everybody who has signed in at least once, or only those of the search."""
+    found: dict[str, Person] = {}
+    async with open_reader(settings) as reader:
         first = 0
         while True:
-            answer = await client.get(
-                f"{url}/admin/realms/nano/users",
-                params={**search, "first": str(first), "max": str(PAGE)},
-                headers=headers,
-            )
-            users = answer.raise_for_status().json()
+            users = await reader.get("", **search, first=str(first), max=str(PAGE))
             for user in users:
                 # The account of a client, such as the one of `nano`.
                 if user["username"].startswith("service-account-"):

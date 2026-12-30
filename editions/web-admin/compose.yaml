@@ -122,6 +122,7 @@ services:
       IDP_TOKEN_URL: ${IDP_TOKEN_URL}
       IDP_JWKS_URL: ${IDP_JWKS_URL}
       IDP_CLIENT_ID: ${IDP_CLIENT_ID}
+      IDP_SCOPES: ${IDP_SCOPES:-openid profile email}
       IDP_CLIENT_SECRET: ${IDP_CLIENT_SECRET}
       DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?create the configuration with nano init, see the README}
     configs:

@@ -14,7 +14,7 @@ installs, adapts or makes a fork of a smaller edition **has less code to maintai
 Some 120 lines more, in `editions/ai-services`
 
 📊 **[Web admin edition](#the-web-admin-edition)**
-Some 3,000 lines more, in `editions/web-admin`
+Some 3,200 lines more, in `editions/web-admin`
 
 🔌 **[Models API edition](#the-models-api-edition)**
 Some 4,000 lines, in `editions/models-api`
@@ -225,12 +225,12 @@ Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
 | The sign-in, joined to the platform | 7 | 0 | The chat cannot reach the sign-in, because it only accepts HTTPS. The rest of the sign-in is the configuration of Keycloak |
-| Personal quota, and blocking who leaves | 215 | 26 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
-| Page of projects and keys | 898 | 378 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
+| Personal quota, and blocking who leaves | 229 | 26 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
+| Page of projects and keys | 899 | 378 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 908 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 316 | 249 | An administrator adds and removes every member, and changes their limits |
-| Applications that spend for people | 665 | 389 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
-| **Total** | **3009** | **1042** | |
+| Applications that spend for people | 817 | 509 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
+| **Total** | **3176** | **1162** | |
 
 The design is the largest file of the project. The personal quota is also tested with the projects.
 

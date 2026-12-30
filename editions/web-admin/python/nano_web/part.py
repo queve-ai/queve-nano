@@ -37,6 +37,8 @@ MIGRATIONS = (
     """,
     # It spends its own project, that has its name, and not the ones of each person.
     "ALTER TABLE applications ADD own_project boolean NOT NULL DEFAULT false;",
+    # Who can use it, as in `access.py`. Without any, everybody.
+    "ALTER TABLE applications ADD rules text[] NOT NULL DEFAULT '{}';",
 )
 
 PART = Part(

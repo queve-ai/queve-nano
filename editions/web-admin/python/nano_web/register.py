@@ -21,6 +21,7 @@ import httpx2
 from nano.database import Pool, create_pool
 from nano.gateway import PAGE, Gateway, administer
 
+from nano_web import access
 from nano_web.applications import ALL, ANYWHERE, PERSONAL
 from nano_web.people import read_people
 from nano_web.projects import WEEK, budget, identifier
@@ -28,6 +29,7 @@ from nano_web.settings import Settings
 
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 OFFLINE = "offline_access"
+PROVIDER = "organization"  # its name in Keycloak
 # What a person reads before accepting an application that is not trusted.
 TEXTS = Path(__file__).with_name("locale") / "consent.json"
 
@@ -45,6 +47,14 @@ def networks(text: str) -> list[str]:
         return [part if part == ANYWHERE else str(ipaddress.ip_network(part)) for part in found]
     except ValueError as problem:
         message = f"write addresses such as 192.0.2.10 or 192.0.2.0/24, or {ANYWHERE}: {problem}"
+        raise argparse.ArgumentTypeError(message) from problem
+
+
+def rule(text: str) -> str:
+    try:
+        return access.read(text)
+    except ValueError as problem:
+        message = "write ana@example.org, @example.org, group:teachers or department=physics"
         raise argparse.ArgumentTypeError(message) from problem
 
 
@@ -82,6 +92,12 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     add.add_argument(
         "--budget", type=whole_budget, metavar="CREDITS",
         help="with --own-project: the most that all of them can spend each week, or none",
+    )  # fmt: skip
+    add.add_argument(
+        "--allow", action="append", type=rule, metavar="RULE",
+        help="who can use it: ana@example.org, @example.org, group:teachers, or department=physics,"
+        " which the provider of the organization sends. Repeat it for more: one is enough."
+        f" {access.ANYBODY} for everybody, as at the beginning",
     )  # fmt: skip
     add.add_argument(
         "--callback",
@@ -204,6 +220,53 @@ class Identity:
             if answer.status_code != HTTPStatus.NOT_FOUND:
                 answer.raise_for_status()
 
+    async def keep(self, wanted: set[str]) -> None:
+        """What the provider sends that some rule needs, and nothing else."""
+        path = f"identity-provider/instances/{PROVIDER}/mappers"
+        answer = await self.http.get(f"/admin/realms/nano/{path}")
+        if answer.status_code == HTTPStatus.NOT_FOUND:  # people are created in Keycloak
+            return
+        existing = {
+            mapper["config"]["claim"]: mapper["id"]
+            for mapper in answer.raise_for_status().json()
+            if mapper["name"].startswith(access.SENT)
+        }
+        if wanted:
+            # Without it Keycloak ignores them. People can neither see nor change them.
+            profile = (await self.call("GET", "users/profile")).json()
+            if profile.get("unmanagedAttributePolicy") != "ADMIN_EDIT":
+                changed = {**profile, "unmanagedAttributePolicy": "ADMIN_EDIT"}
+                await self.call("PUT", "users/profile", changed)
+        for claim in wanted - existing.keys():
+            mapper = {
+                "name": access.SENT + claim,
+                "identityProviderAlias": PROVIDER,
+                "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+                "config": {
+                    "syncMode": "FORCE", "claim": claim, "user.attribute": access.SENT + claim,
+                },
+            }  # fmt: skip
+            await self.call("POST", path, mapper)
+        if old := existing.keys() - wanted:
+            for claim in old:
+                await self.call("DELETE", f"{path}/{existing[claim]}")
+            await self.forget({access.SENT + claim for claim in old})
+
+    async def forget(self, attributes: set[str]) -> None:
+        first = 0
+        while True:
+            users = (await self.call("GET", f"users?first={first}&max={PAGE}")).json()
+            for user in users:
+                kept = user.get("attributes") or {}
+                if attributes & kept.keys():
+                    user["attributes"] = {
+                        name: value for name, value in kept.items() if name not in attributes
+                    }
+                    await self.call("PUT", f"users/{user['id']}", user)
+            first += PAGE
+            if len(users) < PAGE:
+                return
+
     async def change_secret(self, client: str) -> str:
         found = await self.find(client)
         return str((await self.call("POST", f"clients/{found}/client-secret")).json()["value"])
@@ -289,7 +352,8 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool, identity
         raise ValueError(message)
     async with pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT projects, own_project, sources, trusted FROM applications WHERE name = %s",
+            "SELECT projects, own_project, rules, sources, trusted FROM applications"
+            " WHERE name = %s",
             (args.name,),
         )
         known = await rows.fetchone()
@@ -300,17 +364,29 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool, identity
             async with administer(settings) as gateway:
                 args.whole = await write_project(gateway, args)
         # What is not said stays as it was.
-        before = known or {"sources": [], "trusted": False}
+        before = known or {"rules": [], "sources": [], "trusted": False}
+        args.allow = before["rules"] if args.allow is None else args.allow
+        args.allow = [] if access.ANYBODY in args.allow else list(dict.fromkeys(args.allow))
         args.sources = before["sources"] if args.sources is None else args.sources
         args.trusted = before["trusted"] if args.trusted is None else args.trusted
         # First here: if the rest fails, repeating the command ends it.
         await connection.execute(
-            "INSERT INTO applications (name, url, projects, own_project, sources, trusted)"
-            " VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (name) DO UPDATE SET url = excluded.url,"
-            " projects = excluded.projects, own_project = excluded.own_project,"
+            "INSERT INTO applications (name, url, projects, own_project, rules, sources,"
+            " trusted) VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT (name) DO UPDATE"
+            " SET url = excluded.url, projects = excluded.projects,"
+            " own_project = excluded.own_project, rules = excluded.rules,"
             " sources = excluded.sources, trusted = excluded.trusted",
-            (args.name, args.url, projects, args.own_project, args.sources, args.trusted),
+            (
+                args.name,
+                args.url,
+                projects,
+                args.own_project,
+                args.allow,
+                args.sources,
+                args.trusted,
+            ),
         )
+    await identity.keep(await needed(pool))
     await identity.write_texts()
     secret = await identity.write(client(args))
     asks = not args.trusted and not args.own_project
@@ -319,6 +395,12 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool, identity
     if known:  # What is allowed may be less now. It asks for other ones.
         await end_keys(settings, args.name)
     return secret
+
+
+async def needed(pool: Pool) -> set[str]:
+    async with pool.connection() as connection:
+        rows = await connection.execute("SELECT rules FROM applications")
+        return {claim async for row in rows for claim in access.claims(row["rules"])}
 
 
 async def exists(pool: Pool, application: str) -> None:
@@ -342,6 +424,7 @@ async def remove(settings: Settings, pool: Pool, identity: Identity, application
             "DELETE FROM applications WHERE name = %s RETURNING own_project", (application,)
         )
         row = await rows.fetchone()
+    await identity.keep(await needed(pool))
     return bool(row and row["own_project"])
 
 
@@ -358,7 +441,8 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                     asked = "nobody is asked" if row["own_project"] else asked
                     where = "its own project" if row["own_project"] else ",".join(row["projects"])
                     sources = ",".join(row["sources"]) or "internal network"
-                    print(row["name"], row["url"], where, sources, asked,
+                    who = " or ".join(row["rules"]) or "everybody"
+                    print(row["name"], row["url"], where, sources, asked, who,
                           sep="\t")  # fmt: skip
             return
         identity = Identity(http)
@@ -380,6 +464,11 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
         f"Application registered: {args.name}. It needs these values, and the secret is private:\n"
     )
     print(f"issuer: {settings.issuer}\nclient_id: {args.name}\nclient_secret: {secret}")
+    if access.claims(args.allow):
+        print(
+            "\nWhat the provider of the organization sends about each person is known from the"
+            " next time that they sign in to the platform."
+        )
     if args.own_project:
         print(
             "\nIt receives the name and the email of who signs in, and the platform does not ask"
