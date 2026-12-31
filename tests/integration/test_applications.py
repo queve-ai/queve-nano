@@ -121,7 +121,8 @@ def test_it_spends_as_the_person(  # noqa: PLR0913, PLR0917
     assert set(found) == {name, personal["id"]}  # and not the others of alice
     project = found[name]
     assert project == {
-        "id": name, "uid": project["uid"], "name": "Notes lab", "personal": False, "role": "owner",
+        "id": name, "uid": project["uid"], "name": "Notes lab", "personal": False,
+        "role": "owner", "owner": True,
         "trusted_nodes": True, "models": [MODEL], "limit": 20, "limit_remaining": 20,
         "limit_reset": project["limit_reset"],
     }  # fmt: skip
