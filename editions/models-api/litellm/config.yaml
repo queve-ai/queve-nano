@@ -17,9 +17,9 @@ litellm_settings:
   # Prometheus reads them inside the network of Compose; the entry point does not
   # publish them. Without the labels that identify people: each one has a key and a
   # personal project, which are also labels. The spend of each project is in the database.
-  # The next ones are service_classes.py, credit.py, catalogue.py, connections.py and
-  # leaving.py. A module can replace extension.py, which does nothing.
-  callbacks: [prometheus, service_classes.hook, credit.hook, catalogue.hook, connections.hook, leaving.hook, extension.hook]
+  # The next ones are service_classes.py, credit.py, catalogue.py, connections.py,
+  # leaving.py and payer.py. A module can replace extension.py, which does nothing.
+  callbacks: [prometheus, service_classes.hook, credit.hook, catalogue.hook, connections.hook, leaving.hook, payer.hook, extension.hook]
   require_auth_for_metrics_endpoint: false
   prometheus_exclude_labels:
     - api_key_alias

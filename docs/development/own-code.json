@@ -85,6 +85,14 @@
       "tests/integration/test_leaving.py"
     ]
   },
+  "Whose the spend is": {
+    "code": [
+      "editions/models-api/litellm/payer.py"
+    ],
+    "tests": [
+      "tests/integration/test_payer.py"
+    ]
+  },
   "The models of another platform": {
     "code": [
       "editions/models-api/litellm/connect.py",
