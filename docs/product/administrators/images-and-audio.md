@@ -34,7 +34,7 @@ There are two ways, and it depends on the engine:
 | Engine | How to start it |
 |---|---|
 | [vLLM](https://vllm.ai) and [vLLM-Omni][omni] | With [a recipe](nodes.md#start-it-from-a-recipe) of the report. `./queve-nano node recipes lab-1` lists the ones for your GPU |
-| [stable-diffusion.cpp][sd-cpp] and [audio.cpp][audio-cpp], that also work on old GPUs | With the commands of this page. They do not have recipes yet |
+| [stable-diffusion.cpp][sd-cpp] and [audio.cpp][audio-cpp], that also work on old GPUs | With a recipe too, or with the commands of this page, that have some models already prepared |
 
 For a node with the engine of its owner, they start the engine with [its recipe](engines.md#on-another-machine), and you write the
 price in [`node approve`](nodes.md#with-the-engine-of-its-owner). In the machine of the platform, `ENGINE` does not have `vllm-omni`, `audio-cpp` or `sd-cpp`.

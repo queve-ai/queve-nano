@@ -111,6 +111,34 @@ DOWNLOAD = """\
 {files}        exec /app/llama-server "$$@"
       - llama-cpp
 """
+# With the files of a recipe, these engines receive the ones of the model as options.
+DOWNLOAD_AUDIO = """\
+    entrypoint:
+      - bash
+      - -ec
+      - |
+{files}        exec ./audiocpp_server --model "$$MODEL" "$$@"
+      - audio-cpp
+"""
+# Its image has nothing else to download with.
+DOWNLOAD_IMAGES = """\
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        for file in $$FILES; do
+          IFS="|" read -r url path sum <<< "$$file"
+          echo "# model-source: path: \\"$$path\\", url: \\"$$url\\", sha256: $$sum"
+        done > /tmp/files.dgl
+        echo 'fn main() {{ }}' >> /tmp/files.dgl
+        /sd-cli -M dgl --script /tmp/files.dgl --autodl on --allow-download-dir /models
+        origins=$$(seq -s , -f 'http://tunnel:%g' 20000 21999)
+        exec /sd-server --cors-origins "$$origins" "$$@"
+      - sd-cpp
+"""
+DOWNLOADS = {"audio-cpp": DOWNLOAD_AUDIO, "sd-cpp": DOWNLOAD_IMAGES}
+# The one of the engine, up to its options.
+ENTRYPOINT = re.compile(r"^    entrypoint:\n.*?(?=^    command:)", re.MULTILINE | re.DOTALL)
 FILES = """\
         for file in $$FILES; do
           IFS="|" read -r url path sum <<< "$$file"
@@ -426,9 +454,9 @@ def stack(settings: Settings, node: Row, choice: Row, tunnel: list[str]) -> Row:
         # As it was tested: the ones at the same time share the length of the conversations.
         recipe = recipe.replace("      --parallel ${ENGINE_PARALLEL:-8}\n", "")
         variables["FILES"] = " ".join(choice["files"])
-        recipe = recipe.replace(
-            "    command: >-\n", f"{DOWNLOAD.format(files=FILES)}    command: >-\n", 1
-        )
+        download = DOWNLOADS.get(choice["engine"], DOWNLOAD).format(files=FILES)
+        recipe = ENTRYPOINT.sub("", recipe)
+        recipe = recipe.replace("    command: >-\n", f"{download}    command: >-\n", 1)
         recipe = recipe.replace(
             "    environment:\n", "    environment:\n      FILES: ${FILES}\n", 1
         )

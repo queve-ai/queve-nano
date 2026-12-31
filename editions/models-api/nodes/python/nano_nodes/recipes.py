@@ -23,7 +23,11 @@ ENGINES = {
     "vllm-omni": "vllm-omni",
     "sglang": "sglang",
     "llama.cpp": "llama-cpp",
+    "audio.cpp": "audio-cpp",
+    "sd.cpp": "sd-cpp",
 }
+# It makes them with an interface of its own, that the platform does not know.
+NOT_YET = {("sd-cpp", "video")}
 TYPES = {
     "llm": "chat",
     "embeddings": "embedding",
@@ -49,16 +53,21 @@ OURS = {
     "--schedule-low-priority-values-first", "--default-priority-value", "--enable-metrics",
     "--hf-repo", "--hf-file", "--model-url", "--alias", "--metrics", "--no-slots", "--slots",
 }  # fmt: skip
+# Here they are in the volume of the models.
+CACHES = {"CUDA_CACHE_PATH", "CUDA_CACHE_MAXSIZE"}
 OUR_VARIABLES = {"VLLM_API_KEY", "LLAMA_API_KEY", "HF_TOKEN", "NVIDIA_VISIBLE_DEVICES"}
 IMAGE = re.compile(r"[a-z0-9][a-z0-9._/:-]{0,200}")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 REPOSITORY = re.compile(r"[A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*")
 REVISION = re.compile(r"[0-9a-f]{40}")
+WORD = re.compile(r"[a-z0-9_]{1,60}")
 FILE = re.compile(r"(?!.*\.\.)[A-Za-z0-9][\w./-]*")
 SUM = re.compile(r"[0-9a-f]{64}")
 SPLIT = re.compile(r"(.+)-00001-of-(\d{5})\.gguf")
-# Where llama.cpp keeps them, in the volume of its models.
+# Where each engine keeps them, in the volume of its models.
 FOLDER = "/root/.cache/recipes"
+AUDIO_FOLDER = "/app/models/recipes"
+IMAGE_FOLDER = "/models"
 # The option of each file that is not the model.
 ROLES = {"projector": "--mmproj", "draft": "--spec-draft-model"}
 VARIABLE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -131,6 +140,17 @@ def check_weights(weights: list[Row]) -> None:
         raise ValueError(message)
 
 
+def with_revision(option: str, draft: Row) -> str:
+    """The options of the draft model are a JSON, that can say its version."""
+    try:
+        found = json.loads(option)
+    except json.JSONDecodeError:
+        return option
+    if not isinstance(found, dict) or found.get("model") != draft["repository"]:
+        return option
+    return json.dumps({**found, "revision": draft["revision"]}, separators=(",", ":"))
+
+
 def from_repository(weights: list[Row], options: list[str]) -> tuple[str, list[str]]:
     """The engine downloads it. Another model is only for one of its options, that says which."""
     (model,) = [item for item in weights if item["role"] == "model"]
@@ -138,6 +158,8 @@ def from_repository(weights: list[Row], options: list[str]) -> tuple[str, list[s
         if item is not model and item["repository"] not in " ".join(options):
             message = f"This recipe needs {text(item['role'])}, and its options do not have it."
             raise ValueError(message)
+        if item["role"] == "draft":
+            options = [with_revision(option, item) for option in options]
     return model["repository"], [*options, "--revision", model["revision"]]
 
 
@@ -166,6 +188,48 @@ def from_files(weights: list[Row], options: list[str]) -> tuple[str, list[str], 
             model = f"{FOLDER}/{folder}/{name}"
         else:
             options += [ROLES[role], f"{FOLDER}/{folder}/{name}"]
+    return model, options, files
+
+
+def address_of(item: Row) -> str:
+    where = f"https://huggingface.co/{item['repository']}/resolve/{item['revision']}"
+    return f"{where}/{quote(valid(FILE, item.get('file'), 'a file of the model'))}"
+
+
+def for_audio(found: Row) -> tuple[str, list[str], list[str]]:
+    """audio.cpp has a file with its options. The ones of the model can also be written to it."""
+    (item,) = found["weights"]
+    try:
+        ((config,), request) = (
+            found["files"]["server.json"]["models"],
+            found.get("request") or {},
+        )
+    except KeyError:
+        message = "This recipe does not have the file of options that its engine needs."
+        raise ValueError(message) from None
+    path = f"{AUDIO_FOLDER}/{item['repository']}/{item['revision']}/{item['file']}"
+    options = ["--family", valid(WORD, config["family"], "the family of the model")]
+    options += ["--mode", valid(WORD, config.get("mode") or "offline", "the mode of the engine")]
+    for name, value in (request.get("options") or {}).items():
+        valid(WORD, name, "an option of its requests")
+        options += ["--request-option", f"{name}={value}"]
+    file = f"{address_of(item)}|{path}|{item.get('sha256') or '-'}"
+    return path, options, [file]
+
+
+def for_images(weights: list[Row], options: list[str]) -> tuple[str, list[str], list[str]]:
+    """stable-diffusion.cpp has a model in several files, and an option for each one."""
+    files, model = [], ""
+    for item in weights:
+        name = valid(FILE, item.get("file"), "a file of the model").rpartition("/")[2]
+        if name not in options:
+            message = f"This recipe needs {text(item['role'])}, and its options do not have it."
+            raise ValueError(message)
+        # Its own tool downloads them, and does not make folders.
+        path = f"{IMAGE_FOLDER}/{item['revision'][:12]}-{name}"
+        options = [path if option == name else option for option in options]
+        files.append(f"{address_of(item)}|{path}|{valid(SUM, item.get('sha256'), 'its sha256')}")
+        model = path if item["role"] == "model" else model
     return model, options, files
 
 
@@ -199,8 +263,15 @@ def build(found: Row) -> Recipe:
     options = without(options, OURS)
     files: list[str] = []
     check_weights(found["weights"])
+    if (known, model.get("kind")) in NOT_YET:
+        message = f"A model of {text(model['kind'])} cannot be started yet with {engine['name']}."
+        raise ValueError(message)
     if known == "llama-cpp":
         source, options, files = from_files(found["weights"], options)
+    elif known == "audio-cpp":
+        source, options, files = for_audio(found)
+    elif known == "sd-cpp":
+        source, options, files = for_images(found["weights"], options)
     else:
         source, options = from_repository(found["weights"], options)
     runs_code = bool(found.get("runs_code_of_the_model")) or "--trust-remote-code" in options
@@ -221,7 +292,10 @@ def build(found: Row) -> Recipe:
         options=options,
         files=files,
         environment={
-            name: str(value) for name, value in environment.items() if name not in OUR_VARIABLES
+            name: str(value)
+            for name, value in environment.items()
+            if name not in OUR_VARIABLES
+            and not (known in {"audio-cpp", "sd-cpp"} and name in CACHES)
         },
         type=TYPES.get(str(model.get("kind")), ""),
         # What it does not say is not a no.
@@ -325,6 +399,11 @@ class Offer:
     uses: list[str]  # what it is the first choice for, there
 
 
+def can_start(item: Row) -> bool:
+    engine = ENGINES.get(item["engine"])
+    return bool(engine) and item["kind"] in TYPES and (engine, item["kind"]) not in NOT_YET
+
+
 async def fetch_offers(site: str) -> tuple[list[Offer], list[Gpu]]:
     """The recipes of the last edition of a site, and the GPUs of what cannot start here."""
     try:
@@ -346,13 +425,9 @@ async def fetch_offers(site: str) -> tuple[list[Offer], list[Gpu]]:
                 uses=[text(use) for use in (item.get("chosen") or {}).get("first") or ()],
             )
             for item in found["recipes"]
-            if item["engine"] in ENGINES and item["kind"] in TYPES
+            if can_start(item)
         ]
-        others = [
-            gpus[item["gpu"]]
-            for item in found["recipes"]
-            if item["engine"] not in ENGINES or item["kind"] not in TYPES
-        ]
+        others = [gpus[item["gpu"]] for item in found["recipes"] if not can_start(item)]
         return offers, others
     except (KeyError, IndexError, TypeError, AttributeError, json.JSONDecodeError) as problem:
         message = f"{site} does not have a list of recipes that this version can read."

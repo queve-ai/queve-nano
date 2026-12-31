@@ -104,13 +104,13 @@ of it, its total and when it is renewed. Nobody can be added to it.
 
 ### Requirement: Members managed by the owners
 
-The owners of a project SHALL be able to add, invite and remove its members by their
-email. They MUST NOT see people who are not in their project, or change other projects.
+The owners of a project SHALL be able to add, invite and remove its people by their
+email, and to choose their roles. They MUST NOT see people who are not in their project, or change other projects.
 
 #### Scenario: Invite somebody who has never signed in
 
 - **WHEN** an owner adds an email that has never signed in
-- **THEN** that person joins the project the first time they sign in
+- **THEN** that person joins the project the first time they sign in, with the role that the owner chose
 
 #### Scenario: Somebody who has signed in before
 

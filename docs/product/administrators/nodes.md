@@ -137,7 +137,7 @@ To see the ones for the GPU of a machine, the recommended ones first:
 - `--yes` does not ask, for a script.
 - The same address always starts the same thing: the image and the model never change.
 - The known site is [our report](https://queve-ai.github.io/engines-models/latest/), that also explains why each model is chosen. To have another one, write its address in `.env`, in `RECIPES_URL`, and run `./queve-nano start`.
-- There can be recipes for vLLM, vLLM-Omni, SGLang and llama.cpp. For the other engines, use the commands of [images, audio and video](images-and-audio.md).
+- There can be recipes for [all the engines](engines.md), except to make videos with stable-diffusion.cpp.
 
 ### Update a model
 
