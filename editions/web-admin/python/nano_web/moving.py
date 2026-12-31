@@ -43,17 +43,15 @@ async def move(gateway: Gateway, pool: Pool, project: str) -> None:
                 "INSERT INTO places VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
                 (project, member.id, member.email, role, member.limit),
             )
-        # This says that it is done.
-        await connection.execute("INSERT INTO consumers (project) VALUES (%s)", (project,))
-    log.info("Project %s: %d people moved", project, len(found))
-
-
-async def finish(gateway: Gateway, project: str) -> None:
-    """Without the limits of before, which would count twice."""
-    for member in members.read(await gateway.get("/team/info", team_id=project)):
+    # The limits of before would count twice. In another try, `places` already has them.
+    for member in found:
         if member.limit is not None:
             body = {"team_id": project, "user_id": member.id, "max_budget_in_team": None}
             await gateway.post("/team/member_update", body)
+    async with pool.connection() as connection:
+        # The last thing, because it says that it is done.
+        await connection.execute("INSERT INTO consumers (project) VALUES (%s)", (project,))
+    log.info("Project %s: %d people moved", project, len(found))
 
 
 async def move_all(gateway: Gateway, pool: Pool) -> None:
@@ -64,4 +62,3 @@ async def move_all(gateway: Gateway, pool: Pool) -> None:
         project = team["team_id"]
         if is_shared(team) and project not in done:
             await move(gateway, pool, project)
-            await finish(gateway, project)
