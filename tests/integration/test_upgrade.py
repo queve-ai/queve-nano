@@ -41,6 +41,7 @@ class People:
         self.cuts: dict[str, float] = {}
         self.failures: list[str] = []
         self.long = ""
+        self.long_seconds = 0.0
         self.conversations = 0
         self.stop = threading.Event()
         parts = ("/", "/healthz", "/auth/realms/nano", "/api/openai/v1/models", ANSWERS)
@@ -100,12 +101,14 @@ class People:
 
     def wait_for_a_long_answer(self) -> None:
         body = self.body(max_tokens=2000, ignore_eos=True, stream=True)
+        started = time.monotonic()
         with (
             self.deployment.client() as client,
             client.stream("POST", ANSWERS, headers=self.key, json=body) as answer,
         ):
             for line in answer.iter_lines():
                 self.long = line or self.long
+                self.long_seconds = time.monotonic() - started
 
     def waited_little(self, *, same_engine: bool) -> None:
         print(self.cuts, self.conversations, "the same engine:", same_engine)
@@ -177,7 +180,8 @@ def test_upgrade(tmp_path: Path) -> None:  # noqa: PLR0915
             deployment.script("start")
         assert not people.failures
         assert people.conversations
-        assert people.long == "data: [DONE]"
+        # The gateway waits ten minutes for it.
+        assert people.long == "data: [DONE]", f"it was cut after {people.long_seconds:.0f} s"
         after = containers()
         assert {name for name in after if after[name] != before[name]} == {
             "batches",
