@@ -176,7 +176,7 @@ They have the form `{"error": {"type": "...", "message": "..."}}`:
 | 429 `too_many_mistakes` | Too many wrong credentials from that address | Check the credential, and wait for the seconds of `Retry-After` |
 | 401 `invalid_person` | The token has expired, is of another application, or the user is disabled | Renew it, or ask the user to sign in |
 | 403 `not_allowed` | The administrator has [chosen who can use](../administrators/applications.md#who-can-use-it) your application, and this user cannot | Tell the user, and do not ask again until they sign in another time |
-| 404 `project_not_found` | It does not exist, the user is not a member, or it is not allowed | Read the list of projects again |
+| 404 `project_not_found` | It does not exist, the user is not in it, or it is not allowed | Read the list of projects again |
 | 400 `invalid_request` | The question is not written well | |
 | 503 `busy` | The platform is busy | Repeat it after the seconds of `Retry-After` |
 

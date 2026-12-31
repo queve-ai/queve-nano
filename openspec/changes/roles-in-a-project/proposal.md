@@ -27,7 +27,7 @@ A shared project has three roles, and several people can have each one:
 - **The people of the shared projects, with their role and their limit, are in the database of `nano`.** The team of LiteLLM keeps the budget, the models and the spend of the project.
 - **One limit for each person in each project**, whatever they use. An owner writes one for all the consumers, and can change the one of anybody.
 - A project always has an owner, or somebody invited as one.
-- `./queve-nano projects people` shows and changes them for the administrator, who no longer sees them in LiteLLM.
+- `./queve-nano project people` shows and changes them for the administrator, who no longer sees them in LiteLLM.
 - When it is upgraded, the owners go on as owners, the other members are editors, and each one keeps their limit.
 - The personal projects do not change, nor does the Models API edition.
 

@@ -29,7 +29,7 @@ If you doubt, start with a smaller one: [changing it later](configuration.md#cha
 | **How users enter** | With a key | With the account of the organization, or one that an administrator creates | The same |
 | **Who creates the projects** | Administrators, as teams of [LiteLLM](https://www.litellm.ai) | Administrators, with a command | The same |
 | **Who creates the keys** | Administrators | Each user, in the page | The same. The chat does not need any |
-| **Who adds members and limits what they spend** | Administrators | The owners of each project | The same |
+| **Who adds people to a project and limits what they spend** | Administrators | The owners of each project | The same |
 | **Personal budget** | No | Each user has one | The chat spends from it |
 | **When a user leaves the organization** | Administrators delete their keys | Their keys are blocked by themselves | The same |
 | **How users know what is left** | In [the start page](../users/start.md), or [with the API](../developers/api.md#budget) | Also in the page of the projects | The same |

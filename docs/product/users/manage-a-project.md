@@ -2,39 +2,59 @@
 
 **The Web admin edition and the AI services edition have this**, in the [page of the projects](projects.md). With the Models API edition, the administrator does it.
 
-If you are an owner of a project, you decide who is in it. An administrator creates it, and says who its
-owners are.
+If you are an owner of a project, you decide who is in it and what each one can do. An administrator creates it, and says who its
+first owners are.
 
-Open the project in `/portal`, and the tab *Members*:
+Open the project in `/portal`, and the tab *People*:
 
-![The members of a project, with what each one has spent and their limits](../images/members.png)
+![The people of a project, with the role, what each one has spent and their limits](../images/members.png)
 
-## Add members
+## The three roles
 
-Write their emails, one per line or separated by commas. Use the email of the account with which they
+| | Owner | Editor | Consumer |
+|---|---|---|---|
+| Add and remove people, choose their roles and their limits | ✅ | ❌ | ❌ |
+| Delete the project | ✅ | ❌ | ❌ |
+| Create keys, to use the models from their programs | ✅ | ✅ | Only if you allow it |
+
+- **Owners and editors are the team**, such as the teachers of a course or the people of a laboratory.
+- **Consumers** only use what the project offers, such as the students of the course. They can be thousands.
+- Several people can be owners. A project always has one: the last one cannot leave, nor have another role.
+
+## Add people
+
+Write their emails, one per line or separated by commas, and choose their role. Use the email of the account with which they
 sign in.
 
 - Whoever has signed in before joins at once.
 - The rest stay invited for 30 days, and join the first time they sign in. Until then you can cancel
   the invitation.
 
-The platform does not send emails: tell them the address, and that they can [create their
-keys](projects.md#create-a-key) in the project.
+The platform does not send emails: tell them the address.
+
+To change the role of somebody, press *Change* next to them.
 
 ## What each one spends, and its limit
 
-You see what each member has spent this week, but not what they ask or generate. It can take a minute
+You see what each person has spent this week, but not what they ask or generate. It can take a minute
 to appear.
 
-Anybody can spend all that is left of the project, and then the keys of all its members stop until
-Monday. If you do not want that, press *Change* next to a user and write a weekly limit. Leave it
-empty to remove it.
+Without limits, anybody can spend all that is left of the project, and then it stops for everybody until Monday. To avoid it:
 
-The spend is counted after each answer, so a few requests can pass the limit.
+- **For all the consumers at once**, write a weekly limit in *For all the consumers*. It is for each one of them, and also for the ones that you add later.
+- **For one person**, with any role, press *Change* next to them and write theirs. For a consumer, it takes the place of the one of all.
 
-## Remove a member
+The limit counts all that the person spends in this project, with any key. The spend is counted after each answer, so a few requests can pass it.
 
-Press *Change* next to the user, and remove them. Their keys of the project are deleted at once, and
+## Keys for the consumers
+
+The consumers cannot create keys, unless you turn it on in *For all the consumers*. It is useful, for example, in a programming course.
+
+If you turn it off, the keys that they had in this project are deleted at once.
+
+## Remove somebody
+
+Press *Change* next to them, and remove them. Their keys of the project are deleted at once, and
 it cannot be undone: if they come back, they need new ones. Their personal project and the others do
 not change.
 
@@ -42,8 +62,8 @@ Whoever is disabled in the organization loses all their keys without anybody act
 
 ## Delete the project
 
-At the end of *Members*, press *Delete it…* and write its name. The keys of all its members stop working at once, and also the applications and the batches that use it. **It cannot be undone.** What was spent stays in the platform, for the administrators.
+At the end of *People*, press *Delete it…* and write its name. The keys of everybody in it stop working at once, and also the applications and the batches that use it. **It cannot be undone.** What was spent stays in the platform, for the administrators.
 
 ## What you have to ask an administrator for
 
-Another budget, other models or other owners.
+Another budget or other models.

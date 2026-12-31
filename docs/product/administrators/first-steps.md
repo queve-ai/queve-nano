@@ -92,12 +92,12 @@ asking an administrator.
 
 1. Open <https://127.0.0.1:8443/portal>, and accept the warning about the certificate, that is of the trial itself.
 2. Sign in as `alice`, with the password that `echo $DEV_USER_PASSWORD` shows.
-3. She has a personal project and two shared ones. She owns *Physics lab*, where `bob` is a member with a limit. In *Library
+3. She has a personal project and two shared ones. She owns *Physics lab*, where `bob` is an editor with a limit. In *Library
    assistant* it is the other way round.
 4. [Create a key](../users/projects.md#create-a-key) in one of them, and use it as the one of the example. As owner of *Physics
    lab*, [change the limit](../users/manage-a-project.md) of `bob`.
 
-![The page of the projects of alice: the personal one, one where she is a member, and one that she owns](../images/projects.png)
+![The page of the projects of alice: the personal one, one where she is an editor, and one that she owns](../images/projects.png)
 
 There is more in the guide of the users, [Projects and keys](../users/projects.md), and in the one of the administrators,
 [Users, projects and spend](projects.md).

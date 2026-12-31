@@ -6,8 +6,8 @@ Everything is done with the script `queve-nano`, in a directory with nothing els
 import contextlib
 import json
 import os
-import random
 import re
+import secrets
 import shutil
 import socket
 import subprocess
@@ -38,7 +38,7 @@ def run(*command: str | Path, **options: Any) -> str:
 def quiet_port() -> int:
     """Not one that the system gives: another program could take it until it is used."""
     while True:
-        port = random.randrange(20000, 30000)
+        port = secrets.choice(range(20000, 30000))
         with contextlib.suppress(OSError), socket.create_server(("127.0.0.1", port)):
             return port
 

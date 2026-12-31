@@ -14,7 +14,7 @@ installs, adapts or makes a fork of a smaller edition **has less code to maintai
 Some 120 lines more, in `editions/ai-services`
 
 📊 **[Web admin edition](#the-web-admin-edition)**
-Some 3,200 lines more, in `editions/web-admin`
+Some 3,600 lines more, in `editions/web-admin`
 
 🔌 **[Models API edition](#the-models-api-edition)**
 Some 4,700 lines, in `editions/models-api`
@@ -56,6 +56,7 @@ has no reason here, or if a number is old.
 |---|---|---|---|
 | The base: database, options and start | 269 | 71 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | The credit of a key | 78 | 73 | Whoever only has a key does not know how much is left, until a request is rejected |
+| Whose the spend is | 76 | 72 | Each person has a limit for each thing that they use, and can spend the sum |
 | What each model is for | 188 | 80 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
 | The change of the gateway | 38 | 100 | Some requests are lost in each upgrade, more if there are many users |
 | The models of another platform | 351 | 157 | An administrator looks for the address, the type and the prices of each model, and writes them by hand. And again when they change |
@@ -71,7 +72,7 @@ has no reason here, or if a number is old.
 | Metrics of the nodes and the batches | 48 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 49 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 39 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **4714** | **3230** | |
+| **Total** | **4790** | **3302** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
@@ -97,9 +98,9 @@ Two scripts prepare the components at the start:
 Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/litellm).
 
 - **What it does.** `GET /api/queve/v1/key`, which says how much is left to a key, in the format of OpenRouter. It takes the limit
-  that is going to be exhausted first, of the key, the member or the project.
+  that is going to be exhausted first, of the key, the person or the project.
 - **What exists.** **LiteLLM** answers `/key/info`, but it does not say what is left in the project. `/team/info` says it,
-  and also shows the keys and the spend of the other members. OpenAI has nothing for a key without administration rights.
+  and also shows the keys and the spend of the others. OpenAI has nothing for a key without administration rights.
 - **Remove it when** LiteLLM says what is left to a key.
 
 ### What each model is for
@@ -229,6 +230,15 @@ Where: [`editions/models-api/nodes/litellm`](https://github.com/queve-ai/queve-n
   request, that anybody can write.
 - **Remove it when** LiteLLM can limit a machine of a model to some teams.
 
+### Whose the spend is
+
+Where: [`editions/models-api/litellm/payer.py`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/litellm/payer.py).
+
+- **What it does.** It tells LiteLLM of which person each request is, only from its key: so each person has one limit in each project, whatever they use, and nobody spends in the name of another one.
+- **What exists.** **LiteLLM** has budgets for *end users*, and this uses them. But it believes who calls about who that is. Its limit of the members of a team only counts their own keys, and
+  with thousands of members its teams take seconds.
+- **Remove it when** LiteLLM can take the end user from the key.
+
 ### Metrics of the nodes and the batches
 
 Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/nodes/python/nano_nodes).
@@ -247,9 +257,9 @@ Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-
 | Personal quota, and blocking who leaves | 229 | 26 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
 | Page of projects and keys | 922 | 428 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 908 | 0 | It works the same, without the look of queve |
-| Owners who manage their project | 325 | 249 | An administrator adds and removes every member, and changes their limits |
+| Owners who manage their project | 737 | 342 | An administrator adds and removes everybody, and changes their limits |
 | Applications that spend for people | 817 | 513 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
-| **Total** | **3208** | **1216** | |
+| **Total** | **3620** | **1309** | |
 
 The design is the largest file of the project. The personal quota is also tested with the projects.
 
@@ -289,12 +299,12 @@ Where: [`editions/web-admin/python/nano_web`](https://github.com/queve-ai/queve-
 
 Where: [`editions/web-admin/python/nano_web`](https://github.com/queve-ai/queve-nano/tree/main/editions/web-admin/python/nano_web).
 
-- **What it does.** The command that creates a project, with its owners, and the page where they manage the
-  members, their limits and the invitations.
-- **What exists.** **LiteLLM** needs a commercial licence for administrators of a team, and it only invites
-  people to itself. In **Keycloak**, an owner would have to see everybody, and could not add whoever has never
+- **What it does.** The commands and the page that manage the people of a project: their roles, their limits and the invitations. Who they are is in a table of `nano`.
+- **What exists.** **LiteLLM** needs a commercial licence for administrators of a team, has no more roles than that one, and only invites
+  people to itself. It reads the members of a team as a whole: with 50,000 it takes 28 seconds. In **Keycloak**, an owner would have to see everybody, and could not add whoever has never
   signed in.
-- **Remove it when** LiteLLM opens the administrators of teams.
+- **Remove it when** LiteLLM has roles in its teams without a licence, and teams of thousands of people.
+- `moving.py` is only for the upgrade from the versions before 0.12.
 
 ### Applications that spend for people
 
@@ -307,7 +317,7 @@ Where: [`editions/web-admin/python/nano_web`](https://github.com/queve-ai/queve-
 
 ### The console of the projects
 
-Members create their keys, and owners manage their members, on pages of `nano`. These are the
+People create their keys, and owners manage the people of their projects, on pages of `nano`. These are the
 two decisions behind them, with what was gained and lost, so that they can be reviewed. The
 facts were checked with LiteLLM 1.115.0 and Keycloak 26.8.4, in December 2026.
 
@@ -315,7 +325,7 @@ facts were checked with LiteLLM 1.115.0 and Keycloak 26.8.4, in December 2026.
 
 | Option | For | Against |
 |---|---|---|
-| **Our own page** (chosen) | One place for keys, members, spend and the personal quota. Each person only sees what is theirs. Our design and languages | It is own code to maintain. `nano` has to check who is an owner |
+| **Our own page** (chosen) | One place for keys, people, spend and the personal quota. Each person only sees what is theirs. Our design and languages | It is own code to maintain. `nano` has to check who is an owner |
 | The interface of LiteLLM | No code. It already has keys, teams and spend | Its single sign-on is limited to 5 people without a commercial licence, which is paid, yearly and negotiated for each installation. So is naming the administrators of a team |
 | The console of Keycloak, for the members | No code. An owner can be limited to their group | An owner sees the name and email of the whole organization. Only people who have already signed in can be added. It has neither keys nor spend, and it is made for administrators |
 
@@ -329,11 +339,11 @@ or if an installation has its licence.
 
 | | LiteLLM is the source (chosen) | Keycloak is the source |
 |---|---|---|
-| A change of members or budget | Immediate, there is only one copy | It has to be copied: up to 5 minutes if it is made in Keycloak |
-| Own code | Less: only who the owners are, and who was disabled | A synchronization that creates, corrects and removes teams and members |
+| A change of people or budget | Immediate, there is only one copy of each thing: the people in `nano`, and the budget in LiteLLM | It has to be copied: up to 5 minutes if it is made in Keycloak |
+| Own code | Less: who is in each project, and who was disabled | A synchronization that creates, corrects and removes teams and members |
 | Speed | Reading a project takes 0.03 s | Almost 6 s for some 20 projects without changes, asking Keycloak for the members of each one |
 | Permissions of `nano` in Keycloak | Only to read people | To change the members of any project |
-| Administrators | Projects, budgets and members in LiteLLM | Members in Keycloak, and spend in LiteLLM |
+| Administrators | Projects and budgets in LiteLLM, and people with a command | Members in Keycloak, and spend in LiteLLM |
 | Projects in other services | They have to ask LiteLLM | Any service with the sign-in receives the groups of a person |
 | Projects from the groups of the organization | Own code | Keycloak can map the groups of the external provider |
 | Who changed the members | The log of `nano` | Also the events of Keycloak, but with the account of `nano` for what is done on the page |
@@ -341,7 +351,8 @@ or if an installation has its licence.
 
 It was first made with Keycloak as the source (#66), because owners were going to manage their
 members in its console. With our own page, that reason disappeared, and it was changed (#67)
-before any release.
+before any release. In 0.12 the people of the shared projects left LiteLLM, that could not
+have thousands in a team (#283).
 
 **Review it if** another service needs to know the projects of each person, if they have to
 come from the groups of the organization, or if LiteLLM is replaced.

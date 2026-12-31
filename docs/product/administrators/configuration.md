@@ -18,7 +18,7 @@ on, except for some seconds without an answer, because the entry changes.
 
 - **Going to a smaller edition does not delete any data.** If you choose the larger one again, everything comes back.
 - **From *Models API* to *Web admin***, the teams and the keys that you had still work. The page only shows a project to the
-  users who are members of it with their account.
+  users who are in it with their account.
 
 ## Who helps the users
 
