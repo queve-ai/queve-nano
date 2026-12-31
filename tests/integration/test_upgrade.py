@@ -1,5 +1,6 @@
 """A release, with data, is upgraded to this version, while people use it."""
 
+import re
 import threading
 import time
 from pathlib import Path
@@ -149,6 +150,9 @@ def test_upgrade(tmp_path: Path) -> None:  # noqa: PLR0915
     image = f"queveai/queve-nano:{previous}"
     # It writes the script of that release, which is the one that upgrades.
     run("docker", "run", "--rm", "--user", user, *volume, image, "init", *options)
+    # In a machine with many processors, it takes all of them and the long answer does not end.
+    threads = "services: {llama-cpp: {environment: {LLAMA_ARG_THREADS: 8}}}\n"
+    (tmp_path / "compose.override.yaml").write_text(threads, encoding="utf-8")
     try:
         deployment.script("start")
         deployment.model = deployment.secrets["MODEL_NAME"]  # an upgrade does not change it
@@ -228,15 +232,13 @@ def gateway(deployment: Release) -> httpx2.Client:
 
 def member_key(deployment: Release) -> str:
     """Bob is in the project of Alice, with a limit of 5 credits."""
-    with gateway(deployment) as admin:
-        team = admin.get("/team/info", params={"team_id": "physics-lab"}).json()
-        (bob,) = [
-            member["user_id"]
-            for member in team["team_memberships"]
-            if (member["litellm_budget_table"] or {}).get("max_budget") == 5
-        ]
-        body = {"team_id": "physics-lab", "user_id": bob}
-        return str(admin.post("/key/generate", json=body).raise_for_status().json()["key"])
+    data = {"name": "before", "days": "30"}
+    origin = {"Origin": deployment.base_url}
+    with enter(deployment, "bob") as bob:
+        page = bob.http.post("/portal/projects/physics-lab/keys", data=data, headers=origin)
+    found = re.search(r'id="secret">([^<]+)<', page.raise_for_status().text)
+    assert found
+    return found[1].strip()
 
 
 def keeps_their_place(deployment: Release, key: str) -> None:
