@@ -8,7 +8,6 @@ project, whatever they use.
 It is not only a hook, because LiteLLM checks that budget before the hooks of a request.
 """
 
-import hashlib
 from typing import Any
 
 from fastapi import HTTPException
@@ -16,6 +15,7 @@ from litellm.constants import STANDARD_CUSTOMER_ID_HEADERS
 from litellm.integrations.custom_logger import CustomLogger
 from litellm.proxy import proxy_server
 from litellm.proxy.auth.auth_checks import get_key_object
+from litellm.proxy.utils import hash_token
 from starlette.datastructures import Headers
 
 PERSON = "x-nano-person"  # what a service says
@@ -42,7 +42,7 @@ async def look(headers: Headers) -> str:
     key = key or headers.get("x-api-key", "")
     try:
         found = await get_key_object(
-            hashlib.sha256(key.encode()).hexdigest(),
+            hash_token(key),
             proxy_server.prisma_client,
             proxy_server.user_api_key_cache,
         )
