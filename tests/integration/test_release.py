@@ -3,8 +3,10 @@
 Everything is done with the script `queve-nano`, in a directory with nothing else.
 """
 
+import contextlib
 import json
 import os
+import random
 import re
 import shutil
 import socket
@@ -33,6 +35,14 @@ def run(*command: str | Path, **options: Any) -> str:
     return done.stdout
 
 
+def quiet_port() -> int:
+    """Not one that the system gives: another program could take it until it is used."""
+    while True:
+        port = random.randrange(20000, 30000)
+        with contextlib.suppress(OSError), socket.create_server(("127.0.0.1", port)):
+            return port
+
+
 def free_port() -> int:
     with socket.create_server(("127.0.0.1", 0)) as server:
         port: int = server.getsockname()[1]
@@ -53,8 +63,7 @@ class Release(Stack):
         ports = ("HTTP_PORT", "KEYCLOAK_PORT", "KOMODO_PORT", "LITELLM_PORT", "PROMETHEUS_PORT")
         self.environment = {**os.environ, **dict.fromkeys(ports, "0")}
         self.environment |= {"ENGINE_PORT": "0", "LOGS_PORT": "0"}
-        # Not one that the system gives: another program could take it until it is used.
-        self.environment |= {"LOGS_SYSLOG_PORT": "25140"}
+        self.environment |= {"LOGS_SYSLOG_PORT": str(quiet_port())}
         self.environment |= {"COMPOSE_PROJECT_NAME": PROJECT, "QUEVE_NANO_VERSION": "test"}
 
     @property
