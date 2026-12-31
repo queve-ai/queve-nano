@@ -49,6 +49,10 @@ class Gateway:
         options = {"user_id": person, "return_full_object": "true", "size": str(PAGE)}
         return await self.pages("/key/list", "keys", **options)
 
+    async def project_keys(self, project: str) -> list[Row]:
+        options = {"team_id": project, "return_full_object": "true", "size": str(PAGE)}
+        return await self.pages("/key/list", "keys", **options)
+
     async def info(self, person: str) -> dict[str, list[Row]]:
         """Their projects and their keys. With many projects, `/user/info` is much slower."""
         options = {"user_id": person, "page_size": str(PAGE)}

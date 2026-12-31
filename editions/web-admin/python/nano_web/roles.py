@@ -184,9 +184,9 @@ async def set_rules(pool: Pool, project: str, new: Rules) -> None:
         )
 
 
-async def consumers(pool: Pool, project: str) -> list[Place]:
+async def consumers(pool: Pool, project: str) -> set[str]:
     async with pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT * FROM places WHERE project = %s AND role = 'consumer'", (project,)
+            "SELECT person FROM places WHERE project = %s AND role = 'consumer'", (project,)
         )
-        return [place(row) async for row in rows]
+        return {row["person"] async for row in rows}

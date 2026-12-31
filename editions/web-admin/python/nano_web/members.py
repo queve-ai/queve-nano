@@ -163,8 +163,12 @@ async def set_rules(
     async with administer(settings) as gateway:
         await limits.write(gateway, limits.consumers(project), new.credit)
         if before.have_keys and not new.have_keys:
-            for place in await roles.consumers(pool, project):
-                await end_keys(gateway, project, place.person)
+            # Most of the consumers do not have any.
+            consumers = await roles.consumers(pool, project)
+            keys = await gateway.project_keys(project)
+            found = [key["token"] for key in keys if key["user_id"] in consumers]
+            for start in range(0, len(found), PAGE):
+                await gateway.post("/key/delete", {"keys": found[start : start + PAGE]})
     log.info("Person %s: consumers of %s: %s", owner, project, new)
 
 
