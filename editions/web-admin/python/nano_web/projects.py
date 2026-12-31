@@ -1,8 +1,7 @@
 """The commands of the projects and the people.
 
-A project is a team of LiteLLM, which has its members, its budget and its spend. The only
-thing that LiteLLM cannot say without a commercial licence is who its owners are: they are
-in the metadata of the team.
+A project is a team of LiteLLM, which has its budget, its models and its spend. Who is in it, and
+with which role, is in our database: see `roles.py`.
 """
 
 import argparse
@@ -13,9 +12,9 @@ from http import HTTPStatus
 
 import httpx2
 from nano.database import Pool, create_pool
-from nano.gateway import administer
+from nano.gateway import Gateway, administer
 
-from nano_web import members, people
+from nano_web import limits, members, people, roles
 from nano_web.settings import Settings
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
@@ -95,7 +94,9 @@ async def invite_owners(settings: Settings, pool: Pool, project: str, emails: li
         await connection.execute("DELETE FROM invitations WHERE project = %s", (project,))
         for email in emails:
             await connection.execute(
-                "INSERT INTO invitations VALUES (%s, %s, 'infinity', true)", (project, email)
+                "INSERT INTO invitations (project, email, role, expires_at)"
+                " VALUES (%s, %s, 'owner', 'infinity')",
+                (project, email),
             )
     # If somebody has signed in meanwhile.
     async with administer(settings) as gateway:
@@ -103,6 +104,23 @@ async def invite_owners(settings: Settings, pool: Pool, project: str, emails: li
             for person in (await people.read_people(settings, email=email, exact="true")).values():
                 await people.welcome(gateway, settings, person)
                 await people.accept(gateway, pool, person)
+
+
+async def add(  # noqa: PLR0913
+    gateway: Gateway,
+    pool: Pool,
+    project: str,
+    person: people.Person,
+    role: roles.Role,
+    *,
+    credit: float | None = None,
+) -> None:
+    await roles.add(pool, project, person.id, person.email, role)
+    if credit is not None:
+        await roles.change(pool, project, person.id, role, credit)
+    place = await roles.find(pool, project, person.id)
+    if place:
+        await limits.apply(gateway, place)
 
 
 async def create_project(args: argparse.Namespace, settings: Settings) -> list[str]:
@@ -123,21 +141,20 @@ async def create_project(args: argparse.Namespace, settings: Settings) -> list[s
                 "team_alias": args.name or args.id,
                 "max_budget": args.budget,
                 "budget_duration": WEEK,
-                # Without a limit, but their spend starts again from zero each week.
-                "team_member_budget_duration": WEEK,
                 "models": args.model,
                 "metadata": {
-                    "owners": [owner.id for owner in owners],
                     "labels": args.label,
                     "trusted_nodes": args.trusted_nodes,
                 },
                 "team_member_permissions": people.PERMISSIONS,
             },
         )
-        for owner in owners:
-            await people.join(gateway, args.id, owner.id)
-    async with create_pool(settings.database_url) as pool:
-        await invite_owners(settings, pool, args.id, unknown)
+        async with create_pool(settings.database_url) as pool:
+            await limits.prepare(gateway, args.id, roles.Rules())
+            await roles.set_rules(pool, args.id, roles.Rules())
+            for owner in owners:
+                await add(gateway, pool, args.id, owner, roles.Role.OWNER)
+            await invite_owners(settings, pool, args.id, unknown)
     return unknown
 
 
@@ -156,8 +173,8 @@ async def create_examples(settings: Settings) -> None:
         (person,), _ = await find_owners(settings, [member])
         async with administer(settings) as gateway:
             await people.welcome(gateway, settings, person)
-            await people.join(gateway, project, person.id)
-        await members.limit(settings, project, person.id, 5, "example")
+            async with create_pool(settings.database_url) as pool:
+                await add(gateway, pool, project, person, roles.Role.EDITOR, credit=5)
 
 
 async def execute(args: argparse.Namespace, settings: Settings) -> None:

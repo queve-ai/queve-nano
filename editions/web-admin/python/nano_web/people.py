@@ -21,6 +21,7 @@ from nano.gateway import PAGE, Gateway, Row, administer
 from starlette.requests import Request
 from starlette.responses import Response
 
+from nano_web import limits, roles
 from nano_web.settings import Settings
 
 log = logging.getLogger("nano.people")
@@ -176,33 +177,19 @@ async def join(gateway: Gateway, project: str, person: str) -> None:
     await gateway.post("/team/member_add", {"team_id": project, "member": member}, allow=allow)
 
 
-async def own(gateway: Gateway, project: str, person: str) -> None:
-    answer = await gateway.client.get("/team/info", params={"team_id": project})
-    if answer.status_code == HTTPStatus.NOT_FOUND:  # it was deleted
-        return
-    metadata = answer.raise_for_status().json()["team_info"]["metadata"] or {}
-    owners = sorted({*metadata.get("owners", []), person})
-    await gateway.post(
-        "/team/update", {"team_id": project, "metadata": {**metadata, "owners": owners}}
-    )
-
-
 async def accept(gateway: Gateway, pool: Pool, person: Person) -> None:
     """Put a person who has signed in in the projects to which they are invited."""
     email = person.email.lower()
     async with pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT project, owner FROM invitations WHERE email = %s AND expires_at > now()",
+            "SELECT project, role FROM invitations WHERE email = %s AND expires_at > now()",
             (email,),
         )
-        for project, owner in [(row["project"], row["owner"]) async for row in rows]:
-            await join(gateway, project, person.id)
-            if owner:
-                async with connection.transaction():
-                    # Two owners who sign in at the same time change the same list.
-                    lock = "SELECT pg_advisory_xact_lock(hashtext(%s))"
-                    await connection.execute(lock, (project,))
-                    await own(gateway, project, person.id)
+        for project, role in [(row["project"], row["role"]) async for row in rows]:
+            await roles.add(pool, project, person.id, email, roles.Role(role))
+            place = await roles.find(pool, project, person.id)
+            if place:
+                await limits.apply(gateway, place)
             await connection.execute(
                 "DELETE FROM invitations WHERE project = %s AND email = %s", (project, email)
             )

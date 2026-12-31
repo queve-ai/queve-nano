@@ -1,22 +1,26 @@
 """The members of a project, which its owners manage on the page.
 
-They are in LiteLLM. Only the invitations of who has never signed in are in our database.
+Who they are is in our database (see `roles.py`), and what they have spent, in LiteLLM.
 Whoever calls these functions has to check before that the person is an owner.
 """
 
+import asyncio
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
-from typing import Any
+from http import HTTPStatus
 
 from nano.database import Pool
-from nano.gateway import administer
+from nano.gateway import Gateway, administer
+from psycopg import sql
 
-from nano_web import people
+from nano_web import limits, people, roles
+from nano_web.roles import Role
 from nano_web.settings import Settings
 
 INVITATION_DAYS = 30
+INVITED = 200  # that the page shows
 MAXIMUM = 1_000_000  # credits
 EMAILS = 200  # at most, in one form
 # Only to find mistakes: the identity provider says which ones exist.
@@ -24,13 +28,17 @@ EMAIL = re.compile(r"[^@\s,;<>\"]+@[^@\s,;<>\"]+\.[^@\s,;<>\"]+")
 log = logging.getLogger("nano.members")
 
 
+PAGE = 50  # people in each page: the spend of each one is a request to LiteLLM
+
+
 @dataclass(frozen=True)
 class Member:
     id: str
     email: str
-    owner: bool
+    role: Role
     spend: float
-    limit: float | None
+    limit: float | None  # the one that is applied
+    own_limit: bool  # and not the one of all the consumers
 
     @property
     def stopped(self) -> bool:
@@ -40,30 +48,47 @@ class Member:
 @dataclass(frozen=True)
 class Invitation:
     email: str
+    role: Role
     expires: datetime
 
 
-def read(info: dict[str, Any]) -> list[Member]:
-    """From the answer of LiteLLM about a team."""
-    team = info["team_info"]
-    owners = (team["metadata"] or {}).get("owners", [])
-    spend = {item["user_id"]: item for item in info["team_memberships"]}
-    found = []
-    for member in team["members_with_roles"]:
-        name = member["user_id"]
-        if name == "default_user_id":  # LiteLLM adds it to every team
-            continue
-        own = spend.get(name) or {}
-        found.append(
-            Member(
-                id=name,
-                email=member.get("user_alias") or name,
-                owner=name in owners,
-                spend=own.get("spend") or 0,
-                limit=(own.get("litellm_budget_table") or {}).get("max_budget"),
-            )
-        )
-    return sorted(found, key=lambda member: (-member.spend, member.email))
+@dataclass(frozen=True)
+class Page:
+    members: list[Member]
+    total: int
+    number: int
+
+    @property
+    def last(self) -> int:
+        return max(1, -(-self.total // PAGE))
+
+
+async def spend(gateway: Gateway, project: str, person: str) -> float:
+    """LiteLLM does not know who has not spent anything yet."""
+    options = {"end_user_id": roles.payer(project, person)}
+    answer = await gateway.client.get("/customer/info", params=options)
+    if answer.status_code in {HTTPStatus.BAD_REQUEST, HTTPStatus.NOT_FOUND}:
+        return 0
+    return float(answer.raise_for_status().json()["spend"] or 0)
+
+
+async def complete(gateway: Gateway, place: roles.Place, rules: roles.Rules) -> Member:
+    return Member(
+        id=place.person,
+        email=place.email,
+        role=place.role,
+        spend=await spend(gateway, place.project, place.person),
+        limit=rules.limit(place),
+        own_limit=place.credit is not None,
+    )
+
+
+async def read(gateway: Gateway, pool: Pool, project: str, search: str, number: int) -> Page:
+    """First the owners, and then the editors. With thousands of people, by pages."""
+    rules = await roles.rules(pool, project)
+    places, total = await roles.search(pool, project, search, PAGE, (number - 1) * PAGE)
+    found = await asyncio.gather(*(complete(gateway, place, rules) for place in places))
+    return Page(list(found), total, number)
 
 
 def split_emails(text: str) -> tuple[list[str], list[str]]:
@@ -76,25 +101,30 @@ def split_emails(text: str) -> tuple[list[str], list[str]]:
 async def invitations(pool: Pool, project: str) -> list[Invitation]:
     async with pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT email, expires_at FROM invitations"
-            " WHERE project = %s AND NOT owner AND expires_at > now() ORDER BY email",
-            (project,),
+            "SELECT email, role, expires_at FROM invitations"
+            " WHERE project = %s AND expires_at > now() ORDER BY email LIMIT %s",
+            (project, INVITED),
         )
-        return [Invitation(row["email"], row["expires_at"]) async for row in rows]
+        return [
+            Invitation(row["email"], Role(row["role"]), row["expires_at"]) async for row in rows
+        ]
 
 
-async def add(settings: Settings, pool: Pool, project: str, emails: list[str], owner: str) -> None:
+async def add(  # noqa: PLR0913, PLR0917
+    settings: Settings, pool: Pool, project: str, emails: list[str], role: Role, owner: str
+) -> None:
     """Whoever has signed in before joins now, and the rest when they do it."""
     async with administer(settings) as gateway:
         for email in emails:
             async with pool.connection() as connection:
                 await connection.execute(
-                    "INSERT INTO invitations VALUES (%s, %s, now() + make_interval(days => %s))"
-                    " ON CONFLICT (project, email) DO UPDATE"
-                    " SET expires_at = greatest(invitations.expires_at, excluded.expires_at)",
-                    (project, email, INVITATION_DAYS),
+                    "INSERT INTO invitations (project, email, role, expires_at)"
+                    " VALUES (%s, %s, %s, now() + make_interval(days => %s))"
+                    " ON CONFLICT (project, email) DO UPDATE SET role = excluded.role,"
+                    " expires_at = greatest(invitations.expires_at, excluded.expires_at)",
+                    (project, email, role, INVITATION_DAYS),
                 )
-            log.info("Person %s: invited %s to the project %s", owner, email, project)
+            log.info("Person %s: invited %s to the project %s: %s", owner, email, project, role)
             # After writing it: if they sign in at this moment, one of the two sees the other.
             for person in (await people.read_people(settings, email=email, exact="true")).values():
                 if people.allowed(person, settings.email_domains):
@@ -105,25 +135,55 @@ async def add(settings: Settings, pool: Pool, project: str, emails: list[str], o
 async def cancel(pool: Pool, project: str, email: str, owner: str) -> None:
     async with pool.connection() as connection:
         await connection.execute(
-            "DELETE FROM invitations WHERE project = %s AND email = %s AND NOT owner",
-            (project, email),
+            "DELETE FROM invitations WHERE project = %s AND email = %s", (project, email)
         )
     log.info("Person %s: cancelled the invitation of %s to %s", owner, email, project)
 
 
-async def limit(
-    settings: Settings, project: str, person: str, credit: float | None, owner: str
+async def end_keys(gateway: Gateway, project: str, person: str) -> None:
+    found = [key["token"] for key in await gateway.keys(person) if key["team_id"] == project]
+    if found:
+        await gateway.post("/key/delete", {"keys": found})
+
+
+async def change(  # noqa: PLR0913, PLR0917
+    settings: Settings,
+    pool: Pool,
+    before: roles.Place,
+    role: Role,
+    credit: float | None,
+    owner: str,
 ) -> None:
+    after = replace(before, role=role, credit=credit)
+    await roles.change(pool, before.project, before.person, role, credit)
+    rules = await roles.rules(pool, before.project)
     async with administer(settings) as gateway:
-        body = {"team_id": project, "user_id": person, "max_budget_in_team": credit}
-        await gateway.post("/team/member_update", body)
-    log.info("Person %s: limit of %s in %s: %s", owner, person, project, credit)
+        await limits.apply(gateway, after)
+        if not rules.can_have_keys(role):
+            await end_keys(gateway, before.project, before.person)
+    log.info(
+        "Person %s: %s in %s: %s, limit %s", owner, before.person, before.project, role, credit
+    )
 
 
-async def remove(settings: Settings, project: str, person: str, owner: str) -> None:
-    """LiteLLM also deletes their keys of the project."""
+async def set_rules(
+    settings: Settings, pool: Pool, project: str, new: roles.Rules, owner: str
+) -> None:
+    before = await roles.rules(pool, project)
+    await roles.set_rules(pool, project, new)
     async with administer(settings) as gateway:
-        await gateway.post("/team/member_delete", {"team_id": project, "user_id": person})
+        await limits.write(gateway, limits.consumers(project), new.credit)
+        if before.have_keys and not new.have_keys:
+            for place in await roles.consumers(pool, project):
+                await end_keys(gateway, project, place.person)
+    log.info("Person %s: consumers of %s: %s", owner, project, new)
+
+
+async def remove(settings: Settings, pool: Pool, project: str, person: str, owner: str) -> None:
+    """First here, so that they cannot create another key, and then the ones that they have."""
+    await roles.remove(pool, project, person)
+    async with administer(settings) as gateway:
+        await end_keys(gateway, project, person)
     log.info("Person %s: removed %s from the project %s", owner, person, project)
 
 
@@ -131,6 +191,8 @@ async def delete(settings: Settings, pool: Pool, project: str, owner: str) -> No
     """LiteLLM also deletes its keys. Nobody who was invited joins another one with its name."""
     async with administer(settings) as gateway:
         await gateway.post("/team/delete", {"team_ids": [project]})
-    async with pool.connection() as connection:
-        await connection.execute("DELETE FROM invitations WHERE project = %s", (project,))
+    async with pool.connection() as connection, connection.transaction():
+        for table in ("invitations", "places", "consumers"):
+            query = sql.SQL("DELETE FROM {} WHERE project = %s").format(sql.Identifier(table))
+            await connection.execute(query, (project,))
     log.info("Person %s: deleted the project %s", owner, project)

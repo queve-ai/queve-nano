@@ -40,8 +40,20 @@ class Place:
         return self.role is Role.OWNER
 
 
-def can_have_keys(role: Role, *, consumers_have_keys: bool) -> bool:
-    return role is not Role.CONSUMER or consumers_have_keys
+@dataclass(frozen=True)
+class Rules:
+    """What the owners of a project choose for all its consumers."""
+
+    credit: float | None = None
+    have_keys: bool = False
+
+    def limit(self, place: Place) -> float | None:
+        if place.credit is None and place.role is Role.CONSUMER:
+            return self.credit
+        return place.credit
+
+    def can_have_keys(self, role: Role) -> bool:
+        return role is not Role.CONSUMER or self.have_keys
 
 
 def payer(project: str, person: str) -> str:
@@ -62,11 +74,52 @@ async def find(pool: Pool, project: str, person: str) -> Place | None:
     return place(row) if row else None
 
 
-async def of_person(pool: Pool, person: str) -> dict[str, Place]:
-    """Their projects."""
+@dataclass(frozen=True)
+class Mine:
+    """A project, as one of its people sees it."""
+
+    role: Role
+    can_have_keys: bool
+    people: int
+
+
+async def mine(pool: Pool, person: str) -> dict[str, Mine]:
     async with pool.connection() as connection:
-        rows = await connection.execute("SELECT * FROM places WHERE person = %s", (person,))
-        return {row["project"]: place(row) async for row in rows}
+        rows = await connection.execute(
+            "SELECT project, role, have_keys, (SELECT count(*) FROM places AS others"
+            " WHERE others.project = places.project) AS people"
+            " FROM places LEFT JOIN consumers USING (project) WHERE person = %s",
+            (person,),
+        )
+        found = {}
+        async for row in rows:
+            role, have_keys = Role(row["role"]), bool(row["have_keys"])
+            able = Rules(have_keys=have_keys).can_have_keys(role)
+            found[row["project"]] = Mine(role, able, row["people"])
+        return found
+
+
+async def rules(pool: Pool, project: str) -> Rules:
+    async with pool.connection() as connection:
+        rows = await connection.execute("SELECT * FROM consumers WHERE project = %s", (project,))
+        row = await rows.fetchone()
+    return Rules(row["credit"], row["have_keys"]) if row else Rules()
+
+
+async def search(
+    pool: Pool, project: str, text: str, most: int, skip: int
+) -> tuple[list[Place], int]:
+    """Those whose email has a text, and how many there are."""
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT *, count(*) OVER () AS total FROM places"
+            " WHERE project = %s AND strpos(email, %s) > 0"
+            " ORDER BY array_position(ARRAY['owner', 'editor', 'consumer'], role), email"
+            " LIMIT %s OFFSET %s",
+            (project, text.lower(), most, skip),
+        )
+        found = [row async for row in rows]
+    return [place(row) for row in found], found[0]["total"] if found else 0
 
 
 async def lock(connection: Connection, project: str) -> None:
@@ -93,14 +146,14 @@ async def add(pool: Pool, project: str, person: str, email: str, role: Role) -> 
         )
 
 
-async def change(pool: Pool, project: str, person: str, role: Role) -> None:
+async def change(pool: Pool, project: str, person: str, role: Role, credit: float | None) -> None:
     async with pool.connection() as connection, connection.transaction():
         await lock(connection, project)
         if role is not Role.OWNER:
             await keep_an_owner(connection, project, person)
         await connection.execute(
-            "UPDATE places SET role = %s WHERE project = %s AND person = %s",
-            (role, project, person),
+            "UPDATE places SET role = %s, credit = %s WHERE project = %s AND person = %s",
+            (role, credit, project, person),
         )
 
 
@@ -111,3 +164,20 @@ async def remove(pool: Pool, project: str, person: str) -> None:
         await connection.execute(
             "DELETE FROM places WHERE project = %s AND person = %s", (project, person)
         )
+
+
+async def set_rules(pool: Pool, project: str, new: Rules) -> None:
+    async with pool.connection() as connection:
+        await connection.execute(
+            "INSERT INTO consumers VALUES (%s, %s, %s) ON CONFLICT (project) DO UPDATE"
+            " SET credit = excluded.credit, have_keys = excluded.have_keys",
+            (project, new.credit, new.have_keys),
+        )
+
+
+async def consumers(pool: Pool, project: str) -> list[Place]:
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT * FROM places WHERE project = %s AND role = 'consumer'", (project,)
+        )
+        return [place(row) async for row in rows]
