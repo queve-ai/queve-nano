@@ -266,7 +266,6 @@ curl https://ai.example.org/api/queve/v1/key -H "Authorization: Bearer $KEY"
       "uid": "4f0c1d6be2a94e0b8c1d5a7f3e9b2c60",
       "name": "Physics lab",
       "personal": false,
-      "owner": true,
       "trusted_nodes": false
     }
   }

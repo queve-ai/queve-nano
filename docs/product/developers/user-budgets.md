@@ -64,7 +64,7 @@ curl https://ai.example.org/api/queve/v1/applications/projects \
       "uid": "4f0c1d6be2a94e0b8c1d5a7f3e9b2c60",
       "name": "Physics lab",
       "personal": false,
-      "owner": true,
+      "role": "owner",
       "trusted_nodes": false,
       "models": null,
       "limit": 20,
@@ -76,6 +76,7 @@ curl https://ai.example.org/api/queve/v1/applications/projects \
 ```
 
 - `id` is for the addresses. **For your data, use `uid`**: it is another one if a project is deleted and created again with the same name.
+- `role` is what the user can do in the project: `owner`, `editor` or `consumer`. It is `null` in the project of your application, where nobody has one.
 - `trusted_nodes`: the project has sensitive data, and only uses the [nodes of trust](../administrators/look-after-nodes.md).
 - `models`: the names that can be asked for, or `null` if there is no restriction.
 - `limit`, `limit_remaining` and `limit_reset`, in credits, are of what is going to be exhausted first: the project, or the user in it. They are `null` without a limit.

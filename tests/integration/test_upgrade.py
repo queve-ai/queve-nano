@@ -131,7 +131,7 @@ def latest() -> str:
     return found if tuple(map(int, found.split("."))) >= FIRST_WITH_EDITIONS else "test"
 
 
-def test_upgrade(tmp_path: Path) -> None:
+def test_upgrade(tmp_path: Path) -> None:  # noqa: PLR0915
     run("docker", "build", "--build-arg", "RELEASE=test", "--tag", IMAGE, ".", cwd=ROOT)
     previous = latest()
     deployment = Release(tmp_path)
@@ -151,6 +151,7 @@ def test_upgrade(tmp_path: Path) -> None:
         deployment.model = deployment.secrets["MODEL_NAME"]  # an upgrade does not change it
         deployment.compose("exec", "-T", "web", "nano", "examples")
         with_data(deployment)
+        key = member_key(deployment)
         assert version(deployment) == previous
 
         engine = deployment.compose("ps", "--quiet", "llama-cpp")
@@ -187,6 +188,7 @@ def test_upgrade(tmp_path: Path) -> None:
         assert all(len(found.split()) == 1 for found in after.values())
 
         check(deployment)
+        keeps_their_place(deployment, key)
 
         # And back, with the copy that the upgrade made: the files of that release are other ones.
         (copy,) = (tmp_path / "backups").iterdir()
@@ -213,6 +215,44 @@ def with_data(deployment: Release) -> None:
     admin.post("clients", json={"clientId": "wiki"}).raise_for_status()
     (chat,) = admin.get("clients", params={"clientId": "chat"}).json()
     admin.put(f"clients/{chat['id']}", json={"description": "Changed"}).raise_for_status()
+
+
+def gateway(deployment: Release) -> httpx2.Client:
+    headers = {"Authorization": f"Bearer {deployment.secrets['LITELLM_MASTER_KEY']}"}
+    return httpx2.Client(base_url=deployment.url("litellm", 4000), headers=headers, timeout=60)
+
+
+def member_key(deployment: Release) -> str:
+    """Bob is in the project of Alice, with a limit of 5 credits."""
+    with gateway(deployment) as admin:
+        team = admin.get("/team/info", params={"team_id": "physics-lab"}).json()
+        (bob,) = [
+            member["user_id"]
+            for member in team["team_memberships"]
+            if (member["litellm_budget_table"] or {}).get("max_budget") == 5
+        ]
+        body = {"team_id": "physics-lab", "user_id": bob}
+        return str(admin.post("/key/generate", json=body).raise_for_status().json()["key"])
+
+
+def keeps_their_place(deployment: Release, key: str) -> None:
+    headers = {"Authorization": f"Bearer {key}"}
+    with deployment.client() as client:
+        found = client.get("/api/queve/v1/key", headers=headers).raise_for_status().json()["data"]
+        body = {"model": deployment.model, "messages": [{"role": "user", "content": "Hello"}]}
+        assert client.post(ANSWERS, headers=headers, json=body).status_code == 200
+    assert found["limit"] == 5
+    with enter(deployment, "bob") as bob:
+        page = bob.http.get("/portal/projects/physics-lab", headers={"Accept-Language": "en"})
+        assert "Editor" in page.text
+    with enter(deployment, "alice") as alice:
+        page = alice.http.get("/portal/projects/physics-lab/members")
+        assert page.status_code == 200
+        assert "bob@example.org" in page.text
+    with gateway(deployment) as admin:  # it would count twice
+        team = admin.get("/team/info", params={"team_id": "physics-lab"}).json()
+        budgets = [member["litellm_budget_table"] or {} for member in team["team_memberships"]]
+        assert not any(budget.get("max_budget") for budget in budgets)
 
 
 def check(deployment: Release) -> None:

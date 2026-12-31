@@ -62,7 +62,7 @@ def test_an_owner_deletes_their_project(
          "--owner", "alice@example.org")  # fmt: skip
     path, origin = f"/portal/projects/{name}", {"Origin": stack.base_url}
     with enter(stack, "alice") as alice, enter(stack, "bob") as bob:
-        new = {"emails": "bob@example.org, nobody@example.org"}
+        new = {"emails": "bob@example.org, nobody@example.org", "role": "editor"}
         alice.http.post(f"{path}/members", data=new, headers=origin)
         page = bob.http.post(
             f"{path}/keys", data={"name": "mine", "days": "30"}, headers=origin
