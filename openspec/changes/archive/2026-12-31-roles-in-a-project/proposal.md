@@ -38,6 +38,7 @@ A shared project has three roles, and several people can have each one:
 - **The key says who pays, and never who calls.** `payer.py`, in the gateway, removes the headers with which a caller can say who the end user is, and writes its own from the key: LiteLLM reads that header before anything of the body. A key of a person is of that person. A key of a service of the platform has to say who asks, or it is rejected. Any other key only spends from its project.
 - **It is not a hook of LiteLLM.** The budget is checked in the authentication, before the hooks of a request.
 - **`nano` creates and deletes the keys as the administrator**, after checking the role, because LiteLLM only lets the members of a team create them.
+- **A key also says the role of its person.** The gateway does not read the database of `nano`, so the role is written next to the limit, in the end user of LiteLLM.
 - **The applications receive `role`, and also `owner` until 0.13**, so that the ones that were made before do not lose their owners without an error.
 
 ## Discarded

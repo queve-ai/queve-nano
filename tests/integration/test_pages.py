@@ -279,6 +279,9 @@ def test_consumers(
         # One of them can have another limit, and then the one of all does not change it.
         limits = {"role": "consumer", "limit": "3"}
         assert post(alice, f"/members/{bob_id}", **limits).status_code == 303
+        own = {"Authorization": f"Bearer {secret}"}
+        found = public.get("/api/queve/v1/key", headers=own).json()["data"]
+        assert (found["project"]["role"], found["limit"]) == ("consumer", 3)
         assert post(alice, "/consumers", limit="0", have_keys="yes").status_code == 303
         assert chat(public, secret, "Hello").status_code == 200
 

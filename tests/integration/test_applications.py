@@ -144,7 +144,8 @@ def test_it_spends_as_the_person(  # noqa: PLR0913, PLR0917
     own = public.get("/api/queve/v1/key", headers=headers).json()["data"]
     assert own["person"] == {"id": info["user_id"]}
     assert own["project"] == {
-        field: project[field] for field in ("id", "uid", "name", "personal", "trusted_nodes")
+        field: project[field]
+        for field in ("id", "uid", "name", "personal", "role", "trusted_nodes")
     }
 
     # Another one replaces it, and the first one goes on for some minutes.
