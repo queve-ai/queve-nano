@@ -8,8 +8,8 @@ Users sign in with [Keycloak](https://www.keycloak.org). Everything that they sp
 | | Personal project | Shared project |
 |---|---|---|
 | Who creates it | The platform, the first time that the user signs in | An administrator, with a command |
-| Who spends from it | That user: their chat and their keys | Its members, with their keys |
-| Who changes the members | Nobody | Its owners, [in the page](../users/manage-a-project.md) |
+| Who spends from it | That user: their chat and their keys | Its people, with their keys |
+| Who chooses its people | Nobody | Its owners, [in the page](../users/manage-a-project.md), and the administrators, [with a command](#the-people-of-a-project) |
 | Budget | The same for everybody, unless an administrator changes one | The one that the administrator chooses |
 
 ## Users
@@ -55,10 +55,37 @@ carol@example.org will be an owner when they sign in for the first time.
 - With sensitive data, add `--trusted-nodes`: of the machines that their owners lend, it only uses
   [the ones of trust](look-after-nodes.md#which-projects-use-a-node).
 
-The platform does not send emails: tell the owners the address, which ends in `/portal`. There they see their project, create their keys and [invite the
-other members](../users/manage-a-project.md):
+The platform does not send emails: tell the owners the address, which ends in `/portal`. There they see their project, create their keys and [add the
+other people](../users/manage-a-project.md):
 
 ![The page of the projects of an owner, with the personal one and the new one](../images/project-owner.png)
+
+## The people of a project
+
+Each one has a role, that says what they can do there:
+
+| | Owner | Editor | Consumer |
+|---|---|---|---|
+| Add and remove people, choose their roles and their limits | ✅ | ❌ | ❌ |
+| Delete the project | ✅ | ❌ | ❌ |
+| Create keys for the API | ✅ | ✅ | Only if an owner allows it |
+
+The owners do it in the page. You need this if the only owner has left, or to prepare a project for others:
+
+```bash
+./queve-nano project people physics-lab
+./queve-nano project role physics-lab dan@example.org owner
+./queve-nano project remove physics-lab carol@example.org
+```
+
+- `people` lists them, with their role, what they have spent this week and their limit. Who has never signed in is there as *invited*.
+- `role` adds somebody, or changes the role of who is already there.
+- `remove` takes them out, and deletes their keys of that project.
+- **A project always has an owner**: the last one cannot be removed, nor have another role. Make somebody else an owner first.
+
+LiteLLM does not know who is in a shared project: what you change in *Members*, there, does nothing.
+
+A project can have tens of thousands of consumers, such as everybody in an organization.
 
 ## Change or delete a project
 
@@ -69,16 +96,13 @@ personal projects:
 
 Press the name of a project to open it:
 
-![The settings of a project in LiteLLM, with its owners in the metadata](../images/litellm-team-settings.png)
+![The settings of a project in LiteLLM](../images/litellm-team-settings.png)
 
 - **To change its budget or its models**, open *Settings* and press *Edit Settings*.
-- **To change its members**, use *Members*. Its owners can also do it, in the page.
-- **To change its owners**, press *Edit Settings* and change `owners`, in the metadata. They are the identifiers of the users, which are in Keycloak.
+- **To change its people**, do not use LiteLLM: see [the people of a project](#the-people-of-a-project).
 - **To delete it**, use the bin of the list of teams. Its owners can also do it, in the page.
 
 The changes are immediate.
-
-Removing a member deletes their keys of that project.
 
 To limit what one key can spend in some hours, besides the budget of its project, see [how to do it in
 LiteLLM](projects-in-litellm.md#limit-what-a-key-spends-in-some-hours).

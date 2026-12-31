@@ -1,0 +1,9 @@
+{% macro role_name(role) %}{{ {"owner": _("Owner"), "editor": _("Editor"), "consumer": _("Consumer")}[role] }}{% endmacro %}
+{% macro choose(roles, chosen) %}
+<fieldset class="roles"><legend>{{ _("Role") }}</legend>
+{% for role in roles %}
+<label><input type="radio" name="role" value="{{ role }}"{% if role == chosen %} checked{% endif %}> <b>{{ role_name(role) }}</b>
+<span class="help">{{ {"owner": _("Also manages the people, the limits and the project."), "editor": _("Uses the project and creates keys."), "consumer": _("Only uses what the project offers. For example, the students of a course.")}[role] }}</span></label>
+{% endfor %}
+</fieldset>
+{% endmacro %}

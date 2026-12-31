@@ -39,6 +39,27 @@ MIGRATIONS = (
     "ALTER TABLE applications ADD own_project boolean NOT NULL DEFAULT false;",
     # Who can use it, as in `access.py`. Without any, everybody.
     "ALTER TABLE applications ADD rules text[] NOT NULL DEFAULT '{}';",
+    """
+    -- Who is in each shared project. The ones from before arrive from LiteLLM: see `roles.py`.
+    CREATE TABLE places (
+        project text NOT NULL,
+        person text NOT NULL,
+        email text NOT NULL,
+        role text NOT NULL CHECK (role IN ('owner', 'editor', 'consumer')),
+        credit double precision CHECK (credit >= 0),
+        PRIMARY KEY (project, person)
+    );
+    CREATE INDEX ON places (person);
+    -- What its owners choose for all its consumers.
+    CREATE TABLE consumers (
+        project text PRIMARY KEY,
+        credit double precision CHECK (credit >= 0),
+        have_keys boolean NOT NULL DEFAULT false
+    );
+    ALTER TABLE invitations ADD role text NOT NULL DEFAULT 'editor'
+        CHECK (role IN ('owner', 'editor', 'consumer'));
+    UPDATE invitations SET role = 'owner' WHERE owner;
+    """,
 )
 
 PART = Part(

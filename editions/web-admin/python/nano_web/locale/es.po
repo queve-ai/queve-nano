@@ -44,9 +44,6 @@ msgstr "Solo tuyo"
 msgid "Owner"
 msgstr "Propietario"
 
-msgid "Member"
-msgstr "Miembro"
-
 msgid "Personal project"
 msgstr "Proyecto personal"
 
@@ -72,12 +69,6 @@ msgstr "Para entrar en uno, pide a su propietario que te añada con este correo:
 
 msgid "Project"
 msgstr "Proyecto"
-
-#, python-format
-msgid "With %(num)s member"
-msgid_plural "Shared by %(num)s members"
-msgstr[0] "Con %(num)s miembro"
-msgstr[1] "Compartido por %(num)s miembros"
 
 msgid "Your chat and the keys that you create here spend from it."
 msgstr "De él gastan tu chat y las claves que crees aquí."
@@ -225,9 +216,6 @@ msgstr "Secciones del proyecto"
 msgid "Keys"
 msgstr "Claves"
 
-msgid "Members"
-msgstr "Miembros"
-
 msgid "Person"
 msgstr "Persona"
 
@@ -250,9 +238,6 @@ msgstr "Límite alcanzado"
 msgid "Change %(name)s"
 msgstr "Cambiar %(name)s"
 
-msgid "You see what each member spends, not what they ask or generate."
-msgstr "Ves lo que gasta cada miembro, no lo que pregunta ni lo que genera."
-
 msgid "Invited"
 msgstr "Invitados"
 
@@ -262,9 +247,6 @@ msgstr "Cancelar"
 #, python-format
 msgid "Cancel %(name)s"
 msgstr "Cancelar %(name)s"
-
-msgid "Add members"
-msgstr "Añadir miembros"
 
 #, python-format
 msgid "Nobody has been added. Check this: %(words)s"
@@ -279,9 +261,6 @@ msgstr "Uno por línea, o separados por comas. Quien nunca haya entrado queda in
 
 msgid "Add"
 msgstr "Añadir"
-
-msgid "Weekly limit of this member (credits)"
-msgstr "Límite semanal de este miembro (créditos)"
 
 msgid "Empty, they can spend all that is left of the project."
 msgstr "Vacío, puede gastar todo lo que quede del proyecto."
@@ -308,11 +287,6 @@ msgstr "Borrarlo…"
 msgid "Delete %(name)s"
 msgstr "Borrar %(name)s"
 
-msgid "It has %(num)s member."
-msgid_plural "It has %(num)s members."
-msgstr[0] "Tiene %(num)s miembro."
-msgstr[1] "Tiene %(num)s miembros."
-
 msgid "The keys of all of them stop working at once, and also the applications and the batches that use this project. It cannot be undone."
 msgstr "Las claves de todos dejan de funcionar al momento, y también las aplicaciones y los lotes que usen este proyecto. No se puede deshacer."
 
@@ -321,3 +295,85 @@ msgstr "Ese no es su nombre. No se ha borrado nada."
 
 msgid "To delete it, write its name: %(name)s"
 msgstr "Para borrarlo, escribe su nombre: %(name)s"
+
+msgid "It has %(num)s person."
+msgid_plural "It has %(num)s people."
+msgstr[0] "Tiene %(num)s persona."
+msgstr[1] "Tiene %(num)s personas."
+
+msgid "With %(num)s person"
+msgid_plural "Shared by %(num)s people"
+msgstr[0] "Con %(num)s persona"
+msgstr[1] "Compartido por %(num)s personas"
+
+msgid "Add people"
+msgstr "Añadir personas"
+
+msgid "Also manages the people, the limits and the project."
+msgstr "Además gestiona las personas, los límites y el proyecto."
+
+msgid "An owner of this project decides if its consumers can have keys, and now they cannot."
+msgstr "Un propietario del proyecto decide si sus consumidores pueden tener claves, y ahora no pueden."
+
+msgid "Consumer"
+msgstr "Consumidor"
+
+msgid "Editor"
+msgstr "Editor"
+
+msgid "Empty, a consumer has the one of all of them, %(limit)s, and the others can spend all that is left of the project."
+msgstr "Vacío, un consumidor tiene el de todos ellos, %(limit)s, y los demás pueden gastar todo lo que queda del proyecto."
+
+msgid "Empty, each one can spend all that is left of the project. You can give another limit to one of them."
+msgstr "Vacío, cada uno puede gastar todo lo que queda del proyecto. A cualquiera le puedes poner otro límite."
+
+msgid "For all the consumers"
+msgstr "Para todos los consumidores"
+
+msgid "If you take it away, the keys that they have are deleted."
+msgstr "Si lo quitas, se borran las claves que tengan."
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "Nobody has that email in this project."
+msgstr "Nadie tiene ese correo en este proyecto."
+
+msgid "Nothing has changed: they are the only owner. Make somebody else an owner first."
+msgstr "No ha cambiado nada: no hay más propietarios. Antes, haz propietario a otra persona."
+
+msgid "Only uses what the project offers. For example, the students of a course."
+msgstr "Solo usa lo que ofrece el proyecto. Por ejemplo, los estudiantes de una asignatura."
+
+msgid "Page %(number)s of %(last)s"
+msgstr "Página %(number)s de %(last)s"
+
+msgid "Pages"
+msgstr "Páginas"
+
+msgid "People"
+msgstr "Personas"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Search by email"
+msgstr "Buscar por correo"
+
+msgid "They can create keys, to use the models from their programs"
+msgstr "Pueden crear claves, para usar los modelos desde sus programas"
+
+msgid "Uses the project and creates keys."
+msgstr "Usa el proyecto y crea claves."
+
+msgid "Weekly limit of each consumer (credits)"
+msgstr "Límite semanal de cada consumidor (créditos)"
+
+msgid "Weekly limit of this person (credits)"
+msgstr "Límite semanal de esta persona (créditos)"
+
+msgid "You see what each person spends, not what they ask or generate."
+msgstr "Ves lo que gasta cada persona, no lo que pregunta ni lo que genera."

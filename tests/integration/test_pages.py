@@ -8,7 +8,7 @@ import httpx2
 
 from .browser import Browser
 from .conftest import Keycloak, Stack, chat
-from .test_projects import members
+from .test_projects import places
 
 
 def enter(stack: Stack, username: str) -> Browser:
@@ -62,7 +62,7 @@ def test_an_owner_deletes_their_project(
          "--owner", "alice@example.org")  # fmt: skip
     path, origin = f"/portal/projects/{name}", {"Origin": stack.base_url}
     with enter(stack, "alice") as alice, enter(stack, "bob") as bob:
-        new = {"emails": "bob@example.org, nobody@example.org"}
+        new = {"emails": "bob@example.org, nobody@example.org", "role": "editor"}
         alice.http.post(f"{path}/members", data=new, headers=origin)
         page = bob.http.post(
             f"{path}/keys", data={"name": "mine", "days": "30"}, headers=origin
@@ -200,9 +200,10 @@ def test_members(
 
         # Bob, who has signed in before, joins now. Carla waits.
         new = f"carla-{name}@example.org"
-        assert post(alice, "/members", emails="bob@example.org, carla") == 422
+        editor = {"role": "editor"}
+        assert post(alice, "/members", emails="bob@example.org, carla", **editor) == 422
         assert bob.http.get(project).status_code == 404
-        assert post(alice, "/members", emails=f"Bob@example.org, {new}") == 303
+        assert post(alice, "/members", emails=f"Bob@example.org, {new}", **editor) == 303
         page = alice.http.get(f"{project}/members", headers=origin).text
         assert page.index("<b>bob@example.org</b>") < page.index("Invited") < page.index(new)
         assert bob.http.get(project).status_code == 200
@@ -211,8 +212,12 @@ def test_members(
         for path in ("/members", f"/members/{bob_id}"):
             assert bob.http.get(project + path).status_code == 404
         assert "/members" not in bob.http.get(project).text
-        forms = {"/members": {"emails": new}, "/cancel": {"email": new}}
-        forms |= {f"/members/{bob_id}": {"limit": "9"}, f"/members/{bob_id}/remove": {}}
+        forms = {"/members": {"emails": new, **editor}, "/cancel": {"email": new}}
+        forms |= {
+            f"/members/{bob_id}": {"limit": "9", **editor},
+            "/consumers": {},
+            f"/members/{bob_id}/remove": {},
+        }
         for path, form in forms.items():
             assert post(bob, path, **form) == 404
             assert alice.http.post(project + path, data=form).status_code == 403  # another site
@@ -223,10 +228,10 @@ def test_members(
         secret = page.partition('id="secret">')[2].partition("<")[0]
         assert chat(public, secret, "Hello").status_code == 200
         for wrong in ("-1", "nan", "many"):
-            assert post(alice, f"/members/{bob_id}", limit=wrong) == 422
-        assert post(alice, f"/members/{bob_id}", limit="0.0000001") == 303
+            assert post(alice, f"/members/{bob_id}", limit=wrong, **editor) == 422
+        assert post(alice, f"/members/{bob_id}", limit="0.0000001", **editor) == 303
         assert stops(public, secret)
-        assert post(alice, f"/members/{bob_id}", limit="") == 303
+        assert post(alice, f"/members/{bob_id}", limit="", **editor) == 303
         assert chat(public, secret, "Hello").status_code == 200
 
         # And the budget of the project stops everybody.
@@ -239,7 +244,9 @@ def test_members(
         assert chat(public, secret, "Hello").status_code == 401
         assert bob.http.get(project).status_code == 404
         alice_id = personal(alice).rpartition("personal-")[2]
-        assert post(alice, f"/members/{alice_id}/remove") == 403
+        # A project always has an owner.
+        assert post(alice, f"/members/{alice_id}/remove") == 422
+        assert post(alice, f"/members/{alice_id}", limit="", **editor) == 422
 
         assert post(alice, "/cancel", email=new) == 303
         assert new not in alice.http.get(f"{project}/members").text
@@ -247,20 +254,53 @@ def test_members(
     assert f"Person {alice_id}: removed {bob_id} from the project {name}" in logs
 
 
-def test_invitation(
-    stack: Stack, admin: httpx2.Client, keycloak: Keycloak, name: str, nano: Callable[..., str]
+def test_consumers(
+    stack: Stack, public: httpx2.Client, name: str, nano: Callable[..., str]
 ) -> None:
+    """Bob is a student of the course of Alice."""
+    origin = {"Origin": stack.base_url, "Accept-Language": "en"}
+    project = f"/portal/projects/{name}"
+    key = {"name": "Laptop", "days": "30"}
+    with enter(stack, "alice") as alice, enter(stack, "bob") as bob:
+        nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+        bob_id = personal(bob).rpartition("personal-")[2]
+
+        def post(who: Browser, path: str, **form: str) -> httpx2.Response:
+            return who.http.post(project + path, data=form, headers=origin)
+
+        post(alice, "/members", emails="bob@example.org", role="consumer")
+        assert places(stack, name)[bob_id] == "consumer"
+        assert "New key" not in bob.http.get(project, headers=origin).text
+        assert post(bob, "/keys", **key).status_code == 404
+
+        assert post(alice, "/consumers", limit="0.0000001", have_keys="yes").status_code == 303
+        secret = post(bob, "/keys", **key).text.partition('id="secret">')[2].partition("<")[0]
+        assert stops(public, secret)
+        # One of them can have another limit, and then the one of all does not change it.
+        limits = {"role": "consumer", "limit": "3"}
+        assert post(alice, f"/members/{bob_id}", **limits).status_code == 303
+        assert post(alice, "/consumers", limit="0", have_keys="yes").status_code == 303
+        assert chat(public, secret, "Hello").status_code == 200
+
+        # Without keys for the consumers, the ones that they have end.
+        assert post(alice, "/consumers", limit="0").status_code == 303
+        assert chat(public, secret, "Hello").status_code == 401
+
+
+def test_invitation(stack: Stack, keycloak: Keycloak, name: str, nano: Callable[..., str]) -> None:
     """Whoever is invited joins when they arrive, unless it has expired."""
     nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
     late, early = f"late-{name}@example.org", f"early-{name}@example.org"
     with enter(stack, "alice") as alice:
         form = {"emails": f"{late} {early}"}
         origin = {"Origin": stack.base_url}
-        answer = alice.http.post(f"/portal/projects/{name}/members", data=form, headers=origin)
+        answer = alice.http.post(
+            f"/portal/projects/{name}/members", data={**form, "role": "consumer"}, headers=origin
+        )
         assert answer.status_code == 303
     sql = f"UPDATE invitations SET expires_at = now() WHERE email = '{late}'"  # noqa: S608
     stack.compose("exec", "-T", "postgres", "psql", "-U", "nano", "-d", "nano", "-c", sql)
     people = {keycloak.person(email.partition("@")[0]): email for email in (late, early)}
     nano("people", "check")
-    joined = members(admin, name)
+    joined = places(stack, name)
     assert {people[person] for person in people if person in joined} == {early}

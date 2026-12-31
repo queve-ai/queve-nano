@@ -1,47 +1,77 @@
 {% extends "project_base.html" %}
+{% from "roles.html" import role_name, choose with context %}
 {% set tab = "members" %}
+{% set address = "/portal/projects/" ~ project.id %}
 {% block section %}
-<h2>{{ _("Members") }}</h2>
+<h2>{{ _("People") }}</h2>
+{% if search or found.last > 1 %}
+<form class="row-form" method="get" action="{{ address }}/members" role="search">
+<div><label for="search">{{ _("Search by email") }}</label><input id="search" name="search" type="search" value="{{ search }}"></div>
+<button class="secondary">{{ _("Search") }}</button>
+</form>
+{% endif %}
+{% if found.members %}
 <div class="table-scroll"><table>
 <thead><tr><th>{{ _("Person") }}</th><th>{{ _("Role") }}</th><th>{{ _("Spent this week") }}</th><th>{{ _("Weekly limit") }}</th><th><span class="visually-hidden">{{ _("Change") }}</span></th></tr></thead>
 <tbody>
-{% for member in members %}
+{% for member in found.members %}
 <tr>
 <td><b>{{ member.email }}</b>{% if member.id == person.id %} ({{ _("you") }}){% endif %}</td>
-<td data-label="{{ _("Role") }}">{{ _("Owner") if member.owner else _("Member") }}</td>
+<td data-label="{{ _("Role") }}">{{ role_name(member.role) }}</td>
 <td data-label="{{ _("Spent this week") }}">{{ number(member.spend, member.limit or project.budget or 1) }}</td>
 <td data-label="{{ _("Weekly limit") }}">{{ _("No limit") if member.limit is none else number(member.limit) }}{% if member.stopped %} <span class="badge warn">{{ _("Limit reached") }}</span>{% endif %}</td>
-<td><a href="/portal/projects/{{ project.id }}/members/{{ member.id }}" aria-label="{{ _("Change %(name)s", name=member.email) }}">{{ _("Change") }}</a></td>
+<td><a href="{{ address }}/members/{{ member.id }}" aria-label="{{ _("Change %(name)s", name=member.email) }}">{{ _("Change") }}</a></td>
 </tr>
 {% endfor %}
 </tbody>
 </table></div>
-<p class="help">{{ _("You see what each member spends, not what they ask or generate.") }}</p>
+{% else %}
+<p>{{ _("Nobody has that email in this project.") }}</p>
+{% endif %}
+{% if found.last > 1 %}
+<nav class="pages" aria-label="{{ _("Pages") }}">
+{% if found.number > 1 %}<a href="{{ address }}/members?search={{ search | urlencode }}&amp;page={{ found.number - 1 }}">{{ _("Previous") }}</a>{% endif %}
+<span>{{ _("Page %(number)s of %(last)s", number=found.number, last=found.last) }}</span>
+{% if found.number < found.last %}<a href="{{ address }}/members?search={{ search | urlencode }}&amp;page={{ found.number + 1 }}">{{ _("Next") }}</a>{% endif %}
+</nav>
+{% endif %}
+<p class="help">{{ _("You see what each person spends, not what they ask or generate.") }}</p>
 {% if invitations %}
 <h2>{{ _("Invited") }}</h2>
 <div class="table-scroll"><table>
-<thead><tr><th>{{ _("Person") }}</th><th>{{ _("Expires") }}</th><th><span class="visually-hidden">{{ _("Cancel") }}</span></th></tr></thead>
+<thead><tr><th>{{ _("Person") }}</th><th>{{ _("Role") }}</th><th>{{ _("Expires") }}</th><th><span class="visually-hidden">{{ _("Cancel") }}</span></th></tr></thead>
 <tbody>
 {% for invitation in invitations %}
 <tr>
 <td><b>{{ invitation.email }}</b></td>
-<td data-label="{{ _("Expires") }}">{{ date(invitation.expires) }}</td>
-<td><form class="inline" method="post" action="/portal/projects/{{ project.id }}/cancel"><input type="hidden" name="email" value="{{ invitation.email }}"><button class="link" aria-label="{{ _("Cancel %(name)s", name=invitation.email) }}">{{ _("Cancel") }}</button></form></td>
+<td data-label="{{ _("Role") }}">{{ role_name(invitation.role) }}</td>
+<td data-label="{{ _("Expires") }}">{{ date(invitation.expires) if invitation.expires else _("Never") }}</td>
+<td><form class="inline" method="post" action="{{ address }}/cancel"><input type="hidden" name="email" value="{{ invitation.email }}"><button class="link" aria-label="{{ _("Cancel %(name)s", name=invitation.email) }}">{{ _("Cancel") }}</button></form></td>
 </tr>
 {% endfor %}
 </tbody>
 </table></div>
 {% endif %}
-<h2>{{ _("Add members") }}</h2>
+<h2>{{ _("Add people") }}</h2>
 {% if wrong %}
 <ul class="messages" role="alert"><li class="error">{{ _("Nobody has been added. Check this: %(words)s", words=wrong | join(", ")) }}</li></ul>
 {% endif %}
-<form method="post" action="/portal/projects/{{ project.id }}/members">
+<form method="post" action="{{ address }}/members">
 <label for="emails">{{ _("Emails") }}</label>
 <textarea id="emails" name="emails" rows="3" required placeholder="name@example.org"></textarea>
 <p class="help">{{ _("One per line, or separated by commas. Whoever has never signed in stays invited for %(days)s days, and joins when they do it. We do not send emails: tell them.", days=days) }}</p>
+{{ choose(roles, "consumer") }}
 <button>{{ _("Add") }}</button>
 </form>
+<h2>{{ _("For all the consumers") }}</h2>
+<form method="post" action="{{ address }}/consumers">
+<label for="limit">{{ _("Weekly limit of each consumer (credits)") }}</label>
+<input id="limit" name="limit" type="number" min="0" step="any" value="{{ "" if rules.credit is none else rules.credit }}">
+<p class="help">{{ _("Empty, each one can spend all that is left of the project. You can give another limit to one of them.") }}</p>
+<label><input type="checkbox" name="have_keys" value="yes"{% if rules.have_keys %} checked{% endif %}> {{ _("They can create keys, to use the models from their programs") }}</label>
+<p class="help">{{ _("If you take it away, the keys that they have are deleted.") }}</p>
+<button>{{ _("Save") }}</button>
+</form>
 <h2>{{ _("Delete the project") }}</h2>
-<p><a class="button secondary" href="/portal/projects/{{ project.id }}/delete">{{ _("Delete it…") }}</a></p>
+<p><a class="button secondary" href="{{ address }}/delete">{{ _("Delete it…") }}</a></p>
 {% endblock %}

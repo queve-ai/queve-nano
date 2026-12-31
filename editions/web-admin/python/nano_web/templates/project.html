@@ -28,6 +28,7 @@
 </table></div>
 {% endif %}
 <p class="help">{{ _("You can have several, for example one for each program. They all spend from the budget of this project.") }}</p>
+{% if project.can_have_keys %}
 <h2>{{ _("New key") }}</h2>
 <form class="row-form" method="post" action="/portal/projects/{{ project.id }}/keys">
 <div><label for="name">{{ _("Name of the key") }}</label><input id="name" name="name" required maxlength="{{ name_size }}" autocomplete="off" placeholder="{{ _("For example, Laptop") }}"></div>
@@ -38,4 +39,7 @@
 </select></div>
 <button>{{ _("Create key") }}</button>
 </form>
+{% else %}
+<p>{{ _("An owner of this project decides if its consumers can have keys, and now they cannot.") }}</p>
+{% endif %}
 {% endblock %}

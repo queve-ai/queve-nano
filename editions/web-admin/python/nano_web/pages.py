@@ -1,5 +1,6 @@
 """The own pages: the projects of each person, with what is left of them."""
 
+import asyncio
 import logging
 import zlib
 from collections.abc import Awaitable, Callable
@@ -10,14 +11,16 @@ from typing import Any
 
 import httpx2
 from jinja2 import Environment, PackageLoader, StrictUndefined
-from nano.gateway import administer
+from nano.database import Pool
+from nano.gateway import Gateway, Row, administer
+from starlette.datastructures import FormData
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from nano_web import keys, languages, members, people, session
+from nano_web import keys, languages, members, people, roles, session
 
 log = logging.getLogger("nano.pages")
 
@@ -52,13 +55,21 @@ Handler = Callable[[Request], Awaitable[Response]]
 class Project:
     id: str
     name: str
-    personal: bool
-    owner: bool
-    members: int
+    role: roles.Role | None  # nobody chooses it in the personal one
+    can_have_keys: bool
+    people: int
     keys: int
     spend: float
     budget: float | None
     renewal: datetime | None
+
+    @property
+    def personal(self) -> bool:
+        return self.role is None
+
+    @property
+    def owner(self) -> bool:
+        return self.role is roles.Role.OWNER
 
     @property
     def color(self) -> str:
@@ -78,34 +89,43 @@ class Project:
         return max((self.budget or 0) - self.spend, 0)
 
 
-def read_projects(info: dict[str, Any], person: str) -> list[Project]:
-    """From the answer of LiteLLM about a person. The personal project is the first one."""
-    projects = []
-    for team in info["teams"]:
-        metadata, name = team["metadata"] or {}, team["team_id"]
-        # LiteLLM adds its own administrator to every team.
-        members = {member["user_id"] for member in team["members_with_roles"]} - {"default_user_id"}
-        # The credits of an application are not of who uses it.
-        if person not in members or metadata.get("application"):
-            continue
-        renewal = team["budget_reset_at"]
-        projects.append(
-            Project(
-                id=name,
-                name=team["team_alias"] or name,
-                personal=name == people.PERSONAL + person,
-                owner=person in metadata.get("owners", []),
-                members=len(members),
-                keys=sum(
-                    key["team_id"] == name and not (key["metadata"] or {}).get("chat")
-                    for key in info["keys"]
-                ),
-                spend=team["spend"] or 0,
-                budget=team["max_budget"],
-                renewal=datetime.fromisoformat(renewal) if renewal else None,
-            )
-        )
-    return sorted(projects, key=lambda project: (not project.personal, project.name.lower()))
+def describe(team: Row, info: dict[str, list[Row]], mine: roles.Mine | None) -> Project:
+    """From what LiteLLM says of a project. Without `mine`, it is the personal one."""
+    name, renewal = team["team_id"], team["budget_reset_at"]
+    return Project(
+        id=name,
+        name=team["team_alias"] or name,
+        role=mine.role if mine else None,
+        can_have_keys=mine.can_have_keys if mine else True,
+        people=mine.people if mine else 1,
+        keys=sum(
+            key["team_id"] == name and not (key["metadata"] or {}).get("chat")
+            for key in info["keys"]
+        ),
+        spend=team["spend"] or 0,
+        budget=team["max_budget"],
+        renewal=datetime.fromisoformat(renewal) if renewal else None,
+    )
+
+
+async def read_projects(
+    gateway: Gateway, pool: Pool, person: str
+) -> tuple[list[Project], dict[str, list[Row]]]:
+    """The projects of a person, with the personal one first, and their keys."""
+    mine = await roles.mine(pool, person)
+    info, shared = await asyncio.gather(
+        gateway.info(person), asyncio.gather(*(gateway.team(project) for project in mine))
+    )
+    projects = [
+        describe(team, info, mine[team["team_id"]]) for team in shared if team
+    ]  # one that an administrator has just deleted in LiteLLM is not there
+    projects.sort(key=lambda project: project.name.lower())
+    personal = [
+        describe(team, info, None)
+        for team in info["teams"]
+        if team["team_id"] == people.PERSONAL + person
+    ]
+    return [*personal, *projects], info
 
 
 def render(request: Request, template: str, status: int = 200, **values: Any) -> Response:
@@ -164,8 +184,7 @@ async def show(
     if not person:
         return session.start(request)
     async with administer(request.app.state.settings) as gateway:
-        info = await gateway.info(person["id"])
-    projects = read_projects(info, person["id"])
+        projects, info = await read_projects(gateway, request.app.state.pool, person["id"])
     chosen = next((item for item in projects if item.id == project), None)
     if project and not chosen:
         # The same whether it does not exist or it belongs to others.
@@ -198,9 +217,17 @@ async def create_key(request: Request) -> Response:
     if not 0 < len(name) <= keys.NAME or days not in map(str, keys.PERIODS):
         raise HTTPException(422)
     project = request.path_params["project"]
-    settings = request.app.state.settings
+    settings, shared = request.app.state.settings, not project.startswith(people.PERSONAL)
+    if shared:
+        # LiteLLM does not know who is in it.
+        place = await roles.find(request.app.state.pool, project, person["id"])
+        rules = await roles.rules(request.app.state.pool, project)
+        if not place or not rules.can_have_keys(place.role):
+            raise HTTPException(404)
     try:
-        created = await keys.create(settings, person["id"], project, name, int(days))
+        created = await keys.create(
+            settings, person["id"], project, name, int(days), as_administrator=shared
+        )
     except httpx2.HTTPStatusError as problem:
         raise rejection(problem) from problem
     log.info("Person %s: key created in the project %s", person["id"], project)
@@ -225,41 +252,33 @@ async def revoke_key(request: Request) -> Response:
     project, token = request.path_params["project"], request.path_params["key"]
     async with administer(request.app.state.settings) as gateway:
         info = await gateway.info(person["id"])
-    # LiteLLM would let them delete the key of their chat.
-    if token not in {key.token for key in keys.read(info, project)}:
-        raise HTTPException(404)
-    try:
-        await keys.revoke(request.app.state.settings, person["id"], token)
-    except httpx2.HTTPStatusError as problem:
-        raise rejection(problem) from problem
+        # Not the one of their chat.
+        if token not in {key.token for key in keys.read(info, project)}:
+            raise HTTPException(404)
+        # It is theirs, also if they are no longer in the project.
+        await gateway.post("/key/delete", {"keys": [token]})
     log.info("Person %s: key revoked in the project %s", person["id"], project)
     return RedirectResponse(f"{session.HOME}/projects/{project}", 303)
 
 
-async def own_project(request: Request) -> tuple[session.Data, dict[str, Any]]:
-    """The person and a project of which they are an owner, or nothing.
-
-    LiteLLM does not know who the owners are, so every page and form of the members starts here.
-    """
+async def own_project(request: Request) -> session.Data:
+    """The person, if they are an owner of the project. Every page of its people starts here."""
     person = session.current(request)
     if not person:
         raise HTTPException(403)
-    async with administer(request.app.state.settings) as gateway:
-        options = {"team_id": request.path_params["project"]}
-        answer = await gateway.client.get("/team/info", params=options)
-    if answer.status_code in {400, 404}:
+    project = request.path_params["project"]
+    place = await roles.find(request.app.state.pool, project, person["id"])
+    if not place or not place.manages:
         raise HTTPException(404)
-    info: dict[str, Any] = answer.raise_for_status().json()
-    if not any(member.id == person["id"] and member.owner for member in members.read(info)):
-        raise HTTPException(404)
-    return person, info
+    return person
 
 
-def find_member(request: Request, info: dict[str, Any]) -> members.Member:
-    found = [who for who in members.read(info) if who.id == request.path_params["member"]]
+async def find_member(request: Request) -> roles.Place:
+    project, member = request.path_params["project"], request.path_params["member"]
+    found = await roles.find(request.app.state.pool, project, member)
     if not found:
         raise HTTPException(404)
-    return found[0]
+    return found
 
 
 def to_members(request: Request) -> Response:
@@ -268,69 +287,108 @@ def to_members(request: Request) -> Response:
     )
 
 
-async def show_members(request: Request, wrong: list[str] | None = None) -> Response:
-    if not session.current(request):
-        return session.start(request)
-    _, info = await own_project(request)
-    project = request.path_params["project"]
-    return await show(
-        request, "members.html", project, status=422 if wrong else 200, wrong=wrong or [],
-        members=members.read(info), days=members.INVITATION_DAYS,
-        invitations=await members.invitations(request.app.state.pool, project),
-    )  # fmt: skip
+def read_role(form: FormData) -> roles.Role:
+    try:
+        return roles.Role(str(form.get("role", "")))
+    except ValueError:
+        raise HTTPException(422) from None
 
 
-async def add_members(request: Request) -> Response:
-    signed_in(request)
-    person, _ = await own_project(request)
-    emails, wrong = members.split_emails(str((await request.form()).get("emails", "")))
-    if wrong or not 0 < len(emails) <= members.EMAILS:
-        return await show_members(request, wrong or [str(len(emails))])
-    state, project = request.app.state, request.path_params["project"]
-    await members.add(state.settings, state.pool, project, emails, person["id"])
-    return to_members(request)
-
-
-async def cancel_invitation(request: Request) -> Response:
-    signed_in(request)
-    person, _ = await own_project(request)
-    email, project = str((await request.form()).get("email", "")), request.path_params["project"]
-    await members.cancel(request.app.state.pool, project, email, person["id"])
-    return to_members(request)
-
-
-async def show_member(request: Request) -> Response:
-    if not session.current(request):
-        return session.start(request)
-    _, info = await own_project(request)
-    return await show(
-        request, "member.html", request.path_params["project"], member=find_member(request, info)
-    )
-
-
-async def limit_member(request: Request) -> Response:
-    signed_in(request)
-    person, info = await own_project(request)
-    member, text = find_member(request, info), str((await request.form()).get("limit", "")).strip()
+def read_credit(form: FormData) -> float | None:
+    text = str(form.get("limit", "")).strip()
     try:
         credit = float(text) if text else None
     except ValueError:
         raise HTTPException(422) from None
     if credit is not None and not 0 <= credit <= members.MAXIMUM:  # neither NaN
         raise HTTPException(422)
-    project, settings = request.path_params["project"], request.app.state.settings
-    await members.limit(settings, project, member.id, credit, person["id"])
+    return credit
+
+
+async def show_members(request: Request, wrong: list[str] | None = None) -> Response:
+    if not session.current(request):
+        return session.start(request)
+    await own_project(request)
+    project, pool = request.path_params["project"], request.app.state.pool
+    search, number = (
+        request.query_params.get("search", "").strip(),
+        request.query_params.get("page"),
+    )
+    async with administer(request.app.state.settings) as gateway:
+        page = await members.read(
+            gateway, pool, project, search, int(number) if number and number.isdecimal() else 1
+        )
+    return await show(
+        request, "members.html", project, status=422 if wrong else 200, wrong=wrong or [],
+        found=page, search=search, rules=await roles.rules(pool, project),
+        days=members.INVITATION_DAYS, roles=list(roles.Role),
+        invitations=await members.invitations(pool, project),
+    )  # fmt: skip
+
+
+async def add_members(request: Request) -> Response:
+    signed_in(request)
+    person, form = await own_project(request), await request.form()
+    emails, wrong = members.split_emails(str(form.get("emails", "")))
+    if wrong or not 0 < len(emails) <= members.EMAILS:
+        return await show_members(request, wrong or [str(len(emails))])
+    state, project = request.app.state, request.path_params["project"]
+    await members.add(state.settings, state.pool, project, emails, read_role(form), person["id"])
+    return to_members(request)
+
+
+async def set_consumers(request: Request) -> Response:
+    """What is for all the consumers."""
+    signed_in(request)
+    person, form = await own_project(request), await request.form()
+    rules = roles.Rules(read_credit(form), form.get("have_keys") == "yes")
+    state, project = request.app.state, request.path_params["project"]
+    await members.set_rules(state.settings, state.pool, project, rules, person["id"])
+    return to_members(request)
+
+
+async def cancel_invitation(request: Request) -> Response:
+    signed_in(request)
+    person = await own_project(request)
+    email, project = str((await request.form()).get("email", "")), request.path_params["project"]
+    await members.cancel(request.app.state.pool, project, email, person["id"])
+    return to_members(request)
+
+
+async def show_member(request: Request, *, last: bool = False) -> Response:
+    if not session.current(request):
+        return session.start(request)
+    await own_project(request)
+    project, pool = request.path_params["project"], request.app.state.pool
+    return await show(
+        request, "member.html", project, status=422 if last else 200, last=last,
+        member=await find_member(request), rules=await roles.rules(pool, project),
+        roles=list(roles.Role),
+    )  # fmt: skip
+
+
+async def change_member(request: Request) -> Response:
+    signed_in(request)
+    person, form = await own_project(request), await request.form()
+    member, role, credit = await find_member(request), read_role(form), read_credit(form)
+    state = request.app.state
+    try:
+        await members.change(state.settings, state.pool, member, role, credit, person["id"])
+    except roles.LastOwnerError:
+        return await show_member(request, last=True)
     return to_members(request)
 
 
 async def remove_member(request: Request) -> Response:
     signed_in(request)
-    person, info = await own_project(request)
-    member = find_member(request, info)
-    if member.owner:  # only an administrator
-        raise HTTPException(403)
-    settings, project = request.app.state.settings, request.path_params["project"]
-    await members.remove(settings, project, member.id, person["id"])
+    person, member = await own_project(request), await find_member(request)
+    state = request.app.state
+    try:
+        await members.remove(
+            state.settings, state.pool, member.project, member.person, person["id"]
+        )
+    except roles.LastOwnerError:
+        return await show_member(request, last=True)
     return to_members(request)
 
 
@@ -344,12 +402,14 @@ async def ask_delete(request: Request, *, wrong: bool = False) -> Response:
 
 async def delete_project(request: Request) -> Response:
     signed_in(request)
-    person, info = await own_project(request)
-    name = info["team_info"]["team_alias"] or request.path_params["project"]
+    person, state = await own_project(request), request.app.state
+    project = request.path_params["project"]
+    async with administer(state.settings) as gateway:
+        team = await gateway.team(project)
+    name = (team and team["team_alias"]) or project
     if str((await request.form()).get("name", "")).strip() != name:
         return await ask_delete(request, wrong=True)
-    state = request.app.state
-    await members.delete(state.settings, state.pool, request.path_params["project"], person["id"])
+    await members.delete(state.settings, state.pool, project, person["id"])
     return RedirectResponse(session.HOME, 303)
 
 
@@ -413,11 +473,12 @@ ROUTES = [
     Route(PROJECT, guarded(show_project)),
     Route(f"{PROJECT}/members", guarded(show_members)),
     Route(f"{PROJECT}/members", guarded(add_members), methods=["POST"]),
+    Route(f"{PROJECT}/consumers", guarded(set_consumers), methods=["POST"]),
     Route(f"{PROJECT}/delete", guarded(ask_delete)),
     Route(f"{PROJECT}/delete", guarded(delete_project), methods=["POST"]),
     Route(f"{PROJECT}/cancel", guarded(cancel_invitation), methods=["POST"]),
     Route(f"{PROJECT}/members/{{member}}", guarded(show_member)),
-    Route(f"{PROJECT}/members/{{member}}", guarded(limit_member), methods=["POST"]),
+    Route(f"{PROJECT}/members/{{member}}", guarded(change_member), methods=["POST"]),
     Route(f"{PROJECT}/members/{{member}}/remove", guarded(remove_member), methods=["POST"]),
     Route(f"{PROJECT}/keys", guarded(create_key), methods=["POST"]),
     Route(f"{PROJECT}/keys/{{key}}", guarded(ask_revoke)),

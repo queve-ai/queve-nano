@@ -121,15 +121,15 @@ def test_it_spends_as_the_person(  # noqa: PLR0913, PLR0917
     assert set(found) == {name, personal["id"]}  # and not the others of alice
     project = found[name]
     assert project == {
-        "id": name, "uid": project["uid"], "name": "Notes lab", "personal": False, "owner": True,
+        "id": name, "uid": project["uid"], "name": "Notes lab", "personal": False, "role": "owner",
         "trusted_nodes": True, "models": [MODEL], "limit": 20, "limit_remaining": 20,
         "limit_reset": project["limit_reset"],
     }  # fmt: skip
     assert personal["models"] is None
-    assert personal["owner"]  # nobody else is in it
+    assert personal["role"] == "owner"  # nobody else is in it
     key = application.key(token, personal["id"]).raise_for_status().json()["key"]
     headers = {"Authorization": f"Bearer {key}"}
-    assert public.get("/api/queve/v1/key", headers=headers).json()["data"]["project"]["owner"]
+    assert public.get("/api/queve/v1/key", headers=headers).json()["data"]["project"]["personal"]
 
     first = application.key(token, name).raise_for_status().json()
     assert first["expires"]
@@ -143,8 +143,7 @@ def test_it_spends_as_the_person(  # noqa: PLR0913, PLR0917
     own = public.get("/api/queve/v1/key", headers=headers).json()["data"]
     assert own["person"] == {"id": info["user_id"]}
     assert own["project"] == {
-        field: project[field]
-        for field in ("id", "uid", "name", "personal", "owner", "trusted_nodes")
+        field: project[field] for field in ("id", "uid", "name", "personal", "trusted_nodes")
     }
 
     # Another one replaces it, and the first one goes on for some minutes.
@@ -223,8 +222,8 @@ def test_its_own_project(
     alice, bob = application.token("alice"), application.token("bob")
     found = application.projects(alice)
     assert set(found) == {name}
-    assert (found[name]["limit"], found[name]["owner"], found[name]["personal"]) == (
-        price, False, False,
+    assert (found[name]["limit"], found[name]["role"], found[name]["personal"]) == (
+        price, None, False,
     )  # fmt: skip
     assert found[name]["limit_reset"]
     assert admin.get("/team/info", params={"team_id": name}).json()["team_info"]["max_budget"] == 50
@@ -400,7 +399,7 @@ def test_who_arrives_by_the_application(
     application = register(f"new-{name}", "--projects", "all")
     found = application.projects(application.token(name))
     assert len(found) == 2
-    assert found[name]["owner"]
+    assert found[name]["role"] == "owner"
     assert any(project["personal"] for project in found.values())
 
 

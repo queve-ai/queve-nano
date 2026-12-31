@@ -9,9 +9,8 @@ Your projects are in `/portal`, after the address of the platform. For example,
 ![The page of the projects, with the personal one and the shared ones](../images/projects.png)
 
 - **Personal project.** Only yours. Your chat, if there is one, spends from it.
-- **The others** are shared: their members spend from the same budget, which is renewed on Mondays.
-- *Owner* or *Member* is what you are in each one. Only the owners [manage the
-  members](manage-a-project.md).
+- **The others** are shared: their people spend from the same budget, which is renewed on Mondays.
+- *Owner*, *Editor* or *Consumer* is [your role](manage-a-project.md#the-three-roles) in each one. Only the owners manage its people, and a consumer can only create keys if they allow it.
 
 The language and the dark theme are at the top. The page is in English and Spanish.
 

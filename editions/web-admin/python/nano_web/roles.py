@@ -1,0 +1,192 @@
+"""Who is in each shared project, and what they can do there.
+
+LiteLLM reads and writes the members of a team as a whole, which with thousands of them takes
+seconds. So they are here, and LiteLLM has the budget of the project, and the limit of each person:
+the one of its end user `project:person`, which counts whatever they use (see `payer.py`).
+"""
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+from nano.database import Pool
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
+
+Connection = AsyncConnection[DictRow]
+
+
+class Role(StrEnum):
+    OWNER = "owner"
+    EDITOR = "editor"
+    CONSUMER = "consumer"
+
+
+class LastOwnerError(Exception):
+    """A project always has somebody who can manage it."""
+
+
+@dataclass(frozen=True)
+class Place:
+    """A person in a project."""
+
+    project: str
+    person: str
+    email: str
+    role: Role
+    credit: float | None  # of each week. Without it, the one of the project for its consumers
+
+    @property
+    def manages(self) -> bool:
+        return self.role is Role.OWNER
+
+
+@dataclass(frozen=True)
+class Rules:
+    """What the owners of a project choose for all its consumers."""
+
+    credit: float | None = None
+    have_keys: bool = False
+
+    def limit(self, place: Place) -> float | None:
+        if place.credit is None and place.role is Role.CONSUMER:
+            return self.credit
+        return place.credit
+
+    def can_have_keys(self, role: Role) -> bool:
+        return role is not Role.CONSUMER or self.have_keys
+
+
+def payer(project: str, person: str) -> str:
+    """The end user of LiteLLM. `payer.py`, in the gateway, writes the same."""
+    return f"{project}:{person}"
+
+
+def place(row: DictRow) -> Place:
+    return Place(row["project"], row["person"], row["email"], Role(row["role"]), row["credit"])
+
+
+async def find(pool: Pool, project: str, person: str) -> Place | None:
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT * FROM places WHERE project = %s AND person = %s", (project, person)
+        )
+        row = await rows.fetchone()
+    return place(row) if row else None
+
+
+async def by_email(pool: Pool, project: str, email: str) -> Place | None:
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT * FROM places WHERE project = %s AND email = %s", (project, email)
+        )
+        row = await rows.fetchone()
+    return place(row) if row else None
+
+
+@dataclass(frozen=True)
+class Mine:
+    """A project, as one of its people sees it."""
+
+    role: Role
+    can_have_keys: bool
+    people: int
+
+
+async def mine(pool: Pool, person: str) -> dict[str, Mine]:
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT project, role, have_keys, (SELECT count(*) FROM places AS others"
+            " WHERE others.project = places.project) AS people"
+            " FROM places LEFT JOIN consumers USING (project) WHERE person = %s",
+            (person,),
+        )
+        found = {}
+        async for row in rows:
+            role, have_keys = Role(row["role"]), bool(row["have_keys"])
+            able = Rules(have_keys=have_keys).can_have_keys(role)
+            found[row["project"]] = Mine(role, able, row["people"])
+        return found
+
+
+async def rules(pool: Pool, project: str) -> Rules:
+    async with pool.connection() as connection:
+        rows = await connection.execute("SELECT * FROM consumers WHERE project = %s", (project,))
+        row = await rows.fetchone()
+    return Rules(row["credit"], row["have_keys"]) if row else Rules()
+
+
+async def search(
+    pool: Pool, project: str, text: str, most: int, skip: int
+) -> tuple[list[Place], int]:
+    """Those whose email has a text, and how many there are."""
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT *, count(*) OVER () AS total FROM places"
+            " WHERE project = %s AND strpos(email, %s) > 0"
+            " ORDER BY array_position(ARRAY['owner', 'editor', 'consumer'], role), email"
+            " LIMIT %s OFFSET %s",
+            (project, text.lower(), most, skip),
+        )
+        found = [row async for row in rows]
+    return [place(row) for row in found], found[0]["total"] if found else 0
+
+
+async def lock(connection: Connection, project: str) -> None:
+    """Two changes at once could leave it without owners."""
+    await connection.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (project,))
+
+
+async def keep_an_owner(connection: Connection, project: str, person: str) -> None:
+    rows = await connection.execute(
+        "SELECT 1 FROM places WHERE project = %s AND role = 'owner' AND person <> %s LIMIT 1",
+        (project, person),
+    )
+    if not await rows.fetchone():
+        raise LastOwnerError(project)
+
+
+async def add(pool: Pool, project: str, person: str, email: str, role: Role) -> None:
+    """Who is already there keeps their role."""
+    async with pool.connection() as connection:
+        await connection.execute(
+            "INSERT INTO places (project, person, email, role) VALUES (%s, %s, %s, %s)"
+            " ON CONFLICT DO NOTHING",
+            (project, person, email, role),
+        )
+
+
+async def change(pool: Pool, project: str, person: str, role: Role, credit: float | None) -> None:
+    async with pool.connection() as connection, connection.transaction():
+        await lock(connection, project)
+        if role is not Role.OWNER:
+            await keep_an_owner(connection, project, person)
+        await connection.execute(
+            "UPDATE places SET role = %s, credit = %s WHERE project = %s AND person = %s",
+            (role, credit, project, person),
+        )
+
+
+async def remove(pool: Pool, project: str, person: str) -> None:
+    async with pool.connection() as connection, connection.transaction():
+        await lock(connection, project)
+        await keep_an_owner(connection, project, person)
+        await connection.execute(
+            "DELETE FROM places WHERE project = %s AND person = %s", (project, person)
+        )
+
+
+async def set_rules(pool: Pool, project: str, new: Rules) -> None:
+    async with pool.connection() as connection:
+        await connection.execute(
+            "INSERT INTO consumers VALUES (%s, %s, %s) ON CONFLICT (project) DO UPDATE"
+            " SET credit = excluded.credit, have_keys = excluded.have_keys",
+            (project, new.credit, new.have_keys),
+        )
+
+
+async def consumers(pool: Pool, project: str) -> set[str]:
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT person FROM places WHERE project = %s AND role = 'consumer'", (project,)
+        )
+        return {row["person"] async for row in rows}

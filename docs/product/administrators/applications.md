@@ -33,7 +33,7 @@ It answers with the three values that its developer needs: `issuer`, `client_id`
 | `physics-lab,chemistry` | Only these projects. It can be only one |
 | `personal,physics-lab` | The personal one, and that one |
 
-**It never gives access to a project of which the user is not a member.** If you allow only `physics-lab`, who is not in that project cannot spend with the application.
+**It never gives access to a project in which the user is not.** Nor to the ones where they are a consumer without permission to create keys. If you allow only `physics-lab`, who is not in that project cannot spend with the application.
 
 The other options are:
 
@@ -155,7 +155,7 @@ TRUSTED_PROXIES=192.0.2.1
 ## What an application can do
 
 - **Only for who has signed in to it**, with the account of the organization. [Keycloak](https://www.keycloak.org) checks it in each request, and rejects who has been disabled.
-- **With the same limits**: the budget of the project, the limit of each member, and the models of the project.
+- **With the same limits**: the budget of the project, the limit of each person, and the models of the project.
 - **It cannot** read the users of the organization, nor see the projects where it is not allowed.
 
 Its keys have its name, in the page of the projects and in [LiteLLM](projects-in-litellm.md), so you can see what is spent with each application.

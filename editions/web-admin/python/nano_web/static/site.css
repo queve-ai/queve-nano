@@ -908,3 +908,23 @@ main.portal .panel-title {
   td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
 }
 main.portal .card p + p { margin-top: 12px; }
+fieldset.roles {
+  border: 0;
+  padding: 0;
+  margin: 1rem 0;
+}
+fieldset.roles legend {
+  padding: 0;
+  font-weight: 600;
+}
+fieldset.roles label {
+  flex-wrap: wrap;
+}
+fieldset.roles .help {
+  margin: 0;
+}
+nav.pages {
+  display: flex;
+  gap: 1rem;
+  margin: 0.5rem 0 1rem;
+}

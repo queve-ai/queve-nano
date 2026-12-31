@@ -48,8 +48,9 @@ Component versions are pinned in the repository and updated deliberately (NFR-09
 
 | Role | Who |
 |---|---|
-| **Member** | A person who uses the chat or the API within one or more projects |
-| **Owner** | A member who manages the people of a project |
+| **Owner** | Who manages the people of a project |
+| **Editor** | Who works in a project with its owners, and creates keys |
+| **Consumer** | Who only uses what a project offers. They can be thousands |
 | **Administrator** | Operates the platform: projects, models, nodes, prices |
 | **Node provider** | Whoever runs a node (an operations team, a lab, a research group) |
 | **Viewer** | Can read usage dashboards, without managing anything |
@@ -110,23 +111,23 @@ Priorities: **Must**, **Should**, **Could**. Status: ✅ done, 🟡 partly.
 | ENG-05 | llama.cpp can run on CPU only, with a small model, for development and continuous integration | Must | ✅ | [#25](https://github.com/queve-ai/queve-nano/issues/25) |
 | ENG-06 | Recipes for speech-to-text, text-to-speech and other media engines (for example Speaches or LocalAI) | Could | ✅ | [#144](https://github.com/queve-ai/queve-nano/issues/144) · [#148](https://github.com/queve-ai/queve-nano/issues/148) |
 
-### 4.5 Projects, members and keys (PRJ)
+### 4.5 Projects, people and keys (PRJ)
 
 | ID | Requirement | Priority | Status | Issues |
 |---|---|---|---|---|
-| PRJ-01 | A **project** is a LiteLLM team, with its members, its budget and its spend. Its owners are in the metadata of the team | Must | ✅ | [#67](https://github.com/queve-ai/queve-nano/issues/67) |
+| PRJ-01 | A **project** is a LiteLLM team, with its budget, its models and its spend. Its people and their roles are in the database of the platform | Must | ✅ | [#67](https://github.com/queve-ai/queve-nano/issues/67) · [#283](https://github.com/queve-ai/queve-nano/issues/283) |
 | PRJ-02 | Administrators create projects with a command, with their owners, a weekly budget, their models and their labels | Must | ✅ | [#64](https://github.com/queve-ai/queve-nano/issues/64) |
-| PRJ-03 | **Owners manage the members of their own project** on a page of the platform, and see nobody outside it. People who have never signed in can be invited | Must | ✅ | [#77](https://github.com/queve-ai/queve-nano/issues/77) |
-| PRJ-04 | Changes of members are immediate. Removing a member removes their keys for that project. A periodic check blocks the keys of people who are disabled in Keycloak | Must | ✅ | [#64](https://github.com/queve-ai/queve-nano/issues/64) · [#67](https://github.com/queve-ai/queve-nano/issues/67) |
-| PRJ-05 | **Shared budget:** the members of a project spend from the same budget, without a limit for each one. The owner can set a limit for a member | Must | ✅ | [#64](https://github.com/queve-ai/queve-nano/issues/64) · [#77](https://github.com/queve-ai/queve-nano/issues/77) |
+| PRJ-03 | **Owners manage the people of their own project, with three roles**: owner, editor and consumer, on a page of the platform, and see nobody outside it. People who have never signed in can be invited | Must | ✅ | [#77](https://github.com/queve-ai/queve-nano/issues/77) |
+| PRJ-04 | Changes of people are immediate. Removing somebody removes their keys for that project. A periodic check blocks the keys of people who are disabled in Keycloak | Must | ✅ | [#64](https://github.com/queve-ai/queve-nano/issues/64) · [#67](https://github.com/queve-ai/queve-nano/issues/67) |
+| PRJ-05 | **Shared budget:** the people of a project spend from the same budget. An owner can set one limit for each consumer, and another one for anybody. It counts all that the person spends there, whatever they use | Must | ✅ | [#64](https://github.com/queve-ai/queve-nano/issues/64) · [#77](https://github.com/queve-ai/queve-nano/issues/77) · [#283](https://github.com/queve-ai/queve-nano/issues/283) |
 | PRJ-06 | Budgets renew weekly | Must | ✅ | [#64](https://github.com/queve-ai/queve-nano/issues/64) |
 | PRJ-07 | Keys can carry a short-window limit (for example, 5 hours) in addition to the weekly one | Should | ✅ | [#236](https://github.com/queve-ai/queve-nano/issues/236) |
 | PRJ-08 | A **keys page** (behind single sign-on) where each person sees their projects and creates (with name and expiry, shown only once) or revokes their own key in each of them | Must | ✅ | [#73](https://github.com/queve-ai/queve-nano/issues/73) · [#75](https://github.com/queve-ai/queve-nano/issues/75) |
-| PRJ-09 | On the keys page, owners see the week's spend of their project and of each member, without any content | Must | ✅ | [#77](https://github.com/queve-ai/queve-nano/issues/77) |
+| PRJ-09 | On the keys page, owners see the week's spend of their project and of each person, without any content | Must | ✅ | [#77](https://github.com/queve-ai/queve-nano/issues/77) |
 | PRJ-10 | A warning threshold (for example, 80 % of the budget) | Should | ✅ | [#73](https://github.com/queve-ai/queve-nano/issues/73) · [#51](https://github.com/queve-ai/queve-nano/issues/51) |
 | PRJ-11 | A project with sensitive data only uses the nodes of trust, and the engines of the platform | Should | ✅ | [#103](https://github.com/queve-ai/queve-nano/issues/103) |
 | PRJ-12 | Project labels are metadata of the LiteLLM team | Could | ✅ | [#67](https://github.com/queve-ai/queve-nano/issues/67) |
-| PRJ-13 | Membership changes made on the page are written to the log, with who made them | Should | ✅ | [#67](https://github.com/queve-ai/queve-nano/issues/67) · [#77](https://github.com/queve-ai/queve-nano/issues/77) |
+| PRJ-13 | Changes of people made on the page are written to the log, with who made them | Should | ✅ | [#67](https://github.com/queve-ai/queve-nano/issues/67) · [#77](https://github.com/queve-ai/queve-nano/issues/77) |
 | PRJ-14 | Everyone has a **personal project** with a weekly budget, used by the chat and by the API keys that they create in it. It is created when they arrive | Must | ✅ | [#71](https://github.com/queve-ai/queve-nano/issues/71) |
 | PRJ-15 | An owners' guide explains how to manage people and keys on the page | Must | ✅ | [#51](https://github.com/queve-ai/queve-nano/issues/51) |
 | PRJ-16 | A registered application can spend in the name of who has signed in to it, only in the projects that the administrator allows, and with the budgets and limits of that person | Should | ✅ | [#238](https://github.com/queve-ai/queve-nano/issues/238) |

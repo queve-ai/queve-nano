@@ -145,7 +145,7 @@ Each user has a personal budget of 5 credits a week. To change it, add `--person
 #### Projects
 
 Users see their projects and create their own keys in a page of queve-nano, `/portal`. Administrators create the projects, and
-the owners of each one manage its members.
+the owners of each one manage its people.
 
 [Users, projects and spend](projects.md) explains how to do it.
 

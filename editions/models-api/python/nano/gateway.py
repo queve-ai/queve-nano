@@ -37,11 +37,20 @@ class Gateway:
             page, pages = page + 1, content["total_pages"]
         return found
 
+    async def team(self, name: str) -> Row | None:
+        """Without its keys, that can be thousands and that `/team/info` always gives."""
+        found = await self.pages("/v2/team/list", "teams", team_id=name)
+        return next((team for team in found if team["team_id"] == name), None)
+
     async def users(self) -> list[Row]:
         return await self.pages("/user/list", "users", page_size=str(PAGE))
 
     async def keys(self, person: str) -> list[Row]:
         options = {"user_id": person, "return_full_object": "true", "size": str(PAGE)}
+        return await self.pages("/key/list", "keys", **options)
+
+    async def project_keys(self, project: str) -> list[Row]:
+        options = {"team_id": project, "return_full_object": "true", "size": str(PAGE)}
         return await self.pages("/key/list", "keys", **options)
 
     async def info(self, person: str) -> dict[str, list[Row]]:

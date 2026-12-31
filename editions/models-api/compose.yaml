@@ -96,6 +96,8 @@ services:
         target: /etc/litellm/extension.py
       - source: leaving
         target: /etc/litellm/leaving.py
+      - source: payer
+        target: /etc/litellm/payer.py
       - source: service-classes
         target: /etc/litellm/service_classes.py
       # Python finds it before the package of the image with the same name.
@@ -186,6 +188,8 @@ configs:
       hook = CustomLogger()
   leaving:
     file: editions/models-api/litellm/leaving.py
+  payer:
+    file: editions/models-api/litellm/payer.py
   models-external:
     content: |
       model_list: []

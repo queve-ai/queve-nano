@@ -85,6 +85,14 @@
       "tests/integration/test_leaving.py"
     ]
   },
+  "Whose the spend is": {
+    "code": [
+      "editions/models-api/litellm/payer.py"
+    ],
+    "tests": [
+      "tests/integration/test_payer.py"
+    ]
+  },
   "The models of another platform": {
     "code": [
       "editions/models-api/litellm/connect.py",
@@ -166,15 +174,19 @@
   },
   "Owners who manage their project": {
     "code": [
+      "editions/web-admin/python/nano_web/limits.py",
       "editions/web-admin/python/nano_web/members.py",
+      "editions/web-admin/python/nano_web/moving.py",
       "editions/web-admin/python/nano_web/projects.py",
+      "editions/web-admin/python/nano_web/roles.py",
       "editions/web-admin/python/nano_web/templates/member.html",
       "editions/web-admin/python/nano_web/templates/members.html"
     ],
     "tests": [
-      "tests/integration/test_projects.py",
       "editions/web-admin/tests/test_members.py",
-      "editions/web-admin/tests/test_projects.py"
+      "editions/web-admin/tests/test_moving.py",
+      "editions/web-admin/tests/test_projects.py",
+      "tests/integration/test_projects.py"
     ]
   },
   "Applications that spend for people": {

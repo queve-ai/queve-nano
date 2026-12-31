@@ -19,6 +19,7 @@ import pytest
 from .conftest import Stack, chat
 from .test_nodes import wait
 
+HAS_GPU = shutil.which("nvidia-smi") is not None
 Nano = Callable[..., str]
 
 
@@ -137,14 +138,21 @@ def test_the_platform_chooses_the_engine(
     nano("nodes", "stop", node, "--now")
     nano("nodes", "start", node)
 
-    # Another engine takes the place of this one. Without a GPU, it does not start.
+    if HAS_GPU:
+        docker("rm", "--force", "--volumes", container)
+    else:
+        another_engine(node, nano, container)
+    docker("volume", "rm", lent)
+    docker("rmi", image)
+
+
+def another_engine(node: str, nano: Nano, container: str) -> None:
+    """It takes the place of this one. Without a GPU, it does not start."""
     other = ["--model", "a/b", "--name", "c", "--image", guard_image(node)]
     with pytest.raises(subprocess.CalledProcessError) as error:
         nano("nodes", "engine", node, "vllm", *other)
     assert "nvidia" in error.value.stderr
     assert not docker("ps", "--all", "--quiet", "--filter", f"name={container}")
-    docker("volume", "rm", lent)
-    docker("rmi", image)
 
 
 RECIPE = {
@@ -203,7 +211,7 @@ def test_a_recipe_that_somebody_publishes(
     said = error.value.stdout
     assert "you trust https://example.org" in said
     assert "Example lab" in said
-    assert "GPU of this machine is not known" in said
+    assert ("another generation" if HAS_GPU else "GPU of this machine is not known") in said
     assert "without engine" in nano("nodes", "list")
     assert not docker("ps", "--all", "--quiet", "--filter", f"name=agent-{node}-gpu")
 

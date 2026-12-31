@@ -12,7 +12,7 @@ from urllib.parse import urljoin
 import httpx2
 import pytest
 
-from .conftest import Keycloak, Stack
+from .conftest import PROJECT, Keycloak, Stack
 from .test_release import run
 
 DEX = (
@@ -65,7 +65,7 @@ def dex(stack: Stack, keycloak: Keycloak, tmp_path: Path) -> Iterator[str]:
     }
     (tmp_path / "dex.json").write_text(json.dumps(config), encoding="utf-8")
     try:
-        run("docker", "run", "--detach", "--name", NAME, "--network", "nano-test_default",
+        run("docker", "run", "--detach", "--name", NAME, "--network", f"{PROJECT}_default",
             "--network-alias", "dex", "--publish", "127.0.0.1::5556",
             "--volume", f"{tmp_path}/dex.json:/dex.json:ro", DEX,
             "dex", "serve", "/dex.json")  # fmt: skip
