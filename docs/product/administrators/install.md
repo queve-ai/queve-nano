@@ -2,7 +2,7 @@
 
 ## Before installing
 
-**It only works on Linux.** You need Docker with Compose 2.24 or newer, and 20 GB of disk. Nothing else is installed on the machine.
+**It only works on Linux.** You need Docker with Compose 2.24 or newer, and 20 GB of disk. Docker without root (*rootless*) does not work yet. Nothing else is installed on the machine.
 
 **Choose the edition.** Each one includes the previous one, and in production asks you for something more:
 
