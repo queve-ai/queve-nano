@@ -136,7 +136,7 @@ To see the ones for the GPU of a machine, the recommended ones first:
 - With `--args`, you add options to the ones of the recipe. The last one wins.
 - `--yes` does not ask, for a script.
 - The same address always starts the same thing: the image and the model never change.
-- The known site is `https://queve-ai.github.io/engines-models/`. To have another one, write its address in `.env`, in `RECIPES_URL`, and run `./queve-nano start`.
+- The known site is [our report](https://queve-ai.github.io/engines-models/latest/), that also explains why each model is chosen. To have another one, write its address in `.env`, in `RECIPES_URL`, and run `./queve-nano start`.
 - There can be recipes for vLLM, vLLM-Omni, SGLang and llama.cpp. For the other engines, use the commands of [images, audio and video](images-and-audio.md).
 
 ### Update a model
@@ -225,7 +225,7 @@ The usual reasons are [an option](engines.md#the-options-of-each-engine) that th
 fit in the memory of the GPU. Correct it with another `node engine`.
 
 > [!NOTE]
-> The [language models](language-models.md) and the ones of [images, audio and video](images-and-audio.md) that are tested have the options that work on some GPUs. Machines with several GPUs
+> The [recipes](#start-it-from-a-recipe) of our report have been tested on four GPUs. Machines with several GPUs
 > are tested too, with a model on two of them and with two nodes on different ones. So is a machine with arm64.
 
 ### What protects the machine
