@@ -12,7 +12,7 @@ services:
       BATCH_BUDGET_WAIT: "2"
   # The applications are in the internal network, and the tests are not.
   web:
-    ports: ["127.0.0.1::8000"]
+    ports: ["127.0.0.1:${WEB_PORT:-0}:8000"]
   fake-engine:
     build: .
     entrypoint: [python, /fake_engine.py]

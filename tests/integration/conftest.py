@@ -23,6 +23,19 @@ import pytest
 ROOT = Path(__file__).parents[2]
 KEEP = "KEEP_STACK" in os.environ
 MODEL = "smollm2-135m-instruct"
+PORTS = (
+    "HTTP_PORT", "HTTPS_PORT", "KEYCLOAK_PORT", "KOMODO_PORT", "LITELLM_PORT", "PROMETHEUS_PORT",
+    "WEB_PORT",
+)  # fmt: skip
+
+
+def free_ports() -> dict[str, int]:
+    """Docker without root does not see the ports that other programs of the machine have."""
+    servers = [socket.create_server(("127.0.0.1", 0)) for _ in PORTS]
+    ports = [server.getsockname()[1] for server in servers]
+    for server in servers:
+        server.close()
+    return dict(zip(PORTS, ports, strict=True))
 
 
 class Stack:
@@ -50,15 +63,7 @@ class Stack:
         return subprocess.run(
             ["docker", "compose", *project, *args],  # noqa: S607
             cwd=ROOT,
-            env={
-                **os.environ,
-                "HTTP_PORT": "0",
-                "HTTPS_PORT": self.secrets.get("HTTPS_PORT", "0"),
-                "KEYCLOAK_PORT": "0",
-                "KOMODO_PORT": "0",
-                "LITELLM_PORT": "0",
-                "PROMETHEUS_PORT": "0",
-            },
+            env={**os.environ, **{name: self.secrets.get(name, "0") for name in PORTS}},
             check=True,
             capture_output=True,
             text=True,
@@ -110,10 +115,9 @@ def configured(tmp_path_factory: pytest.TempPathFactory) -> Stack:
     env_file.parent.mkdir(exist_ok=True)
     if not env_file.exists():
         # Fixed beforehand, because the addresses of the sign-in include it.
-        with socket.create_server(("127.0.0.1", 0)) as server:
-            port = server.getsockname()[1]
+        ports = "".join(f"{name}={port}\n" for name, port in free_ports().items())
         alerts = "ALERTS=webhook\nALERTS_TO=http://fake-engine:8000/alerts\n"
-        env_file.write_text(f"HTTPS_PORT={port}\n{alerts}", encoding="utf-8")
+        env_file.write_text(ports + alerts, encoding="utf-8")
     subprocess.run(
         [sys.executable, "-m", "nano", "init", "--secrets-only"], cwd=env_file.parent, check=True
     )
