@@ -15,7 +15,7 @@ from typing import Any
 import httpx2
 import pytest
 
-from .conftest import Stack, chat
+from .conftest import PROJECT, Stack, chat
 
 Nano = Callable[..., str]
 
@@ -71,7 +71,7 @@ class Machine:
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Engine)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         output = nano("nodes", "add", name, "--engine", f"127.0.0.1:{self.server.server_port}")
-        self.container = f"nano-test-{name}"
+        self.container = f"{PROJECT}-{name}"
         start = output.index("docker run")
         self.command = shlex.split(output[start:].replace("\\\n", " "))
         self.command[self.command.index("--name") + 1] = self.container

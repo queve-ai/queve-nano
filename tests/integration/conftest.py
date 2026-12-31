@@ -23,6 +23,8 @@ import pytest
 ROOT = Path(__file__).parents[2]
 KEEP = "KEEP_STACK" in os.environ
 MODEL = "smollm2-135m-instruct"
+# Several can run at once in a large machine, each one with its copy of the repository.
+PROJECT = os.environ.get("TEST_PROJECT", "nano-test")
 PORTS = (
     "HTTP_PORT", "HTTPS_PORT", "KEYCLOAK_PORT", "KOMODO_PORT", "LITELLM_PORT", "PROMETHEUS_PORT",
     "WEB_PORT",
@@ -59,7 +61,7 @@ class Stack:
         names = re.findall(r"(?m)^      - (\S+)$", included)
         files = [f"--file={name}" for name in (*names, "tests/integration/compose.tests.yaml")]
         variables = ["--env-file", str(self.env_file), "--env-file", "compose.dev.env"]
-        project = ["--project-directory", ".", "--project-name", "nano-test", *variables, *files]
+        project = ["--project-directory", ".", "--project-name", PROJECT, *variables, *files]
         return subprocess.run(
             ["docker", "compose", *project, *args],  # noqa: S607
             cwd=ROOT,

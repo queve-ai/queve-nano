@@ -10,7 +10,7 @@ from typing import Any
 import httpx2
 import pytest
 
-from .conftest import ROOT, chat
+from .conftest import PROJECT, ROOT, chat
 
 ENGINES = ROOT / "editions/models-api/engines"
 REQUIRED = {
@@ -22,7 +22,7 @@ REQUIRED = {
 
 
 def compose(engine: str, options: dict[str, str], *args: str) -> str:
-    command = ["docker", "compose", "--project-name", f"nano-test-{engine}", *args]
+    command = ["docker", "compose", "--project-name", f"{PROJECT}-{engine}", *args]
     return subprocess.run(
         command,
         cwd=ENGINES / engine,
@@ -66,7 +66,7 @@ def llama_cpp(admin: httpx2.Client) -> Iterator[str]:
     """The recipe, on the private network of the tests, as if it was another machine."""
     assert admin.get("/health/liveliness").status_code == 200  # the network exists
     network = "{{(index .IPAM.Config 0).Gateway}}"
-    command = ["docker", "network", "inspect", "nano-test_default", "--format", network]
+    command = ["docker", "network", "inspect", f"{PROJECT}_default", "--format", network]
     address = subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
     options = {
         "MODEL": "unsloth/SmolLM2-135M-Instruct-GGUF:Q4_K_M",
