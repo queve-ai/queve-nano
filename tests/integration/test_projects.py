@@ -17,15 +17,21 @@ def team(admin: httpx2.Client, name: str) -> Json:
     return found
 
 
-def members(admin: httpx2.Client, name: str) -> set[str]:
-    people = team(admin, name)["team_info"]["members_with_roles"]
-    return {person["user_id"] for person in people} - {"default_user_id"}
+def query(stack: Stack, text: str) -> list[list[str]]:
+    run = ("exec", "-T", "postgres", "psql", "-U", "nano", "-d", "nano", "-Atc", text)
+    return [line.split("|") for line in stack.compose(*run).splitlines()]
+
+
+def places(stack: Stack, name: str) -> dict[str, str]:
+    """The people of a project, with their role."""
+    rows = query(stack, f"SELECT person, role FROM places WHERE project = '{name}'")  # noqa: S608
+    return {row[0]: row[1] for row in rows}
 
 
 def period(admin: httpx2.Client, project: str, person: str) -> str | None:
     """How often their spend starts again from zero. There is no limit."""
-    rows = team(admin, project)["team_memberships"]
-    budget: Json = next(row["litellm_budget_table"] for row in rows if row["user_id"] == person)
+    answer = admin.get("/customer/info", params={"end_user_id": f"{project}:{person}"})
+    budget: Json = answer.raise_for_status().json()["litellm_budget_table"]
     assert budget["max_budget"] is None
     found: str | None = budget["budget_duration"]
     return found
@@ -43,7 +49,7 @@ def works(public: httpx2.Client, secret: str) -> bool:
 
 
 def test_create(
-    admin: httpx2.Client, keycloak: Keycloak, name: str, nano: Callable[..., str]
+    stack: Stack, admin: httpx2.Client, keycloak: Keycloak, name: str, nano: Callable[..., str]
 ) -> None:
     owner = keycloak.person(f"owner-{name}")
     nano("projects", "create", name, "--name", "One project", "--budget", "20", "--model", MODEL,
@@ -55,8 +61,7 @@ def test_create(
     )  # fmt: skip
     assert info["models"] == [MODEL]
     assert info["metadata"]["labels"] == ["physics"]
-    assert info["metadata"]["owners"] == [owner]
-    assert members(admin, name) == {owner}
+    assert places(stack, name) == {owner: "owner"}
     assert period(admin, name, owner) == "7d"
     assert found["team_info"]["budget_reset_at"]
 
@@ -83,7 +88,7 @@ def test_owner_who_cannot_use_the_platform(
 
 
 def test_owners_who_have_not_signed_in_yet(
-    admin: httpx2.Client, keycloak: Keycloak, name: str, nano: Callable[..., str]
+    stack: Stack, admin: httpx2.Client, keycloak: Keycloak, name: str, nano: Callable[..., str]
 ) -> None:
     owner = keycloak.person(f"owner-{name}")
     addresses = [f"{who}-{name}@example.org" for who in ("owner", "Ann", "bea")]
@@ -91,14 +96,12 @@ def test_owners_who_have_not_signed_in_yet(
     said = nano("projects", "create", name, "--budget", "20", "--label", "physics", *options)
     assert f"ann-{name}@example.org" in said
     assert f"owner-{name}@example.org" not in said
-    assert members(admin, name) == {owner}
+    assert places(stack, name) == {owner: "owner"}
     # They sign in for the first time, both before the next check.
     ann, bea = keycloak.person(f"ann-{name}"), keycloak.person(f"bea-{name}")
     nano("people", "check")
-    assert members(admin, name) == {owner, ann, bea}
-    metadata = team(admin, name)["team_info"]["metadata"]
-    assert set(metadata["owners"]) == {owner, ann, bea}
-    assert metadata["labels"] == ["physics"]
+    assert places(stack, name) == dict.fromkeys((owner, ann, bea), "owner")
+    assert team(admin, name)["team_info"]["metadata"]["labels"] == ["physics"]
 
 
 def test_life_of_a_member(
@@ -110,11 +113,8 @@ def test_life_of_a_member(
 ) -> None:
     keycloak.person(f"owner-{name}")
     ann = keycloak.person(f"ann-{name}")
-    nano("projects", "create", name, "--budget", "20", "--owner", f"owner-{name}@example.org")
-    # As an administrator does it in LiteLLM.
-    admin.post("/user/new", json={"user_id": ann, "auto_create_key": False}).raise_for_status()
-    member = {"team_id": name, "member": [{"role": "user", "user_id": ann}]}
-    admin.post("/team/member_add", json=member).raise_for_status()
+    nano("projects", "create", name, "--budget", "20", "--owner", f"owner-{name}@example.org",
+         "--owner", f"ann-{name}@example.org")  # fmt: skip
     assert period(admin, name, ann) == "7d"
     secret, blocked = key(admin, ann, name), key(admin, ann, name)
     without_project = admin.post("/key/generate", json={"user_id": ann}).json()["key"]
@@ -136,10 +136,6 @@ def test_life_of_a_member(
     nano("people", "check", ALLOWED_EMAIL_DOMAINS="Example.org")
     assert works(public, secret)
 
-    person = {"team_id": name, "user_id": ann}
-    admin.post("/team/member_delete", json=person).raise_for_status()
-    assert not works(public, secret)
-    assert works(public, without_project)
     keycloak.admin.delete(f"users/{ann}").raise_for_status()
     nano("people", "check")
     assert not works(public, without_project)
@@ -165,7 +161,8 @@ def test_personal_project(
     nano("people", "check")
     info = team(admin, f"personal-{ann}")["team_info"]
     assert (info["max_budget"], info["budget_duration"]) == (5, "7d")
-    assert members(admin, f"personal-{ann}") == {ann}
+    people = info["members_with_roles"]
+    assert {person["user_id"] for person in people} - {"default_user_id"} == {ann}
     # Who has a budget of their own keeps it when the default changes.
     special = {"team_id": f"personal-{ben}", "max_budget": 30}
     admin.post("/team/update", json=special).raise_for_status()
@@ -185,10 +182,9 @@ def test_without_chat(  # noqa: PLR0913, PLR0917
     nano: Callable[..., str],
 ) -> None:
     """The personal project does not need the chat, which can also be added later."""
-    keycloak.person(f"ann-{name}")
+    ann = keycloak.person(f"ann-{name}")
     nano("projects", "create", name, "--budget", "20", "--owner", f"ann-{name}@example.org",
          CHAT_PERSON_SECRET="")  # fmt: skip
-    (ann,) = members(admin, name)
     chat_key = f"sk-{stack.secrets['CHAT_PERSON_SECRET']}-{ann}"
     assert works(public, key(admin, ann, f"personal-{ann}"))
     assert not works(public, chat_key)

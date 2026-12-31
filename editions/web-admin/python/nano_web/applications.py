@@ -378,8 +378,8 @@ async def check_people(request: Request) -> Response:
                 return {"id": name, "active": False, "allowed": False, "projects": []}
             if not await access.allowed(reader, caller.rules, person):
                 return {"id": name, "active": True, "allowed": False, "projects": []}
-            known, _, _ = await projects_of(gateway, request.app.state.pool, name)
-            teams = spendable(caller, name, known)
+            all_of_them, _, _ = await projects_of(gateway, request.app.state.pool, name)
+            teams = spendable(caller, name, all_of_them)
             found = [{"id": team["team_id"], "uid": unique(team)} for team in teams]
             return {"id": name, "active": True, "allowed": True, "projects": found}
 

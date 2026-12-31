@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from nano.crypto import cipher
-from nano_web import pages, session
+from nano_web import pages, roles, session
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
