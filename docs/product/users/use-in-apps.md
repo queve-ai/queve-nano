@@ -65,7 +65,7 @@ For another one, look in its guide for *OpenAI compatible* or *custom base URL*.
 > [!IMPORTANT]
 > **Do not leave out `policies`.** OpenCode also has models of its own, outside your organization. Without that part, if it does not find the ones of the platform it uses them without asking, and your code goes there.
 
-Choose a model of the type `chat` that can use tools: in [the start page](start.md#what-you-can-do-with-your-key), they are the ones of `tools`. For long tasks it also needs a long context, of some 128,000 tokens. Your administrator can tell you [which one](../administrators/language-models.md#recommended).
+Choose a model of the type `chat` that can use tools: in [the start page](start.md#what-you-can-do-with-your-key), they are the ones of `tools`. For long tasks it also needs a long context, of some 128,000 tokens. Your administrator can tell you [which one](../administrators/language-models.md#choose-one).
 
 ## What will work
 

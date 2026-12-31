@@ -34,7 +34,7 @@ edition a task is possible. Without anything there, it always is.
 | Start a model on a GPU | It depends on where the GPU is | [How it works](how-models-work.md) | |
 | Offer images, speech, music or video | `./queve-nano node engine`, with its price | [Images, audio and video](images-and-audio.md) | |
 | Read scanned pages or take data out of documents | `./queve-nano node engine` | [Models for one task](one-task-models.md) | |
-| Choose a language model for a GPU | `./queve-nano node engine`, with the options that work | [Language models](language-models.md) | |
+| Choose a language model for a GPU | `./queve-nano node recipes`, and `node engine --from` | [Language models](language-models.md) | |
 | Add the machine of somebody | `./queve-nano node add` | [Nodes](nodes.md) | |
 | Update the model of a machine | `./queve-nano node engine`, again | [Update a model](nodes.md#update-a-model) | |
 | Turn a machine off without cutting anybody | `./queve-nano node pause` | [Turn off a machine](look-after-nodes.md#turn-off-a-machine-or-use-it-for-something-else) | |

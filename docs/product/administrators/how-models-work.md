@@ -39,7 +39,7 @@ one command.
 
 ## The steps
 
-1. **Choose the model.** These pages say which ones we recommend for each GPU, all the ones tested, and the command to start them: [Language
+1. **Choose the model.** [Our report](https://queve-ai.github.io/engines-models/latest/) says which one is best for each use and each GPU. These pages explain how to choose and start it: [Language
    models](language-models.md), [Images, audio and video](images-and-audio.md), and [Models for one task](one-task-models.md).
 2. **Start it**, in one of the five ways of the table. For another machine, the page is [Nodes](nodes.md).
 3. **Look at its price and its name** in [Manage the models](models.md). There you can also give it an alias, to replace it later without

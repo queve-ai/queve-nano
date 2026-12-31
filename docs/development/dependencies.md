@@ -70,7 +70,7 @@ without privileges and another user.
 
 ## What needs a GPU
 
-The CI has none. Before merging the engines, try the [tested models](../product/administrators/language-models.md) that use
+The CI has none. Before merging the engines, try the [recipes](../product/administrators/nodes.md#start-it-from-a-recipe) that use
 them on a machine with a GPU.
 
 ## Its token
