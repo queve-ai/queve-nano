@@ -245,7 +245,7 @@ def keeps_their_place(deployment: Release, key: str) -> None:
         found = client.get("/api/queve/v1/key", headers=headers).raise_for_status().json()["data"]
         body = {"model": deployment.model, "messages": [{"role": "user", "content": "Hello"}]}
         assert client.post(ANSWERS, headers=headers, json=body).status_code == 200
-    assert found["limit"] == 5
+    assert (found["limit"], found["project"]["role"]) == (5, "editor")
     with enter(deployment, "bob") as bob:
         page = bob.http.get("/portal/projects/physics-lab", headers={"Accept-Language": "en"})
         assert "Editor" in page.text

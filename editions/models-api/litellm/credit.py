@@ -49,7 +49,7 @@ def ended(key: dict[str, Any]) -> bool:
     return bool(expires or key.get("deleted_at") or key.get("status") == "deleted")
 
 
-def identity(info: dict[str, Any]) -> dict[str, Any]:
+def identity(info: dict[str, Any], person: dict[str, Any] | None) -> dict[str, Any]:
     """The project of a key. `uid` is another one if it is deleted and created again."""
     created = datetime.fromisoformat(info["created_at"]).timestamp()
     metadata = info["metadata"] or {}
@@ -58,6 +58,8 @@ def identity(info: dict[str, Any]) -> dict[str, Any]:
         "uid": hashlib.sha256(f"{info['team_id']} {created}".encode()).hexdigest()[:32],
         "name": info["team_alias"] or info["team_id"],
         "personal": bool(metadata.get("personal")),
+        # Of the person in it. The Web admin edition writes it there.
+        "role": "owner" if metadata.get("personal") else (person or {}).get("alias"),
         "trusted_nodes": bool(metadata.get("trusted_nodes")),
     }
 
@@ -98,7 +100,7 @@ async def credit(request: Request) -> JSONResponse:
     remaining, limit, reset = min(left, key=lambda item: item[0], default=(None, None, None))
     data = {"label": key["key_alias"], "usage": key["spend"], "limit": limit}
     data["person"] = {"id": key["user_id"]} if key["user_id"] else None
-    data["project"] = identity(project["team_info"]) if project else None
+    data["project"] = identity(project["team_info"], person) if project else None
     return JSONResponse({"data": {**data, "limit_remaining": remaining, "limit_reset": reset}})
 
 

@@ -46,6 +46,8 @@ async def apply(gateway: Gateway, place: roles.Place, spent: float = 0) -> None:
     else:
         budget = everybody(place.project)
     body: Row = {"user_id": roles.payer(place.project, place.person), "budget_id": budget}
+    # LiteLLM does nothing with it. The gateway says it to who asks about a key: see `credit.py`.
+    body["alias"] = place.role
     answer = await gateway.client.post("/customer/update", json=body)
     if answer.status_code in UNKNOWN:
         answer = await gateway.client.post("/customer/new", json={**body, "spend": spent})

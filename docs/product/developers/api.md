@@ -266,6 +266,7 @@ curl https://ai.example.org/api/queve/v1/key -H "Authorization: Bearer $KEY"
       "uid": "4f0c1d6be2a94e0b8c1d5a7f3e9b2c60",
       "name": "Physics lab",
       "personal": false,
+      "role": "owner",
       "trusted_nodes": false
     }
   }
@@ -279,7 +280,7 @@ use in asking more often. An error 503 means that the platform is busy: try late
 
 The format is the one of
 [OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date, and `person` and `project`,
-which it does not have. `uid` is another one if a project is deleted and created again with the same name.
+which it does not have. `role` is the one of the person of the key in the project: `owner`, `editor`, `consumer`, or `null` if it has none. `uid` is another one if a project is deleted and created again with the same name.
 
 ## Service classes
 

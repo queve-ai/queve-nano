@@ -193,6 +193,8 @@ async def own_limit(gateway: Gateway, info: Row, person: str) -> Row | None:
 async def describe(gateway: Gateway, info: Row, person: str, role: roles.Role | None) -> Row:
     project = info["team_id"]
     metadata, models = info["metadata"] or {}, None
+    personal = project == people.PERSONAL + person
+    role = roles.Role.OWNER if personal else role
     if info["models"] and "all-proxy-models" not in info["models"]:
         # With the names of the groups of models changed by the ones of their models.
         answer = await gateway.get("/v1/models", team_id=project)
@@ -201,9 +203,11 @@ async def describe(gateway: Gateway, info: Row, person: str, role: roles.Role | 
         "id": project,
         "uid": unique(info),
         "name": info["team_alias"] or project,
-        "personal": (personal := project == people.PERSONAL + person),
+        "personal": personal,
         # Nobody has one in the project of an application.
-        "role": roles.Role.OWNER if personal else role,
+        "role": role,
+        # For the applications that were made before the roles. Remove it in 0.13.
+        "owner": role is roles.Role.OWNER,
         "trusted_nodes": bool(metadata.get("trusted_nodes")),
         "models": models,
         **limit(info, await own_limit(gateway, info, person)),
