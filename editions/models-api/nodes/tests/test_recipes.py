@@ -225,3 +225,69 @@ def test_the_recipes_for_a_machine(monkeypatch: pytest.MonkeyPatch) -> None:
     }
     with pytest.raises(ValueError, match="the place of a recipe"):
         asyncio.run(recipes.fetch_offers("https://example.org/"))
+
+
+def published(engine: str, kind: str, **changes: Any) -> dict[str, Any]:
+    found = copy.deepcopy(LLAMA)
+    found["engine"]["name"], found["model"]["kind"] = engine, kind
+    return found | changes
+
+
+def weight(role: str, repository: str, file: str) -> dict[str, str]:
+    return {
+        "role": role, "repository": repository, "revision": "a" * 40, "file": file,
+        "sha256": "b" * 64,
+    }  # fmt: skip
+
+
+def test_audio_cpp() -> None:
+    model = {"id": "x", "family": "ace_step", "path": "a/song.gguf", "task": "gen"}
+    song = published(
+        "audio.cpp", "music", weights=[weight("model", "who/songs", "a/song.gguf")],
+        options=["server", "--config", "server.json"], environment={"CUDA_CACHE_PATH": "/cuda"},
+        request={"options": {"shift": "3.0"}}, files={"server.json": {"models": [model]}},
+    )  # fmt: skip
+    found = recipes.read(json.dumps(song))
+    path = f"/app/models/recipes/who/songs/{'a' * 40}/a/song.gguf"
+    assert (found.engine, found.type, found.model) == ("audio-cpp", "music", path)
+    assert found.options == [
+        "--family", "ace_step", "--mode", "offline", "--request-option", "shift=3.0",
+    ]  # fmt: skip
+    address = f"https://huggingface.co/who/songs/resolve/{'a' * 40}/a/song.gguf"
+    assert found.files == [f"{address}|{path}|{'b' * 64}"]
+    # Here it is in the volume of the models.
+    assert not found.environment
+    with pytest.raises(ValueError, match="file of options"):
+        recipes.read(json.dumps({**song, "files": None} | {"files": {}}))
+    model["family"] = "ace; rm -rf /"
+    with pytest.raises(ValueError, match="family"):
+        recipes.read(json.dumps(song))
+
+
+def test_stable_diffusion_cpp() -> None:
+    weights = [
+        weight("model", "who/images", "big.gguf"),
+        weight("text_encoder", "who/texts", "folder/text.gguf"),
+    ]
+    options = ["--diffusion-model", "big.gguf", "--llm", "text.gguf", "--steps", "4"]
+    image = published("sd.cpp", "image", weights=weights, options=options)
+    found = recipes.read(json.dumps(image))
+    start = f"/models/{'a' * 12}-"
+    assert found.model == f"{start}big.gguf"
+    assert found.options == [
+        "--diffusion-model", f"{start}big.gguf", "--llm", f"{start}text.gguf", "--steps", "4",
+    ]  # fmt: skip
+    assert len(found.files) == 2
+    with pytest.raises(ValueError, match="video cannot be started yet"):
+        recipes.read(json.dumps(published("sd.cpp", "video", weights=weights, options=options)))
+
+
+def test_the_draft_is_always_the_same_one() -> None:
+    draft = {"role": "draft", "repository": "who/draft", "revision": "c" * 40}
+    model = {"role": "model", "repository": "who/model", "revision": "a" * 40}
+    options = ["--speculative-config", '{"method":"mtp","model":"who/draft"}', "--other", "{}"]
+    found = recipes.read(
+        json.dumps(published("vllm", "llm", weights=[model, draft], options=options))
+    )
+    assert json.loads(found.options[1])["revision"] == "c" * 40
+    assert found.options[2:4] == ["--other", "{}"]
