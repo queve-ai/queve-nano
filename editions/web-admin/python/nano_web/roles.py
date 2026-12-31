@@ -74,6 +74,15 @@ async def find(pool: Pool, project: str, person: str) -> Place | None:
     return place(row) if row else None
 
 
+async def by_email(pool: Pool, project: str, email: str) -> Place | None:
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT * FROM places WHERE project = %s AND email = %s", (project, email)
+        )
+        row = await rows.fetchone()
+    return place(row) if row else None
+
+
 @dataclass(frozen=True)
 class Mine:
     """A project, as one of its people sees it."""

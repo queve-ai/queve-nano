@@ -14,11 +14,12 @@ import httpx2
 from nano.database import Pool, create_pool
 from nano.gateway import Gateway, administer
 
-from nano_web import limits, members, people, roles
+from nano_web import limits, members, moving, people, roles
 from nano_web.settings import Settings
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 WEEK = "7d"
+ADMINISTRATOR = "administrator"  # in the logs
 # In a trial, so that each person sees a project of their own and another one as a member.
 EXAMPLES = (
     ("physics-lab", "Physics lab", "alice@example.org", "bob@example.org"),
@@ -52,6 +53,16 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     create.add_argument(
         "--trusted-nodes", action="store_true", help="of the lent machines, only those of trust"
     )
+
+    listed = commands.add_parser("people", help="who is in a project, with their roles")
+    listed.add_argument("id")
+    role = commands.add_parser("role", help="add somebody to a project, or change their role")
+    role.add_argument("id")
+    role.add_argument("email")
+    role.add_argument("role", type=roles.Role, choices=list(roles.Role))
+    remove = commands.add_parser("remove", help="take somebody out of a project")
+    remove.add_argument("id")
+    remove.add_argument("email")
 
 
 def add_example_arguments(parser: argparse.ArgumentParser) -> None:
@@ -177,7 +188,72 @@ async def create_examples(settings: Settings) -> None:
                 await add(gateway, pool, project, person, roles.Role.EDITOR, credit=5)
 
 
+async def check_project(gateway: Gateway, project: str) -> None:
+    team = await gateway.team(project)
+    if not team or not moving.is_shared(team):
+        message = f"There is no shared project {project}."
+        raise ValueError(message)
+
+
+async def list_people(gateway: Gateway, pool: Pool, project: str) -> None:
+    number = 1
+    while True:
+        page = await members.read(gateway, pool, project, "", number)
+        for member in page.members:
+            limit = "no limit" if member.limit is None else f"{member.limit:g}"
+            print(member.email, member.role, f"{member.spend:.2f}", limit, sep="\t")
+        if number >= page.last:
+            break
+        number += 1
+    for invitation in await members.invitations(pool, project):
+        print(invitation.email, invitation.role, "invited", sep="\t")
+
+
+async def give_role(args: argparse.Namespace, settings: Settings, pool: Pool) -> str:
+    """Also an owner, when the ones that a project had are no longer here."""
+    email, role = args.email.lower(), args.role
+    if not members.EMAIL.fullmatch(email):
+        message = f"{email} is not an email."
+        raise ValueError(message)
+    place = await roles.by_email(pool, args.id, email)
+    if place:
+        await members.change(settings, pool, place, role, place.credit, ADMINISTRATOR)
+        return f"{email} is now: {role}"
+    found, unknown = await find_owners(settings, [email])
+    await members.add(settings, pool, args.id, [email], role, ADMINISTRATOR)
+    if unknown:
+        return f"{email} will be in the project, as {role}, when they sign in for the first time."
+    return f"{found[0].email} is in the project: {role}"
+
+
+async def take_out(args: argparse.Namespace, settings: Settings, pool: Pool) -> str:
+    email = args.email.lower()
+    place = await roles.by_email(pool, args.id, email)
+    if place:
+        await members.remove(settings, pool, args.id, place.person, ADMINISTRATOR)
+    await members.cancel(pool, args.id, email, ADMINISTRATOR)
+    return f"{email} is not in the project."
+
+
+async def manage_people(args: argparse.Namespace, settings: Settings) -> None:
+    async with create_pool(settings.database_url) as pool:
+        async with administer(settings) as gateway:
+            await check_project(gateway, args.id)
+            if args.action == "people":
+                await list_people(gateway, pool, args.id)
+                return
+        change = give_role if args.action == "role" else take_out
+        try:
+            print(await change(args, settings, pool))
+        except roles.LastOwnerError:
+            message = "They are the only owner. Make somebody else an owner first."
+            raise ValueError(message) from None
+
+
 async def execute(args: argparse.Namespace, settings: Settings) -> None:
+    if args.action in {"people", "role", "remove"}:
+        await manage_people(args, settings)
+        return
     if args.action == "create":
         unknown = await create_project(args, settings)
         print(f"Project created: {args.id}")

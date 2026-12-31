@@ -104,6 +104,33 @@ def test_owners_who_have_not_signed_in_yet(
     assert team(admin, name)["team_info"]["metadata"]["labels"] == ["physics"]
 
 
+def test_the_administrator_changes_the_roles(
+    stack: Stack, keycloak: Keycloak, name: str, nano: Callable[..., str]
+) -> None:
+    owner, ann = (keycloak.person(f"{who}-{name}") for who in ("owner", "ann"))
+    emails = {who: f"{who}-{name}@example.org" for who in ("owner", "ann", "new")}
+    nano("projects", "create", name, "--budget", "20", "--owner", emails["owner"])
+    nano("projects", "role", name, emails["ann"], "consumer")
+    assert places(stack, name) == {owner: "owner", ann: "consumer"}
+    assert "first time" in nano("projects", "role", name, emails["new"], "editor")
+    said = nano("projects", "people", name)
+    assert f"{emails['ann']}\tconsumer\t0.00\tno limit" in said
+    assert f"{emails['new']}\teditor\tinvited" in said
+
+    for change in (("remove", name, emails["owner"]), ("role", name, emails["owner"], "editor")):
+        with pytest.raises(subprocess.CalledProcessError) as error:
+            nano("projects", *change)
+        assert "only owner" in error.value.stderr
+    nano("projects", "role", name, emails["ann"], "owner")
+    nano("projects", "remove", name, emails["owner"])
+    nano("projects", "remove", name, emails["new"])
+    assert places(stack, name) == {ann: "owner"}
+    assert emails["new"] not in nano("projects", "people", name)
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        nano("projects", "people", f"personal-{ann}")
+    assert "no shared project" in error.value.stderr
+
+
 def test_life_of_a_member(
     admin: httpx2.Client,
     public: httpx2.Client,
