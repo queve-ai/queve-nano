@@ -15,9 +15,8 @@ options that the platform needs. If you want to use a different one, [you start 
 | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) | [Images](images-and-audio.md#images), on NVIDIA GPUs, also old ones | ❌ | With 1 model on CPU |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Machines without a GPU, or with a small one | ❌ | On CPU, and with 4 models on GPUs |
 
-The pages of the [language models](language-models.md), of [images, audio and video](images-and-audio.md) and of the [models for one task](one-task-models.md) have the options of each one for
-several GPUs. They were tested in
-managed nodes, that use these same recipes.
+The options with which each model works well on a GPU are in [our report](https://queve-ai.github.io/engines-models/latest/), as recipes that
+[start with one command](nodes.md#start-it-from-a-recipe).
 
 With **priorities**, when the engine is full the interactive requests go first, then the
 [flexible ones](../developers/api.md#service-classes) and then the [batches](../developers/batches.md). llama.cpp
@@ -47,11 +46,11 @@ The authors of each engine document them all:
 
 - These pages are of the last version of each engine. Yours can be older, and not have a new option: then it does not
   start, and `node logs`, or `docker compose logs`, says which one it rejects.
-- The tested [language models](language-models.md), and the ones of [images, audio and video](images-and-audio.md), are complete examples.
+- There are complete examples of [language models](language-models.md#without-a-recipe), and of [images, audio and video](images-and-audio.md).
 
 ### Options that you should not write
 
-The commands of the tested models are already right: this is only if you add options of your own. The platform gives these ones to the engine, or needs their default
+The recipes are already right: this is only if you add options of your own. The platform gives these ones to the engine, or needs their default
 value. With another one it may not find the engine, or the chat may wait for the batches:
 
 | Engine | Do not write |
