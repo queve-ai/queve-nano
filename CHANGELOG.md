@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.12.0](https://github.com/queve-ai/queve-nano/compare/v0.11.0...v0.12.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* `GET /api/queve/v1/key` has `role` in place of `owner` in its project. The applications receive `role` in each project, and also `owner` until 0.13.
+
+### Features
+
+* a project has owners, editors and consumers, and each person one limit ([f09ac91](https://github.com/queve-ai/queve-nano/commit/f09ac9117b1842b6921f10927642f2e4f3d17870))
+* recipes of audio.cpp and stable-diffusion.cpp ([#285](https://github.com/queve-ai/queve-nano/issues/285)) ([e4ef0a2](https://github.com/queve-ai/queve-nano/commit/e4ef0a2ea02ad586ba4ec52ac7896b37a13e5487))
+
+
+### Bug fixes
+
+* a model whose machines are away answers 503 also for images, speech and the rest ([3056420](https://github.com/queve-ai/queve-nano/commit/305642056455e97c8abaee46090c9725cbfa21ea))
+* no question to a model is lost when the gateway is replaced ([7f35668](https://github.com/queve-ai/queve-nano/commit/7f35668afbf4071169fd326e1ce1c54d522748eb))
+* no volume without a name is left in Docker after an upgrade or after changing the edition ([7f35668](https://github.com/queve-ai/queve-nano/commit/7f35668afbf4071169fd326e1ce1c54d522748eb))
+* only one command at a time changes a node, or the platform, and the other one says it ([7f35668](https://github.com/queve-ai/queve-nano/commit/7f35668afbf4071169fd326e1ce1c54d522748eb))
+* the applications of before still know who is an owner, and a key says the role ([#288](https://github.com/queve-ai/queve-nano/issues/288)) ([e111668](https://github.com/queve-ai/queve-nano/commit/e11166883e13f2b9af2d6345d5d53cf3e466d5b3))
+* the entry asks again while the gateway is replaced ([#278](https://github.com/queve-ai/queve-nano/issues/278)) ([9010020](https://github.com/queve-ai/queve-nano/commit/901002039c72dec232b09d02d72181c9f5022152))
+* the longest conversation of a model that several machines have ([3056420](https://github.com/queve-ai/queve-nano/commit/305642056455e97c8abaee46090c9725cbfa21ea))
+
 ## [0.11.0](https://github.com/queve-ai/queve-nano/compare/v0.10.0...v0.11.0) (2026-12-30)
 
 
