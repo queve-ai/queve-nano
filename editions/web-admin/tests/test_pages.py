@@ -22,9 +22,8 @@ def client():
 
 
 def team(name, spend=0.0, **other):
-    members = [{"user_id": "ann"}, {"user_id": "default_user_id"}]
     return {
-        "team_id": name, "team_alias": name.title(), "metadata": {}, "members_with_roles": members,
+        "team_id": name, "team_alias": name.title(), "metadata": {},
         "spend": spend, "max_budget": 10.0, "budget_reset_at": "2026-12-28T00:00:00Z",
     } | other  # fmt: skip
 
@@ -34,14 +33,12 @@ def test_projects():
         {"team_id": "personal-ann", "metadata": {"chat": True}},
         {"team_id": "personal-ann", "metadata": None},
     ]
-    teams = [
-        team("lab", 7.99, metadata={"owners": ["ann"]}),
-        team("personal-ann", 25),
-        team("others", members_with_roles=[{"user_id": "ben"}]),
-    ]
-    personal, lab = pages.read_projects({"teams": teams, "keys": keys}, "ann")
+    info = {"teams": [], "keys": keys}
+    personal = pages.describe(team("personal-ann", 25), info, None)
     assert (personal.personal, personal.keys, personal.percent, personal.left) == (True, 1, 100, 0)
-    assert (lab.owner, lab.members, lab.percent, lab.near) == (True, 1, 79, False)
+    mine = roles.Mine(roles.Role.OWNER, can_have_keys=True, people=1)
+    lab = pages.describe(team("lab", 7.99), info, mine)
+    assert (lab.owner, lab.people, lab.percent, lab.near) == (True, 1, 79, False)
 
 
 def test_without_session_it_goes_to_the_sign_in(client):

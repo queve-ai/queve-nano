@@ -50,3 +50,13 @@ async def apply(gateway: Gateway, place: roles.Place, spent: float = 0) -> None:
     if answer.status_code in UNKNOWN:
         answer = await gateway.client.post("/customer/new", json={**body, "spend": spent})
     answer.raise_for_status()
+
+
+async def read(gateway: Gateway, project: str, person: str) -> Row | None:
+    """LiteLLM does not know who has never been in it."""
+    options = {"end_user_id": roles.payer(project, person)}
+    answer = await gateway.client.get("/customer/info", params=options)
+    if answer.status_code in UNKNOWN:
+        return None
+    found: Row = answer.raise_for_status().json()
+    return {**(found.get("litellm_budget_table") or {}), "spend": found["spend"] or 0}

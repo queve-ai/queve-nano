@@ -9,7 +9,6 @@ import logging
 import re
 from dataclasses import dataclass, replace
 from datetime import datetime
-from http import HTTPStatus
 
 from nano.database import Pool
 from nano.gateway import Gateway, administer
@@ -49,7 +48,7 @@ class Member:
 class Invitation:
     email: str
     role: Role
-    expires: datetime
+    expires: datetime | None  # an owner that the administrator has chosen can wait forever
 
 
 @dataclass(frozen=True)
@@ -63,21 +62,13 @@ class Page:
         return max(1, -(-self.total // PAGE))
 
 
-async def spend(gateway: Gateway, project: str, person: str) -> float:
-    """LiteLLM does not know who has not spent anything yet."""
-    options = {"end_user_id": roles.payer(project, person)}
-    answer = await gateway.client.get("/customer/info", params=options)
-    if answer.status_code in {HTTPStatus.BAD_REQUEST, HTTPStatus.NOT_FOUND}:
-        return 0
-    return float(answer.raise_for_status().json()["spend"] or 0)
-
-
 async def complete(gateway: Gateway, place: roles.Place, rules: roles.Rules) -> Member:
+    own = await limits.read(gateway, place.project, place.person)
     return Member(
         id=place.person,
         email=place.email,
         role=place.role,
-        spend=await spend(gateway, place.project, place.person),
+        spend=own["spend"] if own else 0,
         limit=rules.limit(place),
         own_limit=place.credit is not None,
     )
@@ -101,13 +92,11 @@ def split_emails(text: str) -> tuple[list[str], list[str]]:
 async def invitations(pool: Pool, project: str) -> list[Invitation]:
     async with pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT email, role, expires_at FROM invitations"
+            "SELECT email, role, nullif(expires_at, 'infinity') AS expires FROM invitations"
             " WHERE project = %s AND expires_at > now() ORDER BY email LIMIT %s",
             (project, INVITED),
         )
-        return [
-            Invitation(row["email"], Role(row["role"]), row["expires_at"]) async for row in rows
-        ]
+        return [Invitation(row["email"], Role(row["role"]), row["expires"]) async for row in rows]
 
 
 async def add(  # noqa: PLR0913, PLR0917

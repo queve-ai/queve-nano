@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% from "roles.html" import role_name, choose with context %}
 {% set name = _("Personal project") if project.personal else project.name %}
 {% block title %}{{ name }}{% endblock %}
 {% block content %}
 <header class="project-head" style="--pc0:{{ project.color }}"><div class="project-head-grid">
 <div class="project-title">
-<p class="eyebrow">{{ icon("project") }}{{ _("Project") }} <span class="role">{{ _("Only yours") if project.personal else _("Owner") if project.owner else _("Member") }}</span></p>
+<p class="eyebrow">{{ icon("project") }}{{ _("Project") }} <span class="role">{{ _("Only yours") if project.personal else role_name(project.role) }}</span></p>
 <h1>{{ name }}</h1>
 {% if not project.personal %}
-<p class="lead">{{ ngettext("With %(num)s member", "Shared by %(num)s members", project.members) }}</p>
+<p class="lead">{{ ngettext("With %(num)s person", "Shared by %(num)s people", project.people) }}</p>
 {% elif chat %}
 <p class="lead">{{ _("Your chat and the keys that you create here spend from it.") }}</p>
 {% else %}
@@ -32,7 +33,7 @@
 {% if project.owner %}
 <nav class="tabs" aria-label="{{ _("Sections of the project") }}"><ul>
 <li><a href="/portal/projects/{{ project.id }}"{% if tab == "keys" %} aria-current="page"{% endif %}>{{ icon("key") }}{{ _("Keys") }}</a></li>
-<li><a href="/portal/projects/{{ project.id }}/members"{% if tab == "members" %} aria-current="page"{% endif %}>{{ icon("members") }}{{ _("Members") }}</a></li>
+<li><a href="/portal/projects/{{ project.id }}/members"{% if tab == "members" %} aria-current="page"{% endif %}>{{ icon("members") }}{{ _("People") }}</a></li>
 </ul></nav>
 {% endif %}
 {% block section %}{% endblock %}

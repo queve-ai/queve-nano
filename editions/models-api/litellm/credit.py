@@ -19,11 +19,15 @@ GATEWAY = "http://127.0.0.1:4000"  # this same process
 NOT_FOUND = 404
 
 
-def limits(key: dict[str, Any], project: dict[str, Any]) -> list[tuple[float, float, str | None]]:
+def limits(
+    key: dict[str, Any], project: dict[str, Any], own: dict[str, Any] | None = None
+) -> list[tuple[float, float, str | None]]:
     """Spend, limit and when it starts again: of the key, its project and its member."""
     found = [key]
     if project:
         found.append(project["team_info"])
+        if own:  # the one of the person there, that counts whatever they use: see payer.py
+            found.append({**(own.get("litellm_budget_table") or {}), "spend": own["spend"]})
         for member in project["team_memberships"]:
             if key["user_id"] and member["user_id"] == key["user_id"]:
                 own = member.get("litellm_budget_table") or {}
@@ -45,7 +49,7 @@ def ended(key: dict[str, Any]) -> bool:
     return bool(expires or key.get("deleted_at") or key.get("status") == "deleted")
 
 
-def identity(info: dict[str, Any], person: str | None) -> dict[str, Any]:
+def identity(info: dict[str, Any]) -> dict[str, Any]:
     """The project of a key. `uid` is another one if it is deleted and created again."""
     created = datetime.fromisoformat(info["created_at"]).timestamp()
     metadata = info["metadata"] or {}
@@ -54,7 +58,6 @@ def identity(info: dict[str, Any], person: str | None) -> dict[str, Any]:
         "uid": hashlib.sha256(f"{info['team_id']} {created}".encode()).hexdigest()[:32],
         "name": info["team_alias"] or info["team_id"],
         "personal": bool(metadata.get("personal")),
-        "owner": bool(metadata.get("personal")) or person in metadata.get("owners", []),
         "trusted_nodes": bool(metadata.get("trusted_nodes")),
     }
 
@@ -70,7 +73,7 @@ async def credit(request: Request) -> JSONResponse:
             answer = await gateway.get("/key/info", params={"key": stored})
             valid = answer.status_code != NOT_FOUND
             if valid:
-                key, project = answer.raise_for_status().json()["info"], {}
+                key, project, person = answer.raise_for_status().json()["info"], {}, None
                 valid = not key["blocked"] and not ended(key)
             if valid and key["team_id"]:
                 answer = await gateway.get("/team/info", params={"team_id": key["team_id"]})
@@ -78,18 +81,24 @@ async def credit(request: Request) -> JSONResponse:
                 valid = answer.status_code != NOT_FOUND
                 if valid:
                     project = answer.raise_for_status().json()
+                    options = {"end_user_id": f"{key['team_id']}:{key['user_id']}"}
+                    answer = await gateway.get("/customer/info", params=options)
+                    person = answer.json() if answer.is_success else None
             if not valid:
                 error = {"message": "This key is not valid.", "type": "invalid_request_error"}
                 return JSONResponse({"error": error}, 401)
     except httpx.HTTPError:
         error = {"message": "The gateway is busy. Try again later.", "type": "server_error"}
         return JSONResponse({"error": error}, 503, {"Retry-After": "5"})
-    left = [(max(0, limit - spend), limit, reset) for spend, limit, reset in limits(key, project)]
+    left = [
+        (max(0, limit - spend), limit, reset)
+        for spend, limit, reset in limits(key, project, person)
+    ]
     # The one that is going to be exhausted first.
     remaining, limit, reset = min(left, key=lambda item: item[0], default=(None, None, None))
     data = {"label": key["key_alias"], "usage": key["spend"], "limit": limit}
     data["person"] = {"id": key["user_id"]} if key["user_id"] else None
-    data["project"] = identity(project["team_info"], key["user_id"]) if project else None
+    data["project"] = identity(project["team_info"]) if project else None
     return JSONResponse({"data": {**data, "limit_remaining": remaining, "limit_reset": reset}})
 
 

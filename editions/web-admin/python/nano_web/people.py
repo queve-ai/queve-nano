@@ -21,7 +21,7 @@ from nano.gateway import PAGE, Gateway, Row, administer
 from starlette.requests import Request
 from starlette.responses import Response
 
-from nano_web import limits, roles
+from nano_web import limits, moving, roles
 from nano_web.settings import Settings
 
 log = logging.getLogger("nano.people")
@@ -238,6 +238,7 @@ async def check(settings: Settings, pool: Pool) -> None:
         # If this fails, nobody is blocked.
         people = await read_people(settings)
         async with administer(settings) as gateway:
+            await moving.move_all(gateway, pool)
             users = {user["user_id"]: user["metadata"] or {} for user in await gateway.users()}
             for name in users.keys() | people.keys():
                 metadata = users.get(name, {})

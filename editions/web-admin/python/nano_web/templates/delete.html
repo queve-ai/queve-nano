@@ -3,7 +3,7 @@
 {% block content %}
 <section class="card">
 <h1>{{ _("Delete %(name)s", name=project.name) }}</h1>
-<p>{{ ngettext("It has %(num)s member.", "It has %(num)s members.", project.members) }} {{ _("The keys of all of them stop working at once, and also the applications and the batches that use this project. It cannot be undone.") }}</p>
+<p>{{ ngettext("It has %(num)s person.", "It has %(num)s people.", project.people) }} {{ _("The keys of all of them stop working at once, and also the applications and the batches that use this project. It cannot be undone.") }}</p>
 {% if wrong %}
 <ul class="messages" role="alert"><li class="error">{{ _("That is not its name. Nothing has been deleted.") }}</li></ul>
 {% endif %}

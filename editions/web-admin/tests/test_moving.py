@@ -18,23 +18,42 @@ TEAM = {
 }
 
 
+class Answer:
+    status_code = 200
+
+    def raise_for_status(self) -> None: ...
+
+
 class Gateway:
     def __init__(self, fails: str = "") -> None:
         self.sent: list[tuple[str, Any]] = []
         self.fails = fails
+        self.client = self
 
     async def get(self, path: str, **options: str) -> Any:  # noqa: ARG002
         return TEAM
 
-    async def post(self, path: str, body: Any, allow: Any = ()) -> None:  # noqa: ARG002
+    async def post(self, path: str, body: Any = None, allow: Any = (), json: Any = None) -> Answer:  # noqa: ARG002
         if path == self.fails:
             raise ConnectionError
-        self.sent.append((path, body))
+        self.sent.append((path, body or json))
+        return Answer()
+
+
+class Rows:
+    def __init__(self, row: Any) -> None:
+        self.row = row
+
+    async def fetchone(self) -> Any:
+        return self.row
 
 
 class Pool:
+    """The places and what says that the project is moved."""
+
     def __init__(self) -> None:
-        self.rows: list[tuple[str, Any]] = []
+        self.places: dict[str, Any] = {}
+        self.done = False
 
     @asynccontextmanager
     async def connection(self) -> Any:
@@ -44,24 +63,35 @@ class Pool:
     async def transaction(self) -> Any:
         yield
 
-    async def execute(self, query: str, values: Any) -> None:
-        self.rows.append((query.split()[2], values))
+    async def execute(self, query: str, values: Any) -> Rows:
+        if query.startswith("INSERT INTO places"):
+            names = ("project", "person", "email", "role", "credit")
+            self.places.setdefault(values[1], dict(zip(names, values, strict=True)))
+        self.done |= query.startswith("INSERT INTO consumers")
+        return Rows(self.places.get(values[1]) if query.startswith("SELECT") else None)
 
 
-def test_everybody_keeps_their_place_and_their_limit() -> None:
+def test_everybody_keeps_their_place_their_limit_and_what_they_have_spent() -> None:
     gateway, pool = Gateway(), Pool()
     asyncio.run(moving.move(gateway, pool, "lab"))  # type: ignore[arg-type]
-    places = {values[1]: values[2:] for table, values in pool.rows if table == "places"}
-    assert places == {"ann": ("ann", "owner", None), "ben": ("ben@e.org", "editor", 5)}
-    path, customer = gateway.sent[0]
-    assert (path, customer["user_id"]) == ("/customer/new", "lab:ben")
-    assert (customer["max_budget"], customer["spend"]) == (5, 2)
-    assert gateway.sent[1][1]["max_budget_in_team"] is None
+    kept = {who: (row["email"], row["role"], row["credit"]) for who, row in pool.places.items()}
+    assert kept == {"ann": ("ann", "owner", None), "ben": ("ben@e.org", "editor", 5)}
+    budgets = {body["user_id"]: body["budget_id"] for path, body in gateway.sent
+               if path == "/customer/update"}  # fmt: skip
+    assert budgets == {"lab:ann": "lab:everybody", "lab:ben": "lab:ben"}
+    # The one of before would count twice.
+    path, body = gateway.sent[-1]
+    assert (path, body["user_id"], body["max_budget_in_team"]) == (
+        "/team/member_update",
+        "ben",
+        None,
+    )
+    assert pool.done
 
 
-@pytest.mark.parametrize("fails", ["/customer/new", "/team/member_update"])
+@pytest.mark.parametrize("fails", ["/budget/update", "/customer/update", "/team/member_update"])
 def test_if_it_is_cut_it_is_not_done(fails: str) -> None:
     pool = Pool()
     with pytest.raises(ConnectionError):
         asyncio.run(moving.move(Gateway(fails), pool, "lab"))  # type: ignore[arg-type]
-    assert "consumers" not in {table for table, _ in pool.rows}
+    assert not pool.done
