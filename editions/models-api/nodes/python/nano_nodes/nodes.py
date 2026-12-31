@@ -1022,7 +1022,8 @@ async def start_engine(args: argparse.Namespace, settings: Settings, pool: Pool)
         old = await deployments(gateway, node["name"])
         model = SD_MODEL if args.engine == "sd-cpp" else args.name
         # A request to change an image stops the whole engine with this model.
-        limits = {"no_edits": True} if args.model == "z-image-turbo" else known_of_it
+        falls = args.engine == "sd-cpp" and "z-image-turbo" in args.model.replace("_", "-")
+        limits = {"no_edits": True} if falls else known_of_it
         prices = await publish(settings, gateway, node, model, args, limits)
         for item in old:
             await gateway.post("/model/delete", {"id": item["model_info"]["id"]})

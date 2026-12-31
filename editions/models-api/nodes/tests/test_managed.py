@@ -104,6 +104,29 @@ def test_there_is_nothing_to_download(change: dict[str, Any]) -> None:
     assert not fetching("lab", CHOICE | change)
 
 
+@pytest.mark.parametrize(
+    ("engine", "says"), [("audio-cpp", "./audiocpp_server --model"), ("sd-cpp", "/sd-cli -M dgl")]
+)
+def test_the_files_of_a_recipe_of_audio_and_images(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, engine: str, says: str
+) -> None:
+    monkeypatch.setattr("nano_nodes.managed.SHARE", str(ROOT / "editions/models-api"))
+    node = {"name": "lab", "password": "p", "engine_key": "k", "machine": "m", "hours": ""}
+    files = [f"https://example.org/a|/models/a|{'a' * 64}"]
+    choice = CHOICE | {"engine": engine, "model": "/models/a", "files": files, "args": "--x 1"}
+    config = stack(settings, node, choice, ["client"])
+    (tmp_path / ".env").write_text(config["environment"])
+    service = read(config["file_contents"], tmp_path)["services"][engine]
+    assert service["environment"]["FILES"].split() == files
+    script = service["entrypoint"][2].replace("$$", "$")
+    assert says in script
+    # Not the one that looks for a package by its name.
+    assert "model_manager" not in script
+    assert "flux2-klein-4b" not in script
+    subprocess.run(["bash", "-n", "-c", script], check=True)  # noqa: S607
+    assert service["command"][-2:] == ["--x", "1"]
+
+
 def test_the_files_of_a_recipe(
     settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -361,12 +384,12 @@ def test_only_one_line() -> None:
         quote("a\nPRIVILEGED=yes")
 
 
-@pytest.mark.parametrize("page", ["language-models", "images-and-audio"])
+@pytest.mark.parametrize("page", ["language-models", "one-task-models", "images-and-audio"])
 def test_the_commands_of_the_guide(page: str) -> None:
     """Whoever copies them does not have to correct anything."""
     guide = (ROOT / f"docs/product/administrators/{page}.md").read_text(encoding="utf-8")
     commands = re.findall(r"(?m)^ *\./queve-nano node (engine .*)", guide.replace("\\\n", ""))
-    assert len(commands) > 8
+    assert len(commands) > 3
     parser = argparse.ArgumentParser()
     add_arguments(parser)
     for text in commands:
