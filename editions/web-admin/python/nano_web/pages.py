@@ -64,7 +64,6 @@ class Project:
     spend: float
     budget: float | None
     renewal: datetime | None
-    application: str | None = None  # the only one that spends it
 
     @property
     def personal(self) -> bool:
@@ -109,7 +108,6 @@ def describe(team: Row, info: dict[str, list[Row]], mine: roles.Mine | None) -> 
         spend=team["spend"] or 0,
         budget=team["max_budget"],
         renewal=datetime.fromisoformat(renewal) if renewal else None,
-        application=(team["metadata"] or {}).get("application"),
     )
 
 
@@ -124,10 +122,6 @@ async def read_projects(
     projects = [
         describe(team, info, mine[team["team_id"]]) for team in shared if team
     ]  # one that an administrator has just deleted in LiteLLM is not there
-    # Who only uses an application has nothing to do in its project.
-    projects = [
-        item for item in projects if not item.application or item.role is not roles.Role.CONSUMER
-    ]
     projects.sort(key=lambda project: project.name.lower())
     personal = [
         describe(team, info, None)
@@ -235,7 +229,6 @@ async def create_key(request: Request) -> Response:
         # LiteLLM does not know who is in it.
         place = await roles.find(request.app.state.pool, project, person["id"])
         rules = await roles.rules(request.app.state.pool, project)
-        await not_of_an_application(request)
         if not place or not rules.can_have_keys(place.role):
             raise HTTPException(404)
         if place.role is roles.Role.CONSUMER:
@@ -429,20 +422,11 @@ async def remove_member(request: Request) -> Response:
     return to_members(request)
 
 
-async def not_of_an_application(request: Request) -> None:
-    """It would stop working: an administrator removes the application first."""
-    async with administer(request.app.state.settings) as gateway:
-        team = await gateway.team(request.path_params["project"])
-    if ((team or {}).get("metadata") or {}).get("application"):
-        raise HTTPException(404)
-
-
 async def ask_delete(request: Request, *, wrong: bool = False) -> Response:
     if not session.current(request):
         return session.start(request)
     await own_project(request)
     project = request.path_params["project"]
-    await not_of_an_application(request)
     return await show(request, "delete.html", project, status=422 if wrong else 200, wrong=wrong)
 
 
@@ -450,7 +434,6 @@ async def delete_project(request: Request) -> Response:
     signed_in(request)
     person, state = await own_project(request), request.app.state
     project = request.path_params["project"]
-    await not_of_an_application(request)
     async with administer(state.settings) as gateway:
         team = await gateway.team(project)
     name = (team and team["team_alias"]) or project

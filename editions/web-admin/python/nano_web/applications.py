@@ -53,7 +53,6 @@ class ApplicationError(Exception):
 class Caller:
     application: str
     projects: list[str]
-    own_project: bool  # and nothing else: its credits are not of the people
     service: bool  # of this platform: also for who cannot have keys
     rules: list[str]  # who can use it
     claims: Row  # of the token of the person, from Keycloak
@@ -119,7 +118,7 @@ async def check_credential(request: Request, source: str) -> Caller:
                 (name, services[name], [ALL]),
             )
         rows = await connection.execute(
-            "SELECT projects, own_project, rules, sources FROM applications WHERE name = %s",
+            "SELECT projects, rules, sources FROM applications WHERE name = %s",
             (name,),
         )
         row = await rows.fetchone()
@@ -140,7 +139,7 @@ async def check_credential(request: Request, source: str) -> Caller:
         raise wrong
     claims = answer.raise_for_status().json()
     service = name in services
-    return Caller(name, row["projects"], row["own_project"], service, row["rules"], claims)
+    return Caller(name, row["projects"], service, row["rules"], claims)
 
 
 async def find_person(request: Request) -> tuple[Caller, people.Person]:
@@ -234,15 +233,15 @@ async def describe(
 
 
 async def projects_of(
-    gateway: Gateway, pool: Pool, person: str, *, service: bool = False, own: str | None = None
+    gateway: Gateway, pool: Pool, person: str, caller: Caller
 ) -> tuple[list[Row], list[Row], dict[str, roles.Mine]]:
-    """Their projects and their keys. What a consumer cannot spend with a key is only for the
-    services of this platform: they keep the key, and the person never sees it. And so does an
-    application with its own project: `own`."""
+    """Their projects and their keys. Where a consumer cannot have keys, only the services of this
+    platform spend for them, and an application that the administrator has registered for that
+    project: they keep the key, and the person never sees it."""
     mine = {
         project: found
         for project, found in (await roles.mine(pool, person)).items()
-        if found.can_have_keys or service or project == own
+        if found.can_have_keys or caller.service or project in caller.projects
     }
     info, shared = await asyncio.gather(
         gateway.info(person), asyncio.gather(*(gateway.team(project) for project in mine))
@@ -256,13 +255,7 @@ def spendable(caller: Caller, person: str, teams: list[Row]) -> list[Row]:
     """The projects of the person where the application can spend."""
     personal = {people.PERSONAL + person} if PERSONAL in caller.projects else set()
     allowed = {*caller.projects} | personal
-    return [
-        team
-        for team in teams
-        if (ALL in allowed or team["team_id"] in allowed)
-        # The credits of another application are only for it.
-        and (team["metadata"] or {}).get("application") in {None, caller.application}
-    ]
+    return [team for team in teams if ALL in allowed or team["team_id"] in allowed]
 
 
 async def own_projects(
@@ -277,18 +270,11 @@ async def own_projects(
         await people.welcome(gateway, settings, person)
     await people.accept(gateway, request.app.state.pool, person)
     await opening.leave(settings, gateway, request.app.state.pool, person)
-    own = caller.application if caller.own_project else None
-    pool = request.app.state.pool
-    if own and not await roles.find(pool, own, person.id):
-        if own not in await opening.offered(settings, pool, person, own):
-            message = "This person cannot use this application: an owner of its project adds them."
-            raise ApplicationError(403, "not_allowed", message)
-        await opening.join(gateway, pool, own, person)
-    teams, own_keys, mine = await projects_of(
-        gateway, pool, person.id, service=caller.service, own=own
-    )
-    if caller.service:
-        offered = await opening.offered(settings, request.app.state.pool, person)
+    teams, own_keys, mine = await projects_of(gateway, request.app.state.pool, person.id, caller)
+    offered = await opening.offered(settings, request.app.state.pool, person)
+    if not caller.service:  # the ones that are for it
+        offered = {name: place for name, place in offered.items() if name in caller.projects}
+    if offered:
         found = await asyncio.gather(*(gateway.team(project) for project in offered))
         teams, mine = [*teams, *(team for team in found if team)], {**mine, **offered}
     return spendable(caller, person.id, teams), own_keys, mine
@@ -418,13 +404,7 @@ async def check_people(request: Request) -> Response:
                 return {"id": name, "active": False, "allowed": False, "projects": []}
             if not await access.allowed(reader, caller.rules, person):
                 return {"id": name, "active": True, "allowed": False, "projects": []}
-            pool, own = request.app.state.pool, caller.application if caller.own_project else None
-            if own and not await roles.find(pool, own, name):
-                allowed = own in await opening.offered(settings, pool, person, own)
-                return {"id": name, "active": True, "allowed": allowed, "projects": []}
-            all_of_them, _, _ = await projects_of(
-                gateway, pool, name, service=caller.service, own=own
-            )
+            all_of_them, _, _ = await projects_of(gateway, request.app.state.pool, name, caller)
             teams = spendable(caller, name, all_of_them)
             found = [{"id": team["team_id"], "uid": unique(team)} for team in teams]
             return {"id": name, "active": True, "allowed": True, "projects": found}

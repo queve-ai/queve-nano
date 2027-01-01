@@ -29,12 +29,9 @@ async def learn(settings: Settings, rules: list[str], person: people.Person) -> 
         return access.Known(*await reader.data(person.id))
 
 
-async def offered(
-    settings: Settings, pool: Pool, person: people.Person, application: str | None = None
-) -> dict[str, roles.Mine]:
+async def offered(settings: Settings, pool: Pool, person: people.Person) -> dict[str, roles.Mine]:
     """The open projects that a person can use, and where they are not yet. They join the first time
-    that they use one, and not before: its owners do not have to know who else uses the platform.
-    The one of an application is only for it: `application`."""
+    that they use one, and not before: its owners do not have to know who else uses the platform."""
     async with pool.connection() as connection:
         rows = await connection.execute(
             "SELECT project, open, have_keys, services, (SELECT count(*) FROM places"
@@ -42,11 +39,8 @@ async def offered(
             " WHERE open <> '{}' AND NOT EXISTS (SELECT 1 FROM places"
             " WHERE places.project = consumers.project AND places.person = %(person)s)"
             " AND NOT EXISTS (SELECT 1 FROM left_out"
-            " WHERE left_out.project = consumers.project AND left_out.person = %(person)s)"
-            " AND CASE WHEN %(application)s::text IS NULL THEN NOT EXISTS (SELECT 1"
-            " FROM applications WHERE own_project AND name = project)"
-            " ELSE project = %(application)s END",
-            {"person": person.id, "application": application},
+            " WHERE left_out.project = consumers.project AND left_out.person = %(person)s)",
+            {"person": person.id},
         )
         found = [row async for row in rows]
     known = await learn(settings, [rule for row in found for rule in row["open"]], person)

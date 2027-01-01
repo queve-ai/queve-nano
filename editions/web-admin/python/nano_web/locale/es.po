@@ -451,13 +451,3 @@ msgstr "Ahora no hay ninguna GPU con este modelo. Lo que pidan se hará cuando l
 
 msgid "No GPU has this model now."
 msgstr "Ahora no hay ninguna GPU con este modelo."
-
-msgid "The project of an application"
-msgstr "El proyecto de una aplicación"
-
-#, python-format
-msgid "Only the application %(name)s spends from it: nobody creates keys here, nor uses it in other services."
-msgstr "Solo gasta de él la aplicación %(name)s: aquí nadie crea claves, ni lo usa en otros servicios."
-
-msgid "In People you choose who uses the application, how much each one can spend, and see what they have spent."
-msgstr "En Personas eliges quién usa la aplicación y cuánto puede gastar cada uno, y ves lo que han gastado."

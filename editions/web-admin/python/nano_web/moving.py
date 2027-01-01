@@ -1,5 +1,5 @@
 """The members of the projects from before 0.12, which were only in LiteLLM, and the ones of the
-applications with their own project, from before 0.13.
+applications with their own project, which was not as the others until 0.13.
 
 Each project is moved once, and if something fails, it is tried again from the beginning. They stay
 in the team of LiteLLM, because taking somebody out deletes their keys.
@@ -87,6 +87,13 @@ async def move_application(gateway: Gateway, pool: Pool, project: str, applicati
             " ON CONFLICT DO NOTHING",
             (project, limit, opened),
         )
+    # Nothing says any longer that it was different.
+    metadata = {
+        name: value
+        for name, value in info["team_info"]["metadata"].items()
+        if name not in {"application", "team_member_budget_id"}
+    }
+    await gateway.post("/team/update", {"team_id": project, "metadata": metadata})
     log.info("Application %s: %d people moved", application, len(found))
 
 

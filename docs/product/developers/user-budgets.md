@@ -6,7 +6,7 @@ To avoid it, let each user spend **from their own budget**, the one that they al
 
 For that, the platform has to know who each user is. So they sign in to your application with the account of their organization, and it asks for the models in the name of each one.
 
-**If it is your organization who pays for the application**, ask the administrator to give it [its own credits](../administrators/applications.md#with-its-own-credits), with a limit for each user. You write the same: users sign in, and in [the list of projects](#see-their-projects) there is only one, the one of the application. They are not asked for permission, so tell them that you receive their name and their email.
+**If it is your organization who pays for the application**, ask the administrator to give it [a project for it](../administrators/applications.md#with-a-project-for-it), with a limit for each user. You write the same: users sign in, and in [the list of projects](#see-their-projects) there is only one, the one of the application. They are not asked for permission, so tell them that you receive their name and their email.
 
 It needs the Web admin edition or the AI services edition, which have accounts.
 
@@ -79,7 +79,7 @@ curl https://ai.example.org/api/queve/v1/applications/projects \
 ```
 
 - `id` is for the addresses. **For your data, use `uid`**: it is another one if a project is deleted and created again with the same name.
-- `role` is what the user can do in the project: `owner`, `editor` or `consumer`. In the project of your application, who uses it is usually a `consumer`, and its owners manage it. `owner` says the same as before the roles, and will not be there from 0.13 on.
+- `role` is what the user can do in the project: `owner`, `editor` or `consumer`. `owner` says the same as before the roles, and will not be there from 0.13 on.
 - `trusted_nodes`: the project has sensitive data, and only uses the [nodes of trust](../administrators/look-after-nodes.md).
 - `models`: the names that can be asked for, or `null` if there is no restriction.
 - `limit`, `limit_remaining` and `limit_reset`, in credits, are of what is going to be exhausted first: the project, or the user in it. They are `null` without a limit. `limit_of` says which one: `project` or `person`.

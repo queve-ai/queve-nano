@@ -39,7 +39,6 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     create.add_argument(
         "--trusted-nodes", action="store_true", help="of the lent machines, only those of trust"
     )
-    create.set_defaults(application=None)
 
     listed = commands.add_parser("people", help="who is in a project, with their roles")
     listed.add_argument("id")
@@ -156,7 +155,6 @@ async def create_project(args: argparse.Namespace, settings: Settings) -> list[s
                 "metadata": {
                     "labels": args.label,
                     "trusted_nodes": args.trusted_nodes,
-                    **({"application": args.application} if args.application else {}),
                 },
                 "team_member_permissions": people.PERMISSIONS,
             },
@@ -181,7 +179,6 @@ async def create_examples(settings: Settings) -> None:
             model=[],
             label=["example"],
             trusted_nodes=False,
-            application=None,
         )
         await create_project(args, settings)
         (person,), _ = await find_owners(settings, [member])

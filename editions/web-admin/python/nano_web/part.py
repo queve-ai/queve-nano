@@ -79,6 +79,11 @@ MIGRATIONS = (
     UPDATE consumers SET models =
         '{chat,search,image,speech,transcription,music,video}' WHERE have_keys;
     """,
+    """
+    -- The project of an application is as any other. Nobody was asked to accept those ones.
+    UPDATE applications SET trusted = true WHERE own_project;
+    ALTER TABLE applications DROP own_project;
+    """,
 )
 
 PART = Part(

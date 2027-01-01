@@ -1,15 +1,6 @@
 {% extends "project_base.html" %}
 {% set tab = "keys" %}
 {% block section %}
-{% if project.application %}
-<section class="card">
-<h2>{{ _("The project of an application") }}</h2>
-<p>{{ _("Only the application %(name)s spends from it: nobody creates keys here, nor uses it in other services.", name=project.application) }}</p>
-{% if project.owner %}
-<p>{{ _("In People you choose who uses the application, how much each one can spend, and see what they have spent.") }}</p>
-{% endif %}
-</section>
-{% else %}
 {% if secret %}
 <section class="card">
 <h2>{{ _("Key created: %(name)s", name=created) }}</h2>
@@ -50,6 +41,5 @@
 </form>
 {% else %}
 <p>{{ _("An owner of this project decides if its consumers can have keys, and now they cannot.") }}</p>
-{% endif %}
 {% endif %}
 {% endblock %}

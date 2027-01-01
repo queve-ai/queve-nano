@@ -169,7 +169,7 @@ async def lock(connection: Connection, project: str) -> None:
 
 
 async def keep_an_owner(connection: Connection, project: str, person: str) -> None:
-    """The project of an application of before 0.13 has none until an administrator says it."""
+    """One that was of an application, before 0.13, has none until an administrator says it."""
     rows = await connection.execute(
         "SELECT bool_or(person = %(person)s) AS theirs, count(*) AS owners FROM places"
         " WHERE project = %(project)s AND role = 'owner'",

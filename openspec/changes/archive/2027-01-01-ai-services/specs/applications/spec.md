@@ -1,41 +1,41 @@
+## RENAMED Requirements
+
+- FROM: `### Requirement: Applications with their own project`
+- TO: `### Requirement: An application with a project for it`
+
 ## MODIFIED Requirements
 
-### Requirement: Applications with their own project
+### Requirement: An application with a project for it
 
-An administrator SHALL be able to register an application that spends its own project, with its owners, a limit for each user and another one for all of them together. Its owners SHALL manage it as any other project. Only its
-people, and who fulfils a rule of the administrator, SHALL be able to use the application, without being asked to accept it. Only that application SHALL spend in the project.
+An administrator SHALL be able to register an application and create at the same time a project for it, with its owners, a limit for each consumer and another one for all of them together. It SHALL be a project as any
+other, which its owners manage. An application that is registered for a project SHALL be able to spend in it for all its people, also for the consumers who cannot have keys.
 
 #### Scenario: An owner adds somebody
 
-- **WHEN** an owner of its project adds a person who has never used the application, and they sign in to it
-- **THEN** they are not asked anything, and the application only receives its own project, with what is left to that user
+- **WHEN** an owner of the project adds a consumer who has never used the application, and they sign in to it
+- **THEN** they are not asked anything, and the application receives the project, with what is left to them
 
 #### Scenario: Somebody who is not in the project
 
-- **WHEN** a person who is not in the project, and fulfils no rule, signs in to the application
-- **THEN** the application receives an error that says it, and neither projects nor keys
+- **WHEN** a person who is not in the project, and it is not open to them, signs in to the application
+- **THEN** the application does not receive the project
 
 #### Scenario: Somebody spends a lot
 
 - **WHEN** a user reaches their limit
 - **THEN** their next request is rejected, and the other users go on
 
-#### Scenario: The limits change
+#### Scenario: The owner gives more
 
-- **WHEN** one of its owners, or an administrator, changes the limit of each user
-- **THEN** it is also the one of who was already using the application, and the limit for all of them stays as it was
+- **WHEN** an owner changes the limit of all the consumers
+- **THEN** it counts at once, also for who had spent all of it
 
-#### Scenario: Something else
+#### Scenario: An application that is not for that project
 
-- **WHEN** one of its people, or another application, tries to spend in that project
-- **THEN** they cannot create keys in it, nor use it in other services
+- **WHEN** an application for all the projects of each user asks for the ones of a consumer who cannot have keys there
+- **THEN** it does not receive that project
 
-#### Scenario: From a version in which it had no owners
+#### Scenario: From a version in which it was different
 
 - **WHEN** the platform is upgraded
 - **THEN** who used the application goes on, with their limit and what they had spent, and an administrator says who owns its project
-
-#### Scenario: It goes on to spend what is of the users
-
-- **WHEN** an administrator changes the application to spend in the projects of each user, without saying that it is trusted
-- **THEN** each user is asked to accept it
