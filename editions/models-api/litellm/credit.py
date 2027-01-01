@@ -21,19 +21,21 @@ NOT_FOUND = 404
 
 def limits(
     key: dict[str, Any], project: dict[str, Any], own: dict[str, Any] | None = None
-) -> list[tuple[float, float, str | None]]:
-    """Spend, limit and when it starts again: of the key, its project and its member."""
-    found = [key]
+) -> list[tuple[float, float, str | None, str]]:
+    """Spend, limit, when it starts again and whose it is: the key, its project or its member."""
+    found = [{**key, "of": "key"}]
     if project:
-        found.append(project["team_info"])
+        found.append({**project["team_info"], "of": "project"})
         if own:  # the one of the person there, that counts whatever they use: see payer.py
-            found.append({**(own.get("litellm_budget_table") or {}), "spend": own["spend"]})
+            found.append(
+                {**(own.get("litellm_budget_table") or {}), "spend": own["spend"], "of": "person"}
+            )
         for member in project["team_memberships"]:
             if key["user_id"] and member["user_id"] == key["user_id"]:
                 own = member.get("litellm_budget_table") or {}
-                found.append({"spend": member["spend"], **own})
+                found.append({"spend": member["spend"], **own, "of": "person"})
     return [
-        (item["spend"] or 0, item["max_budget"], item.get("budget_reset_at"))
+        (item["spend"] or 0, item["max_budget"], item.get("budget_reset_at"), item["of"])
         for item in found
         if item.get("max_budget") is not None
     ]
@@ -93,18 +95,21 @@ async def credit(request: Request) -> JSONResponse:
         error = {"message": "The gateway is busy. Try again later.", "type": "server_error"}
         return JSONResponse({"error": error}, 503, {"Retry-After": "5"})
     left = [
-        (max(0, limit - spend), limit, reset)
-        for spend, limit, reset in limits(key, project, person)
+        (max(0, limit - spend), limit, reset, whose)
+        for spend, limit, reset, whose in limits(key, project, person)
     ]
     # The one that is going to be exhausted first.
-    remaining, limit, reset = min(left, key=lambda item: item[0], default=(None, None, None))
+    nothing = (None, None, None, None)
+    remaining, limit, reset, whose = min(left, key=lambda item: item[0], default=nothing)
     data = {"label": key["key_alias"], "usage": key["spend"], "limit": limit}
     # What it can use, if it is not all of its project: see catalogue.py.
     if (types := (key["metadata"] or {}).get("types")) is not None:
         data["types"] = types
     data["person"] = {"id": key["user_id"]} if key["user_id"] else None
     data["project"] = identity(project["team_info"], person) if project else None
-    return JSONResponse({"data": {**data, "limit_remaining": remaining, "limit_reset": reset}})
+    return JSONResponse(
+        {"data": {**data, "limit_remaining": remaining, "limit_reset": reset, "limit_of": whose}}
+    )
 
 
 hook = CustomLogger()

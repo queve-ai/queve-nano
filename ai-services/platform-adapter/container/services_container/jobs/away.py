@@ -28,7 +28,6 @@ from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import adapter as adapters
 import httpx
 from django.db import transaction
 from django.db.models import Q
@@ -248,7 +247,7 @@ class Away:
         batch, key = (self._found(sent, payer) if sent.tried else ""), payer.key()
         if not batch:
             if self._nothing_left(key):
-                raise Ended(adapters.SPENT, "quota_exceeded")
+                raise Ended(self._work.adapter.ended(key), "quota_exceeded")
             Sent.objects.filter(pk=sent.pk).update(key=self._work.sealed(key, sent.name))         # what may have to delete its files
             asked = [a for part in parts for a in self._pending(part)]
             if not sent.source:
@@ -307,7 +306,7 @@ class Away:
                 Part.objects.filter(pk=part.pk).update(lines_done=here)
                 answered -= here
         elif now - sent.moved_at > SPENT and self._nothing_left(key):
-            raise Ended(adapters.SPENT, "quota_exceeded")
+            raise Ended(self._work.adapter.ended(key), "quota_exceeded")
         self._in(sent, min(max((now - sent.created_at).total_seconds() / 10, SOON), SELDOM))
 
     def _answers(self, payer: Payer | Whose, said: dict) -> dict[str, dict]:

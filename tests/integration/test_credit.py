@@ -28,6 +28,7 @@ def test_the_credit_that_is_left(public: httpx2.Client, admin: httpx2.Client) ->
     free = create(admin, "/key/generate", key_alias=names[2])["key"]
     assert credit(public, own) == {
         "label": names[0], "usage": 0, "limit": 2, "limit_remaining": 2, "limit_reset": None,
+        "limit_of": "key",
         "person": {"id": person}, "project": credit(public, small)["project"],
     }  # fmt: skip
     assert credit(public, small)["limit"] == 1
@@ -51,13 +52,14 @@ def test_the_limit_of_a_person_in_a_project(public: httpx2.Client, admin: httpx2
     """It is of all that they use there, and not only of this key."""
     person, team = f"user-{uuid.uuid4()}", create(admin, "/team/new", max_budget=5)["team_id"]
     key = create(admin, "/key/generate", team_id=team, user_id=person)["key"]
-    assert credit(public, key)["limit"] == 5
+    assert [credit(public, key)[name] for name in ("limit", "limit_of")] == [5, "project"]
     create(admin, "/budget/new", budget_id=f"{team}:{person}", max_budget=3, budget_duration="7d")
     limit = {"user_id": f"{team}:{person}", "budget_id": f"{team}:{person}", "spend": 1}
     create(admin, "/customer/new", **limit)
     found = credit(public, key)
     assert (found["limit"], found["limit_remaining"]) == (3, 2)
     assert found["limit_reset"]
+    assert found["limit_of"] == "person"
 
 
 @pytest.mark.parametrize("path", ["/api/queve/v1/key", "/api/queve/v1/models"])

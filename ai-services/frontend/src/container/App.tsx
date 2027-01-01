@@ -16,7 +16,9 @@ import { JobPage, JobsPage } from "./Jobs";
 import { LanguageSelect } from "./LanguageSelect";
 import { texts } from "./texts";
 
-interface Limit { limit: number; limit_remaining: number | null; limit_reset: string | null }
+interface Credit { limit: number; limit_remaining: number | null; limit_reset: string | null }
+/** What ends first. `of`: whose it is, if the platform says it; `own`: that of the person in the project, though the other one ends before. */
+interface Limit extends Credit { of?: "person" | "project" | "key"; own?: Credit }
 /** `refusal`: why it cannot be used here; `lacking`, why some of the services cannot be used in it, by their `id`. */
 interface Project {
   id: string; uid: string; address: string | null; name: string; personal: boolean; limit: Limit | null; refusal: string; lacking: Record<string, string>;
@@ -281,10 +283,18 @@ function SignIn({ how, back }: { how: SignedOut["sign_in"]; back: string }) {
   );
 }
 
+/** Each one reads first what is theirs; and that of the project, if it is the one that ends first. In a personal project there is only one. */
+export function leftOf(limit: Limit, personal: boolean): string {
+  const say = (credit: Credit, whose?: "person" | "project") => texts.left(credit.limit_remaining ?? credit.limit, credit.limit, credit.limit_reset, whose);
+  if (personal || !limit.of || limit.of === "key") return say(limit);
+  if (limit.of === "person") return say(limit, "person");
+  return limit.own ? `${say(limit.own, "person")}. ${say(limit, "project")}` : say(limit, "project");
+}
+
 /** The project that pays, on every page of a project, with what is left of its limit. `projects`: those that may be chosen instead,
  * which open the same page; none, if there is nothing to choose. */
 function Payer({ projects, project, pathname }: { projects: Project[]; project: Project; pathname: string }) {
-  const left = project.limit && texts.left(project.limit.limit_remaining ?? project.limit.limit, project.limit.limit, project.limit.limit_reset);
+  const left = project.limit && leftOf(project.limit, project.personal);
   if (projects.length < 2) return <p className="help">{texts.payer}: <strong>{project.name}</strong>{left && <>. {left}</>}</p>;
   return (
     <div className="field">
@@ -333,7 +343,7 @@ function Projects({ state, refresh }: { state: SignedIn; refresh: () => Promise<
             <li key={p.id}>
               <Tile href={p.refusal ? "" : `/p/${p.id}/`} name={p.name} open={texts.projects.open} refusal={p.refusal}>
                 {p.personal ? texts.projects.personal : texts.projects.shared}
-                {p.limit && <>. {texts.left(p.limit.limit_remaining ?? p.limit.limit, p.limit.limit, p.limit.limit_reset)}</>}
+                {p.limit && <>. {leftOf(p.limit, p.personal)}</>}
               </Tile>
               {state.gives_keys && <button type="button" className="link" disabled={busy} aria-label={texts.projects.removeLabel(p.name)}
                 onClick={() => void order(async () => {

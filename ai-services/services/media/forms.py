@@ -50,7 +50,8 @@ KINDS = {
 VISIBLE_HELP = later("Optional. The marks that are not seen nor heard always go; this notice is for who sees it or hears it later.")
 # On a platform that puts no marks: nothing says by itself that it was made with AI.
 UNMARKED = later("What is generated here comes out without any mark. If you share it, say that it is made with artificial intelligence.")
-SIZES = [("1024x1024", "1024 × 1024"), ("768x768", "768 × 768"), ("512x512", "512 × 512")]
+SIZES = [("1024x1024", later("Square: 1024 × 1024")), ("1280x720", later("Wide, 16:9: 1280 × 720")), ("720x1280", later("Tall, 9:16: 720 × 1280")),
+         ("1152x864", later("Wide, 4:3: 1152 × 864")), ("768x768", later("Square: 768 × 768")), ("512x512", later("Square: 512 × 512"))]
 
 
 class GenerateForm(forms.Form):

@@ -218,7 +218,7 @@ class Work:
     def not_spent(self, who) -> None:
         """Before anything is ordered: it would only fail later."""
         if self.spent(who):
-            raise QueveError(422, adapters.SPENT, "quota_exceeded", type="budget_exceeded")
+            raise QueveError(422, adapters.exhausted(who.limit), "quota_exceeded", type="budget_exceeded")
 
     def cancel(self, job: Job) -> None:
         """At once: what had been asked to a model ends, since it is already being paid, and nothing is done with it."""

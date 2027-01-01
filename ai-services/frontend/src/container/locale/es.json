@@ -78,5 +78,9 @@
   "What you make here is also seen by the other owners and editors of the project, in «Jobs».": "Lo que hagas aquí lo ven también los demás propietarios y editores del proyecto, en «Trabajos».",
   "Ordered by": "Encargado por",
   "It works worse than it should:": "Funciona peor de lo que debería:",
-  "Only the owners and the editors of the project read this. An administrator of the platform can solve it.": "Esto solo lo leen los propietarios y los editores del proyecto. Lo puede resolver un administrador de la plataforma."
+  "Only the owners and the editors of the project read this. An administrator of the platform can solve it.": "Esto solo lo leen los propietarios y los editores del proyecto. Lo puede resolver un administrador de la plataforma.",
+  "You have {0} of your {1} credits left until {2}": "Te quedan {0} de tus {1} créditos hasta el {2}",
+  "You have {0} of your {1} credits left": "Te quedan {0} de tus {1} créditos",
+  "The project has {0} of {1} credits left, for everybody, until {2}": "Al proyecto le quedan {0} de {1} créditos, para todos, hasta el {2}",
+  "The project has {0} of {1} credits left, for everybody": "Al proyecto le quedan {0} de {1} créditos, para todos"
 }

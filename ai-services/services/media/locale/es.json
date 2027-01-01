@@ -137,5 +137,11 @@
   "{0} and {1}": "{0} y {1}",
   "{0} around {1}": "{0} hacia las {1}",
   "«mode» has to be «now» or «later», of those that this service has.": "«mode» tiene que ser «now» o «later», de los que tiene este servicio.",
-  "Álex (male)": "Álex (masculina)"
+  "Álex (male)": "Álex (masculina)",
+  "Square: 1024 × 1024": "Cuadrada: 1024 × 1024",
+  "Wide, 16:9: 1280 × 720": "Apaisada, 16:9: 1280 × 720",
+  "Tall, 9:16: 720 × 1280": "Vertical, 9:16: 720 × 1280",
+  "Wide, 4:3: 1152 × 864": "Apaisada, 4:3: 1152 × 864",
+  "Square: 768 × 768": "Cuadrada: 768 × 768",
+  "Square: 512 × 512": "Cuadrada: 512 × 512"
 }

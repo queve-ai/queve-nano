@@ -70,7 +70,9 @@ curl https://ai.example.org/api/queve/v1/applications/projects \
       "models": null,
       "limit": 20,
       "limit_remaining": 12.25,
-      "limit_reset": "2027-01-04T00:00:00Z"
+      "limit_reset": "2027-01-04T00:00:00Z",
+      "limit_of": "project",
+      "person_limit": null
     }
   ]
 }
@@ -80,7 +82,8 @@ curl https://ai.example.org/api/queve/v1/applications/projects \
 - `role` is what the user can do in the project: `owner`, `editor` or `consumer`. It is `null` in the project of your application, where nobody has one. `owner` says the same as before the roles, and will not be there from 0.13 on.
 - `trusted_nodes`: the project has sensitive data, and only uses the [nodes of trust](../administrators/look-after-nodes.md).
 - `models`: the names that can be asked for, or `null` if there is no restriction.
-- `limit`, `limit_remaining` and `limit_reset`, in credits, are of what is going to be exhausted first: the project, or the user in it. They are `null` without a limit.
+- `limit`, `limit_remaining` and `limit_reset`, in credits, are of what is going to be exhausted first: the project, or the user in it. They are `null` without a limit. `limit_of` says which one: `project` or `person`.
+- `person_limit` has the same three of the user in the project, also when the project is exhausted before, or `null` if they have no limit there. **Show this one to the user**: the one of the project is of everybody.
 
 ### Get a key
 

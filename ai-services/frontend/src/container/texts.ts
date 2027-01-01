@@ -39,10 +39,14 @@ export const texts = {
   },
   get payer() { return t("Project that pays"); },
   pays: (project: string) => t("Pays: {0}", project),
-  left: (left: number, limit: number, reset: string | null) => {
+  left: (left: number, limit: number, reset: string | null, whose?: "person" | "project") => {
     const number = (n: number) => n.toLocaleString(language(), { maximumFractionDigits: 2 });
     const [rest, most] = [number(Math.max(left, 0)), number(limit)];
-    return reset ? t("{0} of {1} credits left until {2}", rest, most, new Date(reset).toLocaleDateString(language(), { day: "numeric", month: "long" }))
+    const day = reset && new Date(reset).toLocaleDateString(language(), { day: "numeric", month: "long" });
+    if (whose === "person") return day ? t("You have {0} of your {1} credits left until {2}", rest, most, day) : t("You have {0} of your {1} credits left", rest, most);
+    if (whose === "project") return day ? t("The project has {0} of {1} credits left, for everybody, until {2}", rest, most, day)
+      : t("The project has {0} of {1} credits left, for everybody", rest, most);
+    return day ? t("{0} of {1} credits left until {2}", rest, most, day)
       : t("{0} of {1} credits left", rest, most);
   },
   projects: {

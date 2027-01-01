@@ -12,6 +12,8 @@ They are five of the [AI services](ai-services.md): open a project and the tab *
 
 Everything that you make is also in [*Jobs*](ai-services.md#what-takes-time-the-jobs), for 7 days.
 
+**The images can be square, wide or tall**: 16:9 is the one of a slide or a video.
+
 **Some of them can wait for hours.** The page says it before you order: the platform does it when it has room. If it has none in 7 days, the job fails, and you can order it again.
 
 ## Images

@@ -262,6 +262,7 @@ curl https://ai.example.org/api/queve/v1/key -H "Authorization: Bearer $KEY"
     "limit": 20,
     "limit_remaining": 12.25,
     "limit_reset": "2027-01-04T00:00:00Z",
+    "limit_of": "person",
     "person": {"id": "9a3f7c52-1f0e-4c0b-9d57-0c1f3d0a4e11"},
     "project": {
       "id": "physics-lab",
@@ -276,12 +277,12 @@ curl https://ai.example.org/api/queve/v1/key -H "Authorization: Bearer $KEY"
 ```
 
 A request spends from the key, from what you can use in the project, and from the project. `limit`, `limit_remaining` and
-`limit_reset` are of the one that is going to be exhausted first, and `null` if there is none. `usage` is only of the key, so
+`limit_reset` are of the one that is going to be exhausted first, and `null` if there is none. `limit_of` says whose it is: `key`, `person` (what you can use in the project) or `project`. `usage` is only of the key, so
 `limit` is not the sum of both. The spend takes some seconds to appear, so there is no
 use in asking more often. An error 503 means that the platform is busy: try later.
 
 The format is the one of
-[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date, and `person` and `project`,
+[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date, and `limit_of`, `person` and `project`,
 which it does not have. `role` is the one of the person of the key in the project: `owner`, `editor`, `consumer`, or `null` if it has none. `uid` is another one if a project is deleted and created again with the same name.
 
 ## Service classes

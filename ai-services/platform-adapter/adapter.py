@@ -58,6 +58,12 @@ from vault import CONTEXT, LINK, TOKEN, Vault
 
 t = texts_of(__file__)
 
+
+def later(text: str) -> str:
+    """A text that is said after the module is loaded, with t()."""
+    return text
+
+
 log = logging.getLogger("queve.adapter")
 
 HEADERS = {"authorization", "origin", "x-forwarded-for"}
@@ -80,7 +86,31 @@ __getattr__ = constants(t, {
     "SPENT": ("The spending limit of this project, or yours in it, has run out: wait until it is renewed, or ask whoever runs the "
               "project for more."),
 })
+# The same, when it is known whose limit it is: {0}, when it is renewed.
+OVER = {"person": later("Your spending limit in this project has run out.{0} If you need more before, ask an owner of the project."),
+        "project": later("The project has no credits left, for any of its people.{0} If you need more before, its owners can ask for them."),
+        "key": later("The spending limit of this key has run out.{0}")}
+MONTHS = [later(name) for name in ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")]
 TIMEOUT = httpx.Timeout(600, connect=10)
+
+
+def exhausted(limit: Mapping[str, Any] | None, of: str = "") -> str:
+    """What a person reads when nothing is left: whose limit it is, and when it is renewed. `of`: whose, if who refuses has said it."""
+    limit = limit or {}
+    whose = of or limit.get("of") or ""
+    if whose not in OVER:
+        return __getattr__("SPENT")
+    reset = ((limit.get("own") or {}) if whose == "person" else {}).get("limit_reset") or limit.get("limit_reset")
+    try:
+        day = datetime.fromisoformat(reset) if reset else None
+    except ValueError:
+        day = None
+    return t(OVER[whose], t(" It is renewed on {0} {1}.", t(MONTHS[day.month - 1]), day.day) if day else "")
+
+
+def over(text: str) -> str:
+    """Whose the limit is that LiteLLM says that has run out: its text names it. "" if it does not."""
+    return next((whose for name, whose in (("End User", "person"), ("EndUser", "person"), ("Team", "project"), ("Key", "key")) if f"{name}=" in text), "")
 
 
 # -- The settings --------------------------------------------------------------------------------------------------------------
@@ -613,6 +643,13 @@ class Adapter:
             found.read()                # whole, for who says it if there is no other key
             return self.payers.renewed(subject, project, key)
 
+    def ended(self, key: str, of: str = "") -> str:
+        """Why nothing more can be spent with a key. What is left is asked now: LiteLLM does not say when it is renewed."""
+        try:
+            return exhausted(self.source.who(key).limit, of)
+        except (QueveError, httpx.HTTPError):
+            return exhausted(None)
+
     def refusal(self, found: httpx.Response, key: str, *, own: bool) -> httpx.Response:
         """What the platform refuses, as it says it, but for what is about its key: that of the adapter (`own`) is a
         fault of its settings, not of the person, and its text may quote the key."""
@@ -626,7 +663,7 @@ class Adapter:
             raise Unavailable(t("The models do not answer now: try in a moment."))
         text = found.read().decode("utf-8", "replace")
         if spent(text):
-            text = json.dumps({"error": {"message": __getattr__("SPENT"), "type": "budget_exceeded", "param": None, "code": "quota_exceeded"}}, ensure_ascii=False)
+            text = json.dumps({"error": {"message": self.ended(key, over(text)), "type": "budget_exceeded", "param": None, "code": "quota_exceeded"}}, ensure_ascii=False)
         elif status == 400 and re.search(r"At most 0 image\(s\)|is not a multimodal model", text):
             # What vLLM says of an image that is sent to a model of text alone.
             text = json.dumps({"error": {"message": __getattr__("BLIND"), "type": "invalid_request_error", "param": None, "code": "model_without_images"}}, ensure_ascii=False)

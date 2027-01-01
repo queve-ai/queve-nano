@@ -366,3 +366,25 @@ def test_a_model_that_is_stopped_is_said_as_such(status):
     found = httpx.Response(status, json={"error": {"message": "litellm.PermissionDeniedError: Model is blocked"}})
     with pytest.raises(Unavailable, match="no hay ninguna GPU con ese modelo"):
         adapter.Adapter.refusal(None, found, "", own=False)
+
+
+WEEK = {"limit": 50.0, "limit_remaining": 0.0, "limit_reset": "2027-01-04T00:00:00Z"}
+
+
+@pytest.mark.parametrize("limit, said, text", [
+    ({**WEEK, "of": "project"}, "", "los créditos del proyecto, para todas sus personas. Se renueva el 4 de enero."),
+    ({**WEEK, "of": "project", "own": {**WEEK, "limit_reset": "2027-02-08T00:00:00Z"}}, "person", "tu límite de gasto en este proyecto. Se renueva el 8 de febrero."),
+    ({**WEEK, "limit_reset": None, "of": "key"}, "", "el límite de gasto de esta clave."),
+    (None, "person", "tu límite de gasto en este proyecto. Si necesitas"),
+    (WEEK, "", "límite de gasto")])
+def test_whose_limit_has_run_out_and_when_it_is_renewed(monkeypatch, limit, said, text):
+    """An older queve-nano does not say whose it is."""
+    monkeypatch.setenv("QUEVE_LANGUAGE", "es")
+    assert text in adapter.exhausted(limit, said)
+
+
+def test_who_refuses_says_whose_limit_it_is():
+    """As LiteLLM 1.115 says it."""
+    assert [adapter.over(text) for text in (
+        "ExceededBudget: End User=course:ana over budget. Spend=1.0, Budget=1e-06", "Budget has been exceeded! Team=course Current cost: 4.3e-06",
+        "Budget has been exceeded! Key=key (sk-...pezA) Current cost: 4.3e-06", "Budget has been exceeded!")] == ["person", "project", "key", ""]

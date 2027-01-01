@@ -43,5 +43,21 @@
   "«project» (at most {0}), «subject» or «left_before».": "«project» (como mucho {0}), «subject» o «left_before».",
   "«project» and «subject»: two strings.": "«project» y «subject»: dos cadenas.",
   "«request.headers»: only {0}, in lower case (never the session of the web).": "«request.headers»: solo {0}, en minúsculas (nunca la sesión de la web).",
-  "In the project «{0}» only its owners and its editors use this. Ask one of them to let you.": "En el proyecto «{0}» solo sus propietarios y sus editores usan esto. Pide a uno de ellos que te deje."
+  "In the project «{0}» only its owners and its editors use this. Ask one of them to let you.": "En el proyecto «{0}» solo sus propietarios y sus editores usan esto. Pide a uno de ellos que te deje.",
+  "Your spending limit in this project has run out.{0} If you need more before, ask an owner of the project.": "Se ha agotado tu límite de gasto en este proyecto.{0} Si necesitas más antes, pídeselo a un propietario del proyecto.",
+  "The project has no credits left, for any of its people.{0} If you need more before, its owners can ask for them.": "Se han agotado los créditos del proyecto, para todas sus personas.{0} Si hacen falta más antes, los pueden pedir sus propietarios.",
+  "The spending limit of this key has run out.{0}": "Se ha agotado el límite de gasto de esta clave.{0}",
+  " It is renewed on {0} {1}.": " Se renueva el {1} de {0}.",
+  "January": "enero",
+  "February": "febrero",
+  "March": "marzo",
+  "April": "abril",
+  "May": "mayo",
+  "June": "junio",
+  "July": "julio",
+  "August": "agosto",
+  "September": "septiembre",
+  "October": "octubre",
+  "November": "noviembre",
+  "December": "diciembre"
 }

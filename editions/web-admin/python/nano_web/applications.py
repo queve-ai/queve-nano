@@ -171,8 +171,9 @@ def unique(info: Row) -> str:
 
 
 def limit(info: Row, own: Row | None) -> Row:
-    """The one that is going to be exhausted first, of the project or of the person in it."""
-    items = [info, own] if own else [info]
+    """The one that is going to be exhausted first, of the project or of the person in it. And the
+    one of the person, if they have it: they look at theirs."""
+    items = [{**info, "of": "project"}, *([{**own, "of": "person"}] if own else [])]
     left = [
         (max(0, item["max_budget"] - (item["spend"] or 0)), item)
         for item in items
@@ -184,6 +185,19 @@ def limit(info: Row, own: Row | None) -> Row:
         "limit": item.get("max_budget"),
         "limit_remaining": remaining,
         "limit_reset": item.get("budget_reset_at"),
+        "limit_of": item.get("of"),
+        "person_limit": next(
+            (
+                {
+                    "limit": each["max_budget"],
+                    "limit_remaining": rest,
+                    "limit_reset": each.get("budget_reset_at"),
+                }
+                for rest, each in left
+                if each["of"] == "person"
+            ),
+            None,
+        ),
     }
 
 

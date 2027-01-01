@@ -133,7 +133,13 @@ def in_nano(subject: str, found: dict) -> Who:
 
 
 def _limit(found: dict) -> dict | None:
-    return None if found.get("limit") is None else {name: found.get(name) for name in ("limit", "limit_remaining", "limit_reset")}
+    """What ends first. From its 0.13, queve-nano also says whose it is (`of`: of the person in the project, of the project or of the key),
+    and the one of the person (`own`), though that of the project ends before."""
+    if found.get("limit") is None:
+        return None
+    named = {name: found.get(name) for name in ("limit", "limit_remaining", "limit_reset")}
+    return {**named, **({"of": found["limit_of"]} if found.get("limit_of") else {}),
+            **({"own": found["person_limit"]} if found.get("person_limit") else {})}
 
 
 def own_api(openai_url: str) -> str:

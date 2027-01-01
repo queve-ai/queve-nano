@@ -122,6 +122,25 @@ Each service SHALL say how it is by the models that it needs and that answer now
 - **WHEN** a machine is away for less than 2 minutes
 - **THEN** the pages do not say anything
 
+### Requirement: Whose credit it is
+
+The services SHALL say to each person first what is left of their own limit in the project, and that of the project if it is exhausted first or if they have none. When nothing is left, they MUST say whose limit has run out and when it is renewed.
+
+#### Scenario: A consumer with a limit
+
+- **WHEN** a consumer with a limit opens the services
+- **THEN** they read what is left of theirs, and not only what the project has
+
+#### Scenario: The limit of the person runs out
+
+- **WHEN** a person has spent their limit and asks something
+- **THEN** they read that it is theirs, when it is renewed, and that an owner of the project can give them more
+
+#### Scenario: The project runs out
+
+- **WHEN** the project has no credits left and the person has
+- **THEN** they read that it is that of the project, for everybody, and when it is renewed
+
 ### Requirement: Language of the services
 
 The services SHALL be in English and in Spanish, and each person SHALL choose theirs.

@@ -169,8 +169,7 @@ class Models:
             except httpx.TransportError as e:
                 raise Later from e
 
-    @classmethod
-    def _check(cls, found: httpx.Response, key: str) -> None:
+    def _check(self, found: httpx.Response, key: str) -> None:
         status = found.status_code
         if status == 401:
             raise Ended(texts.WORK_WITHOUT_KEY, "key_ended") if key else Later
@@ -179,14 +178,13 @@ class Models:
             raise Later(float(said) if said.isdigit() else 0, busy=status == 429)
         if status in (400, 402, 403, 422):
             found.read()
-            cls._refused(status, found.text, key)
+            self._refused(status, found.text, key)
 
-    @staticmethod
-    def _refused(status: int, said: str, key: str) -> None:
+    def _refused(self, status: int, said: str, key: str) -> None:
         """What a refusal means for the job, by its text; the others are of this request alone."""
         if status != 403:
             if adapters.spent(said):
-                raise Ended(adapters.SPENT, "quota_exceeded")
+                raise Ended(self._adapter.ended(key, adapters.over(said)), "quota_exceeded")
         elif adapters.withdrawn(said) or not key:
             raise Later
         else:
