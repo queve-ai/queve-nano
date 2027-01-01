@@ -74,3 +74,15 @@ def test_only_in_an_expert_of_norms(norms, collection):
     norms("doc 2019", OLD), norms("doc 2024", NEW)
     collection.template = "study"
     assert repeals.of(collection) == []
+
+
+def test_what_is_repealed_is_not_searched(client, world, norms, collection):
+    """Also if it is the only thing that is asked: the page says so."""
+    from documents import search
+    from documents.access import Identity
+
+    old = norms("doc 2019", OLD)
+    who = Identity(user=world.lead)
+    assert search.scope_versions(who, collections=[collection], documents=[old.pk]) == [old.current_version_id]
+    Document.objects.filter(pk=old.pk).update(in_force=False)
+    assert search.scope_versions(who, collections=[collection], documents=[old.pk]) == []

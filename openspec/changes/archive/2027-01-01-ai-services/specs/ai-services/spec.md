@@ -177,7 +177,7 @@ An expert of norms SHALL tell who manages it which of its norms another one of t
 #### Scenario: It is repealed
 
 - **WHEN** a person says that a norm is repealed
-- **THEN** the expert no longer uses it in its answers, unless the question is about the past
+- **THEN** the expert no longer uses it in its answers, and it can still be opened
 
 #### Scenario: It is in force
 

@@ -900,7 +900,7 @@ paths:
       operationId: decideExpertRepeal
       summary: Says whether one of them is repealed
       description: |
-        `repealed: true`, it is no longer searched, unless the question is about the past; `false`, it is in force, and it is not asked again. It answers with
+        `repealed: true`, it is no longer used in the answers; `false`, it is in force, and it is not asked again. It answers with
         those that are left.
       security: [{apiKey: []}, {}]
       requestBody:

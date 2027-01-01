@@ -312,7 +312,7 @@ class Document(models.Model):
     source_fetched_at = models.DateTimeField("downloaded", null=True, blank=True)
     # Norms (section 6.5).
     in_force = models.BooleanField(later("in force"), default=True,
-                                   help_text=later("What is repealed is only searched if the question is about the past."))
+                                   help_text=later("What is repealed is not used in the answers. It can still be opened and read."))
     # The norms of its expert that seem to repeal it, and somebody has said that they do not (repeals.py): their numbers.
     kept_in_force = models.JSONField(default=list, blank=True, db_default=models.Value([], models.JSONField()))
     norm_rank = models.CharField(later("rank"), max_length=100, blank=True)

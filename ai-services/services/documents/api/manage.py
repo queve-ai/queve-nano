@@ -340,7 +340,7 @@ def document_view(request, expert: str, document: int):
 @endpoint(GET="experts:write", POST="experts:write")
 def repeals_view(request, expert: str):
     """The norms that another one of the expert seems to repeal, with the sentence; and what a person decides of one: that it is repealed
-    (it is no longer searched, unless the question is about the past), or that it is in force, and nobody asks it again."""
+    (it is no longer used in the answers), or that it is in force, and nobody asks it again."""
     from .. import repeals
 
     collection = managed_expert(request, expert, change=request.method == "POST")

@@ -85,7 +85,7 @@ If you have chosen the template of regulations, **you do not have to fill in the
 
 What does change the answers is whether a regulation is still in force. If one of them says that it repeals another one that you have also uploaded, the page of the management shows both, with the sentence:
 
-- *It is repealed*: the expert no longer uses it, unless somebody asks about the past;
+- *It is repealed*: the expert no longer uses it, also if somebody asks what it said. It is still in the list, to open it and read it;
 - *It is in force*: it goes on using it, and you are not asked again.
 
 It only finds the ones that are in the expert and that the other one names. If a regulation was repealed by one that is not there, clear *In force* yourself in the data of the document. This works with regulations in Spanish.
