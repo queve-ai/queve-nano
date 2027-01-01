@@ -24,7 +24,7 @@ for n, (name, subject, now, parts, *tool) in enumerate(jobs):
     job = Job.objects.create(id=name, service="s", type=tool[0] if tool else "t", project="p", subject=subject, via="context", title=name, now=now,
                              status="queued", created_at=timezone.now() + timedelta(seconds=n))
     Part.objects.bulk_create([Part(job=job, seq=seq, kind="k", resource="docling" if tool else "r") for seq in range(parts)])
-runner, taken, running = Runner(types.SimpleNamespace(settings=types.SimpleNamespace(tools={"docling": "http://docling"}, parts=slots),
+runner, taken, running = Runner(types.SimpleNamespace(settings=types.SimpleNamespace(tools={"docling": "http://docling"}, parts=slots), stopped=lambda resources: set(),
     types={name: types.SimpleNamespace(name=name, silent=name == "upload") for name in ("t", "upload", "batch")})), [], []
 while True:
     while len(running) < slots and (part := runner._next()):

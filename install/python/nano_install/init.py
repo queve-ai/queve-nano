@@ -518,26 +518,15 @@ def services(options: dict[str, str]) -> dict[str, str]:
 
 
 def offered(options: dict[str, str]) -> str:
-    """What the owners of a project can let its consumers use: what there is, with a model."""
-    models = {pair.partition("=")[0] for pair in options.get("SERVICES_MODELS", "").split(",")}
-    media = {"image": "image", "speech": "tts", "transcription": "stt", "music": "music"}
-    found = [
-        *(
-            name
-            for name in ("chat", "documents")
-            if options.get(f"SERVICES_{name.upper()}") == "yes"
-        ),
-        *(
-            name
-            for name, use in media.items()
-            if use in models and options["SERVICES_MEDIA"] == "yes"
-        ),
-    ]
-    if options.get("SERVICES_MEDIA") == "yes" and any(use.startswith("video-") for use in models):
-        found.append("video")
-    if options.get("SERVICES_EXAMPLES") == "yes":
-        found.append("examples")
-    return ",".join(found)
+    """What the owners of a project can let its consumers use: the page says which has no model."""
+    of_each = {
+        "SERVICES_CHAT": ["chat"],
+        "SERVICES_DOCUMENTS": ["documents"],
+        "SERVICES_MEDIA": ["image", "speech", "transcription", "music", "video"],
+        "SERVICES_EXAMPLES": ["examples"],
+    }
+    found = [names for option, names in of_each.items() if options.get(option) == "yes"]
+    return ",".join(name for names in found for name in names)
 
 
 def described(options: dict[str, str], found: list[Module]) -> str:
