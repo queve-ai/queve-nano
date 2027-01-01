@@ -59,6 +59,8 @@ async def move_application(gateway: Gateway, pool: Pool, project: str, applicati
     info = await gateway.get("/team/info", team_id=project)
     shared = info["team_info"].get("team_member_budget_table") or {}
     limit = shared.get("max_budget")
+    if limit is None:  # in another try, LiteLLM no longer has it there
+        limit = await limits.find(gateway, limits.consumers(project))
     found = [member for member in read(info) if member.id]
     async with pool.connection() as connection:
         rows = await connection.execute(
@@ -73,9 +75,8 @@ async def move_application(gateway: Gateway, pool: Pool, project: str, applicati
         await roles.add(pool, project, member.id, member.email, roles.Role.CONSUMER, by_rule=True)
         if place := await roles.find(pool, project, member.id):
             await limits.apply(gateway, place, member.spend)
-        # The one of before would count twice.
-        body = {"team_id": project, "user_id": member.id, "max_budget_in_team": None}
-        await gateway.post("/team/member_update", body)
+    # The one of before, which LiteLLM keeps once for all of them, would go on counting.
+    await gateway.post("/team/update", {"team_id": project, "team_member_budget": None})
     async with pool.connection() as connection, connection.transaction():
         await connection.execute(
             "UPDATE applications SET rules = '{}' WHERE name = %s", (application,)

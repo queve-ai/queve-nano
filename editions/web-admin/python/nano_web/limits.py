@@ -51,6 +51,14 @@ async def remind(gateway: Gateway, project: str, people: Collection[str]) -> Non
     await asyncio.gather(*(one(person) for person in people))
 
 
+async def find(gateway: Gateway, name: str) -> float | None:
+    answer = await gateway.client.post("/budget/info", json={"budgets": [name]})
+    if answer.status_code in EXISTS | UNKNOWN:
+        return None
+    found: list[Row] = answer.raise_for_status().json()
+    return next((item["max_budget"] for item in found), None)
+
+
 async def prepare(gateway: Gateway, project: str, rules: roles.Rules) -> None:
     await write(gateway, everybody(project), None)
     await write(gateway, consumers(project), rules.credit)

@@ -375,9 +375,13 @@ def test_an_application_from_before_its_project_had_owners(  # noqa: PLR0913, PL
         "; from nano_web import moving; from nano_web.settings import Settings; S = Settings()\n"
         "async def run():\n"
         "    async with create_pool(S.database_url) as pool, administer(S) as g:\n"
-        "        await moving.move_all(g, pool); await moving.move_all(g, pool)\n"
+        "        await moving.move_all(g, pool)\n"
         "asyncio.run(run())"
     )
+    stack.compose("exec", "-T", "web", "python", "-c", code)
+    # As if it had failed at the end: the second time, LiteLLM no longer has the limit.
+    database(f"DELETE FROM consumers WHERE project = '{name}'")  # noqa: S608
+    database(f"UPDATE applications SET rules = '{{bob@example.org}}' WHERE name = '{name}'")  # noqa: S608
     stack.compose("exec", "-T", "web", "python", "-c", code)
 
     found = application.projects(bob)[name]
