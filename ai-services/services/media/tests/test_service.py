@@ -606,3 +606,20 @@ def test_a_transcription_for_later_may_name_a_file_of_queve(client, queve):
     jobs = len(queve.jobs)
     refused = page(client, queve, "transcription", {"mode": "later", "file_id": theirs})
     assert refused.status_code == 404 and refused.json()["error"]["code"] == "file_not_found" and len(queve.jobs) == jobs
+
+
+def test_the_subtitles_go_by_sentences():
+    """Of a short recording, Whisper gives one segment with everything; of a long one, one each few seconds."""
+    from media.kinds import CUE, cues, subtitles
+
+    found = cues([{"start": 0, "end": 7, "text": " Buenos días a todos. Hoy hablamos de los bigramas. ¿Alguna pregunta? No."},
+                  {"start": 9.5, "end": 12, "text": " Seguimos."}])
+    assert [cue["text"] for cue in found] == ["Buenos días a todos.", "Hoy hablamos de los bigramas.", "¿Alguna pregunta? No.", "Seguimos."]
+    assert (found[0]["start"], found[2]["end"], found[3]["start"], found[3]["end"]) == (0, 7, 9.5, 12)
+    assert all(before["end"] <= after["start"] for before, after in zip(found, found[1:]))
+    assert subtitles(found, vtt=False).startswith("1\n00:00:00,000 --> 00:00:02,0")
+    long = "La probabilidad de una palabra dada la anterior se estima con suavizado de Laplace, donde V es el tamaño del vocabulario, y olvidarlo es un error."
+    pieces = [cue["text"] for cue in cues([{"start": 0, "end": 9, "text": long}])]
+    assert " ".join(pieces) == long and len(pieces) == 2 and all(len(piece) <= CUE for piece in pieces) and pieces[0].endswith(",")
+    assert all(len(cue["text"]) <= CUE for cue in cues([{"start": 0, "end": 30, "text": "palabra " * 60}]))
+    assert cues([{"start": 0, "end": 1, "text": " "}]) == []

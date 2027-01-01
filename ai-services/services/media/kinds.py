@@ -21,6 +21,7 @@ import base64
 import contextlib
 import json
 import math
+import re
 import shutil
 import tempfile
 import zipfile
@@ -95,6 +96,41 @@ def _timestamp(seconds: float, sep: str) -> str:
     return f"{h:02d}:{m:02d}:{s:02d}{sep}{ms:03d}"
 
 
+# What is read at once: two lines of 42 letters, as in the subtitles of television.
+CUE = 84
+BRIEF = 15                      # letters of a sentence that alone would be gone before it is read, such as «Yes.»
+ENDS = re.compile(r"(?<=[.!?…])\s+"), re.compile(r"(?<=[,;:])\s+"), re.compile(r"\s+")
+
+
+def sentences(text: str, level: int = 0) -> list[str]:
+    """A text in pieces that are read at once: by its sentences and, if one is longer, by its commas or its words."""
+    text = text.strip()
+    if not text or level == len(ENDS) or level and len(text) <= CUE:
+        return [text] if text else []
+    found: list[str] = []
+    for piece in ENDS[level].split(text):
+        for part in sentences(piece, level + 1):
+            # By commas and by words, as many as fit; of the sentences, only a brief one goes with another.
+            if found and len(found[-1]) + len(part) < CUE and (level or min(len(found[-1]), len(part)) < BRIEF):
+                found[-1] += f" {part}"
+            else:
+                found.append(part)
+    return found
+
+
+def cues(segments: list[dict]) -> list[dict]:
+    """The segments of a model as subtitles. Within one, which lasts some seconds, the time goes by the letters: it is not known better."""
+    found = []
+    for segment in segments:
+        pieces = sentences(segment["text"])
+        start, letters = float(segment["start"]), sum(map(len, pieces))
+        for piece in pieces:
+            end = start + (float(segment["end"]) - float(segment["start"])) * len(piece) / letters
+            found.append({"start": round(start, 3), "end": round(end, 3), "text": piece})
+            start = end
+    return found
+
+
 def subtitles(segments: list[dict], vtt: bool) -> str:
     lines = ["WEBVTT", ""] if vtt else []
     for i, seg in enumerate(segments, start=1):
@@ -155,8 +191,8 @@ class Transcription(Media):
         full = {"text": text, "language": language, "duration": duration, "segments": segments}
         base, job = "result/transcription", call.job["id"]
         results = {"txt": call.jobs.write(job, f"{base}.txt", text + "\n"),
-                   "srt": call.jobs.write(job, f"{base}.srt", subtitles(segments, vtt=False)),
-                   "vtt": call.jobs.write(job, f"{base}.vtt", subtitles(segments, vtt=True)),
+                   "srt": call.jobs.write(job, f"{base}.srt", subtitles(cues(segments), vtt=False)),
+                   "vtt": call.jobs.write(job, f"{base}.vtt", subtitles(cues(segments), vtt=True)),
                    "json": call.jobs.write(job, f"{base}.json", json.dumps(full, ensure_ascii=False, indent=1))}
         return JobUpdate(results=results, state={**(call.job.get("state") or {}),
                                                  "thin": thin(text, float(duration or 0)), "untimed": untimed})
