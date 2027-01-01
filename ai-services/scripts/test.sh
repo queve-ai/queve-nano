@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The tests of the AI services, without Docker, a GPU or queve-nano. Each group runs apart, and its output is in a file.
 #   scripts/test.sh                  all of them
-#   scripts/test.sh sdk chat …       only these: common, sdk, adapter, browser, worker, gpu, web, or the name of a service
-# `adapter` skips the tests in a browser, which are in `browser`: they need Chromium and Docker.
+#   scripts/test.sh sdk chat …       only these: common, sdk, adapter, browser, postgres, worker, gpu, web, or the name of a service
+# `adapter` skips the tests in a browser, which are in `browser`: they need Chromium and Docker. `postgres` needs Docker.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 logs="${TEST_LOGS:-$HOME/.cache/queve/services-tests/logs}"
@@ -26,7 +26,7 @@ start() {  # start <name> <command…>: in the background
 }
 
 alone() {  # a service with the SDK, and nothing else of the platform
-  local name=$1 folder="services/$1" needs=()
+  local name=$1 folder="services/$1" needs=("${@:2}")
   for file in "$folder/requirements.txt" "$folder/tests/requirements.txt"; do
     [[ ! -f "$file" ]] || needs+=(--with-requirements "$root/$file")
   done
@@ -70,6 +70,22 @@ adapter() {
     --with "playwright==1.63.0" "${pytest[@]}" -n 8 --dist loadgroup "$@"
 }
 
+postgres() {  # those of the documents again, with the database that they have in a platform: in SQLite, their search is another code
+  local image name="documents-tests-$$"
+  image=$(grep -oE 'pgvector/pgvector:[^ ]+' platform-adapter/container/compose.yaml | head -1)
+  # shellcheck disable=SC2064  # its name, now
+  trap "docker rm --force $name > /dev/null 2>&1" EXIT
+  docker run --detach --name "$name" --env POSTGRES_PASSWORD=ofthetests --publish 127.0.0.1::5432 --tmpfs /var/lib/postgresql/data \
+    "$image" -c fsync=off > /dev/null || return
+  for _ in $(seq 60); do
+    docker exec "$name" pg_isready --quiet --host 127.0.0.1 --username postgres && break
+    sleep 0.5
+  done
+  docker exec "$name" psql --quiet --username postgres --dbname template1 --command 'CREATE EXTENSION vector' || return
+  # The double of the models gives vectors of 8 numbers.
+  DOCUMENTS_EMBEDDING_DIMENSIONS=8 STANDALONE_TEST_POSTGRES=$(docker port "$name" 5432 | head -1) alone documents --with-requirements "$root/$sdk/requirements-deployed.txt"
+}
+
 browser() {  # the whole way of a person, in Chromium (playwright install chromium-headless-shell), with the pages built
   local built="$work/built" name folder wait=()
   frame_built() {
@@ -110,7 +126,7 @@ asked=("$@")
 for name in "${asked[@]}"; do
   case $name in
     common | sdk) start "$name" "package_$name" ;;
-    adapter | browser | worker | gpu) start "$name" "$name" ;;
+    adapter | browser | postgres | worker | gpu) start "$name" "$name" ;;
     web) start frame frame
          for service in "${services[@]}"; do
            [[ ! -f "services/$service/frontend/package.json" ]] || start "web-$service" web "$service"

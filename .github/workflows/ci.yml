@@ -192,7 +192,7 @@ jobs:
           - part: adapter
             groups: adapter
           - part: browser
-            groups: browser
+            groups: browser postgres
           - part: services
             groups: sdk documents media chat agentplugins hello summary_now summary_page summary_queue
           - part: executors

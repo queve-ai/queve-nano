@@ -10,3 +10,7 @@ os.environ.setdefault("STANDALONE_KEY", "sk-standalone-test")
 from queve_service.standalone.settings import *  # noqa: F403
 
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
+if _server := os.environ.get("STANDALONE_TEST_POSTGRES"):       # host:port of a PostgreSQL for the tests, which make their database there
+    _host, _, _port = _server.partition(":")
+    DATABASES = {"default": {"ENGINE": "django.db.backends.postgresql", "NAME": "postgres", "USER": "postgres", "PASSWORD": "ofthetests",
+                             "HOST": _host, "PORT": _port}}
