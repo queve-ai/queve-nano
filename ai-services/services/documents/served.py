@@ -35,7 +35,7 @@ CITATION = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 OPEN_CITATION = re.compile(r"\[[\d,\s]*")
 # The status of the errors of an answer (service.ask: the code of its error event), as in the REST API; the quota
 # that ran out, as LiteLLM 1.114.1 answers a budget that ran out (422 budget_exceeded, with when it renews).
-ANSWER_STATUS = {"chat_closed": 409, "no_documents": 409, "quota_exhausted": 422, "busy": 503, "not_offered": 403,
+ANSWER_STATUS = {"chat_closed": 409, "no_documents": 409, "quota_exhausted": 422, "busy": 503, "model_stopped": 503, "not_offered": 403,
                  "unavailable": 502}
 ANSWER_TYPES = {"quota_exhausted": "budget_exceeded"}
 

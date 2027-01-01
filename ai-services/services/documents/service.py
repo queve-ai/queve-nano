@@ -422,7 +422,10 @@ def ask(identity: Identity, scope: Scope, question: str, history: list[dict] | N
         log_question(collection, identity, "ask",
                      QuestionLog.Outcome.LIMIT if exhausted or busy else QuestionLog.Outcome.ERROR)
         # The code, for the API (docs/design/documents.md, 11.4).
-        if busy:
+        if e.code == "model_stopped":
+            code, message = "model_stopped", t("No GPU has the model that answers now. Try again later; meanwhile, you can go on reading and "
+                                               "searching the documents.")
+        elif busy:
             code, message = "busy", t("There are many questions at once now. Try again in a minute; meanwhile, you can go "
                                       "on reading and searching the documents.")
         elif who.public and exhausted:

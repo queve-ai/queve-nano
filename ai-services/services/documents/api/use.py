@@ -41,7 +41,7 @@ def _scope_documents(who: Identity, collections: list[Collection], ids, limit: i
 
 
 # The status of the errors of an answer (service.ask: the code of its error event).
-ANSWER_STATUS = {"chat_closed": 409, "no_documents": 409, "quota_exhausted": 422, "busy": 503, "not_offered": 403,
+ANSWER_STATUS = {"chat_closed": 409, "no_documents": 409, "quota_exhausted": 422, "busy": 503, "model_stopped": 503, "not_offered": 403,
                  "unavailable": 502}
 # The quota that ran out, as LiteLLM 1.114.1 answers a budget that ran out (docs/design/custom-services.md, 4.7).
 ANSWER_TYPES = {"quota_exhausted": "budget_exceeded"}

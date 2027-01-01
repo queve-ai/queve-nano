@@ -7,7 +7,7 @@ from typing import Any
 import httpx2
 import pytest
 
-from .conftest import MODEL, Stack
+from .conftest import MODEL, Stack, chat
 
 ENGINE = {"model": "hosted_vllm/fake", "api_base": "http://fake-engine:9000/v1", "api_key": "none"}
 Json = dict[str, Any]
@@ -118,6 +118,15 @@ def test_a_model_whose_machine_is_off(
         return {model["id"]: model for model in answer.json()["data"]}
 
     try:
+        # From the first request, who asks reads what happens, and not where the engine is.
+        team = admin.post("/team/new", json={}).raise_for_status().json()["team_id"]
+        key = admin.post("/key/generate", json={"team_id": team}).raise_for_status().json()["key"]
+        rejected = chat(public, key, "Hello", model=f"{name}-off")
+        assert rejected.status_code == 503
+        assert "Model is blocked" in rejected.text
+        assert "fake-engine" not in rejected.text
+        assert "litellm" not in rejected.text.lower()
+
         deadline = time.monotonic() + 60
         while look()[f"{name}-off"]["available"] and time.monotonic() < deadline:
             time.sleep(1)
@@ -126,6 +135,8 @@ def test_a_model_whose_machine_is_off(
         assert found[f"{name}-off"]["available"] is False
         assert found[f"{name}-off"]["seconds"] >= 0
         assert found["llm-chat"]["type"] == "chat"  # an alias
+        rejected = chat(public, key, "Hello", model=f"{name}-off")
+        assert (rejected.status_code, "off or paused" in rejected.text) == (503, True)
         models = see(admin, public, models=[name, f"{name}-off"])
         assert [models[each]["available"] for each in (name, f"{name}-off")] == [True, False]
     finally:

@@ -63,6 +63,14 @@ def everything() -> list[Row]:
     return list((router.get_model_list() if router else None) or [])
 
 
+def installed(name: str) -> list[Row]:
+    """The machines of a model, by the name that is asked."""
+    router = proxy_server.llm_router
+    alias = ((router.model_group_alias if router else None) or {}).get(name)
+    exact = (alias["model"] if isinstance(alias, dict) else alias) or name
+    return [item for item in everything() if item["model_name"] == exact]
+
+
 def address(deployment: Row) -> str | None:
     """Where a model added by hand is. Not if its node says how it is, or if it is of another
     platform."""

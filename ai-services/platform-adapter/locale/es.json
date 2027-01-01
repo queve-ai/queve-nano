@@ -11,7 +11,7 @@
   "That context token is not valid here, or has expired.": "Ese token de contexto no vale aquí, o ha caducado.",
   "That key is not valid.": "Esa clave no vale.",
   "That link is not valid, or has expired.": "Ese enlace no vale, o ha caducado.",
-  "That model is stopped now: try in a while.": "Ese modelo está parado ahora: prueba dentro de un rato.",
+  "No GPU has that model now: try in a while.": "Ahora no hay ninguna GPU con ese modelo: prueba dentro de un rato.",
   "That person cannot use the service in that project now.": "Esa persona no puede usar ahora el servicio en ese proyecto.",
   "That project does not exist.": "Ese proyecto no existe.",
   "That project has been deleted.": "Ese proyecto se ha borrado.",

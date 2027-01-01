@@ -27,9 +27,9 @@ class GatewayError(Exception):
     """The models refused or failed; `message` is for the person when `status` is 400, 422 (the quota that ran out) or
     429."""
 
-    def __init__(self, message: str, status: int = 502, retry_after: int = 0):
+    def __init__(self, message: str, status: int = 502, retry_after: int = 0, code: str = ""):
         super().__init__(message)
-        self.message, self.status, self.retry_after = message, status, retry_after
+        self.message, self.status, self.retry_after, self.code = message, status, retry_after, code
 
 
 def _error(e: QueveError) -> GatewayError:
@@ -38,7 +38,7 @@ def _error(e: QueveError) -> GatewayError:
         getattr(e, "headers", None), dict) else 0
     if isinstance(e, Refused):
         return GatewayError(e.message or f"HTTP {e.status}", e.status, retry)
-    return GatewayError(e.message or str(e), e.status if e.status >= 500 else 502, retry)
+    return GatewayError(e.message or str(e), e.status if e.status >= 500 else 502, retry, e.code)
 
 
 @dataclass(frozen=True)

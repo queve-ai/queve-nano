@@ -618,7 +618,7 @@ class Adapter:
         fault of its settings, not of the person, and its text may quote the key."""
         status = found.status_code
         if status in (403, 503) and withdrawn(found.read().decode("utf-8", "replace")):
-            raise Unavailable(t("That model is stopped now: try in a while."))
+            raise Unavailable(t("No GPU has that model now: try in a while."), "model_stopped")
         if status in (401, 403) and not own:
             raise QueveError(403, t("The platform does not let that model be used with this key."), "model_refused", type="permission_error")
         if status in (401, 403) or status >= 500 or status < 400:

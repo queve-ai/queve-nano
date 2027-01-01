@@ -134,6 +134,11 @@ def test_the_questions_of_who_is_not_a_member_are_the_public_use_of_the_project(
         gateway.fail_with = failure
         found = events(client.post(api('ask'), json.dumps({"stream": True, "question": "¿Cuántas convocatorias hay?"}), **API))
         assert "muchas preguntas a la vez" in next(e for e in found if e["type"] == "error")["message"]
+    # And a model whose machine is off is neither of them.
+    gateway.fail_with = GatewayError("No GPU has that model now", 503, code="model_stopped")
+    found = events(client.post(api('ask'), json.dumps({"stream": True, "question": "¿Cuántas convocatorias hay?"}), **API))
+    error = next(e for e in found if e["type"] == "error")
+    assert "no hay ninguna GPU" in error["message"] and (error["status"], error["code"]) == (503, "model_stopped")
 
 
 def test_limit_of_the_chat_quota_is_shown(client, world, published, gateway):
