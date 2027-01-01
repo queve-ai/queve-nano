@@ -64,12 +64,15 @@
 <button>{{ _("Add") }}</button>
 </form>
 <h2>{{ _("For all the consumers") }}</h2>
+{% if rules.open %}
+<p class="note">{{ _("This project is open: who fulfils one of these rules joins by themselves, as a consumer: %(rules)s. An administrator decides it. Whoever you remove does not come back.", rules=rules.open | join(", ")) }}</p>
+{% endif %}
 <form method="post" action="{{ address }}/consumers">
 <label for="limit">{{ _("Weekly limit of each consumer (credits)") }}</label>
 <input id="limit" name="limit" type="number" min="0" step="any" value="{{ "" if rules.credit is none else rules.credit }}">
 <p class="help">{{ _("Empty, each one can spend all that is left of the project. You can give another limit to one of them.") }}</p>
 <label><input type="checkbox" name="have_keys" value="yes"{% if rules.have_keys %} checked{% endif %}> {{ _("They can create keys, to use the models from their programs") }}</label>
-<p class="help">{{ _("If you take it away, the keys that they have are deleted.") }}</p>
+<p class="help">{{ _("A key is for all the models of the project, also the ones of voice or images, whatever you choose below. If you take it away, the keys that they have are deleted.") }}</p>
 {% if offered %}
 {% set titles = {"chat": _("The chat of the project"), "documents": _("Documents"), "image": _("Images"), "speech": _("Speech"), "transcription": _("Transcription"), "music": _("Music"), "video": _("Video"), "examples": _("The example services")} %}
 <fieldset class="roles">

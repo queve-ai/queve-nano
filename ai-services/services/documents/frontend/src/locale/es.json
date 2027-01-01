@@ -672,5 +672,7 @@
   "«Now» goes before the queue. Only for one document.": "«Ahora» pasa por delante de la cola. Solo para un documento.",
   "«{0}» is deleted from the notebook.": "«{0}» se borra del cuaderno.",
   "«{0}» is deleted from the notebook; the source that you made with it stays.": "«{0}» se borra del cuaderno; la fuente que hiciste con ella se queda.",
-  "«{0}» is over the maximum of {1} MB.": "«{0}» supera el máximo de {1} MB."
+  "«{0}» is over the maximum of {1} MB.": "«{0}» supera el máximo de {1} MB.",
+  "Download for Moodle": "Descargar para Moodle",
+  "With its answers, to import it in Moodle (GIFT format). Made with AI: check it before you use it.": "Con sus respuestas, para importarlo en Moodle (formato GIFT). Hecho con IA: revísalo antes de usarlo."
 }

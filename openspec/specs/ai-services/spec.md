@@ -71,6 +71,15 @@ With queve-nano, the services SHALL keep their data in the databases of the plat
 - **WHEN** an administrator restores a copy
 - **THEN** the experts, the conversations and the files are the ones of that moment
 
+### Requirement: Quizzes for a virtual campus
+
+The quiz of a notebook SHALL be downloadable in GIFT, which Moodle imports, with all its questions, its right answers and its explanations. The platform MUST write it from the quiz, without asking a model.
+
+#### Scenario: Text with the marks of the format
+
+- **WHEN** a question or an answer has characters that GIFT reserves
+- **THEN** Moodle shows the same text, and the same answer is the right one
+
 ### Requirement: Language of the services
 
 The services SHALL be in English and in Spanish, and each person SHALL choose theirs.

@@ -25,7 +25,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from nano_web import access, keys, limits, offers, people, roles
+from nano_web import access, keys, limits, offers, opening, people, roles
 from nano_web.settings import Settings
 
 log = logging.getLogger("nano.applications")
@@ -278,6 +278,7 @@ async def own_projects(
     if not people.is_complete(settings, metadata):
         await people.welcome(gateway, settings, person)
     await people.accept(gateway, request.app.state.pool, person)
+    await opening.enter(settings, gateway, request.app.state.pool, person)
     teams, own_keys, mine = await projects_of(
         gateway, request.app.state.pool, person.id, service=caller.service
     )

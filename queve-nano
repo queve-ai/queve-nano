@@ -23,6 +23,7 @@ Usage: ./queve-nano <command>
   restore <copy>           Go back to one of those copies, and to its version
   upgrade [version]        Copy them, and go to the latest version, or to that one
   project create [...]     Create a project (--help for its options)
+  project open <id> [...]  Let people join a project by themselves (--help)
   node add <name> [...]    Use the engine of another machine (node --help for the others)
   connect <address> [...]  Use the models of another queve-nano (--help for its options)
   connect status           What it is connected to, and what is left to each key
@@ -401,12 +402,12 @@ connection() {
   compose exec litellm python3 /etc/litellm/connect.py "$@"
 }
 
-# Only this command has the password of the administrator of Keycloak, and not the service.
-application() {
+# Only these commands have the password of the administrator of Keycloak, and not the service.
+with_keycloak() {
   needs_installation
   KEYCLOAK_ADMIN_PASSWORD=$(option KEYCLOAK_ADMIN_PASSWORD)
   export KEYCLOAK_ADMIN_PASSWORD
-  compose exec --env KEYCLOAK_ADMIN_PASSWORD web nano applications "$@"
+  compose exec --env KEYCLOAK_ADMIN_PASSWORD web nano "$@"
 }
 
 command=${1:-help}
@@ -434,9 +435,9 @@ case $command in
   stop) needs_installation; compose --profile '*' stop ;;
   status) needs_installation; compose ps ;;
   logs) needs_installation; compose logs --follow --tail 100 "$@" ;;
-  project) needs_installation; compose exec web nano projects "$@" ;;
+  project) with_keycloak projects "$@" ;;
   node) needs_installation; compose exec nodes nano nodes "$@" ;;
   people) needs_installation; compose exec web nano people "$@" ;;
-  application) application "$@" ;;
+  application) with_keycloak applications "$@" ;;
   connect | disconnect) connection "$command" "$@" ;;
 esac

@@ -47,6 +47,7 @@ class Rules:
     credit: float | None = None
     have_keys: bool = False
     services: tuple[str, ...] = ()  # of the ones of `offers.py`
+    open: tuple[str, ...] = ()  # who joins by themselves. Only the administrator changes it
 
     def limit(self, place: Place) -> float | None:
         if place.credit is None and place.role is Role.CONSUMER:
@@ -117,7 +118,7 @@ async def rules(pool: Pool, project: str) -> Rules:
         row = await rows.fetchone()
     if not row:
         return Rules()
-    return Rules(row["credit"], row["have_keys"], tuple(row["services"]))
+    return Rules(row["credit"], row["have_keys"], tuple(row["services"]), tuple(row["open"]))
 
 
 async def search(
@@ -150,14 +151,23 @@ async def keep_an_owner(connection: Connection, project: str, person: str) -> No
         raise LastOwnerError(project)
 
 
-async def add(pool: Pool, project: str, person: str, email: str, role: Role) -> None:
-    """Who is already there keeps their role."""
+async def add(  # noqa: PLR0913
+    pool: Pool, project: str, person: str, email: str, role: Role, *, by_rule: bool = False
+) -> None:
+    """Who is already there keeps their role. Who joined by themselves, and is now added, is as the
+    others who were added."""
     async with pool.connection() as connection:
         await connection.execute(
-            "INSERT INTO places (project, person, email, role) VALUES (%s, %s, %s, %s)"
-            " ON CONFLICT DO NOTHING",
-            (project, person, email, role),
+            "INSERT INTO places (project, person, email, role, by_rule) VALUES (%s, %s, %s, %s, %s)"
+            " ON CONFLICT (project, person) DO UPDATE SET by_rule = excluded.by_rule,"
+            " role = CASE WHEN places.by_rule THEN excluded.role ELSE places.role END"
+            " WHERE NOT excluded.by_rule",
+            (project, person, email, role, by_rule),
         )
+        if not by_rule:
+            await connection.execute(
+                "DELETE FROM left_out WHERE project = %s AND person = %s", (project, person)
+            )
 
 
 async def change(pool: Pool, project: str, person: str, role: Role, credit: float | None) -> None:
@@ -166,8 +176,9 @@ async def change(pool: Pool, project: str, person: str, role: Role, credit: floa
         if role is not Role.OWNER:
             await keep_an_owner(connection, project, person)
         await connection.execute(
-            "UPDATE places SET role = %s, credit = %s WHERE project = %s AND person = %s",
-            (role, credit, project, person),
+            "UPDATE places SET role = %s, credit = %s, by_rule = by_rule AND %s"
+            " WHERE project = %s AND person = %s",
+            (role, credit, role is Role.CONSUMER, project, person),
         )
 
 
@@ -177,6 +188,16 @@ async def remove(pool: Pool, project: str, person: str) -> None:
         await keep_an_owner(connection, project, person)
         await connection.execute(
             "DELETE FROM places WHERE project = %s AND person = %s", (project, person)
+        )
+
+
+async def leave_out(pool: Pool, project: str, person: str) -> None:
+    """If the project is open, they do not join again."""
+    async with pool.connection() as connection:
+        await connection.execute(
+            "INSERT INTO left_out SELECT project, %s FROM consumers"
+            " WHERE project = %s AND open <> '{}' ON CONFLICT DO NOTHING",
+            (person, project),
         )
 
 

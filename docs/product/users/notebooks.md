@@ -43,7 +43,7 @@ They are in *Studio*, at the right. Press one to make it, or *Customize* to choo
 | *Mind map* | The topics, in a tree. Press one to ask about it |
 | *Reports* | A *study guide*, a *briefing document*, *frequently asked questions* or a *timeline* |
 | *Flashcards* | A question on one side, and the answer on the other |
-| *Quiz* | Questions with several options, with a hint and an explanation |
+| *Quiz* | Questions with several options, with a hint and an explanation. *Download for Moodle* gives all of them, with their answers, in the GIFT format of the question bank |
 | *Audio overview* | Two voices that talk about your sources. You can read it too, and download it |
 
 - They are made from the **selected** sources. If these do not fit, only the beginning of each one is read, and the material says so.

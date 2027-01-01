@@ -87,6 +87,28 @@ LiteLLM does not know who is in a shared project: what you change in *Members*, 
 
 A project can have tens of thousands of consumers, such as everybody in an organization.
 
+## Let people join by themselves
+
+A project can be open, so that its owners do not have to add thousands of people, for example for an expert about the rules of a university:
+
+```bash
+./queve-nano project open regulations --allow @example.org --each-user 1
+```
+
+- **Who fulfils a rule joins as a consumer** the first time that they open the platform, or a link to one of its experts. The others do not see the project.
+- `--allow` is `any`, for everybody who can sign in, or one of [the rules of the applications](applications.md#who-can-use-it): an email domain, a group, or what the provider of your organization sends. Repeat it for more: one is enough.
+- `--each-user` is the credits that each consumer can spend each week. It is needed, unless the owners have already written a limit.
+- **Only an administrator can open a project.** Its owners see it in *People*, with the rules. They still choose [what the consumers can use](../users/manage-a-project.md#what-the-consumers-can-use), and can remove somebody, who then does not come back.
+- If somebody stops fulfilling the rules, they leave the project the next time that they use it.
+
+To change the rules, run the command again with all of them. To close it:
+
+```bash
+./queve-nano project close regulations
+```
+
+Who joined by themselves leaves the project. Who was added by somebody stays.
+
 ## Change or delete a project
 
 A project is a team of LiteLLM. Open its [administration](projects-in-litellm.md#enter) and go to *Teams*. The ones with an email as their name are the

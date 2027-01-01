@@ -32,6 +32,8 @@ sign in.
 
 The platform does not send emails: tell them the address.
 
+An administrator can also [open a project](../administrators/projects.md#let-people-join-by-themselves), for example to everybody with an email of your organization. They join by themselves, as consumers.
+
 To change the role of somebody, press *Change* next to them.
 
 ## What each one spends, and its limit

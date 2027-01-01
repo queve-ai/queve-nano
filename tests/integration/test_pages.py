@@ -307,3 +307,31 @@ def test_invitation(stack: Stack, keycloak: Keycloak, name: str, nano: Callable[
     nano("people", "check")
     joined = places(stack, name)
     assert {people[person] for person in people if person in joined} == {early}
+
+
+def test_a_project_that_people_join_by_themselves(
+    stack: Stack, nano: Callable[..., str], name: str
+) -> None:
+    nano("projects", "create", name, "--name", "Rules", "--budget", "20",
+         "--owner", "alice@example.org")  # fmt: skip
+    path, origin = f"/portal/projects/{name}", {"Origin": stack.base_url}
+    nano("projects", "open", name, "--allow", "@example.net", "--each-user", "2")
+    with enter(stack, "bob") as bob:
+        assert bob.http.get(path).status_code == 404
+
+    nano("projects", "open", name, "--allow", "bob@example.org")
+    with enter(stack, "bob") as bob, enter(stack, "alice") as alice:
+        assert bob.http.get(path).status_code == 200
+        assert places(stack, name)[bob.person] == "consumer"
+        assert "bob@example.org\tconsumer\t0.00\t2" in nano("projects", "people", name)
+        remove = f"{path}/members/{bob.person}/remove"
+        assert alice.http.post(remove, headers=origin).status_code == 303
+    with enter(stack, "bob") as bob:
+        assert bob.http.get(path).status_code == 404, "an owner had taken them out"
+
+    nano("projects", "close", name)
+    nano("projects", "open", name, "--allow", "any")
+    with enter(stack, "bob") as bob:
+        assert bob.http.get(path).status_code == 200
+    assert "1 people" in nano("projects", "close", name)
+    assert list(places(stack, name).values()) == ["owner"]

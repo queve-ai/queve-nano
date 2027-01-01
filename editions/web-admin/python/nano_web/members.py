@@ -135,6 +135,14 @@ async def end_keys(gateway: Gateway, project: str, person: str) -> None:
         await gateway.post("/key/delete", {"keys": found})
 
 
+async def end_keys_of(gateway: Gateway, project: str, people: set[str]) -> None:
+    """Most of them do not have any."""
+    keys = await gateway.project_keys(project) if people else []
+    found = [key["token"] for key in keys if key["user_id"] in people]
+    for start in range(0, len(found), PAGE):
+        await gateway.post("/key/delete", {"keys": found[start : start + PAGE]})
+
+
 async def change(  # noqa: PLR0913, PLR0917
     settings: Settings,
     pool: Pool,
@@ -163,17 +171,13 @@ async def set_rules(
     async with administer(settings) as gateway:
         await limits.write(gateway, limits.consumers(project), new.credit)
         if before.have_keys and not new.have_keys:
-            # Most of the consumers do not have any.
-            consumers = await roles.consumers(pool, project)
-            keys = await gateway.project_keys(project)
-            found = [key["token"] for key in keys if key["user_id"] in consumers]
-            for start in range(0, len(found), PAGE):
-                await gateway.post("/key/delete", {"keys": found[start : start + PAGE]})
+            await end_keys_of(gateway, project, await roles.consumers(pool, project))
     log.info("Person %s: consumers of %s: %s", owner, project, new)
 
 
 async def remove(settings: Settings, pool: Pool, project: str, person: str, owner: str) -> None:
     """First here, so that they cannot create another key, and then the ones that they have."""
+    await roles.leave_out(pool, project, person)
     await roles.remove(pool, project, person)
     async with administer(settings) as gateway:
         await end_keys(gateway, project, person)
@@ -185,7 +189,7 @@ async def delete(settings: Settings, pool: Pool, project: str, owner: str) -> No
     async with administer(settings) as gateway:
         await gateway.post("/team/delete", {"team_ids": [project]})
     async with pool.connection() as connection, connection.transaction():
-        for table in ("invitations", "places", "consumers"):
+        for table in ("invitations", "places", "consumers", "left_out"):
             query = sql.SQL("DELETE FROM {} WHERE project = %s").format(sql.Identifier(table))
             await connection.execute(query, (project,))
     log.info("Person %s: deleted the project %s", owner, project)

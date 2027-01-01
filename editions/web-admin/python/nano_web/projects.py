@@ -6,18 +6,18 @@ with which role, is in our database: see `roles.py`.
 
 import argparse
 import asyncio
-import re
 import sys
+from dataclasses import replace
 from http import HTTPStatus
 
 import httpx2
 from nano.database import Pool, create_pool
 from nano.gateway import Gateway, administer
 
-from nano_web import limits, members, moving, people, roles
+from nano_web import access, limits, members, moving, opening, people, register, roles
+from nano_web.people import budget, identifier
 from nano_web.settings import Settings
 
-IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 WEEK = "7d"
 ADMINISTRATOR = "administrator"  # in the logs
 # In a trial, so that each person sees a project of their own and another one as a member.
@@ -25,20 +25,6 @@ EXAMPLES = (
     ("physics-lab", "Physics lab", "alice@example.org", "bob@example.org"),
     ("library-assistant", "Library assistant", "bob@example.org", "alice@example.org"),
 )
-
-
-def identifier(text: str) -> str:
-    if not IDENTIFIER.fullmatch(text) or text.startswith(people.PERSONAL):
-        message = "use lower case letters, digits and hyphens (63 at most), without personal-"
-        raise argparse.ArgumentTypeError(message)
-    return text
-
-
-def budget(text: str) -> float:
-    amount = float(text)
-    if not 0 < amount < float("inf"):
-        raise ValueError
-    return amount
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -63,6 +49,19 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     remove = commands.add_parser("remove", help="take somebody out of a project")
     remove.add_argument("id")
     remove.add_argument("email")
+    opened = commands.add_parser("open", help="let people join a project by themselves")
+    opened.add_argument("id")
+    opened.add_argument(
+        "--allow", action="append", required=True, type=access.read, metavar="RULE",
+        help="who: any, @example.org, group:teachers, or department=physics, which the provider of"
+        " the organization sends. Repeat it for more: one is enough",
+    )  # fmt: skip
+    opened.add_argument(
+        "--each-user", type=budget, metavar="CREDITS", help="the most that each consumer can spend"
+        " each week. It is needed, if its owners have not written one",
+    )  # fmt: skip
+    closed = commands.add_parser("close", help="nobody else joins a project by themselves")
+    closed.add_argument("id")
 
 
 def add_example_arguments(parser: argparse.ArgumentParser) -> None:
@@ -163,6 +162,7 @@ async def create_project(args: argparse.Namespace, settings: Settings) -> list[s
         async with create_pool(settings.database_url) as pool:
             await limits.prepare(gateway, args.id, roles.Rules())
             await roles.set_rules(pool, args.id, roles.Rules())
+            await opening.set_rules(pool, args.id, [])
             for owner in owners:
                 await add(gateway, pool, args.id, owner, roles.Role.OWNER)
             await invite_owners(settings, pool, args.id, unknown)
@@ -250,9 +250,40 @@ async def manage_people(args: argparse.Namespace, settings: Settings) -> None:
             raise ValueError(message) from None
 
 
+async def open_or_close(args: argparse.Namespace, settings: Settings) -> None:
+    async with create_pool(settings.database_url) as pool:
+        async with administer(settings) as gateway:
+            await check_project(gateway, args.id)
+            if args.action == "close":
+                gone = await opening.close(gateway, pool, args.id)
+                print(f"The project {args.id} is closed. {gone} people who had joined leave.")
+                return
+        rules = await roles.rules(pool, args.id)
+        credit = args.each_user or rules.credit
+        if credit is None:
+            message = (
+                "Without a limit for each one, anybody could spend all its credits. Write it with"
+                " --each-user."
+            )
+            raise ValueError(message)
+        # First the limit, so that nobody joins without it.
+        new = replace(rules, credit=credit)
+        await members.set_rules(settings, pool, args.id, new, ADMINISTRATOR)
+        await opening.set_rules(pool, args.id, list(dict.fromkeys(args.allow)))
+        if access.claims(args.allow):
+            await register.learn(settings, pool)
+    print(f"Joining the project {args.id} by themselves: {' or '.join(args.allow)}")
+    print(f"Each consumer can spend {credit:g} credits each week.")
+    if access.claims(args.allow):
+        print("What the provider sends about each person is known from their next sign-in.")
+
+
 async def execute(args: argparse.Namespace, settings: Settings) -> None:
     if args.action in {"people", "role", "remove"}:
         await manage_people(args, settings)
+        return
+    if args.action in {"open", "close"}:
+        await open_or_close(args, settings)
         return
     if args.action == "create":
         unknown = await create_project(args, settings)

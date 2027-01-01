@@ -23,8 +23,8 @@ from nano.gateway import PAGE, Gateway, administer
 
 from nano_web import access
 from nano_web.applications import ALL, ANYWHERE, PERSONAL
-from nano_web.people import read_people
-from nano_web.projects import WEEK, budget, identifier
+from nano_web.limits import WEEK
+from nano_web.people import budget, identifier, read_people
 from nano_web.settings import Settings
 
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
@@ -399,8 +399,18 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool, identity
 
 async def needed(pool: Pool) -> set[str]:
     async with pool.connection() as connection:
-        rows = await connection.execute("SELECT rules FROM applications")
+        rows = await connection.execute(
+            "SELECT rules FROM applications UNION ALL SELECT open FROM consumers"
+        )
         return {claim async for row in rows for claim in access.claims(row["rules"])}
+
+
+async def learn(settings: Settings, pool: Pool) -> None:
+    """Keycloak keeps of each person what the rules need, also the ones of the open projects."""
+    async with httpx2.AsyncClient(base_url=settings.identity_url, timeout=30) as http:
+        identity = Identity(http)
+        await identity.sign_in()
+        await identity.keep(await needed(pool))
 
 
 async def exists(pool: Pool, application: str) -> None:

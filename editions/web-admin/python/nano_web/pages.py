@@ -20,7 +20,7 @@ from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from nano_web import keys, languages, members, offers, people, roles, session
+from nano_web import keys, languages, members, offers, opening, people, roles, session
 from nano_web.applications import unique
 
 log = logging.getLogger("nano.pages")
@@ -435,6 +435,7 @@ async def callback(request: Request) -> Response:
     async with administer(settings) as gateway:
         await people.welcome(gateway, settings, person)
         await people.accept(gateway, request.app.state.pool, person)
+        await opening.enter(settings, gateway, request.app.state.pool, person)
     return response
 
 

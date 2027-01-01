@@ -62,6 +62,17 @@ MIGRATIONS = (
     """,
     # The AI services that they can use, besides what is published for them: see `offers.py`.
     "ALTER TABLE consumers ADD services text[] NOT NULL DEFAULT '{}';",
+    """
+    -- Who can join a project by themselves, as consumers: see `opening.py`.
+    ALTER TABLE consumers ADD open text[] NOT NULL DEFAULT '{}';
+    ALTER TABLE places ADD by_rule boolean NOT NULL DEFAULT false;
+    -- Whom an owner took out of an open project. They do not join again by themselves.
+    CREATE TABLE left_out (
+        project text NOT NULL,
+        person text NOT NULL,
+        PRIMARY KEY (project, person)
+    );
+    """,
 )
 
 PART = Part(

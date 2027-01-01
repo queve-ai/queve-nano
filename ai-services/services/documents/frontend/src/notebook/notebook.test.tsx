@@ -162,6 +162,10 @@ describe("a notebook", () => {
     await userEvent.click(within(studio).getByRole("button", { name: "Estudio" }));
     // The quiz: its correction and its explanation.
     await userEvent.click(within(studio).getByRole("button", { name: /^Repaso/ }));
+    const saved = vi.fn((_: Blob) => "blob:1");
+    Object.assign(URL, { createObjectURL: saved, revokeObjectURL: vi.fn() });
+    await userEvent.click(await within(studio).findByRole("button", { name: "Descargar para Moodle" }));
+    expect(saved.mock.calls[0][0].size).toBeGreaterThan(100);
     await userEvent.click(await within(studio).findByRole("button", { name: /La refracción/ }));
     expect(within(studio).getByText("Correcto")).toBeInTheDocument();
     await userEvent.click(within(studio).getByRole("button", { name: "Estudio" }));

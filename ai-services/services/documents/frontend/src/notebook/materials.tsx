@@ -8,6 +8,7 @@ import { withParam } from "@queve/ui-kit/api";
 import { Markdown } from "../chat/Markdown";
 import { Button } from "../forms/ui";
 import type { Material, MindNode, QuizQuestion } from "./api";
+import { fileName, gift, save } from "./gift";
 import { t } from "../texts";
 
 const SPEAKERS = { A: "Álex", B: "Dora" } as const;
@@ -38,7 +39,12 @@ export function MaterialBody({ material, onAsk }: { material: Material; onAsk: (
     case "flashcards":
       return <Flashcards material={material} />;
     case "quiz":
-      return <Quiz material={material} />;
+      return (
+        <div className="flex flex-col gap-3">
+          <Quiz material={material} />
+          <ToMoodle material={material} />
+        </div>
+      );
     case "audio":
       return <Audio material={material} />;
     case "overview":
@@ -235,6 +241,19 @@ function Quiz({ material }: { material: Material }) {
           {at + 1 === questions.length ? t("See the result") : t("Next")} <ChevronRight size={16} aria-hidden />
         </Button>
       </div>
+    </div>
+  );
+}
+
+function ToMoodle({ material }: { material: Material }) {
+  const questions = (material.result?.questions ?? []) as QuizQuestion[];
+  const title = material.title || t("Quiz");
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-t border-border-light pt-3 text-xs text-text-secondary">
+      <span className="flex-1">{t("With its answers, to import it in Moodle (GIFT format). Made with AI: check it before you use it.")}</span>
+      <Button onClick={() => save(`${fileName(title)}.gift.txt`, gift(title, questions))}>
+        <Download size={14} aria-hidden /> {t("Download for Moodle")}
+      </Button>
     </div>
   );
 }

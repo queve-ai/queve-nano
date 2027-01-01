@@ -4,5 +4,7 @@
 - [x] The databases of the platform, the sign-in and the keys
 - [x] The tab in each project, and the links back
 - [x] What the consumers of a project can use
+- [x] The quizzes, to import them in Moodle
+- [x] Projects that people join by themselves
 - [x] The copies of their volumes
 - [x] The documentation of users, administrators and developers

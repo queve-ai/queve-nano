@@ -188,13 +188,15 @@
       "editions/web-admin/python/nano_web/roles.py",
       "editions/web-admin/python/nano_web/templates/member.html",
       "editions/web-admin/python/nano_web/templates/members.html",
-      "editions/web-admin/python/nano_web/offers.py"
+      "editions/web-admin/python/nano_web/offers.py",
+      "editions/web-admin/python/nano_web/opening.py"
     ],
     "tests": [
       "editions/web-admin/tests/test_members.py",
       "editions/web-admin/tests/test_moving.py",
       "editions/web-admin/tests/test_projects.py",
-      "tests/integration/test_projects.py"
+      "tests/integration/test_projects.py",
+      "editions/web-admin/tests/test_opening.py"
     ]
   },
   "Applications that spend for people": {
