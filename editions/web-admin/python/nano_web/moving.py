@@ -83,9 +83,9 @@ async def move_application(gateway: Gateway, pool: Pool, project: str, applicati
         )
         # The last thing, because it says that it is done.
         await connection.execute(
-            "INSERT INTO consumers (project, credit, open) VALUES (%s, %s, %s)"
+            "INSERT INTO consumers (project, credit, open, application) VALUES (%s, %s, %s, %s)"
             " ON CONFLICT DO NOTHING",
-            (project, limit, opened),
+            (project, limit, opened, application),
         )
     # Nothing says any longer that it was different.
     metadata = {

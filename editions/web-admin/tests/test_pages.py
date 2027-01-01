@@ -1,5 +1,6 @@
 import json
 import time
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -103,12 +104,12 @@ def test_the_static_files_are_served(client):
 
 def test_each_project_leads_to_its_ai_services(client):
     """To everybody in it, also who cannot have keys. Without them installed, there is no link."""
-    mine = SimpleNamespace(role=roles.Role.CONSUMER, can_have_keys=False, people=3)
+    mine = roles.Mine(roles.Role.CONSUMER, can_have_keys=False, people=3)
     project = pages.describe(team("lab"), {"keys": []}, mine)
     other = pages.describe(team("lab", created_at="2027-01-01T00:00:00Z"), {"keys": []}, mine)
     assert project.uid != other.uid  # it is not the one that was deleted
 
-    def page(**more):
+    def page(project=project, **more):
         client.app.state.settings = SimpleNamespace(**vars(SETTINGS) | more)
         scope = {"type": "http", "app": client.app, "path": "/", "query_string": b"", "headers": []}
         values = {"person": {"name": "Bob", "email": "bob@example.org"}, "project": project}
@@ -121,6 +122,9 @@ def test_each_project_leads_to_its_ai_services(client):
         services={"services": address}
     )
     assert "AI services" not in page()
+    # The one that was created with an application has none.
+    its = pages.describe(team("tutor"), {"keys": []}, replace(mine, application="tutor"))
+    assert "AI services" not in page(its, services={"services": address})
 
 
 def test_nobody_sees_the_keys_that_the_platform_uses_for_them():

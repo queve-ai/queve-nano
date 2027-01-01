@@ -309,6 +309,7 @@ async def create_project(args: argparse.Namespace, settings: Settings) -> None:
     async with create_pool(settings.database_url) as pool:
         rules = roles.Rules(credit=args.each_user)
         await members.set_rules(settings, pool, args.name, rules, projects.ADMINISTRATOR)
+        await roles.set_application(pool, args.name, args.name)
 
 
 def check(args: argparse.Namespace) -> None:

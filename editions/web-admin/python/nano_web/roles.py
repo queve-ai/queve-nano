@@ -50,6 +50,7 @@ class Rules:
     services: tuple[str, ...] = ()  # of the ones of `offers.py`
     models: tuple[str, ...] = ()  # the ones of their keys, also of `offers.py`
     open: tuple[str, ...] = ()  # who joins by themselves. Only the administrator changes it
+    application: str | None = None  # the one with which it was created, which has no AI services
 
     def limit(self, place: Place) -> float | None:
         if place.credit is None and place.role is Role.CONSUMER:
@@ -102,12 +103,14 @@ class Mine:
     can_have_keys: bool
     people: int
     services: tuple[str, ...] | None = None  # None: all of them
+    application: str | None = None
 
 
 async def mine(pool: Pool, person: str) -> dict[str, Mine]:
     async with pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT project, role, have_keys, services, (SELECT count(*) FROM places AS others"
+            "SELECT project, role, have_keys, services, application,"
+            " (SELECT count(*) FROM places AS others"
             " WHERE others.project = places.project) AS people"
             " FROM places LEFT JOIN consumers USING (project) WHERE person = %s",
             (person,),
@@ -117,7 +120,7 @@ async def mine(pool: Pool, person: str) -> dict[str, Mine]:
             role, have_keys = Role(row["role"]), bool(row["have_keys"])
             able = Rules(have_keys=have_keys).can_have_keys(role)
             limited = tuple(row["services"] or ()) if role is Role.CONSUMER else None
-            found[row["project"]] = Mine(role, able, row["people"], limited)
+            found[row["project"]] = Mine(role, able, row["people"], limited, row["application"])
         return found
 
 
@@ -133,6 +136,7 @@ async def rules(pool: Pool, project: str) -> Rules:
         tuple(row["services"]),
         tuple(row["models"]),
         tuple(row["open"]),
+        row["application"],
     )
 
 
@@ -239,6 +243,13 @@ async def set_rules(pool: Pool, project: str, new: Rules) -> None:
             " have_keys = excluded.have_keys, services = excluded.services,"
             " models = excluded.models",
             (project, new.credit, new.have_keys, list(new.services), list(new.models)),
+        )
+
+
+async def set_application(pool: Pool, project: str, application: str) -> None:
+    async with pool.connection() as connection:
+        await connection.execute(
+            "UPDATE consumers SET application = %s WHERE project = %s", (application, project)
         )
 
 

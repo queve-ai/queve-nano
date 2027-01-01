@@ -15,6 +15,16 @@ other, which its owners manage. An application that is registered for a project 
 - **WHEN** an owner of the project adds a consumer who has never used the application, and they sign in to it
 - **THEN** they are not asked anything, and the application receives the project, with what is left to them
 
+#### Scenario: The models of the application
+
+- **WHEN** an owner of the project chooses some models
+- **THEN** the application can only use those ones there, and without choosing any, all of them
+
+#### Scenario: AI services
+
+- **WHEN** somebody opens the AI services
+- **THEN** the project that was created with an application is not among theirs
+
 #### Scenario: Somebody who is not in the project
 
 - **WHEN** a person who is not in the project, and it is not open to them, signs in to the application

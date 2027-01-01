@@ -64,6 +64,7 @@ class Project:
     spend: float
     budget: float | None
     renewal: datetime | None
+    application: str | None = None  # the one with which it was created
 
     @property
     def personal(self) -> bool:
@@ -108,6 +109,7 @@ def describe(team: Row, info: dict[str, list[Row]], mine: roles.Mine | None) -> 
         spend=team["spend"] or 0,
         budget=team["max_budget"],
         renewal=datetime.fromisoformat(renewal) if renewal else None,
+        application=mine.application if mine else None,
     )
 
 
@@ -330,11 +332,13 @@ async def show_members(request: Request, wrong: list[str] | None = None) -> Resp
             gateway, pool, project, search, int(number) if number and number.isdecimal() else 1
         )
         types = await offers.read_types(gateway)
+        models = await offers.read_models(gateway, project)
     return await show(
         request, "members.html", project, status=422 if wrong else 200, wrong=wrong or [],
         found=page, search=search, rules=await roles.rules(pool, project),
         days=members.INVITATION_DAYS, roles=list(roles.Role),
         offered=request.app.state.settings.offered, models=list(offers.MODELS),
+        of_application=models,
         of_services=offers.states(offers.SERVED_BY, types),
         of_models=offers.states(offers.MODELS, types),
         joined=await roles.joined(pool, project), left_out="left_out" in request.query_params,
@@ -363,6 +367,13 @@ async def set_consumers(request: Request) -> Response:
         rules, models=offers.chosen_models(str(name) for name in form.getlist("models"))
     )
     state, project = request.app.state, request.path_params["project"]
+    before = await roles.rules(state.pool, project)
+    if before.application:
+        rules = replace(rules, services=(), have_keys=before.have_keys, models=before.models)
+        async with administer(state.settings) as gateway:
+            known = {name for name, _ in await offers.read_models(gateway, project)}
+            chosen = [name for name in map(str, form.getlist("uses")) if name in known]
+            await gateway.post("/team/update", {"team_id": project, "models": chosen})
     await members.set_rules(state.settings, state.pool, project, rules, person["id"])
     return to_members(request)
 

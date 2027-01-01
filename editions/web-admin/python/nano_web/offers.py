@@ -47,6 +47,7 @@ SERVED_BY = {
     "examples": ("chat",),
     **{name: (name,) for name in ("image", "speech", "transcription", "music", "video")},
 }
+EVERY = "all-proxy-models"  # for LiteLLM
 HERE, STOPPED, MISSING = "here", "stopped", "missing"
 NOTICED = 120  # seconds without a machine: a shorter stop is not told
 
@@ -64,6 +65,18 @@ async def read_types(gateway: Gateway) -> dict[str, str] | None:
         kind = model["type"]
         types[kind] = HERE if here or types.get(kind) == HERE else STOPPED
     return types
+
+
+async def read_models(gateway: Gateway, project: str) -> list[tuple[str, bool]]:
+    """The models of the platform, and if the project can use each one. None of them: all."""
+    team = await gateway.team(project)
+    allowed = [name for name in (team or {}).get("models") or [] if name != EVERY]
+    try:
+        found = [model["id"] for model in (await gateway.get("/api/v1/availability"))["data"]]
+    except (httpx2.HTTPError, ValueError, KeyError, TypeError):
+        found = []
+    # Also a group of models that an administrator has written there.
+    return [(name, name in allowed) for name in sorted({*found, *allowed})]
 
 
 def states(

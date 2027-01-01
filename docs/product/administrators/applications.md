@@ -57,8 +57,10 @@ For an application that the organization offers and pays for, such as a tutor, c
 - `--each-user`: the credits that each consumer can spend each week. When they run out, the others go on.
 - `--budget`: the credits for all of them together, each week. It is not compulsory, but **write it for safety**: without it, the spend grows with the number of users.
 
-**It is a project as any other, and its owners do not need you.** In *People* they add who can use the application, change how much each one can spend, and see [what they have spent](../users/manage-a-project.md). The application spends for all of its
+**It is managed as any other project, and its owners do not need you.** In *People* they add who can use the application, change how much each one can spend, and see [what they have spent](../users/manage-a-project.md). The application spends for all of its
 people, also for the consumers who cannot create keys.
+
+They also choose which models the application can use. Without choosing any, it can use all of them. The project does not have AI services, because it is for the application.
 
 To let others in without adding them, such as everybody in the organization, [open the project](projects.md#let-people-join-by-themselves).
 

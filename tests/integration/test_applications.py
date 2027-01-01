@@ -302,14 +302,26 @@ def test_with_a_project_for_it(
         assert application.projects(bob)[name]["limit"] == 3
         assert chat(public, application.key(bob, name).json()["key"], "Hello").status_code == 200
 
+        # It has no AI services, and she chooses the models of the application.
+        page = browser.http.get(f"{path}/members", headers={"Accept-Language": "en"}).text
+        assert "AI services that they can use" not in page
+        assert f'name="uses" value="{MODEL}"' in page
+        chosen = {"limit": "3", "uses": ["llm-chat", "invented"]}
+        browser.http.post(f"{path}/consumers", headers=origin, data=chosen)
+        assert application.projects(bob)[name]["models"] == ["llm-chat"]
+        key = application.key(bob, name).json()["key"]
+        assert chat(public, key, "Hello").status_code in {401, 403}
+        assert chat(public, key, "Hello", model="llm-chat").status_code == 200
+        browser.http.post(f"{path}/consumers", headers=origin, data={"limit": "3"})
+        assert application.projects(bob)[name]["models"] is None
+
     # An application that is not for that project does not spend for who cannot have keys.
     other = register(f"other-{name}", "--projects", "all")
     assert name not in other.projects(other.token("bob"))
 
-    # Without the application, the project stays, and another one can use it.
+    # The project does not depend on it, and another one can also use it.
+    again = register(f"again-{name}", "--projects", name)
     uid = application.projects(bob)[name]["uid"]
-    application.remove()
-    again = register(f"again-{name}", "--third-party", "--projects", name, "--trusted")
     assert again.projects(again.token("bob"))[name]["uid"] == uid
 
 
@@ -362,7 +374,9 @@ def test_an_application_from_before_its_project_had_owners(  # noqa: PLR0913, PL
         "asyncio.run(run())"
     )
     stack.compose("exec", "-T", "web", "python", "-c", code)
-    # As if it had failed at the end: the second time, LiteLLM no longer has the limit.
+    # As if it had failed before the end: the second time, LiteLLM no longer has the limit.
+    again = {"team_id": name, "metadata": {"application": name}}
+    admin.post("/team/update", json=again).raise_for_status()
     database(f"DELETE FROM consumers WHERE project = '{name}'")  # noqa: S608
     database(f"UPDATE applications SET rules = '{{bob@example.org}}' WHERE name = '{name}'")  # noqa: S608
     stack.compose("exec", "-T", "web", "python", "-c", code)

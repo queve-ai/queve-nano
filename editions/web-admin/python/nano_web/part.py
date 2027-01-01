@@ -83,6 +83,8 @@ MIGRATIONS = (
     -- The project of an application is as any other. Nobody was asked to accept those ones.
     UPDATE applications SET trusted = true WHERE own_project;
     ALTER TABLE applications DROP own_project;
+    -- The application with which a project was created. It has no AI services.
+    ALTER TABLE consumers ADD application text;
     """,
 )
 

@@ -451,3 +451,9 @@ msgstr "Ahora no hay ninguna GPU con este modelo. Lo que pidan se hará cuando l
 
 msgid "No GPU has this model now."
 msgstr "Ahora no hay ninguna GPU con este modelo."
+
+msgid "Models that the application can use"
+msgstr "Modelos que puede usar la aplicación"
+
+msgid "Without choosing any, it can use all of them. It is for everything that spends from this project."
+msgstr "Si no marcas ninguno, puede usar todos. Vale para todo lo que gaste de este proyecto."

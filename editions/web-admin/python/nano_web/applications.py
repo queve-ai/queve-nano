@@ -241,7 +241,8 @@ async def projects_of(
     mine = {
         project: found
         for project, found in (await roles.mine(pool, person)).items()
-        if found.can_have_keys or caller.service or project in caller.projects
+        if (found.can_have_keys or caller.service or project in caller.projects)
+        and not (caller.service and found.application)
     }
     info, shared = await asyncio.gather(
         gateway.info(person), asyncio.gather(*(gateway.team(project) for project in mine))
@@ -271,7 +272,9 @@ async def own_projects(
     await people.accept(gateway, request.app.state.pool, person)
     await opening.leave(settings, gateway, request.app.state.pool, person)
     teams, own_keys, mine = await projects_of(gateway, request.app.state.pool, person.id, caller)
-    offered = await opening.offered(settings, request.app.state.pool, person)
+    offered = await opening.offered(
+        settings, request.app.state.pool, person, service=caller.service
+    )
     if not caller.service:  # the ones that are for it
         offered = {name: place for name, place in offered.items() if name in caller.projects}
     if offered:
@@ -343,7 +346,9 @@ async def give_key(request: Request) -> Response:
     settings, project = request.app.state.settings, request.path_params["project"]
     async with administer(settings) as gateway:
         previous = await find_keys(request, gateway, caller, person)
-        if project in await opening.offered(settings, request.app.state.pool, person):
+        if project in await opening.offered(
+            settings, request.app.state.pool, person, service=caller.service
+        ):
             await opening.join(gateway, request.app.state.pool, project, person)
         created = await keys.create(
             settings, person.id, project, caller.application, 1,
