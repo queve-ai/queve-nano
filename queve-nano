@@ -29,6 +29,7 @@ Usage: ./queve-nano <command>
   connect status           What it is connected to, and what is left to each key
   disconnect <address>     Remove the models of that one
   application add <name> [...]  An application that spends in the name of people (--help)
+  services                 How each AI service is, and the models that it lacks
   people check             Block now whoever is disabled in Keycloak
   uninstall [--delete-data]  Remove it. The data stays without that option
 
@@ -414,7 +415,7 @@ command=${1:-help}
 [ $# -eq 0 ] || shift
 case $command in
   help | -h | --help) usage; exit ;;
-  install | start | stop | status | logs | backup | restore | upgrade | project | people | application | node | connect | disconnect | uninstall) needs_docker ;;
+  install | start | stop | status | logs | backup | restore | upgrade | project | people | application | services | node | connect | disconnect | uninstall) needs_docker ;;
   *) usage >&2; exit 2 ;;
 esac
 case "$command ${1:-}" in
@@ -439,5 +440,9 @@ case $command in
   node) needs_installation; compose exec nodes nano nodes "$@" ;;
   people) needs_installation; compose exec web nano people "$@" ;;
   application) with_keycloak applications "$@" ;;
+  services)
+    needs_installation
+    case $(compose config --services) in *services-entry*) ;; *) fail "The AI services are not installed." ;; esac
+    compose exec services python -m django state ;;
   connect | disconnect) connection "$command" "$@" ;;
 esac

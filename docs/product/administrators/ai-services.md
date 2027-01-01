@@ -123,6 +123,30 @@ SERVICES_MODELS=chat=qwen3-8b,embedding=bge-m3,rerank=bge-reranker-v2-m3,tts=qwe
 
 [Models for one task](one-task-models.md#search) explains how to start `embedding` and `rerank`, and [Images, audio and video](images-and-audio.md), the others.
 
+### When a model is missing or its GPU is off
+
+`./queve-nano services` says how each service is, and why:
+
+```text
+SERVICE      STATE            WHAT IT LACKS
+chat         works
+experts      worse            rerank: bge-reranker-v2-m3 (no machine has it now)
+image        waits for a GPU  image: flux2-klein (no machine has it now)
+video        not offered      video-*: no model in SERVICES_MODELS
+```
+
+| State | What users find |
+|---|---|
+| `works` | Everything |
+| `worse` | The service, without something. A warning tells the owners and the editors of each project what |
+| `waits for a GPU` | They can order it all the same, and the page says that it will be done when there is a GPU. The job waits, without a limit for what is not a batch, and up to 7 days for video, music, long speech and many images |
+| `stopped` | They can open it and see what they have, such as their conversations, with a warning. It does not answer until there is a GPU |
+| `not offered` | Nothing. Only the owners and the editors see that it exists |
+
+- **A GPU that is off for some minutes changes nothing**: users are told after 2 minutes.
+- **You do not have to restart anything** when a GPU comes back. If you add a model for a use that had none, write it in `SERVICES_MODELS` and run `./queve-nano start`.
+- **The owners of a project see the same** where they choose what the consumers can use.
+
 ### Voices
 
 `SERVICES_VOICES` has the voices of the model of `tts`, with the name that users see. The first one is the default. The audio of the notebooks uses the first two:

@@ -78,12 +78,14 @@
 <label for="limit">{{ _("Weekly limit of each consumer (credits)") }}</label>
 <input id="limit" name="limit" type="number" min="0" step="any" value="{{ "" if rules.credit is none else rules.credit }}">
 <p class="help">{{ _("Empty, each one can spend all that is left of the project. You can give another limit to one of them.") }}</p>
+{% set later = ["documents", "image", "speech", "transcription", "music", "video"] %}
+{% macro how(state, waits) %}{% if state == "missing" %} <span class="muted">{{ _("This platform has no model for this.") }}</span>{% elif state == "stopped" %} <span class="muted">{{ _("No GPU has this model now. What they order is done when there is one.") if waits else _("No GPU has this model now.") }}</span>{% endif %}{% endmacro %}
 {% if offered %}
 {% set titles = {"chat": _("The chat of the project"), "documents": _("Documents"), "image": _("Images"), "speech": _("Speech"), "transcription": _("Transcription"), "music": _("Music"), "video": _("Video"), "examples": _("The example services")} %}
 <fieldset class="roles">
 <legend>{{ _("AI services that they can use") }}</legend>
 {% for name in offered %}
-<label><input type="checkbox" name="services" value="{{ name }}"{% if name in rules.services %} checked{% endif %}> {{ titles[name] }}</label>
+<label><input type="checkbox" name="services" value="{{ name }}"{% if name in rules.services %} checked{% elif of_services[name] == "missing" %} disabled{% endif %}> {{ titles[name] }}{{ how(of_services[name], name in later) }}</label>
 {% endfor %}
 <p class="help">{{ _("They can always use the experts and the notebooks that are shared with the project. What you do not choose, they neither see nor can use. In their personal projects they have everything.") }}</p>
 </fieldset>
@@ -94,7 +96,7 @@
 <p class="help">{{ _("With a key they use what you choose here, and the services that you allow above and have an API. With the chat by the API, anybody can make their own chat. If you take the keys away, the ones that they have are deleted.") }}</p>
 {% set kinds = {"chat": _("Chat and text"), "search": _("Search in documents"), "image": _("Images"), "speech": _("Speech"), "transcription": _("Transcription"), "music": _("Music"), "video": _("Video")} %}
 {% for name in models %}
-<label><input type="checkbox" name="models" value="{{ name }}"{% if name in rules.models %} checked{% endif %}> {{ kinds[name] }}</label>
+<label><input type="checkbox" name="models" value="{{ name }}"{% if name in rules.models %} checked{% elif of_models[name] == "missing" %} disabled{% endif %}> {{ kinds[name] }}{{ how(of_models[name], false) }}</label>
 {% endfor %}
 </fieldset>
 <button>{{ _("Save") }}</button>

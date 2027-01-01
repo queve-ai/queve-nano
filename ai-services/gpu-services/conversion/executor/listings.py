@@ -117,13 +117,13 @@ def numbered(line: Line) -> tuple[int | None, Line]:
     return int("".join(x.char for x in line[:n])), line[n:]
 
 
-def without_numbers(lines: list[Line]) -> tuple[list[Line], int]:
-    """The lines without their numbers, and the first one (0, without them), if they have them: one after another, and all of them. An empty line stays, empty."""
+def without_numbers(lines: list[Line]) -> tuple[list[Line], int, float]:
+    """The lines without their numbers, the first one (0, without them) and where they end, if they have them: one after another, and all of them. An empty line stays, empty."""
     read = [numbered(line) for line in lines]
     first = read[0][0]
     if first is None or len(read) < 2 or any(number != first + n for n, (number, _) in enumerate(read)):
-        return lines, 0
-    return [rest for _, rest in read], first
+        return lines, 0, 0
+    return [rest for _, rest in read], first, max(line[len(line) - len(rest) - 1].right for line, (_, rest) in zip(lines, read))
 
 
 def in_columns(lines: list[Line], order: str) -> list[list[Line]]:
@@ -143,11 +143,22 @@ def in_columns(lines: list[Line], order: str) -> list[list[Line]]:
     return []
 
 
+def pace(lines: list[Line], width: float) -> float:
+    """From one letter to the next one: what fits best where they are. `listings` of LaTeX leaves more than the width of the letter."""
+    offsets = [x.left - line[0].left for line in lines for x in line[1:]]
+    if not offsets:
+        return width
+    tried = [width * (1 + n / 200) for n in range(71)]
+    return min(tried, key=lambda step: sum(abs(offset / step - round(offset / step)) for offset in offsets))
+
+
 def written(lines: list[Line], start: float | None = None) -> str:
     """The code of some lines. `start`: where its margin is, if they do not say it, in what follows from the page before."""
     found = [x for line in lines for x in line]
     width = Counter(round(x.right - x.left, 1) for x in found).most_common(1)[0][0] or 1
     fixed = sum(abs(x.right - x.left - width) < 0.15 for x in found) > 0.9 * len(found)
+    if fixed:
+        width = pace([line for line in lines if line], width)
     start = min([x.left for x in found] + ([start] if start is not None else []))
     tops = [median(x.middle for x in line) if line else None for line in lines]
     known = [top for top in tops if top is not None]
@@ -161,14 +172,14 @@ def written(lines: list[Line], start: float | None = None) -> str:
         if before is not None:
             out += [""] * (round((top - before) / step) - 1)
         before = top
-        text, end = " " * round((line[0].left - start) / width), line[0].left
+        text, end, last = " " * round((line[0].left - start) / width), line[0].left, line[0].left - width
         for x in line:
             if fixed:
-                text += " " * (round((x.left - start) / width) - len(text))
+                text += " " * (round((x.left - last) / width) - 1)
             elif x.left - end > 0.15 * (x.bottom - x.top):
                 text += " "
             text += unicodedata.normalize("NFKC", x.char)
-            end = x.right
+            end, last = x.right, x.left
         out.append(text)
     return "\n".join(out).strip("\n")
 
@@ -179,7 +190,8 @@ class Block:
 
     pieces: list[tuple[bool, str]]
     start: float                # the margin of its last code
-    follows: int = 0            # the number of the line that would go after it, if they have them
+    # Of each of its columns with numbers: that of the line that would go after it, and how far its margin is from them.
+    ends: tuple[tuple[int, float], ...] = ()
 
     def markdown(self) -> str:
         return "\n\n".join(f"```\n{piece}\n```" if code else piece for code, piece in self.pieces)
@@ -240,7 +252,7 @@ def block_of(found: Line, texts: list[str], label: str, typed: bool, start: floa
     if len(runs) > 1 and said(lines) != order:
         return None                         # columns with text among them: nobody knows what goes after what
     out: list[tuple[bool, str]] = []
-    follows_on = 0
+    ends: list[tuple[int, float]] = []
     straight = text == text.translate(ALIKE)         # as docling writes the quotes, which a language takes, and some listings do not
     for is_code, some in runs:
         if not is_code:
@@ -250,19 +262,21 @@ def block_of(found: Line, texts: list[str], label: str, typed: bool, start: floa
             if not columns:
                 return None
             for column in columns:
-                column, first = without_numbers(column)
+                column, first, edge = without_numbers(column)
                 count = len(column)
-                if first and before and before.follows == first:
-                    start = before.start
-                if not any(column):
-                    return None
-                shape = written(column, start if len(columns) == 1 and len(runs) == 1 else None)
+                left = min(x.left for line in column for x in line)
+                # It goes on from the page or the column before, wherever that one was.
+                goes_on = [edge + apart for number, apart in [*(before.ends if before else ()), *ends] if first and number == first]
+                if goes_on:
+                    start = goes_on[-1]
+                shape = written(column, start if goes_on or len(columns) == 1 and len(runs) == 1 else None)
                 out.append((True, shape.translate(ALIKE) if straight else shape))
-                start = min([x.left for line in column for x in line] + ([start] if first and before and before.follows == first else []))
-                follows_on = first + count if first else 0
+                start = min([left, *([start] if goes_on and start is not None else [])])
+                if first:
+                    ends.append((first + count, start - edge))
         if alone:
             text = text[len(pieces_of(text, some)):]
-    return Block(out, start if start is not None else 0, follows_on)
+    return Block(out, start if start is not None else 0, tuple(ends))
 
 
 def shapes(path: Path, document: dict) -> list[tuple[list[dict], Block]]:

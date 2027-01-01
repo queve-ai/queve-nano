@@ -15,6 +15,7 @@ import sqlite3
 import subprocess
 import tempfile
 import threading
+import time
 import zipfile
 from datetime import UTC, datetime, timedelta
 
@@ -44,6 +45,7 @@ class Media(People):
         super().__init__()
         self.allowed, self.timed, self.heard, self.cold = True, True, [], 0
         self.stopped = 0
+        self.off: dict[str, int] = {}                           # the models without a machine, and since how many seconds
         self.drawn: list[tuple[str, str, dict]] = []           # (key, route, body) of each image or voice
 
     def draws(self, bearer: str, route: str, body: dict) -> httpx.Response:
@@ -59,6 +61,9 @@ class Media(People):
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         bearer = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if request.url.path == "/api/v1/availability":
+            return httpx.Response(200, json={"data": [{"id": name, "available": name not in self.off, "seconds": self.off.get(name)}
+                                                      for name in [pair.partition("=")[2] for pair in MODELS.split(",")]]})
         assert request.url.path != "/v1/videos", "queve-nano only makes that in batches"
         if request.url.path in ("/v1/images/generations", "/v1/audio/speech") and bearer in self.keys:
             return self.draws(bearer, request.url.path, json.loads(request.content))
@@ -641,6 +646,20 @@ def test_a_key_that_ends_in_the_middle_orders_the_rest_again(place, eva):
         ended(own, job)
     assert [b["status"] for b in place.batches.batches.values()] == ["failed", "completed"] and len(place.batches.made) == 1
     wait_for(lambda: nothing_left(place))
+
+
+def test_what_is_ordered_without_a_gpu_waits_for_it(place, eva):
+    place.people.off = {"pinta": 600}
+    time.sleep(11)                          # what was known before
+    service = next(one for one in eva.state()["services"] if one["id"] == "image")
+    assert service["state"] == "stopped" and "pedirlo igualmente" in service["notice"]
+    with page(eva, "media") as own:
+        job = own.post(IMAGES, json={"model": "pinta", "prompt": "Un gato"}, headers=LATER).json()["id"]
+        time.sleep(4)
+        seen = eva.get(f"/frame/jobs/{job}").json()
+        assert seen["status"] in ("queued", "running") and "Espera a que haya una GPU" in seen["waiting"] and not place.people.drawn
+        place.people.off = {}
+        assert ended(own, job)["status"] == "completed" and not eva.get(f"/frame/jobs/{job}").json()["waiting"]
 
 
 def test_only_what_a_service_orders_says_it(place, eva, api):

@@ -22,6 +22,8 @@ interface Job {
   /** Of another person of the team, whose name it is: it is seen and saved, not changed. */
   theirs?: boolean;
   by?: string;
+  /** Why it does not go on, if no machine has its model now. */
+  waiting?: string;
 }
 
 const EVERY = 3000;
@@ -105,6 +107,7 @@ function List({ project, team = false }: { project: string; team?: boolean }) {
                   <strong>{job.title}</strong>
                   <span className="tile-text">{job.type_label}. {job.by && <>{job.by}. </>}{when(job.created_at)}</span>
                   <span className="tile-note">{job.status_label}{isActive(job) && <> · {texts.jobs.percent(job.progress.percent)}</>}</span>
+                  {job.waiting && <span className="tile-text">{job.waiting}</span>}
                 </a>
               </li>
             ))}
@@ -179,6 +182,7 @@ export function JobPage({ id, project, named, leave }: {
           <dt>{texts.jobs.ordered}</dt><dd>{when(job.created_at)}</dd>
           {job.finished_at && <><dt>{texts.jobs.finished}</dt><dd>{when(job.finished_at)}</dd></>}
         </dl>
+        {job.waiting && <p className="note" role="note"><Icon name="info" /><span>{job.waiting}</span></p>}
         {job.status === "expired" && <p>{texts.jobs.expired}</p>}
         {job.results.length > 0 && <>
           <h2>{texts.jobs.result}</h2>

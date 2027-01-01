@@ -78,6 +78,7 @@
   },
   "What each model is for": {
     "code": [
+      "editions/models-api/litellm/availability.py",
       "editions/models-api/litellm/catalogue.py"
     ],
     "tests": [
@@ -192,6 +193,7 @@
       "editions/web-admin/python/nano_web/opening.py"
     ],
     "tests": [
+      "editions/web-admin/tests/test_offers.py",
       "editions/web-admin/tests/test_members.py",
       "editions/web-admin/tests/test_moving.py",
       "editions/web-admin/tests/test_projects.py",

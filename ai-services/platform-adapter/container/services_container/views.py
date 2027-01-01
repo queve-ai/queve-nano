@@ -31,7 +31,7 @@ from queve_service.errors import QueveError, Unavailable
 
 import adapter as adapters
 
-from . import offers, platform, signin, texts
+from . import availability, offers, platform, signin, texts
 
 t = texts_of(__file__)
 
@@ -115,11 +115,18 @@ def _services() -> list[dict]:
                   "script": f"/static/{spec['script']}", "styles": [], "attributes": spec.get("attributes", {}), "frame": spec.get("frame", "")}
                  for spec in manifest.get("page", []) if spec.get("script") and spec.get("scope", "project") == "project"
                  and ("feature" not in spec or features.enabled(spec["feature"]))]
-        found += [{"id": name, "name": said(app, service["name"]), "note": said(app, service.get("note", "")),
+        states = platform.availability()
+        found += [{"id": name, "name": said(app, service["name"]), **_state(states.service(service)), "note": said(app, service.get("note", "")),
                    "waits": texts.WAITS if offers.waits(os.environ, adapters.needed_uses(service)) else "",
                    "pages": [p for p in shown if p["offered"] == name], "own": _own(name) if service.get("web") else ""}
                   for name, service in offered.items()]
+        found += [{"id": name, "name": said(app, service["name"]), "note": said(app, service.get("note", "")), "waits": "", "pages": [], "own": "",
+                   "state": availability.MISSING, "notice": texts.NOT_INSTALLED, "worse": []} for name, service in platform.missing(app).items()]
     return found
+
+
+def _state(how: availability.State) -> dict:
+    return {"state": how.state, "notice": how.notice, "worse": list(how.worse)}
 
 
 def _project(who) -> dict:

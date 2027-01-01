@@ -442,3 +442,12 @@ msgid "%(num)s person has joined."
 msgid_plural "%(num)s people have joined."
 msgstr[0] "Ha entrado %(num)s persona."
 msgstr[1] "Han entrado %(num)s personas."
+
+msgid "This platform has no model for this."
+msgstr "Esta plataforma no tiene ningún modelo para esto."
+
+msgid "No GPU has this model now. What they order is done when there is one."
+msgstr "Ahora no hay ninguna GPU con este modelo. Lo que pidan se hará cuando la haya."
+
+msgid "No GPU has this model now."
+msgstr "Ahora no hay ninguna GPU con este modelo."

@@ -4,7 +4,14 @@ Their owners choose it. The experts and the notebooks that somebody of the proje
 always for them, because whoever shared them has already decided it.
 """
 
-from collections.abc import Iterable
+import logging
+from collections.abc import Collection, Iterable, Mapping
+from typing import Any
+
+import httpx2
+from nano.gateway import Gateway
+
+log = logging.getLogger(__name__)
 
 ALWAYS = ("experts", "notebooks")
 # What an owner chooses, with the names that the services have in their manifests. The chat goes
@@ -31,6 +38,44 @@ MODELS = {
     "music": ("music",),
     "video": ("video",),
 }
+
+
+# The type of model that each service cannot do without.
+SERVED_BY = {
+    "chat": ("chat",),
+    "documents": ("chat",),
+    "examples": ("chat",),
+    **{name: (name,) for name in ("image", "speech", "transcription", "music", "video")},
+}
+HERE, STOPPED, MISSING = "here", "stopped", "missing"
+NOTICED = 120  # seconds without a machine: a shorter stop is not told
+
+
+async def read_types(gateway: Gateway) -> dict[str, str] | None:
+    """How the models of each type are. Nothing, if the gateway does not say it."""
+    try:
+        found: list[dict[str, Any]] = (await gateway.get("/api/v1/availability"))["data"]
+    except (httpx2.HTTPError, ValueError, KeyError, TypeError) as problem:
+        log.warning("It is not known which models answer: %s", type(problem).__name__)
+        return None
+    types: dict[str, str] = {}
+    for model in found:
+        here = model["available"] or (model["seconds"] or 0) < NOTICED
+        kind = model["type"]
+        types[kind] = HERE if here or types.get(kind) == HERE else STOPPED
+    return types
+
+
+def states(
+    wanted: Mapping[str, Collection[str]], types: Mapping[str, str] | None
+) -> dict[str, str]:
+    """How each thing that an owner chooses is, by the best of its types of model."""
+    if types is None:
+        return dict.fromkeys(wanted, HERE)
+    return {
+        name: next((s for s in (HERE, STOPPED) if s in {types.get(k) for k in kinds}), MISSING)
+        for name, kinds in wanted.items()
+    }
 
 
 def chosen_models(names: Iterable[str]) -> tuple[str, ...]:

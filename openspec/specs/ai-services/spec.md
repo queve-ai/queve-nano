@@ -99,6 +99,35 @@ In a shared project, its owners and editors SHALL see the images, the audio, the
 - **WHEN** an editor becomes a consumer
 - **THEN** they no longer see what the team makes
 
+### Requirement: Services without a model
+
+Each service SHALL say how it is by the models that it needs and that answer now, without anybody restarting anything. A model can be available, stopped (installed, and no machine has it now) or not installed.
+
+#### Scenario: What can wait
+
+- **WHEN** no machine has the model of a service whose work can wait, such as the images, and a person orders something
+- **THEN** it is accepted, the page says that it waits for a GPU, and it is done when there is one
+
+#### Scenario: What answers at once
+
+- **WHEN** no machine has the model of the chat
+- **THEN** the chat and the experts can be opened, with a warning that they do not answer now
+
+#### Scenario: Without a model that it can do without
+
+- **WHEN** the model that orders what is found is missing or stopped
+- **THEN** the experts are offered, and the owners and the editors of each project see a warning of what is worse
+
+#### Scenario: A model that is not installed
+
+- **WHEN** the platform has no model of video
+- **THEN** the video is not shown to the users, and the owners and the editors see that it exists and that there is no model for it
+
+#### Scenario: A short stop
+
+- **WHEN** a machine is away for less than 2 minutes
+- **THEN** the pages do not say anything
+
 ### Requirement: Language of the services
 
 The services SHALL be in English and in Spanish, and each person SHALL choose theirs.

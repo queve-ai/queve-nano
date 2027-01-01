@@ -29,7 +29,12 @@ interface Project {
 type Page = ServicePage & { offered: string };
 /** `waits`: what is said above its pages of how long it may take, if the platform makes it when it has room. `own`: the page that it
     serves itself (own-pages@1), where it has none of the frame. */
-interface Service { id: string; name: string; note: string; waits?: string; pages: Page[]; own?: string }
+/** `state`: whether some machine has its models (`stopped`: none now; `missing`: they are not installed), and `notice` says it. `worse`: what
+ * it does worse without others, for who manages the project. */
+interface Service {
+  id: string; name: string; note: string; waits?: string; pages: Page[]; own?: string;
+  state?: "here" | "stopped" | "missing"; notice?: string; worse?: string[];
+}
 interface SignedOut { sign_in: "keycloak" | "password"; person: null }
 interface SignedIn {
   sign_in: "keycloak" | "password"; person: { name: string }; projects: Project[]; gone: string[]; gives_keys: boolean;
@@ -38,6 +43,7 @@ interface SignedIn {
   platform?: { projects: string; project: string };
 }
 
+const UNDER = { display: "block", marginTop: 8 } as const;
 const PROJECT = "/p/:project/";
 const JOBS = "/p/:project/jobs/";
 const JOB = "/p/:project/jobs/:job";
@@ -134,7 +140,8 @@ export function App({ csrf, title }: { csrf: string; title: string }) {
     name = texts.signIn.title;
     content = <SignIn how={state.sign_in} back={pathname + search} />;
   } else {
-    const refusal = project && (project.refusal || project.lacking[found?.page.offered ?? ""]);
+    const service = state.services.find((one) => one.id === found?.page.offered);
+    const refusal = project && (project.refusal || project.lacking[found?.page.offered ?? ""] || (service?.state === "missing" && service.notice));
     if (at === "/" && !fixed) {
       name = texts.projects.title;
       content = <Projects state={state} refresh={refresh} />;
@@ -159,7 +166,8 @@ export function App({ csrf, title }: { csrf: string; title: string }) {
       name = found.page.title;
       content = <>
         {project.manages && found.page.service === "media" && <p className="muted">{texts.jobs.teamSees}</p>}
-        {found.waits && <p className="note" role="note"><Icon name="info" /><span>{found.waits}</span></p>}
+        <Availability service={service} manages={!!project.manages} />
+        {found.waits && !service?.notice && <p className="note" role="note"><Icon name="info" /><span>{found.waits}</span></p>}
         <ServiceComponent key={at} page={found.page} params={found.params!} navigate={navigate} csrf={csrf}
           head={{ project: { id: project.id, address: null, name: project.name } }} tokens={tokens} capabilities={state.capabilities} />
       </>;
@@ -357,19 +365,33 @@ function Tile({ href, name, open, refusal, children }: { href: string; name: str
     : <span className="service-button">{inside}{refusal ? <span className="tile-text">{refusal}</span> : <span className="tile-note">{texts.services.onlyApi}</span>}</span>;
 }
 
+/** How the service of a page is. What is worse is seen by who can tell an administrator. */
+function Availability({ service, manages }: { service?: Service; manages: boolean }) {
+  return (
+    <>
+      {service?.state === "stopped" && <p className="warning-note" role="status">{service.notice}</p>}
+      {manages && !!service?.worse?.length && (
+        <p className="warning-note" role="status"><strong>{texts.services.worse}</strong> {service.worse.join(" ")} {texts.services.worseWho}</p>
+      )}
+    </>
+  );
+}
+
 function Services({ services, project }: { services: Service[]; project: Project }) {
   return (
     <>
       <h1>{texts.services.title}</h1>
       <ul className="service-buttons">
-        {services.filter((service) => !project.withheld?.includes(service.id)).map((service) => {
+        {services.filter((service) => !project.withheld?.includes(service.id) && (service.state !== "missing" || project.manages)).map((service) => {
           const page = service.pages.find((p) => match(p.path, addressOf(p, project.id)) && !addressOf(p, project.id).includes(":"));
-          const lacking = project.lacking[service.id] ?? "";
+          const lacking = project.lacking[service.id] || (service.state === "missing" ? service.notice! : "");
           const href = page ? addressOf(page, project.id) : (service.own ?? "").replace(":project", project.id);
           return (
             <li key={service.id}>
               <Tile href={lacking ? "" : href} name={service.name} open={texts.services.open} refusal={lacking}>
                 {service.note}
+                {!lacking && service.state === "stopped" && <span className="warning-note" style={UNDER}>{service.notice}</span>}
+                {!lacking && project.manages && !!service.worse?.length && <span className="warning-note" style={UNDER}>{texts.services.worse} {service.worse.join(" ")}</span>}
               </Tile>
             </li>
           );

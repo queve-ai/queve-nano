@@ -96,6 +96,7 @@ def _shown(job: Job, subject: str = "") -> dict:
         # The signed link is only of its person, who may not be signed in.
         found |= {"by": who.get_full_name() if who else "", "theirs": True, "links": {"result": f"/frame/jobs/{job.id}/result?"}}
     return {**found, "service": job.service, "type_label": label, "images": len(_images(job)), "team": job.team,
+            "waiting": texts.WAITS_FOR_A_GPU if platform.work().waiting(job) else "",
             "goes_on": not found.get("theirs") and platform.work().goes_on(job),
             "result_labels": {name: type_.told(text) for name, text in type_.result_labels.items()} if type_ else {}}
 

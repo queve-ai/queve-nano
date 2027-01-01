@@ -256,6 +256,26 @@ def test_a_machine_brings_its_engine(
     wait(lambda: answers() == {first.name, second.name})
 
 
+def test_a_model_is_available_while_one_of_its_machines_is(
+    machine: Callable[[str], Machine], nano: Nano, public: httpx2.Client, key: str, name: str
+) -> None:
+    node = machine("a")
+    node.connect()
+    wait(lambda: "own-model" in node.state())
+    nano("nodes", "approve", node.name, "--name", name)
+    headers = {"Authorization": f"Bearer {key}"}
+
+    def available() -> bool:
+        found = public.get("/api/queve/v1/models", headers=headers).raise_for_status().json()
+        return any(model["available"] for model in found["data"] if model["id"] == name)
+
+    wait(available)
+    nano("nodes", "pause", node.name)
+    wait(lambda: not available())
+    nano("nodes", "resume", node.name)
+    wait(available)
+
+
 def test_a_reranker_in_llama_cpp(
     machine: Callable[[str], Machine], nano: Nano, public: httpx2.Client, key: str, name: str
 ) -> None:

@@ -57,7 +57,7 @@ has no reason here, or if a number is old.
 | The base: database, options and start | 269 | 71 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
 | The credit of a key | 78 | 73 | Whoever only has a key does not know how much is left, until a request is rejected |
 | Whose the spend is | 76 | 72 | Each person has a limit for each thing that they use, and can spend the sum |
-| What each model is for | 188 | 80 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
+| What each model is for | 331 | 112 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
 | The change of the gateway | 38 | 100 | Some requests are lost in each upgrade, more if there are many users |
 | The models of another platform | 351 | 157 | An administrator looks for the address, the type and the prices of each model, and writes them by hand. And again when they change |
 | The start page | 144 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
@@ -72,7 +72,7 @@ has no reason here, or if a number is old.
 | Metrics of the nodes and the batches | 48 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 49 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 39 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **4790** | **3357** | |
+| **Total** | **4933** | **3389** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.

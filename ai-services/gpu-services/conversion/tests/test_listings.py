@@ -148,6 +148,17 @@ def test_a_block_inside_another_and_one_that_goes_on_after_a_text():
     assert not re.search(r"^ *\d", "\n".join(code), re.M)
 
 
+def test_the_listings_of_latex():
+    """Their letters are further apart than they are wide, and two columns go on in the next page, each one under its own."""
+    _, code = answered("latex")
+    assert code[0].startswith("def bigramas(tokens):\n    \"\"\"Devuelve la lista de bigramas de una secuencia de tokens.\"\"\"\n    pares = []\n    for i in range")
+    assert "comun = total.most_common(10)\n        return {t: n for t, n in comun}" in code[1]
+    assert code[2:] == ["def es_palabra(t):\n    if not t:\n        return False\n    for ch in t:\n        if not ch.isalpha():",
+                        "            return False\n    return True",
+                        "def limpiar(tokens):\n    salida = []\n    for t in tokens:\n        t = t.strip()",
+                        "        if es_palabra(t):\n            salida.append(t)\n    return salida"]
+
+
 def test_a_document_written_with_letters_of_one_width_is_not_code(tmp_path):
     text = "Querida Ana:\nte escribo a máquina\ndesde la biblioteca."
     md, document = read(text, 3)

@@ -74,7 +74,8 @@ curl https://ai.example.org/api/queve/v1/models -H "Authorization: Bearer $KEY"
         {"for": "output", "credits": 0.6, "per": 1000000, "unit": "token"}
       ],
       "service_classes": {"flex": 0.5, "batch": 0.25},
-      "only_batches": false
+      "only_batches": false,
+      "available": true
     }
   ]
 }
@@ -92,6 +93,7 @@ curl https://ai.example.org/api/queve/v1/models -H "Authorization: Bearer $KEY"
 | `pricing` | The credits that it costs, `per` how many units. `cached_input` is the text that the engine had already read, if it has another price. It is empty if nobody has written a price |
 | `service_classes` | The part of the price of each [service class](#service-classes). `flex` is 1 if the model does not give way, and `null` if it is only for [batches](batches.md) |
 | `only_batches` | If it can only be used in [batches](batches.md) |
+| `available` | If some machine can answer with it now. With `false`, a request is answered with an error 503, and a [batch](batches.md) waits until there is one |
 
 - If the model runs on several machines, it is what all of the ones that your project can use have, and the highest price.
 - It says what the model is, and not if it works now: it is also there while its machines are turned off.

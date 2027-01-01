@@ -74,7 +74,6 @@
   "The name of a file of a job is input/…, parts/… or result/…: «{0}».": "El nombre de un fichero de un trabajo es input/…, parts/… o result/…: «{0}».",
   "The parameters are not valid JSON, or the form is cut.": "Los parámetros no son JSON válido, o el formulario está cortado.",
   "The parameters are not valid JSON.": "Los parámetros no son JSON válido.",
-  "The platform does it when it has room: it can take minutes or hours. If it has had none in 24 hours, the order fails and you can repeat it.": "La plataforma lo hace cuando tiene sitio: puede tardar minutos u horas. Si en 24 horas no lo ha tenido, el encargo falla y puedes repetirlo.",
   "The platform does not let that model be used with the key that pays for this job.": "La plataforma no deja usar ese modelo con la clave que paga este trabajo.",
   "The platform has cancelled the order.": "La plataforma ha cancelado el encargo.",
   "The platform has had no room to do it in 24 hours. Order it again, if you still want it.": "La plataforma no ha tenido sitio para hacerlo en 24 horas. Vuelve a encargarlo, si todavía lo quieres.",
@@ -127,5 +126,16 @@
   "«{0}» is missing.": "Falta «{0}».",
   "«{0}» is not a type of job of {1}.": "«{0}» no es un tipo de trabajo de {1}.",
   "«{0}» is not an immediate type.": "«{0}» no es un tipo inmediato.",
-  "«{}» is missing here, which does that step: whoever administers this place adds it.": "Aquí falta «{}», que hace ese paso: lo añade quien administra este sitio."
+  "«{}» is missing here, which does that step: whoever administers this place adds it.": "Aquí falta «{}», que hace ese paso: lo añade quien administra este sitio.",
+  "The platform does it when it has room: it can take minutes or hours. If it has had none in 7 days, the order fails and you can repeat it.": "La plataforma lo hace cuando tiene sitio: puede tardar minutos u horas. Si en 7 días no lo ha tenido, el encargo falla y puedes repetirlo.",
+  "This platform has no model for this.": "Esta plataforma no tiene ningún modelo para esto.",
+  "No GPU has the model of this service now. You can see what you have here, but nothing will be answered until there is one.": "Ahora no hay ninguna GPU con el modelo de este servicio. Puedes ver lo que tienes aquí, pero no responderá hasta que la haya.",
+  "No GPU has the model of this service now. You can order it all the same: it will be done when there is one.": "Ahora no hay ninguna GPU con el modelo de este servicio. Puedes pedirlo igualmente: se hará cuando la haya.",
+  "Without the model that searches by meaning, only what is said with the same words is found.": "Sin el modelo que busca por significado, solo se encuentra lo que está dicho con las mismas palabras.",
+  "Without the model that puts in order what is found, the answers may leave out the best passages.": "Sin el modelo que ordena lo encontrado, las respuestas pueden dejar fuera los mejores fragmentos.",
+  "There is no voice: neither audio nor narration.": "No hay voz: ni audio ni narración.",
+  "There is no background music.": "No hay música de fondo.",
+  "There is no reasoning model.": "No hay modelo de razonamiento.",
+  "There is no dictation.": "No hay dictado.",
+  "It waits for a GPU with its model. You do not have to do anything: it will be done when there is one.": "Espera a que haya una GPU con su modelo. No tienes que hacer nada: se hará cuando la haya."
 }

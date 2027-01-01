@@ -9,10 +9,12 @@ answers 404, and LiteLLM takes it as a fault of the machine: nobody has the mode
 
 import hmac
 import os
+import time
 from typing import Any
 
 import httpx
 import litellm
+from availability import everything, watch  # the file next to this one: see PYTHONPATH
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from litellm.integrations.custom_logger import CustomLogger
@@ -142,6 +144,7 @@ def describe(name: str, exact: str, deployments: list[Row]) -> Row:
         "reasoning": common(infos, "supports_reasoning"),
         "tools": common(infos, "supports_function_calling"),
         "only_batches": only_batches,
+        "available": watch.available(deployments),
         "pricing": [
             {"for": side, "credits": round(cost * units, 9), "per": units, "unit": unit}
             for price, cost in costs.items()
@@ -177,6 +180,7 @@ async def usable(name: str, deployments: list[Row], project: Row) -> list[Row]:
 
 @proxy_server.app.get("/api/v1/models")
 async def catalogue(request: Request) -> JSONResponse:
+    watch.start()
     headers = {"Authorization": request.headers.get("authorization", "")}
     try:
         async with httpx.AsyncClient(base_url=GATEWAY, headers=headers, timeout=30) as gateway:
@@ -239,6 +243,38 @@ def of_a_service(headers: Any) -> bool:
     person can use there, the service looks at it; the types are for what they ask themselves."""
     token = str(headers.get("x-nano-service", ""))
     return hmac.compare_digest(token.encode(), os.environ["NANO_SERVICE_TOKEN"].encode())
+
+
+def asked_by_the_platform(request: Request) -> bool:
+    given = request.headers.get("authorization", "").removeprefix("Bearer ").encode()
+    return of_a_service(request.headers) or hmac.compare_digest(
+        given, os.environ["LITELLM_MASTER_KEY"].encode()
+    )
+
+
+@proxy_server.app.get("/api/v1/availability")
+async def availability(request: Request) -> JSONResponse:
+    """All the models, with their aliases. `seconds`: how long each one has had nobody."""
+    if not asked_by_the_platform(request):
+        raise HTTPException(UNAUTHORIZED, "Only for the platform")
+    if watch.task is None:
+        await watch.look()
+        watch.start()
+    router = proxy_server.llm_router
+    by_name: dict[str, list[Row]] = {}
+    for item in everything():
+        by_name.setdefault(item["model_name"], []).append(item)
+    for name, alias in ((router.model_group_alias if router else None) or {}).items():
+        exact = alias["model"] if isinstance(alias, dict) else alias
+        if exact in by_name:
+            by_name[name] = by_name[exact]
+    found = []
+    for name, deployments in by_name.items():
+        well = watch.available(deployments)
+        began = watch.since.get(deployments[0]["model_name"])
+        seconds = None if well else round(time.time() - began) if began else 0
+        found.append({"id": name, "type": kind_of(name), "available": well, "seconds": seconds})
+    return JSONResponse({"data": found})
 
 
 class RightType(CustomLogger):

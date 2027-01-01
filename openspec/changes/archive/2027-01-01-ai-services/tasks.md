@@ -7,6 +7,7 @@
 - [x] The quizzes, to import them in Moodle
 - [x] The models that the keys of the consumers can use
 - [x] What a team makes, seen by its owners and editors
+- [x] How each service is, by the models that answer now
 - [x] Projects that people join by themselves
 - [x] The copies of their volumes
 - [x] The documentation of users, administrators and developers

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 import secrets
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
@@ -100,6 +100,8 @@ class Work:
         self.models = Models(adapter, settings.requests, gives_way, settings.options)
         self.executors = Executors(list(settings.executors), settings.tools or {}, settings.internal_url, adapter.vault, self.store,
                                    adapter.config.models)
+        # The resources of some parts that no machine can do now (availability.py): the platform says it.
+        self.stopped: Callable[[set[str]], set[str]] = lambda resources: set()
         self.away = Away(self, settings.batches_url, settings.options)
         self._box, self._locks = Box(adapter.config.secret, "job-keys"), tokens.Locks()
         self.runner = Runner(self)
@@ -145,6 +147,13 @@ class Work:
             job.key = self.sealed(who.key, job.id)
         job.team = self.of_the_team(job, who)
         return job
+
+    def waiting(self, job: Job) -> bool:
+        """Whether a job does not go on because no machine has the model of what is left."""
+        if job.status not in Job.ACTIVE:
+            return False
+        left = set(job.parts.filter(status__in=Part.WAITING).values_list("resource", flat=True))
+        return bool(left) and bool(self.stopped(left))
 
     @staticmethod
     def of_the_team(job: Job, who) -> bool:

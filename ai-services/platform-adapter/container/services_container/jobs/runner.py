@@ -152,6 +152,11 @@ class Runner:
         of_batches = Counter(on_tools.exclude(job__type__in=followed).values_list("resource", flat=True))
         waiting = waiting.exclude(resource__in=[name for name, parts in full.items() if parts >= ON_A_TOOL])
         waiting = waiting.exclude(~Q(job__type__in=followed), resource__in=[name for name, parts in of_batches.items() if parts >= OF_BATCHES])
+        # What nobody can do now is not tried, which would wear out its patience: it waits for its machine. What goes in a batch waits there.
+        stopped = self._work.stopped(set(waiting.values_list("resource", flat=True).distinct()))
+        if stopped:
+            there = [part.pk for part in waiting.filter(resource__in=stopped) if self._work.away.takes(part)]
+            waiting = waiting.filter(~Q(resource__in=stopped) | Q(pk__in=there))
         people = list(waiting.values("job__subject", "job__now").distinct())
         if not people:
             return None

@@ -329,11 +329,14 @@ async def show_members(request: Request, wrong: list[str] | None = None) -> Resp
         page = await members.read(
             gateway, pool, project, search, int(number) if number and number.isdecimal() else 1
         )
+        types = await offers.read_types(gateway)
     return await show(
         request, "members.html", project, status=422 if wrong else 200, wrong=wrong or [],
         found=page, search=search, rules=await roles.rules(pool, project),
         days=members.INVITATION_DAYS, roles=list(roles.Role),
         offered=request.app.state.settings.offered, models=list(offers.MODELS),
+        of_services=offers.states(offers.SERVED_BY, types),
+        of_models=offers.states(offers.MODELS, types),
         joined=await roles.joined(pool, project), left_out="left_out" in request.query_params,
         invitations=await members.invitations(pool, project),
     )  # fmt: skip

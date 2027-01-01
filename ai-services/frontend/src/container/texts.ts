@@ -102,5 +102,7 @@ export const texts = {
     get title() { return t("AI services"); },
     get open() { return t("Open"); },
     get onlyApi() { return t("Only by API"); },
+    get worse() { return t("It works worse than it should:"); },
+    get worseWho() { return t("Only the owners and the editors of the project read this. An administrator of the platform can solve it."); },
   },
 };

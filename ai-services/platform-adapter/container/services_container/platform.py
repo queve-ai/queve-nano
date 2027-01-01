@@ -22,6 +22,7 @@ import sources
 from identities import Identities
 
 from . import events, offers, payers, peers
+from .availability import Availability
 from .jobs import work as jobs
 from .jobs.api import Api
 from .jobs.work import Work
@@ -105,6 +106,17 @@ def adapter() -> adapters.Adapter:
     return made
 
 
+@cache
+def availability() -> Availability:
+    return Availability(adapter().client, adapter().config)
+
+
+def missing(service: str) -> dict[str, dict]:
+    """Those of a manifest that nobody makes here, since there is no model for them: who manages a project knows that they exist."""
+    here = offered(service)
+    return {s["id"]: s for s in _said(service) if s["id"] not in here and not _made(s)}
+
+
 def the_events() -> events.Events:
     return next(e for e in adapter().extensions if isinstance(e, events.Events))
 
@@ -117,7 +129,9 @@ def identities() -> Identities:
 def work() -> Work:
     """The queue of this process (jobs/). Its threads are started by the server (wsgi.py), not by a command."""
     # The requests that give way are of queve-nano: another API may refuse what it does not know.
-    return Work(adapter(), who_pays(), jobs.load(os.environ), gives_way=settings.KEYCLOAK)
+    made = Work(adapter(), who_pays(), jobs.load(os.environ), gives_way=settings.KEYCLOAK)
+    made.stopped = availability().stopped
+    return made
 
 
 @cache

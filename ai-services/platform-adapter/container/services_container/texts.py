@@ -16,8 +16,19 @@ __getattr__ = constants(t, {
     "WRONG_PASSWORD": "That password is not valid.",
     "NEEDS_JAVASCRIPT": "This page needs JavaScript.",
     # Above the page of what the platform only makes in batches (jobs/away.py), before anything is ordered.
-    "WAITS": ("The platform does it when it has room: it can take minutes or hours. If it has had none in 24 hours, the order fails and "
+    "WAITS": ("The platform does it when it has room: it can take minutes or hours. If it has had none in 7 days, the order fails and "
               "you can repeat it."),
+    # How a service is, by the models that answer now (availability.py).
+    "NOT_INSTALLED": "This platform has no model for this.",
+    "STOPPED_NOW": "No GPU has the model of this service now. You can see what you have here, but nothing will be answered until there is one.",
+    "DONE_LATER": "No GPU has the model of this service now. You can order it all the same: it will be done when there is one.",
+    "WORSE_EMBEDDING": "Without the model that searches by meaning, only what is said with the same words is found.",
+    "WORSE_RERANK": "Without the model that puts in order what is found, the answers may leave out the best passages.",
+    "WORSE_TTS": "There is no voice: neither audio nor narration.",
+    "WORSE_MUSIC": "There is no background music.",
+    "WORSE_REASONING": "There is no reasoning model.",
+    "WORSE_STT": "There is no dictation.",
+    "WAITS_FOR_A_GPU": "It waits for a GPU with its model. You do not have to do anything: it will be done when there is one.",
     "SIGNED_OUT_INSIDE": "You have not signed in, or your session has ended.",
     "SIGN_IN_AGAIN": "Sign in again",
     "TO_THE_PROJECTS": "See your projects",

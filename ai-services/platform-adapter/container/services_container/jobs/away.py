@@ -54,7 +54,7 @@ TIMEOUT = httpx.Timeout(300, connect=10)
 VIDEOS = "videos"
 KINDS = ("video.run", "music.run", "speech.run")
 # What a batch of the platform asks: as long as the key of a page lasts.
-WINDOW = "24h"
+WINDOW = "7d"                   # the most that it takes: the machine of a model may be off for days
 OVER = ("completed", "failed", "expired", "cancelled")
 # Between two looks at a batch: soon at first, for what takes seconds, and never more than this.
 SOON, SELDOM = 2.0, 30.0
