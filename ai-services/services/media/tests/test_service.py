@@ -623,3 +623,5 @@ def test_the_subtitles_go_by_sentences():
     assert " ".join(pieces) == long and len(pieces) == 2 and all(len(piece) <= CUE for piece in pieces) and pieces[0].endswith(",")
     assert all(len(cue["text"]) <= CUE for cue in cues([{"start": 0, "end": 30, "text": "palabra " * 60}]))
     assert cues([{"start": 0, "end": 1, "text": " "}]) == []
+    crossed = cues([{"start": 0, "end": 2.04, "text": "Una frase entera."}, {"start": 2.027, "end": 4, "text": "Y otra frase entera."}])
+    assert crossed[0]["end"] == crossed[1]["start"] == 2.027

@@ -128,6 +128,8 @@ def cues(segments: list[dict]) -> list[dict]:
             end = start + (float(segment["end"]) - float(segment["start"])) * len(piece) / letters
             found.append({"start": round(start, 3), "end": round(end, 3), "text": piece})
             start = end
+    for cue, after in zip(found, found[1:]):        # a segment may start a moment before the former one ends
+        cue["end"] = max(cue["start"], min(cue["end"], after["start"]))
     return found
 
 
