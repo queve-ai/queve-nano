@@ -28,10 +28,10 @@ def test_the_credit_that_is_left(public: httpx2.Client, admin: httpx2.Client) ->
     free = create(admin, "/key/generate", key_alias=names[2])["key"]
     assert credit(public, own) == {
         "label": names[0], "usage": 0, "limit": 2, "limit_remaining": 2, "limit_reset": None,
-        "limit_of": "key",
+        "limit_of": "person",
         "person": {"id": person}, "project": credit(public, small)["project"],
     }  # fmt: skip
-    assert credit(public, small)["limit"] == 1
+    assert [credit(public, small)[name] for name in ("limit", "limit_of")] == [1, "key"]
     assert credit(public, free)["limit_remaining"] is None
 
     assert chat(public, own, "Hello").status_code == 200
