@@ -90,7 +90,8 @@ __getattr__ = constants(t, {
 OVER = {"person": later("Your spending limit in this project has run out.{0} If you need more before, ask an owner of the project."),
         "project": later("The project has no credits left, for any of its people.{0} If you need more before, its owners can ask for them."),
         "key": later("The spending limit of this key has run out.{0}")}
-MONTHS = [later(name) for name in ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")]
+MONTHS = [later("January"), later("February"), later("March"), later("April"), later("May"), later("June"),
+          later("July"), later("August"), later("September"), later("October"), later("November"), later("December")]
 TIMEOUT = httpx.Timeout(600, connect=10)
 
 

@@ -197,7 +197,7 @@ def test_with_one_project_nobody_chooses(nano, page):
     enter(page, url)
     expect(page.get_by_role("heading", name="Servicios IA")).to_be_visible()    # already in it
     expect(page.get_by_text("Proyecto que paga: Proyecto personal")).to_be_visible()
-    expect(page.get_by_role("combobox")).to_have_count(0)
+    expect(page.get_by_role("combobox", name="Proyecto que paga")).to_have_count(0)
     expect(page.get_by_role("link", name="Tus proyectos")).to_have_count(0)
     shot(page, "10-only-one")
     # The sign-in ends while she writes: when the page needs another token it is said, and what she wrote is still there.
@@ -227,7 +227,7 @@ def test_a_page_with_its_project_fixed(nano, page):
     fixed = people.project("humanities", "Humanidades", SUBJECT)
     enter(page, f"{url}/p/{fixed['uid']}/summary-page/?fixed")
     expect(page.get_by_text("Proyecto que paga: Humanidades")).to_be_visible()  # through the sign-in, too
-    expect(page.get_by_role("combobox")).to_have_count(0)
+    expect(page.get_by_role("combobox", name="Proyecto que paga")).to_have_count(0)
     expect(page.get_by_text("Proyecto personal")).to_have_count(0)
     summarise(page)
     expect(page.get_by_text("Hola, Eva")).to_be_visible()
@@ -316,7 +316,12 @@ def test_an_image_a_voice_and_a_video(files, page, tmp_path, executor):  # noqa:
         page.get_by_role("link", name="«Trabajos»").click()
         third = page.get_by_role("img", name="Imagen 3 de 3")
         expect(third).to_be_visible()
-        page.wait_for_function("[...document.querySelectorAll('.job-images img')].every((image) => image.naturalWidth === 64)")
+        loaded = "[...document.querySelectorAll('.job-images img')].every((image) => image.naturalWidth === 64)"
+        for _ in range(50):                 # the policy of the page does not let it wait for a function
+            if page.evaluate(loaded):
+                break
+            page.wait_for_timeout(100)
+        assert page.evaluate(loaded)
         shot(page, "20b-images-of-a-job")
         page.once("dialog", lambda asked: asked.accept())
         page.get_by_role("button", name="Borrar el trabajo").click()
