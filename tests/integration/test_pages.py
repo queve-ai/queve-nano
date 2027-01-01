@@ -273,7 +273,10 @@ def test_consumers(
         assert "New key" not in bob.http.get(project, headers=origin).text
         assert post(bob, "/keys", **key).status_code == 404
 
-        assert post(alice, "/consumers", limit="0.0000001", have_keys="yes").status_code == 303
+        assert (
+            post(alice, "/consumers", limit="0.0000001", have_keys="yes", models="chat").status_code
+            == 303
+        )
         secret = post(bob, "/keys", **key).text.partition('id="secret">')[2].partition("<")[0]
         assert stops(public, secret)
         # One of them can have another limit, and then the one of all does not change it.
@@ -282,7 +285,9 @@ def test_consumers(
         own = {"Authorization": f"Bearer {secret}"}
         found = public.get("/api/queve/v1/key", headers=own).json()["data"]
         assert (found["project"]["role"], found["limit"]) == ("consumer", 3)
-        assert post(alice, "/consumers", limit="0", have_keys="yes").status_code == 303
+        assert (
+            post(alice, "/consumers", limit="0", have_keys="yes", models="chat").status_code == 303
+        )
         assert chat(public, secret, "Hello").status_code == 200
 
         # Without keys for the consumers, the ones that they have end.
