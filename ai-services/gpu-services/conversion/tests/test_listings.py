@@ -1,6 +1,8 @@
 """The code of a PDF keeps its lines and its indentation (executor/listings.py), with PDFs made here, letter by letter."""
 
 import json
+import re
+from pathlib import Path
 
 import httpx
 import pytest
@@ -92,3 +94,63 @@ def test_a_conversion_brings_it_in_the_markdown_and_in_its_elements(tmp_path):
     out, _ = handlers.HANDLERS["document.convert"](ctx)
     found = json.loads(out.read_text())
     assert CODE in found["markdown"] and found["elements"]["items"][0]["text"] == CODE
+
+
+# -- What docling 1.43 answered to three PDFs (listings/): a listing that goes on in the next page, two columns, and the text around -----
+
+PAIRS = """def bigramas(tokens):
+
+    pares = []
+    for i in range(len(tokens) - 1):
+        izquierda = tokens[i]
+        derecha = tokens[i + 1]
+        pares.append((izquierda, derecha))
+    return pares"""
+COUNT = ['''def contar(corpus, normalizar=True):
+    """Cuenta los bigramas de un corpus."""
+    total = {}
+    for frase in corpus:
+        for tok in bigramas(frase):
+            if tok not in total:
+                total[tok] = 0''', """            total[tok] += 1
+    if normalizar:
+        suma = sum(total.values())
+        for tok in total:
+            total[tok] /= suma
+    return total"""]
+FAST = """def rapido(tokens):
+    siguientes = tokens[1:]
+    return list(
+        zip(tokens, siguientes)
+    )"""
+
+
+def answered(name: str) -> tuple[str, list[str]]:
+    folder = Path(__file__).parent / "listings"
+    said = json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
+    md = listings.keep_shape(folder / f"{name}.pdf", said["md_content"], said["json_content"])
+    return md, re.findall(r"^```\n(.*?)\n```$", md, re.M | re.S)
+
+
+@pytest.mark.parametrize("name", ["numbered", "plain"])
+def test_each_listing_is_whole_with_numbers_or_without_them(name):
+    """Without the numbers, docling gives one as text, and puts the paragraph that follows another inside it."""
+    md, code = answered(name)
+    # In one of them docling takes twenty equal lines for a code: that is what it says, and it stays.
+    assert [one for one in code if not one.startswith("Un bigrama es")] == [PAIRS, *COUNT, PAIRS, FAST]
+    assert "```\n\nListado 1. La función bigramas.\n\n" in md and md.count("Un bigrama es un par") == 20
+
+
+def test_a_block_inside_another_and_one_that_goes_on_after_a_text():
+    _, code = answered("crossed")
+    assert len(code) == 5 and code[0].startswith('def bigramas(tokens):\n    """Devuelve la lista') and "\n    return pares\n\n\nclass Tokenizador:\n    def" in code[0]
+    assert code[1].endswith("\n                tok = tok.lower()") and code[2].startswith("            total[tok] += 1\n    if normalizar:\n        comun")
+    assert not re.search(r"^ *\d", "\n".join(code), re.M)
+
+
+def test_a_document_written_with_letters_of_one_width_is_not_code(tmp_path):
+    text = "Querida Ana:\nte escribo a máquina\ndesde la biblioteca."
+    md, document = read(text, 3)
+    md = "# Carta\n\n" + " ".join(text.split())
+    document["texts"][0]["label"] = "text"
+    assert listings.keep_shape(pdf(tmp_path / "a.pdf", text), md, document) == md

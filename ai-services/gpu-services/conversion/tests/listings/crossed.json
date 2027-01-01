@@ -1,0 +1,229 @@
+{
+ "md_content": "## Práctica: n-gramas y tokenización\n\nListado 1. Funciones principales (con números de línea).\n\n```\n\"\"\"Devuelve la lista de bigramas de una secuencia de tokens.\"\"\"\n```\n\n```\n1 def bigramas(tokens): 2 3 pares = [] 4 for i in range(len(tokens) - 1): 5 izquierda = tokens[i] 6 derecha = tokens[i + 1] 7 if izquierda and derecha: 8 pares.append((izquierda, derecha)) 9 else: 10 continue 11 return pares 12 13 14 class Tokenizador: 15 def __init__(self, cliticos=True): 16 self.cliticos = cliticos 17 self._cache = {} 18 19 def __call__(self, texto): 20 if texto in self._cache: 21 return self._cache[texto] 22 piezas = self._separar(texto) 23 if self.cliticos: 24 piezas = self._cliticos(piezas) 25 self._cache[texto] = piezas 26 return piezas Listado 2. Función frecuencias (continúa en la página siguiente). 1 def frecuencias(documentos, normalizar=True): 2 from collections import Counter 3 total = Counter() 4 for doc in documentos: 5 for tok in doc: 6 if normalizar: 7 tok = tok.lower()\n```\n\n(Listado 2, continuación)\n\n8 total[tok] += 1 9 if normalizar: 10 comun = total.most\\_common(10) 11 return {t: n for t, n in comun} 12 return dict(total)\n\nListado 3. Dos funciones, a dos columnas.\n\n1 def es\\_palabra(t): 2 if not t: 3 return False 4 for ch in t: 5 if not ch.isalpha(): 6 return False 7 return True 1 def limpiar(tokens): 2 salida = [] 3 for t in tokens: 4 t = t.strip() 5 if es\\_palabra(t): 6 salida.append(t) 7 return salida",
+ "json_content": {
+  "pages": {
+   "1": {
+    "size": {
+     "width": 595.2756,
+     "height": 841.8898
+    },
+    "image": null,
+    "page_no": 1
+   },
+   "2": {
+    "size": {
+     "width": 595.2756,
+     "height": 841.8898
+    },
+    "image": null,
+    "page_no": 2
+   }
+  },
+  "texts": [
+   {
+    "self_ref": "#/texts/0",
+    "label": "section_header",
+    "content_layer": "body",
+    "text": "Práctica: n-gramas y tokenización",
+    "prov": [
+     {
+      "page_no": 1,
+      "bbox": {
+       "l": 56.0,
+       "t": 801.2238,
+       "r": 266.2360000000001,
+       "b": 789.1988,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       33
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/1",
+    "label": "text",
+    "content_layer": "body",
+    "text": "Listado 1. Funciones principales (con números de línea).",
+    "prov": [
+     {
+      "page_no": 1,
+      "bbox": {
+       "l": 56.0,
+       "t": 782.3518,
+       "r": 282.098,
+       "b": 774.0268,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       56
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/2",
+    "label": "code",
+    "content_layer": "body",
+    "text": "\"\"\"Devuelve la lista de bigramas de una secuencia de tokens.\"\"\"",
+    "prov": [
+     {
+      "page_no": 1,
+      "bbox": {
+       "l": 110.39999999999998,
+       "t": 745.6668000000001,
+       "r": 431.7000000000006,
+       "b": 739.6974486486487,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       63
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/3",
+    "label": "code",
+    "content_layer": "body",
+    "text": "1 def bigramas(tokens): 2 3 pares = [] 4 for i in range(len(tokens) - 1): 5 izquierda = tokens[i] 6 derecha = tokens[i + 1] 7 if izquierda and derecha: 8 pares.append((izquierda, derecha)) 9 else: 10 continue 11 return pares 12 13 14 class Tokenizador: 15 def __init__(self, cliticos=True): 16 self.cliticos = cliticos 17 self._cache = {} 18 19 def __call__(self, texto): 20 if texto in self._cache: 21 return self._cache[texto] 22 piezas = self._separar(texto) 23 if self.cliticos: 24 piezas = self._cliticos(piezas) 25 self._cache[texto] = piezas 26 return piezas Listado 2. Función frecuencias (continúa en la página siguiente). 1 def frecuencias(documentos, normalizar=True): 2 from collections import Counter 3 total = Counter() 4 for doc in documentos: 5 for tok in doc: 6 if normalizar: 7 tok = tok.lower()",
+    "prov": [
+     {
+      "page_no": 1,
+      "bbox": {
+       "l": 56.0,
+       "t": 756.6668000000001,
+       "r": 324.60000000000014,
+       "b": 376.6974486486486,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       813
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/4",
+    "label": "text",
+    "content_layer": "body",
+    "text": "(Listado 2, continuación)",
+    "prov": [
+     {
+      "page_no": 2,
+      "bbox": {
+       "l": 56.0,
+       "t": 798.3518,
+       "r": 154.046,
+       "b": 790.0268,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       25
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/5",
+    "label": "text",
+    "content_layer": "body",
+    "text": "8 total[tok] += 1 9 if normalizar: 10 comun = total.most_common(10) 11 return {t: n for t, n in comun} 12 return dict(total)",
+    "prov": [
+     {
+      "page_no": 2,
+      "bbox": {
+       "l": 73.8,
+       "t": 776.6668000000001,
+       "r": 288.9,
+       "b": 726.6974486486487,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       124
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/6",
+    "label": "text",
+    "content_layer": "body",
+    "text": "Listado 3. Dos funciones, a dos columnas.",
+    "prov": [
+     {
+      "page_no": 2,
+      "bbox": {
+       "l": 56.0,
+       "t": 713.3518,
+       "r": 225.0829999999999,
+       "b": 705.0268,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       41
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/7",
+    "label": "text",
+    "content_layer": "body",
+    "text": "1 def es_palabra(t): 2 if not t: 3 return False 4 for ch in t: 5 if not ch.isalpha(): 6 return False 7 return True 1 def limpiar(tokens): 2 salida = [] 3 for t in tokens: 4 t = t.strip() 5 if es_palabra(t): 6 salida.append(t) 7 return salida",
+    "prov": [
+     {
+      "page_no": 2,
+      "bbox": {
+       "l": 78.9,
+       "t": 691.6668000000001,
+       "r": 472.80000000000064,
+       "b": 619.6974486486487,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       241
+      ]
+     }
+    ]
+   }
+  ],
+  "body": {
+   "children": [
+    {
+     "$ref": "#/texts/0"
+    },
+    {
+     "$ref": "#/texts/1"
+    },
+    {
+     "$ref": "#/texts/2"
+    },
+    {
+     "$ref": "#/texts/3"
+    },
+    {
+     "$ref": "#/texts/4"
+    },
+    {
+     "$ref": "#/texts/5"
+    },
+    {
+     "$ref": "#/texts/6"
+    },
+    {
+     "$ref": "#/texts/7"
+    }
+   ]
+  }
+ }
+}

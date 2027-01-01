@@ -1,22 +1,45 @@
-"""The code of a PDF, with its lines and its indentation. docling knows that a block is code and where it is, and joins its lines with a
-space: in Python it no longer says the same. Here the text is that of docling, and its shape, that of the letters on the page.
+"""The code of a PDF, with its lines and its indentation. docling joins the lines of a block with a space, puts the numbers of the lines
+among the words, and takes some code for text, or the text that follows for code. Here the letters of the page say it: a code is written
+with letters of one width, and a text is not.
 
-Only what both read alike: a scanned page has no letters, and its code stays as it came."""
+Only where both read the same letters: a scanned page has none, and its code stays as it came."""
 
 from __future__ import annotations
 
+import html
 import re
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 
 from .boxes import page_sizes, top_left
 
-FENCE = re.compile(r"^(?P<open>```[^\n`]*\n)(?P<code>.*?)(?P<close>\n```[ \t]*)$", re.M | re.S)
+FENCE = re.compile(r"^```[^\n`]*\n(?P<code>.*?)\n```[ \t]*$", re.M | re.S)
 ALIKE = str.maketrans("‘’‛′“”″‐‑‒–—−", "'" * 4 + '"' * 3 + "-" * 6)
 NEAR = 4                        # the points that a letter may be out of the box of its block
-Letter = tuple[str, float, float, float, float]         # the letter, and its left, top, right and bottom
+KNOWN = 6                       # the different letters that say whether all those of a font have one width
+LABELS = ("code", "text", "paragraph")
+GAP = 4                         # the letters that fit between two columns
+
+
+@dataclass(slots=True)
+class Letter:
+    char: str
+    left: float
+    top: float
+    right: float
+    bottom: float
+    font: tuple = ()
+    fixed: bool = False         # of a font whose letters have one width
+
+    @property
+    def middle(self) -> float:
+        return (self.top + self.bottom) / 2
+
+
+Line = list[Letter]
 
 
 def same(text: str) -> str:
@@ -24,90 +47,299 @@ def same(text: str) -> str:
     return "".join(unicodedata.normalize("NFKC", text).translate(ALIKE).split())
 
 
-def letters(page, box: list[float]) -> list[Letter]:
-    """Those of a box of a page, without the spaces. Each one is as wide as what it advances."""
+def said(lines: list[Line]) -> str:
+    return same("".join(letter.char for line in lines for letter in line))
+
+
+def letters(page) -> Line:
+    """Those of a page, without the spaces. Each one is as wide as what it advances."""
+    import ctypes
+
     import pypdfium2.raw as raw
 
-    left, top, right, bottom = box
     height, text, found = page.get_height(), page.get_textpage(), []
+    name, flags = ctypes.create_string_buffer(128), ctypes.c_int()
     try:
         for n in range(text.count_chars()):
             char = chr(raw.FPDFText_GetUnicode(text.raw, n) or 32)
             if char.isspace() or not char.isprintable():
                 continue
-            x1, y1, x2, y2 = text.get_charbox(n, loose=True)
-            middle = height - (y1 + y2) / 2
-            if left - NEAR <= x1 and x2 <= right + NEAR and top - 1 <= middle <= bottom + 1:
-                found.append((char, x1, height - y2, x2, height - y1))
+            left, low, right, high = text.get_charbox(n, loose=True)
+            raw.FPDFText_GetFontInfo(text.raw, n, name, len(name), ctypes.byref(flags))
+            found.append(Letter(char, left, height - high, right, height - low, (name.value, round(raw.FPDFText_GetFontSize(text.raw, n), 1))))
     finally:
         text.close()
+    widths = defaultdict(dict)
+    for letter in found:
+        if letter.char.isalpha():
+            widths[letter.font][letter.char] = letter.right - letter.left
+    of_one = {font: median(each.values()) for font, each in widths.items()
+              if len(each) >= KNOWN and max(each.values()) - min(each.values()) < 0.03 * max(each.values())}
+    sizes = {font[1]: width for font, width in of_one.items()}
+    for letter in found:        # the keywords in bold may be few: as wide as the others of their size
+        width = sizes.get(letter.font[1])
+        letter.fixed = letter.font in of_one or bool(width) and abs(letter.right - letter.left - width) < 0.03 * width
     return found
 
 
-def in_lines(found: list[Letter]) -> list[list[Letter]]:
-    lines: list[list[Letter]] = []
-    for letter in sorted(found, key=lambda item: (item[2] + item[4]) / 2):
-        middle = (letter[2] + letter[4]) / 2
-        last = lines[-1][0] if lines else None
-        if last and middle - (last[2] + last[4]) / 2 < (last[4] - last[2]) / 2:
+def within(found: Line, boxes: list[list[float]]) -> Line:
+    return [x for x in found if any(left - NEAR <= x.left and x.right <= right + NEAR and top - 1 <= x.middle <= bottom + 1
+                                    for left, top, right, bottom in boxes)]
+
+
+def crossed(one: list[float], other: list[float]) -> bool:
+    return one[0] < other[2] and other[0] < one[2] and one[1] + 1 < other[3] and other[1] + 1 < one[3]
+
+
+def in_lines(found: Line) -> list[Line]:
+    lines: list[Line] = []
+    for letter in sorted(found, key=lambda x: x.middle):
+        # Against the tallest of its line: the numbers of the lines are smaller.
+        last = max(lines[-1], key=lambda x: x.bottom - x.top) if lines else None
+        if last and abs(letter.middle - last.middle) < max(last.bottom - last.top, letter.bottom - letter.top) / 2:
             lines[-1].append(letter)
         else:
             lines.append([letter])
-    return [sorted(line, key=lambda item: item[1]) for line in lines]
+    return [sorted(line, key=lambda x: x.left) for line in lines]
 
 
-def shaped(found: list[Letter], code: str) -> str:
-    """The code with the lines of its letters; as it came, if they do not say the same."""
-    lines = in_lines(found)
-    if len(lines) < 2 or same("".join(letter[0] for line in lines for letter in line)) != same(code):
-        return code
-    width = Counter(round(letter[3] - letter[1], 1) for letter in found).most_common(1)[0][0]
-    if width <= 0:
-        return code
-    start = min(line[0][1] for line in lines)
-    tops = [line[0][2] for line in lines]
-    step = median(below - above for above, below in zip(tops, tops[1:]))
-    # A code is written with letters of one width, and then each one has its column. With others, only the margin and the gaps count.
-    fixed = sum(abs(letter[3] - letter[1] - width) < 0.15 for letter in found) > 0.9 * len(found)
-    rest, out = iter("".join(code.split())), []
-    for n, line in enumerate(lines):
-        if n:
-            out += [""] * (round((tops[n] - tops[n - 1]) / step) - 1)
-        text, end = " " * round((line[0][1] - start) / width), line[0][1]
-        for char, left, _, right, _ in line:
+def of_code(line: Line) -> bool:
+    return sum(x.fixed for x in line) >= 0.8 * len(line)
+
+
+def numbered(line: Line) -> tuple[int | None, Line]:
+    """The number of a line, which is apart from its code, and the rest."""
+    n = 0
+    while n < len(line) and line[n].char.isdigit():
+        n += 1
+    if not n or n < len(line) and line[n].left - line[n - 1].right < 0.5 * (line[n].right - line[n].left):
+        return None, line
+    return int("".join(x.char for x in line[:n])), line[n:]
+
+
+def without_numbers(lines: list[Line]) -> tuple[list[Line], int]:
+    """The lines without their numbers, and the first one (0, without them), if they have them: one after another, and all of them. An empty line stays, empty."""
+    read = [numbered(line) for line in lines]
+    first = read[0][0]
+    if first is None or len(read) < 2 or any(number != first + n for n, (number, _) in enumerate(read)):
+        return lines, 0
+    return [rest for _, rest in read], first
+
+
+def in_columns(lines: list[Line], order: str) -> list[list[Line]]:
+    """The lines of each column, if docling read one after the other (`order`): there is a strip between them where nothing is written."""
+    if said(lines) == order:
+        return [lines]
+    everything = sorted((x for line in lines for x in line), key=lambda x: x.left)
+    end, strips = everything[0].right, []
+    for letter in everything:
+        if letter.left - end > GAP * (letter.right - letter.left) * 0.5:
+            strips.append((letter.left - end, letter.left))
+        end = max(end, letter.right)
+    for _, where in sorted(strips, reverse=True):
+        sides = [[part for line in lines if (part := [x for x in line if (x.left >= where) is right])] for right in (False, True)]
+        if said(sides[0]) + said(sides[1]) == order:
+            return sides
+    return []
+
+
+def written(lines: list[Line], start: float | None = None) -> str:
+    """The code of some lines. `start`: where its margin is, if they do not say it, in what follows from the page before."""
+    found = [x for line in lines for x in line]
+    width = Counter(round(x.right - x.left, 1) for x in found).most_common(1)[0][0] or 1
+    fixed = sum(abs(x.right - x.left - width) < 0.15 for x in found) > 0.9 * len(found)
+    start = min([x.left for x in found] + ([start] if start is not None else []))
+    tops = [median(x.middle for x in line) if line else None for line in lines]
+    known = [top for top in tops if top is not None]
+    step = median([below - above for above, below in zip(known, known[1:])] or [1]) or 1
+    out, before = [], None
+    for line, top in zip(lines, tops):
+        if top is None:                     # only its number was there
+            out.append("")
+            before = None
+            continue
+        if before is not None:
+            out += [""] * (round((top - before) / step) - 1)
+        before = top
+        text, end = " " * round((line[0].left - start) / width), line[0].left
+        for x in line:
             if fixed:
-                text += " " * (round((left - start) / width) - len(text))
-            elif left - end > 0.15 * (line[0][4] - line[0][2]):
+                text += " " * (round((x.left - start) / width) - len(text))
+            elif x.left - end > 0.15 * (x.bottom - x.top):
                 text += " "
-            # As docling wrote it: a quote of a listing may be another character in the PDF.
-            text += "".join(next(rest, "") for _ in unicodedata.normalize("NFKC", char))
-            end = right
+            text += unicodedata.normalize("NFKC", x.char)
+            end = x.right
         out.append(text)
-    return "\n".join(out)
+    return "\n".join(out).strip("\n")
+
+
+@dataclass(slots=True)
+class Block:
+    """What a block of docling is: pieces of code (True) and of text."""
+
+    pieces: list[tuple[bool, str]]
+    start: float                # the margin of its last code
+    follows: int = 0            # the number of the line that would go after it, if they have them
+
+    def markdown(self) -> str:
+        return "\n\n".join(f"```\n{piece}\n```" if code else piece for code, piece in self.pieces)
+
+
+def pieces_of(text: str, lines: list[Line]) -> str:
+    """The stretch of a text of docling with as many letters as those lines; and it has to be theirs."""
+    wanted, n = said(lines), 0
+    for end, char in enumerate(text, 1):
+        n += len(same(char))
+        if n >= len(wanted):
+            return text[:end]
+    return text
+
+
+def read(lines: list[Line]) -> str:
+    """The text of some lines: another paragraph where they are further apart, or their letters are of another size."""
+    tops, tall = [x[0].bottom for x in lines], [x[0].font for x in lines]
+    step = median([below - above for above, below in zip(tops, tops[1:])] or [0])
+    out = ""
+    for n, line in enumerate(lines):
+        apart = n and (tops[n] - tops[n - 1] > 1.4 * step or tall[n] != tall[n - 1])
+        out += ("\n\n" if apart else " " if n else "") + written([line])
+    return out
+
+
+def follows(text: str, whole: str) -> bool:
+    """Whether the letters of a text are in the whole one, in their order."""
+    rest = iter(whole)
+    return all(char in rest for char in text)
+
+
+def block_of(found: Line, texts: list[str], label: str, typed: bool, start: float | None, before: Block | None = None) -> Block | None:
+    """A block as it is on the page, or None: it stays as docling says. Several texts are of blocks that docling has crossed: one goes
+    inside another. `typed`: the whole document is written with letters of one width, and they say nothing. `start`: the margin of what it follows, if it does; `before`, the last code: with its numbers, it may go on."""
+    text = "".join(texts)
+    lines, order = in_lines(found), same(text)
+    if not lines or Counter(said(lines)) != Counter(order):
+        return None
+    code = [not typed and of_code(line) for line in lines]
+    if label == "code" and not any(code):
+        code = [True] * len(lines)          # a listing with letters of several widths: docling knows that it is one
+    if len(lines) < 2 or sum(code) < 2 and label != "code":
+        return None
+    runs: list[tuple[bool, list[Line]]] = []
+    for line, is_code in zip(lines, code):
+        number, rest = numbered(line)
+        is_code = is_code or bool(runs) and runs[-1][0] and number is not None and not rest       # the number of an empty line
+        if runs and runs[-1][0] == is_code:
+            runs[-1][1].append(line)
+        else:
+            runs.append((is_code, [line]))
+    alone = len(texts) == 1
+    if not alone:
+        if not all(follows(same(one), said(lines)) for one in texts):
+            return None
+        order = said(lines)
+    if len(runs) > 1 and said(lines) != order:
+        return None                         # columns with text among them: nobody knows what goes after what
+    out: list[tuple[bool, str]] = []
+    follows_on = 0
+    straight = text == text.translate(ALIKE)         # as docling writes the quotes, which a language takes, and some listings do not
+    for is_code, some in runs:
+        if not is_code:
+            out.append((False, pieces_of(text, some).strip() if alone else read(some)))
+        else:
+            columns = in_columns(some, order) if len(runs) == 1 else [some]
+            if not columns:
+                return None
+            for column in columns:
+                column, first = without_numbers(column)
+                count = len(column)
+                if first and before and before.follows == first:
+                    start = before.start
+                if not any(column):
+                    return None
+                shape = written(column, start if len(columns) == 1 and len(runs) == 1 else None)
+                out.append((True, shape.translate(ALIKE) if straight else shape))
+                start = min([x.left for line in column for x in line] + ([start] if first and before and before.follows == first else []))
+                follows_on = first + count if first else 0
+        if alone:
+            text = text[len(pieces_of(text, some)):]
+    return Block(out, start if start is not None else 0, follows_on)
+
+
+def shapes(path: Path, document: dict) -> list[tuple[list[dict], Block]]:
+    """The blocks of a document that are code, or have it, with those of docling that each one is."""
+    import pypdfium2 as pdfium
+
+    sizes, found = page_sizes(document), []
+    try:
+        pdf = pdfium.PdfDocument(str(path))
+    except pdfium.PdfiumError:
+        return []
+    try:
+        pages: dict[int, Line] = {}
+        asked = [item for item in document.get("texts") or [] if len(item.get("prov") or []) == 1 and (item.get("content_layer") or "body") == "body"]
+        for number in {int(item["prov"][0].get("page_no") or 0) for item in asked} & set(range(1, len(pdf) + 1)):
+            page = pdf[number - 1]
+            pages[number] = letters(page)
+            page.close()
+        every = [x for page in pages.values() for x in page]
+        typed = sum(x.fixed for x in every) > 0.97 * len(every)
+        last: tuple[int, float] | None = None       # the page and the margin of the code that was the last thing of its page
+        done: set[int] = set()
+        before: Block | None = None
+        for n, item in enumerate(asked):
+            number, box = top_left(sizes, item["prov"][0])
+            if n in done:
+                continue
+            if item.get("label") not in LABELS or number not in pages:
+                last = None
+                continue
+            some, boxes = [n], [box]
+            for m in range(n + 1, len(asked)):
+                where, other = top_left(sizes, asked[m]["prov"][0])
+                if where == number and m not in done and asked[m].get("label") in LABELS and any(crossed(one, other) for one in boxes):
+                    some.append(m)
+                    boxes.append(other)
+            start = last[1] if last and last[0] == number - 1 else None
+            label = "code" if any(asked[m]["label"] == "code" for m in some) else item["label"]
+            block = block_of(within(pages[number], boxes), [str(asked[m].get("text") or "") for m in some], label, typed, start, before)
+            if block:
+                before = block
+                found.append(([asked[m] for m in some], block))
+                done |= set(some)
+            last = (number, block.start) if block and block.pieces[-1][0] else None
+    finally:
+        pdf.close()
+    return found
 
 
 def keep_shape(path: Path, md: str, document: dict) -> str:
     """The Markdown, and the texts of its document, with the code as it is in the PDF."""
-    blocks = [item for item in document.get("texts") or [] if item.get("label") == "code" and len(item.get("prov") or []) == 1]
     with path.open("rb") as file:
-        if not blocks or file.read(5) != b"%PDF-":
+        if file.read(5) != b"%PDF-":
             return md
-    import pypdfium2 as pdfium
-
-    sizes, shapes = page_sizes(document), {}
-    try:
-        pdf = pdfium.PdfDocument(str(path))
-    except pdfium.PdfiumError:
+    wanted: dict[str, list[str]] = defaultdict(list)        # what goes instead of each text; nothing, if it went with another
+    for items, block in shapes(path, document):
+        if any("```" in piece for _, piece in block.pieces):
+            continue
+        for item, instead in zip(items, [block.markdown()] + [""] * len(items)):
+            wanted[same(str(item.get("text") or ""))].append(instead)
+        items[0]["text"] = "\n\n".join(piece for _, piece in block.pieces)
+        if all(code for code, _ in block.pieces):
+            items[0]["label"] = "code"
+    if not wanted:
         return md
-    try:
-        for item in blocks:
-            number, box = top_left(sizes, item["prov"][0])
-            if 0 < number <= len(pdf):
-                page = pdf[number - 1]
-                code = str(item.get("text") or "")
-                if (shape := shaped(letters(page, box), code)) != code and "```" not in shape:
-                    shapes[code.strip()] = item["text"] = shape
-                page.close()
-    finally:
-        pdf.close()
-    return FENCE.sub(lambda m: m["open"] + shapes.get(m["code"].strip(), m["code"]) + m["close"], md)
+
+    def put(text: str, otherwise: str) -> str:
+        found = wanted.get(same(text))
+        return found.pop(0) if found else otherwise
+
+    out, end = [], 0
+    for fence in FENCE.finditer(md):
+        out += [_paragraphs(md[end:fence.start()], put), put(fence["code"], fence[0])]
+        end = fence.end()
+    return "".join([*out, _paragraphs(md[end:], put)])
+
+
+def _paragraphs(md: str, put) -> str:
+    """docling escapes what Markdown would read in a text."""
+    return "\n\n".join(put(re.sub(r"\\([\\`*_{}\[\]()#+.!|~-])", r"\1", html.unescape(part)), part) for part in md.split("\n\n"))
