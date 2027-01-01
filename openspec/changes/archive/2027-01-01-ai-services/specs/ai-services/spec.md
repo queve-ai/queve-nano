@@ -165,6 +165,25 @@ The conversations with the chat of a project, the experts and the notebooks SHAL
 - **WHEN** somebody uses a public expert without being in its project
 - **THEN** their conversation is only in their browser, and the page says so
 
+### Requirement: Repealed norms
+
+An expert of norms SHALL tell who manages it which of its norms another one of them says that it repeals, with the sentence. Only a person decides it, and nobody MUST have to fill in the data of each norm.
+
+#### Scenario: Two versions of the same one
+
+- **WHEN** an expert has a norm and a later one that says that it repeals it
+- **THEN** who manages the expert sees both, with the sentence, and can say that it is repealed or that it is in force
+
+#### Scenario: It is repealed
+
+- **WHEN** a person says that a norm is repealed
+- **THEN** the expert no longer uses it in its answers, unless the question is about the past
+
+#### Scenario: It is in force
+
+- **WHEN** a person says that it is in force
+- **THEN** it goes on being used, and nobody is asked again about those two
+
 ### Requirement: Language of the services
 
 The services SHALL be in English and in Spanish, and each person SHALL choose theirs.

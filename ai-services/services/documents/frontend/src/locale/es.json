@@ -690,5 +690,13 @@
   "Its original, its conversion and what the AI made are deleted, for the whole team. This cannot be undone.": "Se borran su original, su conversión y lo que hizo la IA, para todo el equipo. No se puede deshacer.",
   "The expert, its documents with all their versions, its addresses and the conversations of the people who use it are deleted.": "Se borran el experto, sus documentos con todas sus versiones, sus direcciones y las conversaciones de quienes lo usan.",
   "Only you see them, in any of your devices. They are deleted after {0} days without using them.": "Solo las ves tú, en cualquiera de tus dispositivos. Se borran a los {0} días sin usarlas.",
-  "They are only in this browser.": "Solo están en este navegador."
+  "They are only in this browser.": "Solo están en este navegador.",
+  "Norms that seem to be repealed": "Normas que parecen derogadas",
+  "Until you say it, the expert answers with them as if they were in force.": "Hasta que lo digas, el experto responde con ellas como si estuvieran vigentes.",
+  "«{0}» seems to be repealed by «{1}», which says:": "«{0}» parece derogada por «{1}», que dice:",
+  "It is repealed": "Está derogada",
+  "It is in force": "Está vigente",
+  "«{0}» is repealed": "«{0}» está derogada",
+  "«{0}» is in force": "«{0}» está vigente",
+  "It could not be saved. Try again.": "No se ha podido guardar. Inténtalo de nuevo."
 }

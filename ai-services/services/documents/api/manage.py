@@ -337,6 +337,25 @@ def document_view(request, expert: str, document: int):
     return use.document_get(request, expert, document)
 
 
+@endpoint(GET="experts:write", POST="experts:write")
+def repeals_view(request, expert: str):
+    """The norms that another one of the expert seems to repeal, with the sentence; and what a person decides of one: that it is repealed
+    (it is no longer searched, unless the question is about the past), or that it is in force, and nobody asks it again."""
+    from .. import repeals
+
+    collection = managed_expert(request, expert, change=request.method == "POST")
+    found = repeals.of(collection)
+    if request.method == "POST":
+        data = body(request)
+        check_keys(data, ("document", "by", "repealed"))
+        one = next((r for r in found if r.document.pk == data.get("document") and r.by.pk == data.get("by")), None)
+        if one is None or not isinstance(data.get("repealed"), bool):
+            raise ApiError(400, t("«document» and «by» are of one of the norms that seem to be repealed, and «repealed» is true or false."), "invalid_body")
+        changes.decide_repeal(request.caller.actor, one, data["repealed"])
+        found = repeals.of(collection)
+    return ok({"object": "list", "data": [schema.repeal_json(one) for one in found]})
+
+
 @endpoint(POST="experts:write")
 def versions_view(request, expert: str, document: int):
     """A new version: a file (multipart, with its source to index), or the web again (JSON, with `url`;

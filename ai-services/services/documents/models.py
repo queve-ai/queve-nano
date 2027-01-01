@@ -313,6 +313,8 @@ class Document(models.Model):
     # Norms (section 6.5).
     in_force = models.BooleanField(later("in force"), default=True,
                                    help_text=later("What is repealed is only searched if the question is about the past."))
+    # The norms of its expert that seem to repeal it, and somebody has said that they do not (repeals.py): their numbers.
+    kept_in_force = models.JSONField(default=list, blank=True, db_default=models.Value([], models.JSONField()))
     norm_rank = models.CharField(later("rank"), max_length=100, blank=True)
     norm_body = models.CharField(later("body"), max_length=200, blank=True)
     norm_approved_on = models.DateField(later("approved on"), null=True, blank=True)

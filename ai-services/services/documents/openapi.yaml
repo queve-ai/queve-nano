@@ -875,6 +875,57 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/repeals:
+    parameters:
+      - $ref: "#/components/parameters/expert"
+    get:
+      tags: [experts]
+      operationId: listExpertRepeals
+      summary: The norms that seem to be repealed
+      description: |
+        Those of an expert of norms that another one of it says that it repeals, with the sentence, until somebody decides. Only for who manages it.
+      security: [{apiKey: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RepealList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    post:
+      tags: [experts]
+      operationId: decideExpertRepeal
+      summary: Says whether one of them is repealed
+      description: |
+        `repealed: true`, it is no longer searched, unless the question is about the past; `false`, it is in force, and it is not asked again. It answers with
+        those that are left.
+      security: [{apiKey: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [document, by, repealed]
+              properties:
+                document: {type: integer}
+                by: {type: integer, description: "The one that seems to repeal it."}
+                repealed: {type: boolean}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RepealList"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
   /experts/{expert}/conversations:
     parameters:
       - $ref: "#/components/parameters/expert"
@@ -2554,6 +2605,26 @@ components:
         updated_at: {type: string, format: date-time}
         api: {type: string}
         messages: {type: array, items: {$ref: "#/components/schemas/ChatMessage"}}
+    RepealList:
+      type: object
+      required: [object, data]
+      properties:
+        object: {type: string, const: list}
+        data:
+          type: array
+          items:
+            type: object
+            required: [document, by, quote]
+            properties:
+              document: {$ref: "#/components/schemas/NormRef"}
+              by: {$ref: "#/components/schemas/NormRef"}
+              quote: {type: string, description: "The sentence that says it."}
+    NormRef:
+      type: object
+      required: [id, title]
+      properties:
+        id: {type: integer}
+        title: {type: string}
     ConversationList:
       type: object
       required: [object, data]

@@ -36,7 +36,7 @@ EXCLUDED = re.compile(
     r"|ai-services/(.*/)?(locale|tests?)/|ai-services/.*\.test\.tsx?$"
     r"|ai-services/docker/chat/translations-es\.json$"
     r"|ai-services/services/documents/(notebook_prompts|prompts|service|textproc|notebooks|probes)\.py$"
-    r"|ai-services/services/documents/(processor|views_chat|agent|analysis|bibliography)\.py$"
+    r"|ai-services/services/documents/(processor|views_chat|agent|analysis|bibliography|repeals)\.py$"
     r"|ai-services/services/documents/(api/schema|batch/(result|document|order))\.py$"
     r"|ai-services/services/(agentplugins/platform|media/(executor/montage|conf|create))\.py$"
     r"|ai-services/packages/queve-common/queve_common/(figures|(model_doubles|calibration)/\w+)\.py$"

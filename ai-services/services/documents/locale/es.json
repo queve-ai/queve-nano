@@ -540,5 +540,6 @@
   "The documents of the team would exceed their space in this project, of {0} MB. Delete some document.": "Los documentos del equipo superarían su espacio en este proyecto, de {0} MB. Borra algún documento.",
   "You cannot use «Documents» in this project through the API. An owner can allow it.": "No puedes usar «Documentos» en este proyecto por la API: un propietario puede permitirlo.",
   "You cannot use «Documents» in this project. An owner can allow it.": "No puedes usar «Documentos» en este proyecto: un propietario puede permitirlo.",
-  "the days since its last message after which a conversation with an expert or a notebook goes": "los días desde su último mensaje tras los que se borra una conversación con un experto o un cuaderno"
+  "the days since its last message after which a conversation with an expert or a notebook goes": "los días desde su último mensaje tras los que se borra una conversación con un experto o un cuaderno",
+  "«document» and «by» are of one of the norms that seem to be repealed, and «repealed» is true or false.": "«document» y «by» son de una de las normas que parecen derogadas, y «repealed» es true o false."
 }

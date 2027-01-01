@@ -125,6 +125,17 @@ def update_document(actor, form) -> Document:
     return document
 
 
+def decide_repeal(actor, one, repealed: bool) -> None:
+    """What a person says of a norm that another one seems to repeal (repeals.py)."""
+    document = one.document
+    if repealed:
+        document.in_force = False
+    else:
+        document.kept_in_force = [*document.kept_in_force, one.by.pk]
+    document.save(update_fields=["in_force", "kept_in_force"])
+    record(actor, "documents.document.repealed" if repealed else "documents.document.in_force", f"{document.collection.slug}/{document.slug}", by=one.by.slug)
+
+
 def set_order(actor, collection: Collection, ids: list[int]) -> None:
     """The documents in this order; those not named keep theirs, and others' are ignored."""
     known = set(collection.documents.filter(pk__in=ids).values_list("pk", flat=True))

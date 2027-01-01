@@ -79,4 +79,13 @@ Each person pays their own questions, from the project. The conversion and the p
 
 To change a document, open it and add a *New version*. The published one stays until you publish the new one, and its address does not change.
 
-For regulations, clear *In force* in the ones that no longer count: they are only searched if the question is about the past.
+## An expert of regulations
+
+If you have chosen the template of regulations, **you do not have to fill in the data of each one**: the body, the date and the rest are only for its card.
+
+What does change the answers is whether a regulation is still in force. If one of them says that it repeals another one that you have also uploaded, the page of the management shows both, with the sentence:
+
+- *It is repealed*: the expert no longer uses it, unless somebody asks about the past;
+- *It is in force*: it goes on using it, and you are not asked again.
+
+It only finds the ones that are in the expert and that the other one names. If a regulation was repealed by one that is not there, clear *In force* yourself in the data of the document. This works with regulations in Spanish.

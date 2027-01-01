@@ -13,6 +13,7 @@ import { Documents } from "../sources/Documents";
 import { Form } from "../forms/Form";
 import { Review } from "../sources/Review";
 import { expertApi } from "./api";
+import { Repeals } from "./Repeals";
 import * as experts from "./manage";
 import { Public } from "./Public";
 import type { ManageData } from "./types";
@@ -74,6 +75,10 @@ export default function ManageView({ path }: { path: string[] }) {
               </a>
             ))}
           </nav>
+        ) : null}
+        {tab === "" && boot.assistant?.norms ? (
+          <Repeals api={api} version={data.documents.map((d) => `${d.id}:${d.last?.status ?? ""}`).join()}
+                   changed={async () => setData(await experts.manageData(boot))} />
         ) : null}
         {tab === "" ? <Documents api={api} data={data} onRefresh={async () => setData(await experts.manageData(boot))} /> : null}
         {tab === "settings" ? (

@@ -212,6 +212,10 @@ def document_json(document: Document, *, manage: bool) -> dict:
     return body
 
 
+def repeal_json(one) -> dict:
+    return {"document": {"id": one.document.pk, "title": one.document.title}, "by": {"id": one.by.pk, "title": one.by.title}, "quote": one.quote}
+
+
 def uploaders(collection: Collection, documents: list[Document]) -> dict[int, dict]:
     """Who brought each document of the team, by its number: `uploaded_by`, their name, or "" if it is not known. Of another
     collection, nothing."""
