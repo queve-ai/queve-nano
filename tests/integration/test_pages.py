@@ -356,3 +356,39 @@ def test_the_models_of_the_keys_of_the_consumers(
         bob_id = personal(bob).rpartition("personal-")[2]
         alice.http.post(f"{path}/members/{bob_id}", data={"role": "editor"}, headers=origin)
         assert chat(public, key, "Hello").status_code == 200
+
+
+def test_a_key_of_the_project(
+    stack: Stack, admin: httpx2.Client, public: httpx2.Client, nano: Callable[..., str], name: str
+) -> None:
+    """For a program that works by itself: it is of nobody, and its owners manage it."""
+    nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+    nano("projects", "role", name, "bob@example.org", "editor")
+    path, origin = f"/portal/projects/{name}", {"Origin": stack.base_url, "Accept-Language": "en"}
+    form = {"name": "Nightly job", "days": "30", "limit": "0.0000001"}
+    with enter(stack, "alice") as alice, enter(stack, "bob") as bob:
+        assert bob.http.post(f"{path}/project-keys", data=form, headers=origin).status_code == 404
+        page = alice.http.post(f"{path}/project-keys", data=form, headers=origin).text
+        secret = page.partition('id="secret">')[2].partition("<")[0]
+        about = public.get(
+            "/api/queve/v1/key", headers={"Authorization": f"Bearer {secret}"}
+        ).json()["data"]  # fmt: skip
+        assert (about["person"], about["project"]["id"]) == (None, name)
+        assert stops(public, secret)
+
+        # The other owners see it, and the ones that an administrator created, and nobody else.
+        body = {"team_id": name, "key_alias": f"old-{name}"}
+        admin.post("/key/generate", json=body).raise_for_status()
+        page = alice.http.get(path, headers=origin).text
+        assert "Nightly job" in page
+        assert f"old-{name}" in page
+        assert "alice@example.org" in page
+        assert "Nightly job" not in bob.http.get(path, headers=origin).text
+
+        token = re.findall(rf"{path}/keys/(\w+)", page)
+        assert len(token) == 2
+        for each in token:
+            denied = bob.http.post(f"{path}/keys/{each}", headers=origin)
+            assert denied.status_code == 404
+            assert alice.http.post(f"{path}/keys/{each}", headers=origin).status_code == 303
+        assert chat(public, secret, "Hello").status_code == 401

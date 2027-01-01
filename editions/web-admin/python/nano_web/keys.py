@@ -1,7 +1,8 @@
-"""The API keys of each person, from the page.
+"""The API keys of each person, and the ones of a project, from the page.
 
 `nano` acts with a temporary key of the person, and not as an administrator: LiteLLM decides
-in which projects they can create keys, and which ones they can revoke.
+in which projects they can create keys, and which ones they can revoke. The ones of a project are
+of nobody: its owners manage them, and here it is seen who is one.
 """
 
 import secrets
@@ -11,13 +12,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from nano.gateway import Gateway, administer
+from nano.gateway import Gateway, Row, administer
 
 from nano_web.settings import Settings
 
 PERIODS = (30, 180, 365)  # days
 NAME = 60  # characters at most
 WEEK = "7d"
+NOBODY = {None, "", "default_user_id"}  # the last one is what LiteLLM writes from its own page
 
 
 @dataclass(frozen=True)
@@ -28,6 +30,8 @@ class Key:
     spend: float
     expires: datetime | None
     blocked: bool
+    limit: float | None = None
+    by: str = ""  # who created one of a project
 
 
 @asynccontextmanager
@@ -57,38 +61,57 @@ def read(info: dict[str, Any], project: str, services: Collection[str] = ()) -> 
             continue
         if metadata.get("application") in services:
             continue
-        expires = key["expires"]
-        found.append(
-            Key(
-                token=key["token"],
-                name=metadata.get("name") or key["key_alias"] or key["key_name"],
-                hint=key["key_name"],
-                spend=key["spend"] or 0,
-                expires=datetime.fromisoformat(expires) if expires else None,
-                blocked=bool(key["blocked"]),
-            )
-        )
+        found.append(describe(key))
+    return sorted(found, key=lambda key: key.name.lower())
+
+
+def describe(key: Row) -> Key:
+    metadata, expires = key["metadata"] or {}, key["expires"]
+    return Key(
+        token=key["token"],
+        name=metadata.get("name") or key["key_alias"] or key["key_name"],
+        hint=key["key_name"],
+        spend=key["spend"] or 0,
+        expires=datetime.fromisoformat(expires) if expires else None,
+        blocked=bool(key["blocked"]),
+        limit=key.get("max_budget"),
+        by=metadata.get("by") or "",
+    )
+
+
+async def of_project(gateway: Gateway, project: str) -> list[Key]:
+    """The ones of nobody, also those that an administrator has created in LiteLLM. Not the ones
+    with which a service of the platform asks for its people."""
+    found = [
+        describe(key)
+        for key in await gateway.project_keys(project)
+        if key["user_id"] in NOBODY
+        and not {"service", "chat", "application"} & (key["metadata"] or {}).keys()
+    ]
     return sorted(found, key=lambda key: key.name.lower())
 
 
 async def create(  # noqa: PLR0913
     settings: Settings,
-    person: str,
+    person: str | None,
     project: str,
     name: str,
     days: int,
     *,
     as_administrator: bool = False,
+    limit: float | None = None,
     **metadata: Any,
 ) -> dict[str, Any]:
     """Return what LiteLLM answers, with the key and when it expires.
 
-    In the project of an application, people cannot create keys, so it is not done as them.
+    LiteLLM does not know who is in a shared project, so there it is not done as the person. Without
+    a person, it is of the project.
     """
-    acting = administer(settings) if as_administrator else act_as(settings, person)
+    acting = act_as(settings, person) if person and not as_administrator else administer(settings)
     async with acting as gateway:
         body = {
-            "user_id": person,
+            **({"user_id": person} if person else {}),
+            **({} if limit is None else {"max_budget": limit}),
             # Always: a key without a project would not have a budget.
             "team_id": project,
             # It has to be unique in the whole platform, so it cannot be the name.

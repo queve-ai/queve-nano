@@ -48,6 +48,14 @@ Without limits, anybody can spend all that is left of the project, and then it s
 
 The limit counts all that the person spends in this project, with any key. The spend is counted after each answer, so a few requests can pass it.
 
+## Keys of the project
+
+For a program that works by itself, such as a job every night, do not use the key of a person: it ends when they leave. In *Keys*, under yours, create a **key of the project**.
+
+- It spends from the project, and it is of nobody. You can write the most that it can spend each week.
+- All the owners see the ones that there are, who created each one, and what it has spent. Also the ones that an administrator has created for the project.
+- If one is seen by somebody who should not, revoke it there and create another one.
+
 ## What the consumers can use
 
 Choose it in *For all the consumers*. There are two lists, and one does not depend on the other.

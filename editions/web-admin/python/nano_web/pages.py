@@ -191,8 +191,9 @@ async def show(
         return session.start(request)
     async with administer(request.app.state.settings) as gateway:
         projects, info = await read_projects(gateway, request.app.state.pool, person["id"])
-    # The AI services know it by its uid.
-    chosen = next((item for item in projects if project in (item.id, item.uid)), None)
+        # The AI services know it by its uid.
+        chosen = next((item for item in projects if project in (item.id, item.uid)), None)
+        its = await keys.of_project(gateway, chosen.id) if chosen and chosen.owner else []
     if project and not chosen:
         # The same whether it does not exist or it belongs to others.
         raise HTTPException(404)
@@ -200,6 +201,7 @@ async def show(
         request, template, status, person=person, projects=projects, project=chosen,
         personal=next((item for item in projects if item.personal), None),
         keys=keys.read(info, chosen.id, request.app.state.settings.services) if chosen else [],
+        its_keys=its,
         **values,
     )  # fmt: skip
 
@@ -218,6 +220,27 @@ async def show_project(request: Request) -> Response:
     return await show(request, "project.html", request.path_params["project"], **values)
 
 
+async def create_project_key(request: Request) -> Response:
+    """Of nobody: a program of the project goes on when who created it leaves."""
+    signed_in(request)
+    person, form = await own_project(request), await request.form()
+    name, days = str(form.get("name", "")).strip(), str(form.get("days", ""))
+    if not 0 < len(name) <= keys.NAME or days not in map(str, keys.PERIODS):
+        raise HTTPException(422)
+    project, settings = request.path_params["project"], request.app.state.settings
+    created = await keys.create(
+        settings, None, project, name, int(days), limit=read_credit(form), by=person["email"]
+    )
+    log.info("Person %s: key of the project %s created", person["id"], project)
+    values: dict[str, Any] = {
+        "created": name,
+        "secret": created["key"],
+        "periods": keys.PERIODS,
+        "name_size": keys.NAME,
+    }
+    return await show(request, "project.html", project, base_url=settings.base_url, **values)
+
+
 async def create_key(request: Request) -> Response:
     person = signed_in(request)
     form = await request.form()
@@ -226,7 +249,7 @@ async def create_key(request: Request) -> Response:
         raise HTTPException(422)
     project = request.path_params["project"]
     settings, shared = request.app.state.settings, not project.startswith(people.PERSONAL)
-    limited: dict[str, list[str]] = {}
+    limited: dict[str, Any] = {}
     if shared:
         # LiteLLM does not know who is in it.
         place = await roles.find(request.app.state.pool, project, person["id"])
@@ -265,8 +288,11 @@ async def revoke_key(request: Request) -> Response:
     async with administer(settings) as gateway:
         info = await gateway.info(person["id"])
         # Not the ones that the platform uses for them.
-        if token not in {key.token for key in keys.read(info, project, settings.services)}:
-            raise HTTPException(404)
+        theirs = {key.token for key in keys.read(info, project, settings.services)}
+        if token not in theirs:
+            await own_project(request)
+            if token not in {key.token for key in await keys.of_project(gateway, project)}:
+                raise HTTPException(404)
         # It is theirs, also if they are no longer in the project.
         await gateway.post("/key/delete", {"keys": [token]})
     log.info("Person %s: key revoked in the project %s", person["id"], project)
@@ -524,6 +550,7 @@ ROUTES = [
     Route(f"{PROJECT}/members/{{member}}", guarded(change_member), methods=["POST"]),
     Route(f"{PROJECT}/members/{{member}}/remove", guarded(remove_member), methods=["POST"]),
     Route(f"{PROJECT}/keys", guarded(create_key), methods=["POST"]),
+    Route(f"{PROJECT}/project-keys", guarded(create_project_key), methods=["POST"]),
     Route(f"{PROJECT}/keys/{{key}}", guarded(ask_revoke)),
     Route(f"{PROJECT}/keys/{{key}}", guarded(revoke_key), methods=["POST"]),
     Route(session.HOME, guarded(home)),

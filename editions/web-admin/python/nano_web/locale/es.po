@@ -457,3 +457,28 @@ msgstr "Modelos que puede usar la aplicación"
 
 msgid "Without choosing any, it can use all of them. It is for everything that spends from this project."
 msgstr "Si no marcas ninguno, puede usar todos. Vale para todo lo que gaste de este proyecto."
+
+msgid "Keys of the project"
+msgstr "Claves del proyecto"
+
+msgid "They are of nobody, for what works by itself, such as a job every night. They go on when who created them leaves, and any owner can revoke them."
+msgstr "No son de nadie: sirven para lo que funciona solo, como un proceso nocturno. Siguen valiendo cuando se va quien las creó, y cualquier propietario las puede revocar."
+
+msgid "Created by"
+msgstr "Creada por"
+
+msgid "An administrator"
+msgstr "Un administrador"
+
+#, python-format
+msgid "of %(limit)s"
+msgstr "de %(limit)s"
+
+msgid "For example, Nightly job"
+msgstr "Por ejemplo, Proceso nocturno"
+
+msgid "Weekly limit (credits), optional"
+msgstr "Límite semanal (créditos), opcional"
+
+msgid "Create key of the project"
+msgstr "Crear clave del proyecto"
