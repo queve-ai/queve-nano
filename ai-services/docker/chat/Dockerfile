@@ -10,7 +10,8 @@
 # and the options to attach a file (attach-menu.mjs): «Documento corto», «Documento largo» and «Imagen», of the same
 # rank, instead of «From Local Computer» and the file search hidden behind «More ways to upload»; and the
 # citations of the file search (citations.mjs), which keep their fragment and let the script of the portal open its
-# viewer at the cited passage; and the thumbnails of the attached images, with the address of the project (images.mjs).
+# viewer at the cited passage; and the thumbnails of the attached images, with the address of the project (images.mjs); and what the
+# platform refuses, in its own words (errors.mjs).
 # The build fails if the file has changed shape (and translate.mjs, if a string it adds is
 # already translated: drop it from the list).
 FROM ghcr.io/librechat-ai/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
@@ -25,11 +26,11 @@ RUN set -eu; cd /app/client/dist/assets; \
     sed -i -E "s/([,{]com_ui_upload_provider:)[A-Za-z0-9_\$]+([,}])/\1${image}\2/" "$f"; \
     test "$(grep -oE '[,{]com_ui_upload_provider:[A-Za-z0-9_$]+' "$f" | sed 's/.*://')" = "$image"; \
     rm -f "$f.br"; gzip -9kf "$f"; chown node:node "$f" "$f.gz"
-COPY translate.mjs translations-es.json attach-menu.mjs citations.mjs images.mjs /tmp/translate/
+COPY translate.mjs translations-es.json attach-menu.mjs citations.mjs images.mjs errors.mjs /tmp/translate/
 RUN set -eu; node /tmp/translate/translate.mjs; menu=$(node /tmp/translate/attach-menu.mjs); \
-    cited=$(node /tmp/translate/citations.mjs); images=$(node /tmp/translate/images.mjs); rm -rf /tmp/translate; \
+    cited=$(node /tmp/translate/citations.mjs); images=$(node /tmp/translate/images.mjs); errors=$(node /tmp/translate/errors.mjs); rm -rf /tmp/translate; \
     cd /app/client/dist/assets; f=$(ls locale-es.*.js | grep -E '\.js$'); chown node:node "$f" "$f.gz" "$menu" "$menu.gz"; \
-    for c in $cited $images; do chown node:node "$c" "$c.gz"; done
+    for c in $cited $images $errors; do chown node:node "$c" "$c.gz"; done
 # The microphone and the speaker use the models of the service by default, not those of the
 # browser: the speech recognition of Chrome sends the audio to Google's servers. The engine the
 # client takes is "external" or "browser", but librechat.yaml (speechTab) only accepts "openai"
