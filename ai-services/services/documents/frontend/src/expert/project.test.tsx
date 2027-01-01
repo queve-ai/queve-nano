@@ -86,7 +86,7 @@ describe("a new expert", () => {
     unmount();
     serve((r) => (r.url === `${EXPERTS}?describe=true` ? json(project({ can_create: false, members_create: false, form: undefined }, true)) : undefined));
     open();
-    expect(await screen.findByText("No puedes crear expertos en este proyecto: los crean sus propietarios.")).toBeInTheDocument();
+    expect(await screen.findByText("No puedes crear expertos en este proyecto: los crean sus propietarios y sus editores.")).toBeInTheDocument();
   });
 
   it("says why the project cannot be loaded", async () => {

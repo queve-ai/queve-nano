@@ -120,7 +120,7 @@ def expert_json(collection: Collection, *, manage: bool, form=None, others: int 
         "project": {"id": project.id, "address": project.ref, "name": project.name},
         "url": absolute(collection.get_absolute_url()), "api": collection_api(collection),
         "template": collection.template, "norms": collection.template == Collection.Template.NORMS,
-        "personal": collection.is_personal, "has_documents": collection.has_documents,
+        "personal": collection.is_personal, "has_documents": collection.has_documents, "answers": collection.answers,
         "chat_open": collection.chat_open(), "model": collection.model, "contact": service.said_contact(collection),
         "allow_download": collection.allow_download, "api_access": collection.api_access, "manage": manage,
     }

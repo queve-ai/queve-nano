@@ -101,7 +101,7 @@ curl https://ai.example.org/api/queve/v1/models -H "Authorization: Bearer $KEY"
 
 Some names are of a **use**, such as `llm-chat`, and not of an exact model. Prefer them: when the administrator changes the model behind, your program goes on without changes.
 
-`/api/openai/v1/models` gives only the names, as OpenAI.
+`/api/openai/v1/models` gives only the names, as OpenAI. Both have only what your key can use.
 
 ## Chat
 
@@ -304,6 +304,7 @@ For what can wait hours, [a batch](batches.md) costs less.
 |---|---|---|
 | 400, `This model is of the type` | The model is not for this address: for example, one of transcription in the chat | Use the address that the message says, or a model of the right type |
 | 401 | The key is missing, wrong or expired | Check the key |
-| 422, type `budget_exceeded` | The budget of the key or of its project is exhausted | Wait until [it is renewed](#budget); trying again does not help |
+| 403, `of the type` | The owners of the project have not allowed this key that type of model. It does not appear in the lists either | Ask one of them |
+| 422, type `budget_exceeded` | The message says what is spent: your limit in the project, the credits of the project or the limit of the key | Wait until [it is renewed](#budget); trying again does not help |
 | 503, `Model is blocked` | The machines that have this model are paused or off now | Use another model, or try again after the seconds in `Retry-After` |
 | 429 | Too many requests or tokens per minute | Try again after the seconds in `Retry-After` |

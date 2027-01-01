@@ -39,7 +39,7 @@ export default function ProjectView() {
                     validate={(values) => experts.checkNew(project, values)}
                     onSubmit={async (values) => leave(await experts.createExpert(project, values))} />
             </section>
-          ) : <Notice tone="warn">{data.membersCreate ? t("You already have the most experts that a member can have in this project.") : t("You cannot create experts in this project: its owners create them.")}</Notice>
+          ) : <Notice tone="warn">{data.membersCreate ? t("You already have the most experts that a member can have in this project.") : t("You cannot create experts in this project: its owners and its editors create them.")}</Notice>
         ) : null}
       </div>
     </main>

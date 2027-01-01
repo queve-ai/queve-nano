@@ -111,7 +111,8 @@ def exhausted(limit: Mapping[str, Any] | None, of: str = "") -> str:
 
 def over(text: str) -> str:
     """Whose the limit is that LiteLLM says that has run out: its text names it. "" if it does not."""
-    return next((whose for name, whose in (("End User", "person"), ("EndUser", "person"), ("Team", "project"), ("Key", "key")) if f"{name}=" in text), "")
+    return next((whose for name, whose in (("your limit in this project", "person"), ("credits of the project", "project"), ("limit of this key", "key"),
+                                            ("End User=", "person"), ("EndUser=", "person"), ("Team=", "project"), ("Key=", "key")) if name in text), "")
 
 
 # -- The settings --------------------------------------------------------------------------------------------------------------

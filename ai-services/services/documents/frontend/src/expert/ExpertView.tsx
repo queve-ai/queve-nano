@@ -210,8 +210,10 @@ export function ExpertView({ route }: { route: Route }) {
         ) }]
       : []),
   ];
-  const placeholder = !assistant.hasDocuments
+  const placeholder = !assistant.answers
     ? t("Publish a document to be able to ask")
+    : !assistant.hasDocuments
+      ? t("Write your question")
     : noneMarked
       ? t("Select a document to be able to ask")
       : marked?.length === 1
@@ -280,7 +282,7 @@ export function ExpertView({ route }: { route: Route }) {
           )}
         </div>
         <div className="mx-auto w-full max-w-3xl px-3">
-          {!assistant.hasDocuments ? (
+          {!assistant.answers ? (
             <p role="status" className="mb-2 rounded-lg border-l-4 border-text-warning bg-surface-secondary px-3 py-2 text-sm">
               {t("This expert has no published documents yet: nobody can ask it, and the members of the project do not see it.")}
               {boot.viewer.manage ? <> <a href={`${boot.base}manage/`} className="underline">{t("Add and publish its documents")}</a>.</> : null}
@@ -293,7 +295,7 @@ export function ExpertView({ route }: { route: Route }) {
           <Composer
             ref={composer}
             placeholder={placeholder}
-            disabled={!assistant.hasDocuments || noneMarked}
+            disabled={!assistant.answers || noneMarked}
             busy={chat.busy}
             canSearch={assistant.hasDocuments}
             onAsk={(question) => (assistant.chatOpen ? chat.ask(question) : chat.search(question))}

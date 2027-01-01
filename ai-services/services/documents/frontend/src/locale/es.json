@@ -229,7 +229,6 @@
   "It does not fit in «My documents» ({0} of {1} MB used). Delete old documents, or clear «Keep».": "No cabe en «Mis documentos» ({0} de {1} MB usados). Borra documentos antiguos o desmarca «Guardar».",
   "It has looked at the documents in 1 step": "Ha consultado los documentos en 1 paso",
   "It has looked at the documents in {0} steps": "Ha consultado los documentos en {0} pasos",
-  "It has no documents yet: it answers only with its instructions. If you want it to answer about some documents and cite them, upload the first one.": "Aún no tiene documentos: responde solo con sus instrucciones. Si quieres que responda sobre unos documentos y los cite, sube el primero.",
   "It has thought": "Ha pensado",
   "It helps you understand step by step, with questions that make you think": "Te ayuda a entender paso a paso, con preguntas que te hacen pensar",
   "It is again only of who created it, and the conversations, the notes and the materials of the members in it are deleted. This cannot be undone.": "Vuelve a ser solo de quien lo creó, y se borran las conversaciones, las notas y los materiales de los miembros en él. No se puede deshacer.",
@@ -589,7 +588,6 @@
   "Yesterday": "Ayer",
   "You already have the most experts that a member can have in this project.": "Ya tienes el máximo de expertos de cada miembro en este proyecto.",
   "You ask": "Preguntas a",
-  "You cannot create experts in this project: its owners create them.": "No puedes crear expertos en este proyecto: los crean sus propietarios.",
   "You could not be signed in.": "No se ha podido entrar.",
   "You do not manage any expert in this project, and you cannot create one.": "No gestionas ningún experto en este proyecto, ni puedes crear uno.",
   "You have no notebook in this project, and you cannot create one.": "No tienes ningún cuaderno en este proyecto, ni puedes crear uno.",
@@ -698,5 +696,8 @@
   "«{0}» is repealed": "«{0}» está derogada",
   "«{0}» is in force": "«{0}» está vigente",
   "It could not be saved. Try again.": "No se ha podido guardar. Inténtalo de nuevo.",
-  "If one still applies to somebody, such as who began before the new one, say that it is in force: the expert tells them apart. What is repealed is never used in the answers.": "Si alguna se sigue aplicando a alguien, como a quien empezó antes de la nueva, di que está vigente: el experto las distingue. Lo derogado no se usa nunca en las respuestas."
+  "If one still applies to somebody, such as who began before the new one, say that it is in force: the expert tells them apart. What is repealed is never used in the answers.": "Si alguna se sigue aplicando a alguien, como a quien empezó antes de la nueva, di que está vigente: el experto las distingue. Lo derogado no se usa nunca en las respuestas.",
+  "It has no documents yet. Upload the first one, and it will answer about them and cite them. To answer only with its instructions, turn it on in its settings.": "Aún no tiene documentos. Sube el primero, y responderá sobre ellos y los citará. Si quieres que responda solo con sus instrucciones, actívalo en sus ajustes.",
+  "Write your question": "Escribe tu pregunta",
+  "You cannot create experts in this project: its owners and its editors create them.": "No puedes crear expertos en este proyecto: los crean sus propietarios y sus editores."
 }

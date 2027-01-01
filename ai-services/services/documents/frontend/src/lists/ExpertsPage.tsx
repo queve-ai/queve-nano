@@ -28,7 +28,7 @@ function Card({ expert, manage, isDefault }: { expert: Expert; manage: boolean; 
       <p className="marks">
         {n > 0 && <span className="badge">{n === 1 ? t("{0} document", n) : t("{0} documents", n)}</span>}
         {expert.personal && <span className="badge">{t("Personal")}</span>}
-        {manage && !expert.has_documents && <span className="badge warn">{n ? t("Draft") : t("No documents")}</span>}
+        {manage && !expert.answers && <span className="badge warn">{n ? t("Draft") : t("No documents")}</span>}
         {manage && pub?.wanted && <span className={pub.approved ? "badge" : "badge warn"}>{pub.approved ? t("Public access") : t("Public access, waiting for approval")}</span>}
         {isDefault && <span className="badge">{t("By default")}</span>}
       </p>

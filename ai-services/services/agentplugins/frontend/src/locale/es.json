@@ -27,7 +27,6 @@
   "New MCP server": "Nuevo servidor MCP",
   "New skill": "Nueva habilidad",
   "Of the platform": "De la plataforma",
-  "Only the owners of the project change it.": "Solo los propietarios del proyecto lo cambian.",
   "Save": "Guardar",
   "Skill «{0}»": "Habilidad «{0}»",
   "Skill «{0}» deleted.": "Habilidad «{0}» borrada.",
@@ -41,7 +40,6 @@
   "The members also create their own in the chat itself, only for themselves: this project allows it.": "Los miembros crean además las suyas en el propio chat, solo para sí mismos: este proyecto se lo permite.",
   "The members do not see the MCP servers. It is chosen in": "Los miembros no ven los servidores MCP. Se elige en",
   "The members do not see the skills. It is chosen in": "Los miembros no ven las habilidades. Se elige en",
-  "The owners of the project add them, up to {0}, and only of the domains that the administration allows: {1}. An MCP server": "Los añaden los propietarios del proyecto, hasta {0}, y solo de los dominios que permite la administración: {1}. Un servidor MCP",
   "The project is closed: it is not changed.": "El proyecto está cerrado: no se cambia.",
   "There are none yet.": "Aún no hay ninguna.",
   "They are the same in every project. Choose which ones this one offers.": "Son las mismas en todos los proyectos. Elige cuáles ofrece este.",
@@ -53,7 +51,6 @@
   "To ask for it:": "Para pedirla:",
   "Use in the chat": "Usar en el chat",
   "What you write in a conversation with an MCP server may reach that service:": "Lo que escribes en una conversación con un servidor MCP puede llegar a ese servicio:",
-  "You, the owners, create them, and they only exist in this project: they are not shared with others nor copied to them. At most, {0}.": "Las creáis los propietarios y solo existen en este proyecto: no se comparten ni se copian a otros. Como mucho, {0}.",
   "and «{0}»": "y «{0}»",
   "at the start of the box and choose the skill from the list: it stays marked in your message. «Use in the chat» marks it for you. The chat also uses by itself those that fit what you ask, except those that are only used when they are asked for.": "al principio de la caja y elige la habilidad de la lista: queda marcada en tu mensaje. «Usar en el chat» la deja marcada por ti. El chat también usa por su cuenta las que encajan con lo que pides, salvo las que solo se usan cuando se piden.",
   "is the usual way to give a model access to an external service; here, by HTTP.": "es la forma habitual de dar a un modelo acceso a un servicio externo; aquí, por HTTP.",
@@ -61,5 +58,8 @@
   "the chat sends it what is needed for the query. Each MCP server says where it sends the data.": "el chat le envía lo que haga falta para la consulta. Cada servidor MCP dice adónde envía los datos.",
   "the skill {0}": "la habilidad {0}",
   "user guide": "guía de uso",
-  "write": "escribe"
+  "write": "escribe",
+  "Only the owners and the editors of the project change it.": "Solo los propietarios y los editores del proyecto lo cambian.",
+  "The owners and the editors create them, and they only exist in this project: they are not shared with others nor copied to them. At most, {0}.": "Las crean los propietarios y los editores, y solo existen en este proyecto: no se comparten ni se copian a otros. Como mucho, {0}.",
+  "The owners and the editors of the project add them, up to {0}, and only of the domains that the administration allows: {1}. An MCP server": "Los añaden los propietarios y los editores del proyecto, hasta {0}, y solo de los dominios que permite la administración: {1}. Un servidor MCP"
 }

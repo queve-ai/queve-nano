@@ -9,6 +9,8 @@
 - [x] What a team makes, seen by its owners and editors
 - [x] How each service is, by the models that answer now
 - [x] Keys of a project, that its owners manage
+- [x] Experts that answer only with their instructions, if it is turned on
+- [x] Clear messages: whose limit is spent, what an editor cannot open, and batches of a type that is not allowed
 - [x] The project of an application, as any other
 - [x] Projects that people join by themselves
 - [x] The copies of their volumes

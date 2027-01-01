@@ -63,7 +63,7 @@ class CollectionForm(forms.ModelForm):
         model = Collection
         fields = ["name", "description", "scope", "instructions", "contact", "default_visibility",
                   "chat_opens_at", "chat_closes_at", "allow_download", "template", "allow_general_knowledge",
-                  "allow_exercises", "model", "describe_figures", "embed_origins", "embed_members", "api_access"]
+                  "allow_exercises", "without_documents", "model", "describe_figures", "embed_origins", "embed_members", "api_access"]
         widgets = {"description": forms.Textarea(attrs={"rows": 3}), "embed_origins": forms.Textarea(attrs={"rows": 3}),
                    "instructions": forms.Textarea(attrs={"rows": 8}),
                    "chat_opens_at": DATETIME, "chat_closes_at": DATETIME}
@@ -128,6 +128,10 @@ class CollectionForm(forms.ModelForm):
             if data.get("default_visibility") == Visibility.PUBLIC or public_documents:
                 self.add_error("scope", t("A personal expert cannot have public documents: make it of the project, or "
                                           "leave its documents as restricted."))
+        if data.get("without_documents") and not (data.get("instructions") or "").strip():
+            self.add_error("without_documents", t("Write its instructions: without documents, they are all that it has."))
+        if data.get("without_documents") and data.get("template") == Collection.Template.NORMS:
+            self.add_error("without_documents", t("An expert of rules only answers with its rules."))
         opens, closes = data.get("chat_opens_at"), data.get("chat_closes_at")
         if opens and closes and closes <= opens:
             self.add_error("chat_closes_at", t("The closing has to be after the opening."))

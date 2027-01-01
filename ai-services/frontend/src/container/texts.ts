@@ -24,9 +24,9 @@ export const texts = {
   get ended() { return t("Your session has ended. Copy what you want to keep from this page and sign in again."); },
   noProject: {
     get title() { return t("You cannot use this project"); },
-    get text() { return t("You cannot pay with it, or it no longer exists."); },
+    get text() { return t("You are not in it, or it no longer exists. Ask one of its owners to add you."); },
     get fixed() {
-      return t("This page can only be used with one project, and you cannot pay with it, or it no longer exists. No other has been used. Ask whoever runs the project for access, or tell whoever gave you this page.");
+      return t("This page can only be used with one project, and you are not in it, or it no longer exists. No other has been used. Ask one of its owners to add you, or tell whoever gave you this page.");
     },
   },
   signIn: {

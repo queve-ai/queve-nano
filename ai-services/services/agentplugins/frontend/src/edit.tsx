@@ -49,7 +49,7 @@ export function ItemForm({ api, context, path, list, back, backText, title, help
     api.get<Editable>(`${path}?describe=true`).then((found) => {
       if (gone) return;
       if (!found.form) {           // who does not manage the project: nothing to change
-        setFailed(t("Only the owners of the project change it."));
+        setFailed(t("Only the owners and the editors of the project change it."));
         return;
       }
       if (list && found.open === false) {

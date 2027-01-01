@@ -292,14 +292,14 @@ def is_public(collection: Collection) -> bool:
 
 
 def can_use(identity: Identity, collection: Collection) -> bool:
-    """Whether the identity can ask the assistant: it has published documents, and the identity
+    """Whether the identity can ask the assistant: it has published documents (or answers without them), and the identity
     manages it, is a member with access or can read some of them. Who manages it also opens it
     without documents (to add them), but it does not answer (service.ask)."""
     if not collection.is_available or not rules(collection).available:
         return False
     if not identity.anonymous and can_manage(identity.user, collection):
         return True
-    if not collection.has_documents:
+    if not collection.answers:
         return False
     if not identity.anonymous and (can_manage(identity.user, collection) or is_member(identity, collection)):
         return True

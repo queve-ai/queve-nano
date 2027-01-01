@@ -151,3 +151,25 @@ def test_only_the_platform_asks_for_all_of_them(
     assert httpx2.get(inside, headers=headers).status_code == 401
     service = {"x-nano-service": stack.secrets["NANO_SERVICE_TOKEN"]}
     assert public.get("/api/v1/availability", headers=service).status_code == 404
+
+
+def test_a_key_with_some_types_only_finds_those(
+    admin: httpx2.Client, public: httpx2.Client, name: str, add: Add
+) -> None:
+    """In both lists, and in the batches, which say it when they are created."""
+    add(name, {"type": "chat"})
+    add(f"{name}-image", {"type": "image"})
+    team = admin.post("/team/new", json={"models": [name, f"{name}-image"]}).json()["team_id"]
+    body = {"team_id": team, "metadata": {"types": ["chat"]}}
+    key = admin.post("/key/generate", json=body).raise_for_status().json()["key"]
+    headers = {"Authorization": f"Bearer {key}"}
+    for path in ("/api/openai/v1/models", "/api/queve/v1/models"):
+        listed = public.get(path, headers=headers).raise_for_status().json()["data"]
+        assert [model["id"] for model in listed] == [name], path
+    batch = {"endpoint": "/v1/images/generations", "completion_window": "24h", "input_file_id": "x"}
+    answer = public.post("/api/openai/v1/batches", json=batch, headers=headers)
+    assert answer.status_code == 403, answer.text
+    assert "of the type image" in answer.json()["error"]["message"]
+    batch["endpoint"] = "/v1/chat/completions"
+    answer = public.post("/api/openai/v1/batches", json=batch, headers=headers)
+    assert answer.status_code == 400  # only its file is missing

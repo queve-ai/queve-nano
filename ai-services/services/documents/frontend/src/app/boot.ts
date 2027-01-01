@@ -23,6 +23,8 @@ export interface Assistant {
   template: "study" | "norms";
   norms: boolean;
   hasDocuments: boolean;
+  /** It can be asked: about its documents, or only with its instructions. */
+  answers: boolean;
   /** In queve, how many other experts of the project the person can ask: with some, the side bar
    *  offers asking all of them at once. Inside another web, 0. */
   otherExperts: number;

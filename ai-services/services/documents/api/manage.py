@@ -116,7 +116,9 @@ def project_experts_view(request, ref: str):
             "members_create": governance.members_create(project, governance.EXPERTS),
             "default": default.slug if default else None}
     if flag(request, "describe") and creates:
-        data["form"] = schema.describe(CollectionForm(project=project, member=member))
+        # The page proposes it for the project, if it is shared. Who does not say it, by the API, gets a personal one.
+        proposed = {} if project.personal or member else {"scope": Scope.PROJECT}
+        data["form"] = schema.describe(CollectionForm(project=project, member=member, initial=proposed))
     return ok(data)
 
 

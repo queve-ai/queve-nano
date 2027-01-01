@@ -160,7 +160,8 @@ def render(request: Request, template: str, status: int = 200, **values: Any) ->
 
 def show_problem(request: Request, problem: Exception) -> Response:
     status = problem.status_code if isinstance(problem, HTTPException) else 500
-    return render(request, "problem.html", status)
+    reason = problem.detail if isinstance(problem, HTTPException) else ""
+    return render(request, "problem.html", status, only_owners=reason == ONLY_OWNERS)
 
 
 def from_here(request: Request) -> bool:
@@ -299,6 +300,9 @@ async def revoke_key(request: Request) -> Response:
     return RedirectResponse(f"{session.HOME}/projects/{project}", 303)
 
 
+ONLY_OWNERS = "only owners"  # what it says, in the page of the problem
+
+
 async def own_project(request: Request) -> session.Data:
     """The person, if they are an owner of the project. Every page of its people starts here."""
     person = session.current(request)
@@ -306,8 +310,10 @@ async def own_project(request: Request) -> session.Data:
         raise HTTPException(403)
     project = request.path_params["project"]
     place = await roles.find(request.app.state.pool, project, person["id"])
-    if not place or not place.manages:
+    if not place:
         raise HTTPException(404)
+    if not place.manages:  # they know that the project exists
+        raise HTTPException(403, ONLY_OWNERS)
     return person
 
 
@@ -486,10 +492,10 @@ async def callback(request: Request) -> Response:
         person, response = await session.finish(request)
     except session.SignInError as problem:
         log.warning("Sign-in rejected: %s", problem)
-        return render(request, "problem.html", 400)
+        return render(request, "problem.html", 400, only_owners=False)
     if not people.allowed(person, settings.email_domains):
         log.warning("Person %s: their email is not of an allowed domain", person.id)
-        return render(request, "problem.html", 403)
+        return render(request, "problem.html", 403, only_owners=False)
     async with administer(settings) as gateway:
         await people.welcome(gateway, settings, person)
         await people.accept(gateway, request.app.state.pool, person)

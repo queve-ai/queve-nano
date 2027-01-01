@@ -482,3 +482,9 @@ msgstr "Límite semanal (créditos), opcional"
 
 msgid "Create key of the project"
 msgstr "Crear clave del proyecto"
+
+msgid "Only the owners of the project can do this"
+msgstr "Esto solo lo pueden hacer los propietarios del proyecto"
+
+msgid "They manage its people, their limits and its keys. Ask one of them."
+msgstr "Ellos gestionan sus personas, sus límites y sus claves. Pídeselo a uno de ellos."

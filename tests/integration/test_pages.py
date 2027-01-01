@@ -72,10 +72,10 @@ def test_an_owner_deletes_their_project(
 
         # Only an owner, from these pages, and who writes its name.
         for person in (bob, alice):
-            allowed = 404 if person is bob else 200
+            allowed = 403 if person is bob else 200
             assert person.http.get(f"{path}/delete").status_code == allowed
         good = {"name": "Old lab"}
-        assert bob.http.post(f"{path}/delete", data=good, headers=origin).status_code == 404
+        assert bob.http.post(f"{path}/delete", data=good, headers=origin).status_code == 403
         assert alice.http.post(f"{path}/delete", data=good).status_code == 403
         answer = alice.http.post(f"{path}/delete", data={"name": name}, headers=origin)
         assert answer.status_code == 422
@@ -210,7 +210,9 @@ def test_members(
 
         # A member who is not an owner can neither see nor change the others.
         for path in ("/members", f"/members/{bob_id}"):
-            assert bob.http.get(project + path).status_code == 404
+            denied = bob.http.get(project + path, headers={"Accept-Language": "en"})
+            assert denied.status_code == 403
+            assert "Only the owners of the project can do this" in denied.text
         assert "/members" not in bob.http.get(project).text
         forms = {"/members": {"emails": new, **editor}, "/cancel": {"email": new}}
         forms |= {
@@ -219,7 +221,7 @@ def test_members(
             f"/members/{bob_id}/remove": {},
         }
         for path, form in forms.items():
-            assert post(bob, path, **form) == 404
+            assert post(bob, path, **form) == 403
             assert alice.http.post(project + path, data=form).status_code == 403  # another site
 
         # The limit of Bob stops his keys, and not the ones of Alice.
@@ -367,7 +369,7 @@ def test_a_key_of_the_project(
     path, origin = f"/portal/projects/{name}", {"Origin": stack.base_url, "Accept-Language": "en"}
     form = {"name": "Nightly job", "days": "30", "limit": "0.0000001"}
     with enter(stack, "alice") as alice, enter(stack, "bob") as bob:
-        assert bob.http.post(f"{path}/project-keys", data=form, headers=origin).status_code == 404
+        assert bob.http.post(f"{path}/project-keys", data=form, headers=origin).status_code == 403
         page = alice.http.post(f"{path}/project-keys", data=form, headers=origin).text
         secret = page.partition('id="secret">')[2].partition("<")[0]
         about = public.get(
@@ -389,6 +391,6 @@ def test_a_key_of_the_project(
         assert len(token) == 2
         for each in token:
             denied = bob.http.post(f"{path}/keys/{each}", headers=origin)
-            assert denied.status_code == 404
+            assert denied.status_code == 403
             assert alice.http.post(f"{path}/keys/{each}", headers=origin).status_code == 303
         assert chat(public, secret, "Hello").status_code == 401

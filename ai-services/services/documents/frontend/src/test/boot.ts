@@ -16,6 +16,7 @@ export function makeBoot(overrides: Partial<Boot> = {}, assistant: Partial<NonNu
       template: "study",
       norms: false,
       hasDocuments: true,
+      answers: assistant.hasDocuments ?? true,
       otherExperts: 0,
       chatOpen: true,
       personal: false,

@@ -214,6 +214,27 @@ async def catalogue(request: Request) -> JSONResponse:
     )
 
 
+@proxy_server.app.get("/api/v1/openai/models")
+async def names_of_openai(request: Request) -> JSONResponse:
+    """The list of OpenAI, as LiteLLM writes it, without the ones that the key cannot use: see
+    `RightType`. The programs offer there whatever they read."""
+    headers = {"Authorization": request.headers.get("authorization", "")}
+    try:
+        async with httpx.AsyncClient(base_url=GATEWAY, headers=headers, timeout=30) as gateway:
+            answer = await gateway.get("/v1/models", params=request.query_params)
+            found = answer.json()
+            if answer.is_success and not of_a_service(request.headers):
+                # The master key, for one, has nothing here: it can use them all.
+                key = await gateway.get("/api/v1/key")
+                types = key.json()["data"].get("types") if key.is_success else None
+                if types is not None:
+                    found["data"] = [m for m in found["data"] if kind_of(m["id"]) in types]
+    except (httpx.HTTPError, ValueError):
+        error = {"message": "The gateway is busy. Try again later.", "type": "server_error"}
+        return JSONResponse({"error": error}, 503, {"Retry-After": "5"})
+    return JSONResponse(found, answer.status_code)
+
+
 def type_of(info: Row) -> str | None:
     """What the administrator has declared, if they have."""
     return info.get("type") or TYPES.get(info.get("mode") or "")

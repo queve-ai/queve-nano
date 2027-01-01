@@ -1,5 +1,19 @@
 ## ADDED Requirements
 
+### Requirement: Experts without documents
+
+An expert without published documents SHALL answer only if who manages it has turned it on, and then only with its instructions and without citing anything. Otherwise nobody MUST be able to ask it, because it may be one that is still being prepared.
+
+#### Scenario: One that helps to write
+
+- **WHEN** who manages an expert writes its instructions, turns on that it answers without documents, and a consumer asks it
+- **THEN** it answers as its instructions say, and it shows no sources
+
+#### Scenario: One that is being prepared
+
+- **WHEN** an expert has no published documents and nobody has turned that on
+- **THEN** the consumers do not see it
+
 ### Requirement: Optional services
 
 Each group of AI services SHALL be an option of the installation, and MUST NOT be installed by default.

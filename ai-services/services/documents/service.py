@@ -193,6 +193,17 @@ def agent_rules(collection: Collection) -> str:
     return "\n".join(lines) + own_instructions(collection)
 
 
+def alone(collection: Collection) -> str:
+    """The rules of an expert without documents: its instructions are all that it has."""
+    return "\n".join([
+        f"Eres «{collection.name}», un experto que ayuda siguiendo las instrucciones de quien lo ha creado.",
+        "",
+        "- No tienes ningún documento que consultar: no cites fuentes ni digas que algo consta en un documento.",
+        "- Haz solo lo que piden tus instrucciones. Si te preguntan otra cosa, di qué puedes hacer.",
+        f"- No inventes datos. Si te falta alguno, pídelo; y si no es cosa tuya, sugiere preguntar a {contact(collection)}.",
+        "- Responde en el idioma de la pregunta."]) + own_instructions(collection)
+
+
 # Who pays
 
 def payer(identity: Identity, collection: Collection) -> llm.Payer:
@@ -374,7 +385,11 @@ def ask(identity: Identity, scope: Scope, question: str, history: list[dict] | N
             yield from _summary_events(identity, scope.documents[0], who, model, collection)
             return
         if not collection.has_documents:
-            # An expert always answers from its documents: without any, nothing (only who manages it gets here).
+            if collection.answers:
+                system = [{"role": "system", "content": alone(collection)}]
+                yield from _answer_events(identity, collection, who, model, [*system, *history, {"role": "user", "content": question}])
+                return
+            # Without any, nothing (only who manages it gets here).
             yield {"type": "error", "message": __getattr__("NO_SOURCES" if is_notebook(collection) else "NO_DOCUMENTS"), "status": 409,
                    "code": "no_documents"}
             return

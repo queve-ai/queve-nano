@@ -134,6 +134,9 @@ class Collection(models.Model):
         later("the expert can complete with general knowledge"), default=False,
         help_text=later("Always keeping it apart from what the documents say."))
     allow_exercises = models.BooleanField(later("the expert can solve exercises"), default=False)
+    without_documents = models.BooleanField(
+        later("the expert answers without documents"), default=False, db_default=False,
+        help_text=later("Only with its instructions, while it has none published: for example, to help to write something. It cites nothing."))
     model = models.CharField("model", max_length=40, default="llm-chat")
     describe_figures = models.BooleanField(
         later("describe the figures when converting"), default=False,
@@ -273,6 +276,13 @@ class Collection(models.Model):
     def has_documents(self) -> bool:
         """Whether it has something published to search in. Without it, it is only its instructions."""
         return self.documents.filter(current_version__isnull=False).exists()
+
+    @property
+    def answers(self) -> bool:
+        """Whether it can be asked: about its documents or, if who manages it wants so, only with its instructions. Never by itself: one that is
+        being prepared would already answer to everybody."""
+        alone = self.without_documents and self.kind == self.Kind.EXPERT and self.template == self.Template.STUDY and bool(self.instructions.strip())
+        return alone or self.has_documents
 
     def chat_open(self, now=None) -> bool:
         now = now or timezone.now()

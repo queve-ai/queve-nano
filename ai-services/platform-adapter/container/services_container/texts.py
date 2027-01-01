@@ -12,7 +12,7 @@ __getattr__ = constants(t, {
     "NO_KEYS_HERE": "Keys of projects are not used here.",
     "SIGNED_OUT": "You have not signed in, or your session has ended: reload the page to sign in.",
     "KEY_WITHOUT_PROJECT": "That key does not belong to any project.",
-    "NOT_YOURS": "You cannot pay with that project, or it no longer exists.",
+    "NOT_YOURS": "You are not in that project, or it no longer exists. Ask one of its owners to add you.",
     "WRONG_PASSWORD": "That password is not valid.",
     "NEEDS_JAVASCRIPT": "This page needs JavaScript.",
     # Above the page of what the platform only makes in batches (jobs/away.py), before anything is ordered.

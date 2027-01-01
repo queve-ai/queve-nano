@@ -541,5 +541,9 @@
   "You cannot use «Documents» in this project through the API. An owner can allow it.": "No puedes usar «Documentos» en este proyecto por la API: un propietario puede permitirlo.",
   "You cannot use «Documents» in this project. An owner can allow it.": "No puedes usar «Documentos» en este proyecto: un propietario puede permitirlo.",
   "the days since its last message after which a conversation with an expert or a notebook goes": "los días desde su último mensaje tras los que se borra una conversación con un experto o un cuaderno",
-  "«document» and «by» are of one of the norms that seem to be repealed, and «repealed» is true or false.": "«document» y «by» son de una de las normas que parecen derogadas, y «repealed» es true o false."
+  "«document» and «by» are of one of the norms that seem to be repealed, and «repealed» is true or false.": "«document» y «by» son de una de las normas que parecen derogadas, y «repealed» es true o false.",
+  "the expert answers without documents": "el experto responde sin documentos",
+  "Only with its instructions, while it has none published: for example, to help to write something. It cites nothing.": "Solo con sus instrucciones, mientras no tenga ninguno publicado: por ejemplo, para ayudar a redactar algo. No cita nada.",
+  "Write its instructions: without documents, they are all that it has.": "Escribe sus instrucciones: sin documentos, son todo lo que tiene.",
+  "An expert of rules only answers with its rules.": "Un experto de normas solo responde con sus normas."
 }

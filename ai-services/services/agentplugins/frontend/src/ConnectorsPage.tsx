@@ -51,7 +51,7 @@ export function ConnectorsPage({ context }: { context: QueveContext }) {
       {list.manage && (
         <>
           <h3>{t("Add an MCP server")}</h3>
-          <p>{t("The owners of the project add them, up to {0}, and only of the domains that the administration allows: {1}. An MCP server", list.max_connectors,
+          <p>{t("The owners and the editors of the project add them, up to {0}, and only of the domains that the administration allows: {1}. An MCP server", list.max_connectors,
               list.domains.length ? list.domains.join(", ") : t("none for now"))}{" "}
             (<em>Model Context Protocol</em>) {t("is the usual way to give a model access to an external service; here, by HTTP.")}</p>
           {list.open && list.domains.length > 0 && (list.connectors.length < list.max_connectors

@@ -71,7 +71,13 @@ def test_a_small_number_is_not_nothing(value, shown):
 
 @pytest.mark.parametrize(
     ("spend", "budget", "shown"),
-    [(0.00012, 5, "0.0"), (0.0012, 0.05, "0.0012"), (0, 0.05, "0.0"), (12.25, 20, "12.2")],
+    [
+        (0.00012, 5, "<0.1"),
+        (0.06, 5, "0.1"),
+        (0.0012, 0.05, "0.0012"),
+        (0, 0.05, "0.0"),
+        (12.25, 20, "12.2"),
+    ],
 )
 def test_what_is_spent_has_the_figures_of_its_budget(spend, budget, shown):
     assert languages.number(spend, "en", budget) == shown

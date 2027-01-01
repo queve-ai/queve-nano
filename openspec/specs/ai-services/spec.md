@@ -171,6 +171,20 @@ The conversations with the chat of a project, the experts and the notebooks SHAL
 - **WHEN** somebody uses a public expert without being in its project
 - **THEN** their conversation is only in their browser, and the page says so
 
+### Requirement: Experts without documents
+
+An expert without published documents SHALL answer only if who manages it has turned it on, and then only with its instructions and without citing anything. Otherwise nobody MUST be able to ask it, because it may be one that is still being prepared.
+
+#### Scenario: One that helps to write
+
+- **WHEN** who manages an expert writes its instructions, turns on that it answers without documents, and a consumer asks it
+- **THEN** it answers as its instructions say, and it shows no sources
+
+#### Scenario: One that is being prepared
+
+- **WHEN** an expert has no published documents and nobody has turned that on
+- **THEN** the consumers do not see it
+
 ### Requirement: Repealed norms
 
 An expert of norms SHALL tell who manages it which of its norms another one of them says that it repeals, with the sentence. Only a person decides it, and nobody MUST have to fill in the data of each norm.

@@ -43,7 +43,12 @@ def test_budget(public: httpx2.Client, admin: httpx2.Client, scope: str) -> None
     _, rejection = first_rejection(public, keys(admin, scope, max_budget=SMALL_BUDGET))
     error = rejection.json()["error"]
     assert (rejection.status_code, error["type"]) == (422, "budget_exceeded"), rejection.text
-    assert "budget" in error["message"].lower()
+    whose = {
+        "key": "The limit of this key is spent",
+        "team": "The credits of the project are spent",
+    }
+    assert error["message"].startswith(f"{whose[scope]}. ")
+    assert "sk-" not in error["message"]
 
 
 def test_budget_of_some_hours(public: httpx2.Client, admin: httpx2.Client) -> None:

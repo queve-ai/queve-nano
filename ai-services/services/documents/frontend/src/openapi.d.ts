@@ -526,6 +526,8 @@ export interface components {
             norms: boolean;
             personal: boolean;
             has_documents: boolean;
+            /** @description Whether it can be asked: it has documents, or answers only with its instructions. */
+            answers: boolean;
             /** @description Whether it can be asked now (its dates). */
             chat_open: boolean;
             model: string;
@@ -591,6 +593,7 @@ export interface components {
             allow_download?: boolean;
             /** @enum {string} */
             template?: "study" | "norms";
+            without_documents?: boolean;
             allow_general_knowledge?: boolean;
             allow_exercises?: boolean;
             model?: string;

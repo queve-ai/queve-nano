@@ -50,6 +50,12 @@
 	request_body @upload {
 		max_size 25MB
 	}
+	# The list, without what the key cannot use: see catalogue.py.
+	@names path /api/openai/v1/models
+	handle @names {
+		rewrite * /api/v1/openai/models?{query}
+		import gateway
+	}
 	handle @openai {
 		uri strip_prefix /api/openai
 		import gateway

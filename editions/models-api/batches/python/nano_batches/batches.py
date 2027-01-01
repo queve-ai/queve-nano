@@ -28,7 +28,7 @@ from starlette.responses import (
 from starlette.routing import Route
 
 from nano_batches import media
-from nano_batches.batch_file import ENDPOINTS
+from nano_batches.batch_file import ENDPOINTS, TYPES
 from nano_batches.settings import Settings
 from nano_batches.worker import Worker
 
@@ -54,6 +54,13 @@ def settings(request: Request) -> Settings:
 
 async def authenticate(request: Request) -> tuple[str, str]:
     """The key of the request and its owner: the person, or the key if it has none."""
+    key, owner, _ = await identify(request)
+    return key, owner
+
+
+async def identify(request: Request) -> tuple[str, str, list[str] | None]:
+    """Also the types of model that the key can use, if somebody has chosen them: they are in its
+    metadata, and the gateway looks at them in each request. See litellm/catalogue.py."""
     kind, _, key = request.headers.get("Authorization", "").partition(" ")
     if kind.lower() != "bearer" or not key:
         raise HTTPException(401, "A key is needed: `Authorization: Bearer sk-...`")
@@ -64,10 +71,11 @@ async def authenticate(request: Request) -> tuple[str, str]:
     # Any other: for example, the master key, which is not a key of anybody.
     if answer.status_code != 200:  # noqa: PLR2004
         raise HTTPException(503 if answer.is_server_error else 403, "This key cannot be used.")
-    person = answer.json()["info"].get("user_id")
+    info = answer.json()["info"]
+    person, types = info.get("user_id"), (info.get("metadata") or {}).get("types")
     if person and person != NOBODY:
-        return key, f"person:{person}"
-    return key, f"key:{hashlib.sha256(key.encode()).hexdigest()}"
+        return key, f"person:{person}", types
+    return key, f"key:{hashlib.sha256(key.encode()).hexdigest()}", types
 
 
 def timestamp(value: datetime | None) -> int | None:
@@ -312,7 +320,7 @@ async def find_batch(request: Request, name: str, owner: str) -> Row:
 
 
 async def create_batch(request: Request) -> Response:
-    key, owner = await authenticate(request)
+    key, owner, types = await identify(request)
     try:
         body = await request.json()
     except ValueError:
@@ -330,6 +338,14 @@ async def create_batch(request: Request) -> Response:
         raise HTTPException(400, "`metadata` must be a small object.")
     name = new_id("batch_")
     said = request.headers.get("x-nano-service", "")
+    of_a_service = hmac.compare_digest(said.encode(), settings(request).service_token.encode())
+    # Now, and not when each request fails.
+    if types is not None and not of_a_service and not TYPES[body["endpoint"]] & set(types):
+        kind = " or ".join(sorted(TYPES[body["endpoint"]]))
+        message = (
+            f"The owners of this project do not let this key use the models of the type {kind}."
+        )
+        raise HTTPException(403, message)
     async with pool(request).connection() as connection:
         cursor = await connection.execute(
             "INSERT INTO batches"
@@ -344,7 +360,7 @@ async def create_batch(request: Request) -> Response:
                 body["endpoint"],
                 window,
                 Jsonb(metadata) if metadata is not None else None,
-                hmac.compare_digest(said.encode(), settings(request).service_token.encode()),
+                of_a_service,
                 WINDOWS[window],
                 str(body.get("input_file_id")).replace("\0", ""),
                 owner,

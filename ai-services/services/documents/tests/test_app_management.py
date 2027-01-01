@@ -188,7 +188,10 @@ def test_the_assistants_of_a_project_and_a_new_one(client, world, collection, ga
     r = send(client, "POST", project, {**values, "name": "Tutor", "accept_terms": True})
     assert r.status_code == 201
     created = Collection.objects.get(name="Tutor")
-    assert created.is_personal and created.created_by == world.lead.username
+    # The page proposes it for the project; who does not say it, by the API, gets a personal one.
+    assert not created.is_personal and created.created_by == world.lead.username
+    assert send(client, "POST", project, {"name": "Sin decirlo", "accept_terms": True}).status_code == 201
+    assert Collection.objects.get(name="Sin decirlo").is_personal
     assert r.json()["url"].endswith(created.get_absolute_url()) and r["Location"] == f"/api/queve/v1/experts/{created.slug}"
 
 

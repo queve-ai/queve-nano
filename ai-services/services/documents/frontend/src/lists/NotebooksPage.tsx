@@ -53,7 +53,7 @@ export function NotebooksPage({ context }: { context: QueveContext }) {
       <p>{t("A notebook puts your sources together (class notes, articles, websites, texts) to ask them, with citations, take notes and make materials to study: guides, flashcards, quizzes, mind maps{0}. Only you see yours.", project.audio ? t(" and audio overviews") : "")}{owner && project.offered && t(" To prepare one for all the members of the project, create it and press «Share» inside it.")}</p>
       {shared.length > 0 && <>
         <h3>{t("Of the project")}</h3>
-        <p className="help">{t("The owners of the project prepare them for all its members. Each person has their own conversations and notes, which only they see.")}</p>
+        <p className="help">{t("The owners and the editors of the project prepare them for all its members. Each person has their own conversations and notes, which only they see.")}</p>
         <ul className="expert-cards notebook-cards" aria-label={t("Notebooks of the project")}>
           {shared.map((c) => (
             <li key={c.id} className="expert-card">

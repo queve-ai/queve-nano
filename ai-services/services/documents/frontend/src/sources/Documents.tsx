@@ -273,7 +273,7 @@ export function Documents({ api, data, onRefresh }: { api: string; data: Documen
             </table>
           </div>
         ) : (
-          <p className="text-sm text-text-secondary">{t("It has no documents yet: it answers only with its instructions. If you want it to answer about some documents and cite them, upload the first one.")}</p>
+          <p className="text-sm text-text-secondary">{t("It has no documents yet. Upload the first one, and it will answer about them and cite them. To answer only with its instructions, turn it on in its settings.")}</p>
         )}
         <p className="mt-3 text-xs text-text-secondary">
           {t("Space: {0} MB in this expert; {1} MB{2} in the whole project.", data.space.used, data.space.project, data.space.limit ? t(" of {0}", data.space.limit) : "")}

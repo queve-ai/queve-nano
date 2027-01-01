@@ -46,7 +46,6 @@
   "The one set by whoever installed this service.": "La que puso quien instaló este servicio.",
   "The project that you choose pays for what you use in the services.": "Lo que uses en los servicios lo paga el proyecto que elijas.",
   "The result has expired and has been deleted.": "El resultado ha caducado y se ha borrado.",
-  "This page can only be used with one project, and you cannot pay with it, or it no longer exists. No other has been used. Ask whoever runs the project for access, or tell whoever gave you this page.": "Esta página solo se puede usar con un proyecto, y no puedes pagar con él, o ya no existe. No se ha usado ningún otro. Pide acceso a quien lleva el proyecto, o avisa a quien te dio esta página.",
   "This page does not exist, or it belongs to a project that you do not have here.": "Esta página no existe, o es de un proyecto que no tienes aquí.",
   "Try again": "Reintentar",
   "Type": "Tipo",
@@ -54,7 +53,6 @@
   "What was already done is kept until {0}. Until then it can go on from where it was, without paying for it again.": "Lo que ya estaba hecho se guarda hasta el {0}. Hasta entonces puede seguir desde donde estaba, sin pagarlo otra vez.",
   "What you have ordered in the services of this project. You can leave: they go on.": "Lo que has encargado en los servicios de este proyecto. Puedes salir: siguen haciéndose.",
   "You are at": "Estás en",
-  "You cannot pay with it, or it no longer exists.": "No puedes pagar con él, o ya no existe.",
   "You cannot use this project": "No puedes usar este proyecto",
   "You could not be signed in. Try again.": "No se ha podido entrar. Prueba otra vez.",
   "You have no project to pay with here. Ask whoever runs the platform for access to one.": "No tienes ningún proyecto con el que pagar aquí. Pide acceso a uno a quien lleva la plataforma.",
@@ -82,5 +80,7 @@
   "You have {0} of your {1} credits left until {2}": "Te quedan {0} de tus {1} créditos hasta el {2}",
   "You have {0} of your {1} credits left": "Te quedan {0} de tus {1} créditos",
   "The project has {0} of {1} credits left, for everybody, until {2}": "Al proyecto le quedan {0} de {1} créditos, para todos, hasta el {2}",
-  "The project has {0} of {1} credits left, for everybody": "Al proyecto le quedan {0} de {1} créditos, para todos"
+  "The project has {0} of {1} credits left, for everybody": "Al proyecto le quedan {0} de {1} créditos, para todos",
+  "You are not in it, or it no longer exists. Ask one of its owners to add you.": "No estás en él, o ya no existe. Pide a uno de sus propietarios que te añada.",
+  "This page can only be used with one project, and you are not in it, or it no longer exists. No other has been used. Ask one of its owners to add you, or tell whoever gave you this page.": "Esta página solo se puede usar con un proyecto, y no estás en él, o ya no existe. No se ha usado ningún otro. Pide a uno de sus propietarios que te añada, o avisa a quien te dio esta página."
 }

@@ -42,7 +42,6 @@
   "Space of the documents: {0} MB{1}, among all the experts of the project.": "Espacio de los documentos: {0} MB{1}, entre todos los expertos del proyecto.",
   "The experts of all the projects. Their owners create and manage them in the page of each project, in «Experts».": "Los expertos de todos los proyectos. Sus propietarios los crean y los gestionan en la página de cada proyecto, en «Expertos».",
   "The ones you manage": "Los que gestionas",
-  "The owners of the project prepare them for all its members. Each person has their own conversations and notes, which only they see.": "Los preparan los propietarios del proyecto para todos sus miembros. Cada persona tiene sus propias conversaciones y notas, que solo ve ella.",
   "This project does not offer the service «Experts»: no experts can be created, and no documents added to them.": "Este proyecto no ofrece el servicio «Expertos»: no se pueden crear expertos ni añadirles documentos.",
   "This project does not offer the service «Notebooks»: no notebooks can be created, and no sources added to them.": "Este proyecto no ofrece el servicio «Cuadernos»: no se pueden crear cuadernos ni añadirles fuentes.",
   "Upload only material that you can use: yours, of the course, or with a licence that allows it.": "Sube solo material que puedas usar: tuyo, del curso o con una licencia que lo permita.",
@@ -65,5 +64,6 @@
   "{0} document": "{0} documento",
   "{0} documents": "{0} documentos",
   "{0} source": "{0} fuente",
-  "{0} sources": "{0} fuentes"
+  "{0} sources": "{0} fuentes",
+  "The owners and the editors of the project prepare them for all its members. Each person has their own conversations and notes, which only they see.": "Los preparan los propietarios y los editores del proyecto para todos sus miembros. Cada persona tiene sus propias conversaciones y notas, que solo ve ella."
 }

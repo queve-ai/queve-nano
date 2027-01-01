@@ -1,4 +1,5 @@
-"""What a key can still spend, as OpenRouter says it: `GET /api/v1/key`.
+"""What a key can still spend, as OpenRouter says it: `GET /api/v1/key`. And what it reads
+when there is nothing left.
 
 It asks LiteLLM as the administrator, because the keys that are created in its page can only use the
 models. Only about the key of who calls, so nobody sees another one.
@@ -10,6 +11,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import httpx
+import litellm
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from litellm.integrations.custom_logger import CustomLogger
@@ -17,6 +19,14 @@ from litellm.proxy.proxy_server import app
 
 GATEWAY = "http://127.0.0.1:4000"  # this same process
 NOT_FOUND = 404
+# How LiteLLM says whose budget is over, with its identifier and its figures, and what is read. The
+# adapter of the AI services reads these ones too.
+WHOSE = (
+    ("End User=", "You have spent your limit in this project"),
+    ("TeamMember=", "You have spent your limit in this project"),
+    ("Team=", "The credits of the project are spent"),
+    ("Key=", "The limit of this key is spent"),
+)
 
 
 def limits(
@@ -112,4 +122,23 @@ async def credit(request: Request) -> JSONResponse:
     )
 
 
-hook = CustomLogger()
+def explain(said: str) -> str:
+    """Trying again does not help, which is why it is not a 429: the libraries would repeat it."""
+    spent = next((text for name, text in WHOSE if name in said), "There are no credits left")
+    return f"{spent}. GET /api/queve/v1/key says when it is renewed, in limit_reset."
+
+
+class Spent(CustomLogger):
+    async def async_post_call_failure_hook(
+        self,
+        request_data: dict[str, Any],  # noqa: ARG002
+        original_exception: Exception,
+        user_api_key_dict: Any,  # noqa: ARG002
+        traceback_str: str | None = None,  # noqa: ARG002
+    ) -> None:
+        # Not the one of an engine or of another platform, which has no budget of ours.
+        if isinstance(original_exception, litellm.BudgetExceededError):
+            original_exception.message = explain(original_exception.message)
+
+
+hook = Spent()

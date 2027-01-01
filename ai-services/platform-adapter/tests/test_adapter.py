@@ -388,3 +388,6 @@ def test_who_refuses_says_whose_limit_it_is():
     assert [adapter.over(text) for text in (
         "ExceededBudget: End User=course:ana over budget. Spend=1.0, Budget=1e-06", "Budget has been exceeded! Team=course Current cost: 4.3e-06",
         "Budget has been exceeded! Key=key (sk-...pezA) Current cost: 4.3e-06", "Budget has been exceeded!")] == ["person", "project", "key", ""]
+    # And as queve-nano does (editions/models-api/litellm/credit.py).
+    assert [adapter.over(f"{text}. GET /api/queve/v1/key says when") for text in (
+        "You have spent your limit in this project", "The credits of the project are spent", "The limit of this key is spent")] == ["person", "project", "key"]

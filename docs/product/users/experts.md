@@ -37,6 +37,7 @@ In *Experts*, press *New expert*. A name is enough, and everything else can be c
 | *Who uses it* | Only you, or everybody in the project |
 | *The expert can complete with general knowledge* | It can add what it knows, always apart from what the documents say |
 | *The expert can solve exercises* | Without it, it does not give the solution |
+| *The expert answers without documents* | For one that only follows its instructions, such as one that helps to write a news item. It cites nothing |
 | *The originals can be downloaded* | If the others can take the files |
 | *The chat opens* and *The chat closes* | The dates between which it answers |
 
@@ -63,7 +64,7 @@ Correct what is wrong and press *Save the correction*.
 
 ### 4. Publish them
 
-Press *Publish*. **Nobody can ask a document until you do it**, and an expert without published documents does not appear to the others.
+Press *Publish*. **Nobody can ask a document until you do it**, and an expert without published documents does not appear to the others, unless you have turned on that it answers without them.
 
 Then ask it some questions yourself. Include one whose answer is **not** in the documents, to check that it says so.
 

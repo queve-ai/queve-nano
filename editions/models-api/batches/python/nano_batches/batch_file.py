@@ -11,6 +11,19 @@ ENDPOINTS = (
     "/v1/rerank",  # OpenAI does not have it, here nor outside a batch
     *media.ENDPOINTS,
 )  # fmt: skip
+# The types of model of each one. The gateway has the same ones: see litellm/catalogue.py.
+TYPES = {
+    "/v1/chat/completions": {"chat"},
+    "/v1/completions": {"chat"},
+    "/v1/embeddings": {"embedding"},
+    "/v1/decisions": {"classification"},
+    "/v1/rerank": {"rerank"},
+    media.IMAGES: {"image"},
+    media.EDITS: {"image"},
+    media.SPEECH: {"speech", "music"},
+    media.TRANSCRIPTIONS: {"transcription"},
+    media.VIDEOS: {"video"},
+}
 MAX_ERRORS = 20
 
 

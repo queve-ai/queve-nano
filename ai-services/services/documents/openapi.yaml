@@ -1977,6 +1977,7 @@ components:
         chat_closes_at: {type: string, description: "YYYY-MM-DDTHH:MM, or empty"}
         allow_download: {type: boolean}
         template: {type: string, enum: [study, norms]}
+        without_documents: {type: boolean}
         allow_general_knowledge: {type: boolean}
         allow_exercises: {type: boolean}
         model: {type: string}
@@ -1998,7 +1999,7 @@ components:
             chat_closes_at: {type: ["string", "null"]}
     Expert:
       type: object
-      required: [id, kind, name, description, project, url, api, template, norms, personal, has_documents, chat_open, model, contact, allow_download, api_access, manage]
+      required: [id, kind, name, description, project, url, api, template, norms, personal, has_documents, answers, chat_open, model, contact, allow_download, api_access, manage]
       properties:
         id: {type: string, description: "Its identifier, which does not change."}
         kind: {type: string, enum: [expert, notebook, my_documents, team_documents], description: "The kind of collection: `expert` through `experts/`; through `collections/`, also the notebooks of the caller."}
@@ -2017,6 +2018,7 @@ components:
         norms: {type: boolean}
         personal: {type: boolean}
         has_documents: {type: boolean}
+        answers: {type: boolean, description: "Whether it can be asked: it has documents, or answers only with its instructions."}
         chat_open: {type: boolean, description: Whether it can be asked now (its dates).}
         model: {type: string}
         contact: {type: string, description: Who to ask if it is not stated.}

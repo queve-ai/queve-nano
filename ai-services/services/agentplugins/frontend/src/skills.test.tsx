@@ -142,6 +142,6 @@ describe("the form of a skill", () => {
   it("who does not manage the project has nothing to change", async () => {
     serve((r) => (r.url === `${BASE}?describe=true` ? json(LIST) : undefined));
     render(<SkillForm context={context()} name="" />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Solo los propietarios del proyecto lo cambian.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Solo los propietarios y los editores del proyecto lo cambian.");
   });
 });

@@ -98,7 +98,7 @@ export function SkillsPage({ context }: { context: QueveContext }) {
             <p><button type="submit" className="secondary" disabled={saving || !list.open}>{t("Save")}</button></p>
           </form>
           <h3>{t("Those of the project")}</h3>
-          <p>{t("You, the owners, create them, and they only exist in this project: they are not shared with others nor copied to them. At most, {0}.", list.max_skills)}
+          <p>{t("The owners and the editors create them, and they only exist in this project: they are not shared with others nor copied to them. At most, {0}.", list.max_skills)}
             {list.members_create && ` ${t("The members also create their own in the chat itself, only for themselves: this project allows it.")}`}</p>
           {list.skills.length > 0 ? (
             <div className="table-scroll"><table>

@@ -100,7 +100,6 @@
   "With the credential of a process, jobs are asked for by their id («id»).": "Con la credencial de un proceso, los trabajos se piden por su id («id»).",
   "You already have {0} {1} in progress, the most at once: wait until one ends.": "Ya tienes {0} {1} sin terminar, el máximo a la vez: espera a que termine alguno.",
   "You can no longer pay with that project, or it no longer exists.": "Ya no puedes pagar con ese proyecto, o ya no existe.",
-  "You cannot pay with that project, or it no longer exists.": "No puedes pagar con ese proyecto, o ya no existe.",
   "You do not have a valid key in that project: paste it in «Your projects».": "No tienes una clave que valga en ese proyecto: pégala en «Tus proyectos».",
   "You have not signed in, or your session has ended.": "No has entrado, o tu sesión ha terminado.",
   "You have not signed in, or your session has ended: reload the page to sign in.": "No has entrado, o tu sesión ha terminado: recarga la página para entrar.",
@@ -137,5 +136,6 @@
   "There is no background music.": "No hay música de fondo.",
   "There is no reasoning model.": "No hay modelo de razonamiento.",
   "There is no dictation.": "No hay dictado.",
-  "It waits for a GPU with its model. You do not have to do anything: it will be done when there is one.": "Espera a que haya una GPU con su modelo. No tienes que hacer nada: se hará cuando la haya."
+  "It waits for a GPU with its model. You do not have to do anything: it will be done when there is one.": "Espera a que haya una GPU con su modelo. No tienes que hacer nada: se hará cuando la haya.",
+  "You are not in that project, or it no longer exists. Ask one of its owners to add you.": "No estás en ese proyecto, o ya no existe. Pide a uno de sus propietarios que te añada."
 }
