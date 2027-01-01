@@ -25,7 +25,8 @@ WRONG = (
     litellm.NotFoundError,
 )
 OUT = (litellm.InternalServerError, litellm.APIConnectionError, litellm.ServiceUnavailableError)
-GONE = "Connection error"  # what the client of OpenAI says if nobody takes the connection
+# What the clients of LiteLLM say if nobody takes the connection.
+GONE = ("Connection error", "Cannot connect to host")
 PAUSED = "Model is blocked"  # what LiteLLM says of a model whose machines are paused
 Row = dict[str, Any]
 
@@ -128,7 +129,9 @@ class Connections(CustomLogger):
         gateway, whose error would say where it is.
         """
         router = proxy_server.llm_router
-        if isinstance(original_exception, OUT) and GONE in str(original_exception):
+        if isinstance(original_exception, OUT) and any(
+            text in str(original_exception) for text in GONE
+        ):
             message = f"{PAUSED}: the machine that has it does not answer. Try again later"
             vars(original_exception).update(status_code=503, message=message)
             return HTTPException(503, {"error": message}, {"Retry-After": "5"})
