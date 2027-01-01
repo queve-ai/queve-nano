@@ -111,9 +111,10 @@ def test_a_model_whose_machine_is_off(
     body = {"model_name": f"{name}-off", "litellm_params": off, "model_info": {"mode": "chat"}}
     created = admin.post("/model/new", json=body).raise_for_status().json()["model_id"]
     service = {"x-nano-service": stack.secrets["NANO_SERVICE_TOKEN"]}
+    inside = stack.url("litellm", 4000)
 
     def look() -> dict[str, Json]:
-        answer = public.get("/api/v1/availability", headers=service).raise_for_status()
+        answer = httpx2.get(f"{inside}/api/v1/availability", headers=service).raise_for_status()
         return {model["id"]: model for model in answer.json()["data"]}
 
     try:
@@ -133,6 +134,9 @@ def test_a_model_whose_machine_is_off(
 
 @pytest.mark.parametrize("headers", [{}, {"x-nano-service": "invented"}])
 def test_only_the_platform_asks_for_all_of_them(
-    public: httpx2.Client, headers: dict[str, str]
+    stack: Stack, public: httpx2.Client, headers: dict[str, str]
 ) -> None:
-    assert public.get("/api/v1/availability", headers=headers).status_code == 401
+    inside = f"{stack.url('litellm', 4000)}/api/v1/availability"
+    assert httpx2.get(inside, headers=headers).status_code == 401
+    service = {"x-nano-service": stack.secrets["NANO_SERVICE_TOKEN"]}
+    assert public.get("/api/v1/availability", headers=service).status_code == 404
