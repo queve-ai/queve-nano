@@ -4,7 +4,7 @@
   "Actions": "Acciones",
   "Add an MCP server": "Añadir un servidor MCP",
   "An MCP server by HTTP of one of these domains: {0}. The chat sends it what it needs of the conversation to ask it, and what it gives back reaches the model: add only services that you trust. The members will see it in the button «MCP Servers» of the chat.": "Un servidor MCP por HTTP de uno de estos dominios: {0}. El chat le envía lo que necesite de la conversación para consultarlo, y lo que devuelve llega al modelo: añade solo servicios de confianza. Los miembros lo verán en el botón «Servidores MCP» del chat.",
-  "An MCP server joins the chat of the project with an external service (a catalogue, a database, an application of the university): the chat can ask it when it needs to. It is turned on in the chat, in the button «MCP Servers», next to the clip.": "Un servidor MCP une el chat del proyecto con un servicio externo (un catálogo, una base de datos, una aplicación de la universidad): el chat puede consultarlo cuando lo necesita. Se activa en el chat, en el botón «Servidores MCP», junto al clip.",
+  "An MCP server joins the chat of the project with an external service (a catalogue, a database, an application of the university): the chat can ask it when it needs to. It is turned on in the chat, in the button «+» of the chat.": "Un servidor MCP une el chat del proyecto con un servicio externo (un catálogo, una base de datos, una aplicación de la universidad): el chat puede consultarlo cuando lo necesita. Se activa en el chat, en el botón «+» del chat.",
   "Cancel": "Cancelar",
   "Change": "Cambiar",
   "Changed": "Cambiada",

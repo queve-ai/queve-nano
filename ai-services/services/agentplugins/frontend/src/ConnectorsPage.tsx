@@ -28,7 +28,7 @@ export function ConnectorsPage({ context }: { context: QueveContext }) {
     <>
       <h2>{t("MCP servers")}</h2>
       <Messages messages={messages} />
-      <p>{t("An MCP server joins the chat of the project with an external service (a catalogue, a database, an application of the university): the chat can ask it when it needs to. It is turned on in the chat, in the button «MCP Servers», next to the clip.")}
+      <p>{t("An MCP server joins the chat of the project with an external service (a catalogue, a database, an application of the university): the chat can ask it when it needs to. It is turned on in the chat, in the button «+» of the chat.")}
         {offers(context, GUIDES) && <> {t("The details are in the")} <a href="/help/user/chat.html">{t("user guide")}</a>.</>}</p>
       <p className="warning-note"><strong>{t("What you write in a conversation with an MCP server may reach that service:")}</strong>{" "}
         {t("the chat sends it what is needed for the query. Each MCP server says where it sends the data.")}</p>

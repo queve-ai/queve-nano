@@ -64,4 +64,4 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=30s CMD python -c "import
 # One process: the adapter, the services, the queue of the jobs and the sessions share it. Each request that waits for a model holds a
 # thread; with an arena of memory for each one (MALLOC_ARENA_MAX), what they free stays taken.
 # TMPDIR: a large file that arrives waits in the volume, not in memory, without a name (queve_common.spool).
-CMD ["sh", "-c", "mkdir -p -m 0700 /data/tmp && python -m django migrate --no-input && python -m django clearsessions && exec gunicorn services_container.wsgi:application --bind 0.0.0.0:8000 --no-control-socket --worker-tmp /dev/shm --worker-class gthread --threads 32 --timeout 630 --graceful-timeout 30 --keep-alive 150"]
+CMD ["sh", "-c", "mkdir -p -m 0700 /data/tmp && python -m django migrate --no-input && python -m django clearsessions && exec gunicorn services_container.wsgi:application --bind 0.0.0.0:8000 --no-control-socket --worker-tmp /dev/shm --worker-class services_container.server.Worker --threads 32 --timeout 630 --graceful-timeout 30 --keep-alive 150"]
