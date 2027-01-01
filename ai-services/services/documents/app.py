@@ -87,7 +87,7 @@ def boot(*, who: Identity, collection: Collection | None = None, project=None, p
         # The page of the chat of the project, of the Governance (identity/urls.py): its address, also in the services
         # host, which does not have its route (docs/design/addresses.md).
         "chatUrl": f"/p/{project.ref}/chat/",
-        "brand": {"name": getattr(settings, "SERVICE_DISPLAY_NAME", "queve"), "logo": "/branding/logo.svg",
+        "brand": {"name": str(getattr(settings, "SERVICE_DISPLAY_NAME", "queve")), "logo": "/branding/logo.svg",
                   "icon": "/branding/icon.svg"},
         # The SDK of the errors of the app, only with its DSN (docs/design/error-monitoring.md, 4.4).
         "errors": _errors_config(),

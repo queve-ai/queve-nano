@@ -5,7 +5,7 @@ in which projects they can create keys, and which ones they can revoke.
 """
 
 import secrets
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Collection
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
@@ -47,12 +47,15 @@ async def act_as(settings: Settings, person: str) -> AsyncIterator[Gateway]:
             await gateway.post("/key/delete", {"keys": [secret]})
 
 
-def read(info: dict[str, Any], project: str) -> list[Key]:
-    """The keys of a person in a project, without the one that the chat uses."""
+def read(info: dict[str, Any], project: str, services: Collection[str] = ()) -> list[Key]:
+    """The keys of a person in a project, without the ones that the platform uses for them: the chat
+    and its services."""
     found = []
     for key in info["keys"]:
         metadata = key["metadata"] or {}
         if key["team_id"] != project or metadata.get("chat"):
+            continue
+        if metadata.get("application") in services:
             continue
         expires = key["expires"]
         found.append(

@@ -197,7 +197,8 @@ async def show(
     return render(
         request, template, status, person=person, projects=projects, project=chosen,
         personal=next((item for item in projects if item.personal), None),
-        keys=keys.read(info, chosen.id) if chosen else [], **values,
+        keys=keys.read(info, chosen.id, request.app.state.settings.services) if chosen else [],
+        **values,
     )  # fmt: skip
 
 
@@ -255,10 +256,11 @@ async def ask_revoke(request: Request) -> Response:
 async def revoke_key(request: Request) -> Response:
     person = signed_in(request)
     project, token = request.path_params["project"], request.path_params["key"]
-    async with administer(request.app.state.settings) as gateway:
+    settings = request.app.state.settings
+    async with administer(settings) as gateway:
         info = await gateway.info(person["id"])
-        # Not the one of their chat.
-        if token not in {key.token for key in keys.read(info, project)}:
+        # Not the ones that the platform uses for them.
+        if token not in {key.token for key in keys.read(info, project, settings.services)}:
             raise HTTPException(404)
         # It is theirs, also if they are no longer in the project.
         await gateway.post("/key/delete", {"keys": [token]})

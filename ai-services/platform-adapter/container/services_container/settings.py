@@ -54,7 +54,8 @@ SERVICES_PLATFORM_PROJECT_URL = os.environ.get("SERVICES_PLATFORM_PROJECT_URL", 
 SERVICES_FILES = needed("SERVICES_FILES")
 SERVICES_PERIOD = int(os.environ.get("SERVICES_PERIOD") or 300)
 # What a service reads of the platform that serves it (getattr): its address, its name and where the builds of its pages are.
-PUBLIC_URL, SERVICE_DISPLAY_NAME, STANDALONE_STATIC = SERVICES_URL, SERVICES_TITLE, f"{SERVICES_FILES}/static"
+# Its name is said in the language of each one.
+PUBLIC_URL, SERVICE_DISPLAY_NAME, STANDALONE_STATIC = SERVICES_URL, lazy(texts.title, str)(), f"{SERVICES_FILES}/static"
 APPLICATIONS_INSIDE = (os.environ.get("SERVICES_INSIDE_URL") or SERVICES_URL).rstrip("/")
 CONNECTOR_DOMAINS = [name for name in (given.strip().lower().lstrip(".") for given in os.environ.get("CONNECTOR_DOMAINS", "").split(",")) if name]
 

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from nano.crypto import cipher
-from nano_web import pages, roles, session
+from nano_web import keys, pages, roles, session
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.testclient import TestClient
@@ -121,3 +121,18 @@ def test_each_project_leads_to_its_ai_services(client):
         services={"services": address}
     )
     assert "AI services" not in page()
+
+
+def test_nobody_sees_the_keys_that_the_platform_uses_for_them():
+    """The ones of the chat and of its services. The ones of other applications are seen."""
+
+    def key(name, **metadata):
+        return {
+            "token": name, "key_name": name, "key_alias": name, "team_id": "lab",
+            "metadata": metadata, "spend": 0, "expires": None, "blocked": False,
+        }  # fmt: skip
+
+    info = {"keys": [key("mine"), key("chat", chat=True), key("services", application="services"),
+                     key("notes", application="notes")]}  # fmt: skip
+    found = keys.read(info, "lab", {"services": "https://services.example.org"})
+    assert [item.name for item in found] == ["mine", "notes"]
