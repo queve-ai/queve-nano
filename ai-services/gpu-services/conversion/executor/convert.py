@@ -35,7 +35,8 @@ from queve_common.executors import Context, Permanent, handler
 from queve_common.texts import texts_of
 
 from .figures import FIGURE_PROMPT, FIGURES_AREA, FIGURES_TOKENS  # noqa: F401 - also for the OCR reading
-from . import figures as figure_text
+from . import figures as figure_text, listings
+from .boxes import page_sizes, top_left
 
 t = texts_of(__file__)
 
@@ -281,6 +282,27 @@ def false_headings(md: str) -> str:
     return FALSE_HEADING.sub(lambda m: m["text"], md)
 
 
+def first_title(md: str, document: dict) -> str:
+    """The Markdown, and the order of its document, with the title that is above everything on the first page before everything: docling
+    may read it after what has a figure or a table, and then it names another section."""
+    pages, top = page_sizes(document), []
+    for name in ("texts", "tables", "pictures"):
+        for n, item in enumerate(document.get(name) or []):
+            prov = (item.get("prov") or [{}])[0]
+            if prov.get("page_no") == 1 and prov.get("bbox") and (item.get("content_layer") or "body") == "body":
+                _, (_, above, _, below) = top_left(pages, prov)
+                top.append((above, below, f"#/{name}/{n}", item))
+    top.sort(key=lambda found: found[0])
+    if len(top) < 2 or top[0][3].get("label") not in ("title", "section_header") or top[0][1] > top[1][0]:
+        return md
+    lines = list(re.finditer(r"^#{1,6} " + re.escape(str(top[0][3].get("text"))) + r"[ \t]*\n?", md, re.M))
+    if len(lines) != 1 or not md[:lines[0].start()].strip():
+        return md
+    children = (document.get("body") or {}).get("children") or []
+    children.sort(key=lambda child: child.get("$ref") != top[0][2])
+    return f"{lines[0][0].strip()}\n\n{md[:lines[0].start()].strip()}\n\n{md[lines[0].end():].lstrip()}"
+
+
 def _convert(ctx: Context):
     name = ctx.params.get("filename") or "document.pdf"
     with ctx.input.open("rb") as f:
@@ -297,6 +319,7 @@ def _convert(ctx: Context):
         raise Permanent("docling could not convert the document: " + ("; ".join(errors)[:300] or status or "empty"))
     md = false_headings(md)
     document = (body.get("document") or {}).get("json_content") or {}
+    md = first_title(listings.keep_shape(ctx.input, md, document), document)
     count = 0
     if ctx.params.get("describe_figures"):
         endpoint = figures_endpoint(ctx)
@@ -318,25 +341,6 @@ def _convert(ctx: Context):
     if ctx.params.get("describe_figures"):
         usage["images"] = count                        # each description is charged
     return out, usage
-
-
-def page_sizes(document: dict) -> dict:
-    return {str(page.get("page_no", key)): [float((page.get("size") or {}).get("width") or 0),
-                                             float((page.get("size") or {}).get("height") or 0)]
-            for key, page in (document.get("pages") or {}).items()}
-
-
-def top_left(pages: dict, prov: dict, bbox: dict | None = None) -> tuple[int, list[float]]:
-    """The page and the box [left, top, right, bottom] of a provenance of docling, in points from the top
-    left corner of the page."""
-    page = int(prov.get("page_no") or 0)
-    bbox = bbox or prov.get("bbox") or {}
-    height = pages.get(str(page), [0, 0])[1]
-    left, right = float(bbox.get("l", 0)), float(bbox.get("r", 0))
-    top, bottom = float(bbox.get("t", 0)), float(bbox.get("b", 0))
-    if str(bbox.get("coord_origin", "BOTTOMLEFT")).upper().startswith("BOTTOM") and height:
-        top, bottom = height - top, height - bottom
-    return page, [round(left, 2), round(min(top, bottom), 2), round(right, 2), round(max(top, bottom), 2)]
 
 
 def elements(document: dict) -> dict:

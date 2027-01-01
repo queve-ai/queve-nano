@@ -474,3 +474,26 @@ def test_the_handlers_write_the_price_of_what_they_read(tmp_path):
     _, usage = handlers.HANDLERS["document.convert"](_ocr_context(tmp_path, httpx.MockTransport(ocr), {
         "filename": "document.pdf", "reading": "full", "prices": EXPERTS}))
     assert usage["price"] == "documents-full" and usage["billed_pages"] == 2
+
+
+def titled(top: int, label: str = "section_header") -> tuple[str, dict]:
+    def item(label, text, above):
+        return {"label": label, "text": text, "prov": [{"page_no": 1, "bbox": {"l": 50, "r": 500, "t": above, "b": above - 12}}]}
+    return "## 2.1 Medidas\n\nTexto.\n\n## Tema 2\n\n## 2.2 Entrega\n\nFin.\n", {
+        "pages": {"1": {"page_no": 1, "size": {"width": 600, "height": 800}}},
+        "texts": [item("section_header", "2.1 Medidas", 700), item("text", "Texto.", 680), item(label, "Tema 2", top),
+                  item("section_header", "2.2 Entrega", 300)],
+        "body": {"children": [{"$ref": f"#/texts/{n}"} for n in range(4)]}}
+
+
+def test_the_title_that_is_above_everything_goes_first():
+    md, document = titled(760)
+    assert documents.first_title(md, document) == "## Tema 2\n\n## 2.1 Medidas\n\nTexto.\n\n## 2.2 Entrega\n\nFin.\n"
+    assert [i["text"] for i in documents.elements(document)["items"]] == ["Tema 2", "2.1 Medidas", "Texto.", "2.2 Entrega"]
+
+
+@pytest.mark.parametrize("top, label", [(500, "section_header"), (705, "section_header"), (760, "text")])
+def test_any_other_order_is_that_of_docling(top, label):
+    """In its place, at the height of another thing (two columns), or a line that is not a title."""
+    md, document = titled(top, label)
+    assert documents.first_title(md, document) == md

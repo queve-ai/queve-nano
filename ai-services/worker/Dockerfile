@@ -88,7 +88,8 @@ ENTRYPOINT ["python", "-m", "executors", "media", "speech", "audio"]
 FROM executor AS exec-documents
 RUN apt-get update \
  && apt-get install -y --no-install-recommends pandoc \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && pip install --no-cache-dir pypdfium2==5.15.2
 COPY --from=documents . executors/documents
 COPY --from=conversion . executors/conversion
 USER worker
@@ -109,7 +110,7 @@ USER root
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core pandoc \
  && rm -rf /var/lib/apt/lists/* \
- && pip install --no-cache-dir pytest==9.2.0
+ && pip install --no-cache-dir pytest==9.2.0 pypdfium2==5.15.2
 COPY executors executors
 COPY --from=media . executors/media
 COPY --from=documents . executors/documents

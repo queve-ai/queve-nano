@@ -3,3 +3,5 @@
 httpx==0.28.1
 PyYAML==6.0.3
 jsonschema==4.26.0
+# The letters of the PDF, to keep the shape of its code (listings.py): also in the image (worker/Dockerfile).
+pypdfium2==5.15.2
