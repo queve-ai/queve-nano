@@ -86,7 +86,7 @@ order = 80
 web = true
 api = true
 feature = "jobs_documents"
-note = "Batches of documents converted to text and summarised, in «My documents» and in a ZIP. Only deferred."
+note = "Batches of documents converted to text and summarised, in the platform and in a ZIP. Only deferred."
 uses = ["chat"]
 
 [[feature]]

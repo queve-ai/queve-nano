@@ -16,16 +16,15 @@ class Command(BaseCommand):
     help = "Says how each service is, and which models it lacks."
 
     def handle(self, *args, **options):
-        platform.start()
         states, models = platform.availability(), platform.adapter().config.models
         rows = [("SERVICE", "STATE", "WHAT IT LACKS")]
         for app in settings.HOSTED_SERVICES:
             for name, said in {**platform.offered(app), **platform.missing(app)}.items():
-                how = states.service(said)
+                how = states.service(said, noticed=False)
                 lacking = []
                 for use in how.lacking:
                     serve = sorted(adapters.serving(use, models))
-                    lacking.append(f"{use.removeprefix('model:')}: " + (", ".join(f"{m} ({OF_A_MODEL[states.of(m)] or 'starting'})" for m in serve)
+                    lacking.append(f"{use.removeprefix('model:')}: " + (", ".join(f"{m} ({OF_A_MODEL[states.of(m)]})" for m in serve)
                                                                        or "no model in SERVICES_MODELS"))
                 state = "worse" if how.state == HERE and how.worse else "waits for a GPU" if how.state == STOPPED and name in CAN_WAIT else SAID[how.state]
                 rows.append((name, state, "; ".join(lacking)))

@@ -76,7 +76,7 @@
   "The parameters are not valid JSON.": "Los parámetros no son JSON válido.",
   "The platform does not let that model be used with the key that pays for this job.": "La plataforma no deja usar ese modelo con la clave que paga este trabajo.",
   "The platform has cancelled the order.": "La plataforma ha cancelado el encargo.",
-  "The platform has had no room to do it in 24 hours. Order it again, if you still want it.": "La plataforma no ha tenido sitio para hacerlo en 24 horas. Vuelve a encargarlo, si todavía lo quieres.",
+  "The platform has had no room to do it in 7 days. Order it again, if you still want it.": "La plataforma no ha tenido sitio para hacerlo en 7 días. Vuelve a encargarlo, si todavía lo quieres.",
   "The platform no longer has what it was ordered.": "La plataforma ya no tiene lo que se le encargó.",
   "The project has already ordered {0} {1} in the last 24 hours, the most per day.": "El proyecto ya ha encargado {0} {1} en las últimas 24 horas, el máximo por día.",
   "The project «{0}» does not allow the use of {1}.": "El proyecto «{0}» no permite usar {1}.",

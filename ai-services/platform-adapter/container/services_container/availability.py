@@ -92,17 +92,17 @@ class Availability:
             return set()
         return {name for name in resources if self.of(self._config.models.get(name, name)) == STOPPED}
 
-    def _use(self, use: str) -> str:
+    def _use(self, use: str, noticed: bool) -> str:
         """How a use is: by the best of the models that serve it."""
-        states = {self.of(model, noticed=True) for model in adapters.serving(use, self._config.models)}
+        states = {self.of(model, noticed) for model in adapters.serving(use, self._config.models)}
         return next((state for state in (HERE, STOPPED) if state in states), MISSING)
 
-    def service(self, said: Mapping[str, Any]) -> State:
+    def service(self, said: Mapping[str, Any], noticed: bool = True) -> State:
         """How a [[service]] of a manifest is."""
         name = str(said["id"])
         uses = [use for use in said.get("uses", ()) if adapters.of_a_model(use) and use != "agent"]
         needed = NEEDED.get(name) or [use for use in uses if use not in said.get("optional_uses", ())]
-        states = {use: self._use(use) for use in uses}
+        states = {use: self._use(use, noticed) for use in uses}
         worst = next((state for state in (MISSING, STOPPED) if state in {states.get(use) for use in needed}), HERE)
         lacking = tuple(use for use, state in states.items() if state != HERE)
         if worst == MISSING:

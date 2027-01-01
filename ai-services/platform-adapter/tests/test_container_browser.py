@@ -303,7 +303,7 @@ def test_an_image_a_voice_and_a_video(files, page, tmp_path, executor):  # noqa:
         shot(page, "19-services-of-media")
         page.get_by_role("link", name="Imágenes").click()
         expect(page.get_by_text("sale sin ninguna marca")).to_be_visible()
-        later = page.get_by_text("Si en 24 horas no lo ha tenido, el encargo falla")
+        later = page.get_by_text("Si en 7 días no lo ha tenido, el encargo falla")
         page.get_by_label("Instrucción").fill("Un faro\nUn puerto")                      # a batch
         expect(later).to_be_visible()
         page.get_by_label("Instrucción").fill("Un faro")

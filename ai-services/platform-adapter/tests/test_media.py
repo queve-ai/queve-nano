@@ -205,8 +205,8 @@ def test_what_the_page_of_each_one_says(eva):
         said = {kind: own.get(f"/api/queve/v1/media/{kind}").json() for kind in ("images", "speech", "transcription", "video", "music")}
     waits = {service["id"]: service["waits"] for service in eva.state()["services"]}
     # Above the whole page, only of what is always made when there is room; of the others, the page says it for what goes in a batch.
-    assert {name for name, text in waits.items() if "Si en 24 horas" in text} == {"video", "music"} and len(waits) == 5
-    assert {kind for kind, found in said.items() if "Si en 24 horas" in found["waits"]} == {"images", "speech"}
+    assert {name for name, text in waits.items() if "Si en 7 días" in text} == {"video", "music"} and len(waits) == 5
+    assert {kind for kind, found in said.items() if "Si en 7 días" in found["waits"]} == {"images", "speech"}
     assert (said["images"]["call"]["max"], said["speech"]["call"]["max"]) == (4, 1000)
     fields = {kind: [f["name"] for f in found["fields"]] for kind, found in said.items()}
     # Nothing here puts the marks that nobody sees: it is said, and no field promises them.
@@ -497,7 +497,8 @@ def test_without_batches_only_what_the_platform_answers_is_offered(tmp_path, exe
         place.people.project(TEAM, "Humanidades", SUBJECT)
         with Browser(place.url) as eva:
             eva.sign_in()
-            assert [service["id"] for service in eva.state()["services"]] == ["transcription", "speech", "image"]
+            services = {service["id"]: service["state"] for service in eva.state()["services"]}
+            assert services == {"transcription": "here", "speech": "here", "image": "here", "video": "missing", "music": "missing"}
             with page(eva, "media") as own:
                 assert own.get("/api/queve/v1/media/video").status_code == 404
                 assert own.get("/api/queve/v1/media/images").json()["waits"] == ""

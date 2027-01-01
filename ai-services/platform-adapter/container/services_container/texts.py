@@ -43,7 +43,7 @@ __getattr__ = constants(t, {
     "WORK_REFUSED": "The platform does not let that model be used with the key that pays for this job.",
     "WORK_UNANSWERED": "The models have not answered in several hours.",
     "WORK_NOT_TAKEN": "The model has not accepted the order: {}",
-    "WORK_WITHOUT_ROOM": "The platform has had no room to do it in 24 hours. Order it again, if you still want it.",
+    "WORK_WITHOUT_ROOM": "The platform has had no room to do it in 7 days. Order it again, if you still want it.",
     "WORK_STOPPED_THERE": "The platform has cancelled the order.",
     "WORK_LOST": "The platform no longer has what it was ordered.",
     "WORK_WITHOUT_TOOL": "«{}» is missing here, which does that step: whoever administers this place adds it.",

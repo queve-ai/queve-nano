@@ -12,7 +12,7 @@ They are five of the [AI services](ai-services.md): open a project and the tab *
 
 Everything that you make is also in [*Jobs*](ai-services.md#what-takes-time-the-jobs), for 7 days.
 
-**Some of them can wait for hours.** The page says it before you order: the platform does it when it has room. If it has none in 24 hours, the job fails, and you can order it again.
+**Some of them can wait for hours.** The page says it before you order: the platform does it when it has room. If it has none in 7 days, the job fails, and you can order it again.
 
 ## Images
 
