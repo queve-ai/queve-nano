@@ -364,5 +364,5 @@ def test_it_starts_without_django():
 @pytest.mark.parametrize("status", [503, 403])
 def test_a_model_that_is_stopped_is_said_as_such(status):
     found = httpx.Response(status, json={"error": {"message": "litellm.PermissionDeniedError: Model is blocked"}})
-    with pytest.raises(Unavailable, match="está parado"):
+    with pytest.raises(Unavailable, match="no hay ninguna GPU con ese modelo"):
         adapter.Adapter.refusal(None, found, "", own=False)

@@ -25,7 +25,22 @@ PASSWORD, KEPT = "ofthetests", "queve-integration-db"
 
 
 def _docker(*args: str, **more) -> str:
-    return subprocess.run(["docker", *args], check=True, capture_output=True, text=True, **more).stdout
+    done = subprocess.run(["docker", *args], capture_output=True, text=True, **more)
+    if done.returncode:
+        raise RuntimeError(f"docker {args[0]}: {done.stderr.strip()[-600:]}")
+    return done.stdout
+
+
+def _start(name: str, *args: str) -> None:
+    """In a port that is free. The other tests look for theirs at the same time, and one may take it first."""
+    for again in (True, True, False):
+        try:
+            _docker("run", "-d", "--name", name, *args)
+            return
+        except RuntimeError as e:
+            if not again or not any(text in str(e) for text in ("address already in use", "port is already allocated")):
+                raise
+            subprocess.run(["docker", "rm", "--force", name], capture_output=True)
 
 
 def _port(name: str) -> int:
@@ -54,7 +69,7 @@ def own() -> Iterator[str]:
     spec = yaml.load((CONTAINER / "compose.yaml").read_text(), Loader)["services"]["database"]      # noqa: S506 - it is a SafeLoader
     name = f"queve-adapter-tests-{uuid.uuid4().hex[:8]}"
     try:
-        _docker("run", "-d", "--name", name, "-e", f"POSTGRES_PASSWORD={PASSWORD}", "-p", "127.0.0.1::5432", "--tmpfs", "/var/lib/postgresql/data",
+        _start(name, "-e", f"POSTGRES_PASSWORD={PASSWORD}", "-p", "127.0.0.1::5432", "--tmpfs", "/var/lib/postgresql/data",
                 "-v", f"{CONTAINER / 'database.sh'}:/docker-entrypoint-initdb.d/10-services.sh:ro", spec["image"], "-c", "fsync=off")
         ready = spec["healthcheck"]["test"][1].split()
         for _ in range(120):
