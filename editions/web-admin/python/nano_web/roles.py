@@ -169,11 +169,14 @@ async def lock(connection: Connection, project: str) -> None:
 
 
 async def keep_an_owner(connection: Connection, project: str, person: str) -> None:
+    """The project of an application of before 0.13 has none until an administrator says it."""
     rows = await connection.execute(
-        "SELECT 1 FROM places WHERE project = %s AND role = 'owner' AND person <> %s LIMIT 1",
-        (project, person),
+        "SELECT bool_or(person = %(person)s) AS theirs, count(*) AS owners FROM places"
+        " WHERE project = %(project)s AND role = 'owner'",
+        {"project": project, "person": person},
     )
-    if not await rows.fetchone():
+    row = await rows.fetchone()
+    if row and row["theirs"] and row["owners"] == 1:
         raise LastOwnerError(project)
 
 
@@ -239,9 +242,12 @@ async def set_rules(pool: Pool, project: str, new: Rules) -> None:
         )
 
 
-async def consumers(pool: Pool, project: str) -> set[str]:
+async def consumers(pool: Pool, project: str, *, without_their_own: bool = False) -> set[str]:
+    """`without_their_own`: only the ones that have the limit of all of them."""
     async with pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT person FROM places WHERE project = %s AND role = 'consumer'", (project,)
+            "SELECT person FROM places WHERE project = %s AND role = 'consumer'"
+            " AND (credit IS NULL OR NOT %s)",
+            (project, without_their_own),
         )
         return {row["person"] async for row in rows}

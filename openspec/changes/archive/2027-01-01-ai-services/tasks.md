@@ -8,6 +8,7 @@
 - [x] The models that the keys of the consumers can use
 - [x] What a team makes, seen by its owners and editors
 - [x] How each service is, by the models that answer now
+- [x] Owners for the projects of the applications
 - [x] Projects that people join by themselves
 - [x] The copies of their volumes
 - [x] The documentation of users, administrators and developers

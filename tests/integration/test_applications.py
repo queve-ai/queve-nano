@@ -267,69 +267,135 @@ def test_an_open_project(
     assert name in service.projects(bob), "he was added by somebody"
 
 
-def test_its_own_project(
-    public: httpx2.Client, admin: httpx2.Client, stack: Stack,
+OWNER = ("--owner", "alice@example.org")
+
+
+def test_its_own_project(  # noqa: PLR0913, PLR0915, PLR0917
+    public: httpx2.Client, admin: httpx2.Client, stack: Stack, nano: Nano,
     register: Callable[..., Application], name: str,
 ) -> None:  # fmt: skip
-    """The credits are of the application, so nobody is asked, and they are only for it."""
+    """Alice manages it, as any other project, and only the application spends it."""
     price = 0.00001  # credits for a request, at least
-    limits = ("--own-project", "--each-user", str(price), "--budget", "50")
+    limits = ("--own-project", "--each-user", str(price), "--budget", "50", *OWNER)
     application = register(name, "--third-party", *limits)
     other = register(f"other-{name}", "--projects", "all")
+    team = admin.get("/team/info", params={"team_id": name}).json()["team_info"]
+    assert team["max_budget"] == 50
 
-    # Without accepting anything, nor being a member before.
-    alice, bob = application.token("alice"), application.token("bob")
-    found = application.projects(alice)
-    assert set(found) == {name}
-    assert (found[name]["limit"], found[name]["role"], found[name]["personal"]) == (
-        price, None, False,
-    )  # fmt: skip
-    assert found[name]["limit_reset"]
-    assert admin.get("/team/info", params={"team_id": name}).json()["team_info"]["max_budget"] == 50
-
-    # One uses up theirs, and the others do not notice it.
-    key = application.key(alice, name).raise_for_status().json()["key"]
-    _, rejected = first_rejection(public, [key])
-    assert rejected.json()["error"]["type"] == "budget_exceeded"
-    assert chat(public, application.key(bob, name).json()["key"], "Hello").status_code == 200
-
-    # What changes is for who was already in it too, and what is not said stays as it was.
-    application.register("--own-project", "--each-user", "3")
-    assert application.projects(alice)[name]["limit"] == 3
-    assert admin.get("/team/info", params={"team_id": name}).json()["team_info"]["max_budget"] == 50
-    key = application.key(alice, name).json()["key"]
-    assert chat(public, key, "Hello").status_code == 200
-
-    # Neither another application, nor alice, can spend it in something else.
-    assert name not in other.projects(other.token("alice"))
+    # Bob uses it when she adds him, and not before.
+    bob = application.token("bob")
+    person = {"X-Person-Token": bob}
+    answer = application.http.get("/applications/projects", headers=person)
+    assert problem(answer) == (403, "not_allowed")
+    origin, path = {"Origin": stack.base_url}, f"/portal/projects/{name}"
     with enter(stack, "alice") as browser:
-        page = browser.http.get("/portal")
-        assert "/portal/projects/personal-" in page.text
-        assert name not in page.text
-        path = f"/portal/projects/{name}"
-        assert browser.http.get(path).status_code == 404
-        origin, form = {"Origin": stack.base_url}, {"name": "mine", "days": "30"}
-        answer = browser.http.post(f"{path}/keys", headers=origin, data=form)
-        assert answer.status_code == 404
+        assert name in browser.http.get("/portal").text
+        form = {"emails": "bob@example.org", "role": "consumer"}
+        added = browser.http.post(f"{path}/members", headers=origin, data=form)
+        assert added.status_code == 303
+        found = application.projects(bob)
+        assert set(found) == {name}
+        assert (found[name]["limit"], found[name]["role"]) == (price, "consumer")
+        assert found[name]["limit_of"] == "person"
 
+        key = application.key(bob, name).raise_for_status().json()["key"]
+        _, rejected = first_rejection(public, [key])
+        assert rejected.json()["error"]["type"] == "budget_exceeded"
+        # She gives more to all of them, and he goes on.
+        rules = browser.http.post(f"{path}/consumers", headers=origin, data={"limit": "3"})
+        assert rules.status_code == 303
+        assert application.projects(bob)[name]["limit"] == 3
+        assert chat(public, application.key(bob, name).json()["key"], "Hello").status_code == 200
+
+        # Nobody spends it in something else, nor she deletes it under the application.
+        form = {"name": "mine", "days": "30"}
+        assert browser.http.post(f"{path}/keys", headers=origin, data=form).status_code == 404
+        assert browser.http.get(f"{path}/delete").status_code == 404
+        assert "AI services that they can use" not in browser.http.get(f"{path}/members").text
+    assert name not in other.projects(other.token("alice"))
+    with enter(stack, "bob") as browser:
+        assert name not in browser.http.get("/portal").text
+        assert browser.http.get(path).status_code == 404
+
+    # What is not said stays as it was.
     output = application.register("--own-project", "--budget", "none")
     assert "no limit for all of them" in output
     team = admin.get("/team/info", params={"team_id": name}).json()["team_info"]
     assert team["max_budget"] is None
+    assert application.projects(bob)[name]["limit"] == 3
+    application.register("--own-project", "--owner", "bob@example.org")
+    assert "bob@example.org\towner" in nano("projects", "people", name)
 
     # It is not lost with the application, and it goes on if it comes back.
-    uid = application.projects(alice)[name]["uid"]
+    uid = application.projects(bob)[name]["uid"]
     application.remove()
     found_secret = re.search(r"(?m)^client_secret: (\S+)$", application.register("--own-project"))
     assert found_secret
     application.secret = found_secret[1]
     application.http.auth = (name, application.secret)
-    assert application.projects(application.token("alice"))[name]["uid"] == uid
+    assert application.projects(application.token("bob"))[name]["uid"] == uid
 
     # If it is going to spend what is of each person, they are asked.
     application.register("--projects", "personal")
     with pytest.raises(AssertionError, match="form"):
         application.sign_in("alice")
+
+
+def test_an_application_from_before_its_project_had_owners(  # noqa: PLR0913, PLR0917
+    public: httpx2.Client, admin: httpx2.Client, stack: Stack, nano: Nano,
+    register: Callable[..., Application], name: str,
+) -> None:  # fmt: skip
+    """Who used it goes on, with their limit and what they had spent."""
+    application = register(name, "--third-party", "--own-project", "--each-user", "2", *OWNER)
+    bob = application.token("bob")
+    (who,) = [
+        user["user_id"] for user in admin.get("/user/list").json()["users"]
+        if user["user_alias"] == "bob@example.org"
+    ]  # fmt: skip
+    # As 0.12 left it.
+    admin.post("/team/delete", json={"team_ids": [name]}).raise_for_status()
+    old = {
+        "team_id": name, "team_alias": name, "metadata": {"application": name}, "max_budget": 50,
+        "budget_duration": "7d", "team_member_budget": 0.00001, "team_member_budget_duration": "7d",
+    }  # fmt: skip
+    admin.post("/team/new", json=old).raise_for_status()
+    member = {"team_id": name, "member": {"role": "user", "user_id": who}}
+    admin.post("/team/member_add", json=member).raise_for_status()
+
+    def database(sql: str) -> str:
+        return stack.compose(
+            "exec", "-T", "postgres", "psql", "-tA", "-U", "nano", "-d", "nano", "-c", sql
+        )
+
+    for table in ("places", "consumers", "left_out", "invitations"):
+        database(f"DELETE FROM {table} WHERE project = '{name}'")  # noqa: S608
+    database(f"UPDATE applications SET rules = '{{bob@example.org}}' WHERE name = '{name}'")  # noqa: S608
+    code = (
+        "import asyncio; from nano.database import create_pool; from nano.gateway import administer"
+        "; from nano_web import moving; from nano_web.settings import Settings; S = Settings()\n"
+        "async def run():\n"
+        "    async with create_pool(S.database_url) as pool, administer(S) as g:\n"
+        "        await moving.move_all(g, pool); await moving.move_all(g, pool)\n"
+        "asyncio.run(run())"
+    )
+    stack.compose("exec", "-T", "web", "python", "-c", code)
+
+    found = application.projects(bob)[name]
+    assert (found["role"], found["limit"], found["limit_of"]) == ("consumer", 0.00001, "person")
+    key = application.key(bob, name).json()["key"]
+    _, rejected = first_rejection(public, [key])
+    assert rejected.json()["error"]["type"] == "budget_exceeded"
+    # An administrator says whose it is, and then it is as any other.
+    nano("projects", "role", name, "alice@example.org", "owner")
+    nano("projects", "open", name, "--allow", "bob@example.org", "--each-user", "4")
+    assert application.projects(bob)[name]["limit"] == 4
+    # The limit of before no longer counts.
+    key = application.key(bob, name).json()["key"]
+    assert [chat(public, key, "Hello").status_code for _ in range(3)] == [200] * 3
+    answer = application.http.get(
+        "/applications/projects", headers={"X-Person-Token": application.token("alice")}
+    )
+    assert answer.json()["projects"][0]["role"] == "owner"
 
 
 @pytest.fixture
@@ -366,7 +432,8 @@ def provider(stack: Stack, keycloak: Keycloak) -> Iterator[Callable[..., None]]:
 def test_who_can_use_it(
     keycloak: Keycloak, register: Callable[..., Application], nano: Nano, name: str
 ) -> None:
-    application = register(f"who-{name}", "--third-party", "--own-project", "--each-user", "1")
+    application = register(f"who-{name}", "--third-party", "--own-project", "--each-user", "1",
+                           "--owner", "carol@example.org", "--allow", "any")  # fmt: skip
     alice, bob = application.token("alice"), application.token("bob")
 
     def can(token: str) -> bool:
@@ -413,7 +480,7 @@ def test_what_the_provider_sends(
     provider("groups", f"teachers-{name}", member="alice")
     provider("department", "Physics")
     group = ("--own-project", "--allow", f"group:teachers-{name}")
-    application = register(f"sso-{name}", "--third-party", *group, "--each-user", "1")
+    application = register(f"sso-{name}", "--third-party", *group, "--each-user", "1", *OWNER)
 
     def sso(username: str) -> list[str]:
         (who,) = Keycloak(stack).admin.get(

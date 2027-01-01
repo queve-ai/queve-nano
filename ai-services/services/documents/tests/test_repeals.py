@@ -86,3 +86,20 @@ def test_what_is_repealed_is_not_searched(client, world, norms, collection):
     assert search.scope_versions(who, collections=[collection], documents=[old.pk]) == [old.current_version_id]
     Document.objects.filter(pk=old.pk).update(in_force=False)
     assert search.scope_versions(who, collections=[collection], documents=[old.pk]) == []
+
+
+STAFF = "## REAL DECRETO POR EL QUE SE APRUEBA EL ESTATUTO DEL PERSONAL INVESTIGADOR EN FORMACIÓN\n\n"
+
+
+def test_two_with_almost_the_same_name(norms, collection):
+    """One repeals a third one, which is not here and was called the same; and the other one is later."""
+    norms("Estatuto (RD 1251-2024, que modifica el RD 103-2019)", STAFF + "Se modifica el artículo 2.")
+    norms("Estatuto (RD 103-2019)", STAFF + "Queda derogado el Real Decreto 63/2006, de 27 de enero, por el que se aprueba el Estatuto del personal investigador en formación.")
+    assert seem(collection) == []
+    norms("Estatuto (RD 63-2006)", STAFF + "Este real decreto regula las ayudas.")
+    assert seem(collection) == [("Estatuto (RD 63-2006)", "Estatuto (RD 103-2019)")]
+
+
+def test_none_is_repealed_by_one_from_before(norms, collection):
+    norms("doc 2030", OLD), norms("doc 2024", NEW)
+    assert seem(collection) == []

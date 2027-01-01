@@ -12,6 +12,7 @@ import math
 import os
 import re
 import sys
+from dataclasses import replace
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any
@@ -21,7 +22,7 @@ import httpx2
 from nano.database import Pool, create_pool
 from nano.gateway import PAGE, Gateway, administer
 
-from nano_web import access
+from nano_web import access, members, opening, roles
 from nano_web.applications import ALL, ANYWHERE, PERSONAL
 from nano_web.limits import WEEK
 from nano_web.people import budget, identifier, read_people
@@ -83,11 +84,16 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     )  # fmt: skip
     where.add_argument(
         "--own-project", action="store_true",
-        help="it spends its own credits, and not the ones of each person, who is not asked",
+        help="it spends its own project, whose owners manage it, and nobody else spends it",
+    )  # fmt: skip
+    add.add_argument(
+        "--owner", action="append", metavar="EMAIL",
+        help="with --own-project: who manages its people and their limits. Repeat it for more",
     )  # fmt: skip
     add.add_argument(
         "--each-user", type=budget, metavar="CREDITS",
-        help="with --own-project: the most that each person can spend each week",
+        help="with --own-project: the most that each consumer can spend each week. Its owners can"
+        " change it",
     )  # fmt: skip
     add.add_argument(
         "--budget", type=whole_budget, metavar="CREDITS",
@@ -97,7 +103,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "--allow", action="append", type=rule, metavar="RULE",
         help="who can use it: ana@example.org, @example.org, group:teachers, or department=physics,"
         " which the provider of the organization sends. Repeat it for more: one is enough."
-        f" {access.ANYBODY} for everybody, as at the beginning",
+        f" {access.ANYBODY} for everybody, as at the beginning. With --own-project, at the"
+        " beginning only the people of its project",
     )  # fmt: skip
     add.add_argument(
         "--callback",
@@ -284,45 +291,58 @@ async def end_keys(settings: Settings, application: str) -> None:
             await gateway.post("/key/delete", {"keys": found})
 
 
-async def write_project(gateway: Gateway, args: argparse.Namespace) -> bool:
-    """Create the project of an application, or change its limits. Return if it has one for all."""
+async def write_project(
+    gateway: Gateway, pool: Pool, settings: Settings, args: argparse.Namespace
+) -> bool:
+    """Create the project of an application, or change what is said of it. Return if it has a limit
+    for all of them together."""
+    from nano_web import projects  # noqa: PLC0415 - it also uses this one
+
     answer = await gateway.client.get("/team/info", params={"team_id": identifier(args.name)})
     found = None
+    whole = None if args.budget == math.inf else args.budget
     if answer.status_code != HTTPStatus.NOT_FOUND:
         found = answer.raise_for_status().json()["team_info"]
         if (found["metadata"] or {}).get("application") != args.name:
             message = f"The project {args.name} already exists, and is something else."
             raise ValueError(message)
-    elif args.each_user is None:
-        message = "Write also what each person can spend each week, such as --each-user 2"
+        if args.budget is not None:
+            body = {"team_id": args.name, "max_budget": whole, "budget_duration": WEEK}
+            await gateway.post("/team/update", body)
+    elif args.each_user is None or not args.owner:
+        message = (
+            "Write also what each person can spend each week and who manages its project, such as"
+            " --each-user 2 --owner ana@example.org"
+        )
         raise ValueError(message)
-    limits: dict[str, Any] = {}
-    if args.each_user is not None:
-        # LiteLLM keeps it once for all the members, also for the next ones.
-        limits |= {"team_member_budget": args.each_user, "team_member_budget_duration": WEEK}
-    if args.budget is not None:
-        whole = None if args.budget == math.inf else args.budget
-        limits |= {"max_budget": whole, "budget_duration": WEEK}
+    else:
+        await projects.create_project(
+            argparse.Namespace(
+                id=args.name, name=args.name, budget=whole, owner=args.owner, model=[], label=[],
+                trusted_nodes=False, application=args.name,
+            ),
+            settings,
+        )  # fmt: skip
     if found:
-        if limits:
-            await gateway.post("/team/update", {"team_id": args.name, **limits})
-        return bool((found | limits)["max_budget"])
-    project = {
-        "team_id": args.name, "team_alias": args.name, "budget_duration": WEEK,
-        "metadata": {"application": args.name},
-        # Nobody spends it in something else.
-        "team_member_permissions": ["/key/info"],
-    }  # fmt: skip
-    await gateway.post("/team/new", project | limits)
-    return bool(limits.get("max_budget"))
+        for email in args.owner or []:
+            asked = argparse.Namespace(id=args.name, email=email, role=roles.Role.OWNER)
+            await projects.give_role(asked, settings, pool)
+    if args.each_user is not None:
+        rules = replace(await roles.rules(pool, args.name), credit=args.each_user)
+        await members.set_rules(settings, pool, args.name, rules, "the administrator")
+    if args.allow is not None:
+        await opening.set_rules(pool, args.name, list(dict.fromkeys(args.allow)))
+    if args.budget is None and found:
+        return found["max_budget"] is not None
+    return whole is not None
 
 
 def check(args: argparse.Namespace) -> None:
     if args.own_project and args.trusted is not None:
         message = "With --own-project nobody is asked, so --trusted and --no-trusted say nothing."
         raise ValueError(message)
-    if not args.own_project and (args.each_user, args.budget) != (None, None):
-        message = "--each-user and --budget are only for an application with --own-project."
+    if not args.own_project and (args.each_user, args.budget, args.owner) != (None, None, None):
+        message = "--each-user, --budget and --owner are only for one with --own-project."
         raise ValueError(message)
 
 
@@ -362,11 +382,14 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool, identity
             raise ValueError(message)
         if args.own_project:
             async with administer(settings) as gateway:
-                args.whole = await write_project(gateway, args)
+                args.whole = await write_project(gateway, pool, settings, args)
+            args.allow = (await roles.rules(pool, args.name)).open
         # What is not said stays as it was.
         before = known or {"rules": [], "sources": [], "trusted": False}
         args.allow = before["rules"] if args.allow is None else args.allow
         args.allow = [] if access.ANYBODY in args.allow else list(dict.fromkeys(args.allow))
+        # Who can use one with its own project is in the project: see `opening.py`.
+        rules = [] if args.own_project else args.allow
         args.sources = before["sources"] if args.sources is None else args.sources
         args.trusted = before["trusted"] if args.trusted is None else args.trusted
         # First here: if the rest fails, repeating the command ends it.
@@ -381,7 +404,7 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool, identity
                 args.url,
                 projects,
                 args.own_project,
-                args.allow,
+                rules,
                 args.sources,
                 args.trusted,
             ),
@@ -452,6 +475,9 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                     where = "its own project" if row["own_project"] else ",".join(row["projects"])
                     sources = ",".join(row["sources"]) or "internal network"
                     who = " or ".join(row["rules"]) or "everybody"
+                    if row["own_project"]:
+                        opened = (await roles.rules(pool, row["name"])).open
+                        who = " or ".join(["the people of its project", *opened])
                     print(row["name"], row["url"], where, sources, asked, who,
                           sep="\t")  # fmt: skip
             return
@@ -461,7 +487,7 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
             own = await remove(settings, pool, identity, args.name)
             print(f"Application removed: {args.name}")
             if own:
-                print(f"Its project, {args.name}, is still in LiteLLM, with what was spent.")
+                print(f"Its project, {args.name}, is still there, with its people and its spend.")
             return
         if args.action == "secret":
             await exists(pool, args.name)
@@ -484,6 +510,7 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
             "\nIt receives the name and the email of who signs in, and the platform does not ask"
             " them: the application has to tell them."
         )
+        print(f"\nIts owners manage its people in {settings.base_url}/portal/projects/{args.name}")
         if not args.whole:
             print(
                 "There is no limit for all of them together. For safety, write one, such as"

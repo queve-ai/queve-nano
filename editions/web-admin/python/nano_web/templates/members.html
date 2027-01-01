@@ -80,7 +80,7 @@
 <p class="help">{{ _("Empty, each one can spend all that is left of the project. You can give another limit to one of them.") }}</p>
 {% set later = ["documents", "image", "speech", "transcription", "music", "video"] %}
 {% macro how(state, waits) %}{% if state == "missing" %} <span class="muted">{{ _("This platform has no model for this.") }}</span>{% elif state == "stopped" %} <span class="muted">{{ _("No GPU has this model now. What they order is done when there is one.") if waits else _("No GPU has this model now.") }}</span>{% endif %}{% endmacro %}
-{% if offered %}
+{% if offered and not project.application %}
 {% set titles = {"chat": _("The chat of the project"), "documents": _("Documents"), "image": _("Images"), "speech": _("Speech"), "transcription": _("Transcription"), "music": _("Music"), "video": _("Video"), "examples": _("The example services")} %}
 <fieldset class="roles">
 <legend>{{ _("AI services that they can use") }}</legend>
@@ -90,6 +90,7 @@
 <p class="help">{{ _("They can always use the experts and the notebooks that are shared with the project. What you do not choose, they neither see nor can use. In their personal projects they have everything.") }}</p>
 </fieldset>
 {% endif %}
+{% if not project.application %}
 <fieldset class="roles">
 <legend>{{ _("Models by the API, for their programs") }}</legend>
 <label><input type="checkbox" name="have_keys" value="yes"{% if rules.have_keys %} checked{% endif %}> {{ _("They can create keys") }}</label>
@@ -99,8 +100,11 @@
 <label><input type="checkbox" name="models" value="{{ name }}"{% if name in rules.models %} checked{% elif of_models[name] == "missing" %} disabled{% endif %}> {{ kinds[name] }}{{ how(of_models[name], false) }}</label>
 {% endfor %}
 </fieldset>
+{% endif %}
 <button>{{ _("Save") }}</button>
 </form>
+{% if not project.application %}
 <h2>{{ _("Delete the project") }}</h2>
 <p><a class="button secondary" href="{{ address }}/delete">{{ _("Delete it…") }}</a></p>
+{% endif %}
 {% endblock %}

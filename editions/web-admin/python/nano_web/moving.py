@@ -1,4 +1,5 @@
-"""The members of the projects from before 0.12, which were only in LiteLLM.
+"""The members of the projects from before 0.12, which were only in LiteLLM, and the ones of the
+applications with their own project, from before 0.13.
 
 Each project is moved once, and if something fails, it is tried again from the beginning. They stay
 in the team of LiteLLM, because taking somebody out deletes their keys.
@@ -10,7 +11,7 @@ from dataclasses import dataclass
 from nano.database import Pool
 from nano.gateway import PAGE, Gateway, Row
 
-from nano_web import limits, roles
+from nano_web import access, limits, roles
 
 log = logging.getLogger("nano.moving")
 
@@ -48,9 +49,44 @@ def read(info: Row) -> list[Member]:
 
 
 def is_shared(team: Row) -> bool:
-    """The personal ones and the ones of the applications stay as they are."""
-    metadata = team["metadata"] or {}
-    return not metadata.get("personal") and not metadata.get("application")
+    """The personal ones stay as they are."""
+    return not (team["metadata"] or {}).get("personal")
+
+
+async def move_application(gateway: Gateway, pool: Pool, project: str, application: str) -> None:
+    """Who used it goes on, as a consumer that joined by themselves, with the same limit. It has no
+    owner until an administrator says who it is."""
+    info = await gateway.get("/team/info", team_id=project)
+    shared = info["team_info"].get("team_member_budget_table") or {}
+    limit = shared.get("max_budget")
+    found = [member for member in read(info) if member.id]
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT rules FROM applications WHERE name = %s", (application,)
+        )
+        row = await rows.fetchone()
+    # Without rules, everybody could use it.
+    opened = [] if row is None else row["rules"] or [access.ANYBODY]
+    rules = roles.Rules(credit=limit)
+    await limits.prepare(gateway, project, rules)
+    for member in found:
+        await roles.add(pool, project, member.id, member.email, roles.Role.CONSUMER, by_rule=True)
+        if place := await roles.find(pool, project, member.id):
+            await limits.apply(gateway, place, member.spend)
+        # The one of before would count twice.
+        body = {"team_id": project, "user_id": member.id, "max_budget_in_team": None}
+        await gateway.post("/team/member_update", body)
+    async with pool.connection() as connection, connection.transaction():
+        await connection.execute(
+            "UPDATE applications SET rules = '{}' WHERE name = %s", (application,)
+        )
+        # The last thing, because it says that it is done.
+        await connection.execute(
+            "INSERT INTO consumers (project, credit, open) VALUES (%s, %s, %s)"
+            " ON CONFLICT DO NOTHING",
+            (project, limit, opened),
+        )
+    log.info("Application %s: %d people moved", application, len(found))
 
 
 async def move(gateway: Gateway, pool: Pool, project: str) -> None:
@@ -84,4 +120,7 @@ async def move_all(gateway: Gateway, pool: Pool) -> None:
     for team in await gateway.pages("/v2/team/list", "teams", page_size=str(PAGE)):
         project = team["team_id"]
         if is_shared(team) and project not in done:
-            await move(gateway, pool, project)
+            if application := (team["metadata"] or {}).get("application"):
+                await move_application(gateway, pool, project, application)
+            else:
+                await move(gateway, pool, project)

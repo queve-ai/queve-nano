@@ -202,15 +202,7 @@ def limit(info: Row, own: Row | None) -> Row:
 
 
 async def own_limit(gateway: Gateway, info: Row, person: str) -> Row | None:
-    """The projects of the applications have their people in LiteLLM, and the shared ones not."""
-    project = info["team_id"]
-    if (info["metadata"] or {}).get("application"):
-        found = await gateway.get("/team/info", team_id=project)
-        for member in found["team_memberships"]:
-            if member["user_id"] == person:
-                return {**(member.get("litellm_budget_table") or {}), "spend": member["spend"]}
-        return None
-    return await limits.read(gateway, project, person)
+    return await limits.read(gateway, info["team_id"], person)
 
 
 async def describe(
@@ -231,7 +223,6 @@ async def describe(
         "uid": unique(info),
         "name": info["team_alias"] or project,
         "personal": personal,
-        # Nobody has one in the project of an application.
         "role": role,
         # For the applications that were made before the roles. Remove it in 0.13.
         "owner": role is roles.Role.OWNER,
@@ -243,28 +234,21 @@ async def describe(
 
 
 async def projects_of(
-    gateway: Gateway, pool: Pool, person: str, *, service: bool = False
+    gateway: Gateway, pool: Pool, person: str, *, service: bool = False, own: str | None = None
 ) -> tuple[list[Row], list[Row], dict[str, roles.Mine]]:
     """Their projects and their keys. What a consumer cannot spend with a key is only for the
-    services of this platform: they keep the key, and the person never sees it."""
+    services of this platform: they keep the key, and the person never sees it. And so does an
+    application with its own project: `own`."""
     mine = {
         project: found
         for project, found in (await roles.mine(pool, person)).items()
-        if found.can_have_keys or service
+        if found.can_have_keys or service or project == own
     }
     info, shared = await asyncio.gather(
         gateway.info(person), asyncio.gather(*(gateway.team(project) for project in mine))
     )
     # In LiteLLM there are still the people of before of the shared ones.
-    others = [
-        team
-        for team in info["teams"]
-        if team["team_id"] == people.PERSONAL + person
-        or (
-            (team["metadata"] or {}).get("application")
-            and any(member["user_id"] == person for member in team["members_with_roles"])
-        )
-    ]
+    others = [team for team in info["teams"] if team["team_id"] == people.PERSONAL + person]
     return [*others, *(team for team in shared if team)], info["keys"], mine
 
 
@@ -293,17 +277,20 @@ async def own_projects(
         await people.welcome(gateway, settings, person)
     await people.accept(gateway, request.app.state.pool, person)
     await opening.leave(settings, gateway, request.app.state.pool, person)
+    own = caller.application if caller.own_project else None
+    pool = request.app.state.pool
+    if own and not await roles.find(pool, own, person.id):
+        if own not in await opening.offered(settings, pool, person, own):
+            message = "This person cannot use this application: an owner of its project adds them."
+            raise ApplicationError(403, "not_allowed", message)
+        await opening.join(gateway, pool, own, person)
     teams, own_keys, mine = await projects_of(
-        gateway, request.app.state.pool, person.id, service=caller.service
+        gateway, pool, person.id, service=caller.service, own=own
     )
     if caller.service:
         offered = await opening.offered(settings, request.app.state.pool, person)
         found = await asyncio.gather(*(gateway.team(project) for project in offered))
         teams, mine = [*teams, *(team for team in found if team)], {**mine, **offered}
-    if caller.own_project and not spendable(caller, person.id, teams):
-        await people.join(gateway, caller.application, person.id)
-        log.info("Person %s: uses the application %s", person.id, caller.application)
-        teams, own_keys, mine = await projects_of(gateway, request.app.state.pool, person.id)
     return spendable(caller, person.id, teams), own_keys, mine
 
 
@@ -431,8 +418,12 @@ async def check_people(request: Request) -> Response:
                 return {"id": name, "active": False, "allowed": False, "projects": []}
             if not await access.allowed(reader, caller.rules, person):
                 return {"id": name, "active": True, "allowed": False, "projects": []}
+            pool, own = request.app.state.pool, caller.application if caller.own_project else None
+            if own and not await roles.find(pool, own, name):
+                allowed = own in await opening.offered(settings, pool, person, own)
+                return {"id": name, "active": True, "allowed": allowed, "projects": []}
             all_of_them, _, _ = await projects_of(
-                gateway, request.app.state.pool, name, service=caller.service
+                gateway, pool, name, service=caller.service, own=own
             )
             teams = spendable(caller, name, all_of_them)
             found = [{"id": team["team_id"], "uid": unique(team)} for team in teams]

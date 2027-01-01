@@ -5,6 +5,8 @@ So here each one has its name: one for who has no limit, which is also needed fo
 start again every week, one for all the consumers, and one for who has a limit of their own.
 """
 
+import asyncio
+from collections.abc import Collection
 from http import HTTPStatus
 
 from nano.gateway import Gateway, Row
@@ -12,6 +14,8 @@ from nano.gateway import Gateway, Row
 from nano_web import roles
 
 WEEK = "7d"
+AT_ONCE = 10
+MOST = 1000  # some seconds. In a project with more, they wait for that minute
 EXISTS = {HTTPStatus.BAD_REQUEST, HTTPStatus.CONFLICT, HTTPStatus.INTERNAL_SERVER_ERROR}
 UNKNOWN = {HTTPStatus.BAD_REQUEST, HTTPStatus.NOT_FOUND}
 
@@ -29,6 +33,22 @@ async def write(gateway: Gateway, name: str, credit: float | None) -> None:
     await gateway.post("/budget/new", body, allow=EXISTS)
     # If it neither existed nor could be created, this fails.
     await gateway.post("/budget/update", body)
+
+
+async def remind(gateway: Gateway, project: str, people: Collection[str]) -> None:
+    """LiteLLM remembers the limit of each person for a minute, and who had spent all of it would go
+    on rejected after the owner gives more. Saying again which one is theirs, it forgets it."""
+    if len(people) > MOST:
+        return
+    gate = asyncio.Semaphore(AT_ONCE)
+
+    async def one(person: str) -> None:
+        async with gate:
+            body: Row = {"user_id": roles.payer(project, person), "budget_id": consumers(project)}
+            # Who has not spent anything yet is not there.
+            await gateway.post("/customer/update", body, allow=UNKNOWN)
+
+    await asyncio.gather(*(one(person) for person in people))
 
 
 async def prepare(gateway: Gateway, project: str, rules: roles.Rules) -> None:

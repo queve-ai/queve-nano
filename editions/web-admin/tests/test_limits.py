@@ -1,5 +1,11 @@
 """Which limit an application hears: the one that ends first, and the one of the person."""
 
+import asyncio
+import json
+
+import httpx2
+from nano.gateway import Gateway
+from nano_web import limits
 from nano_web.applications import limit
 
 PROJECT = {"max_budget": 50, "spend": 10, "budget_reset_at": "2027-01-04"}
@@ -23,3 +29,25 @@ def test_without_one_of_their_own() -> None:
         found = limit(PROJECT, own)
         assert (found["limit_of"], found["person_limit"]) == ("project", None)
     assert limit({"max_budget": None, "spend": 1}, None)["limit_of"] is None
+
+
+def test_who_had_spent_all_of_it_goes_on_at_once_when_the_owner_gives_more() -> None:
+    asked: list[dict[str, str]] = []
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        asked.append(json.loads(request.content))
+        return httpx2.Response(404 if "new" in asked[-1]["user_id"] else 200, json={})
+
+    async def run(people: list[str]) -> None:
+        transport = httpx2.MockTransport(answer)
+        async with httpx2.AsyncClient(transport=transport, base_url="http://gateway") as client:
+            await limits.remind(Gateway(client), "course", people)
+
+    asyncio.run(run(["ann", "new"]))
+    assert {(one["user_id"], one["budget_id"]) for one in asked} == {
+        ("course:ann", "course:consumers"),
+        ("course:new", "course:consumers"),
+    }
+    asked.clear()
+    asyncio.run(run([str(n) for n in range(limits.MOST + 1)]))
+    assert asked == []

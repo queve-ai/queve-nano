@@ -190,6 +190,9 @@ async def set_rules(
     await roles.set_rules(pool, project, new)
     async with administer(settings) as gateway:
         await limits.write(gateway, limits.consumers(project), new.credit)
+        if before.credit != new.credit:
+            people = await roles.consumers(pool, project, without_their_own=True)
+            await limits.remind(gateway, project, people)
         if before.have_keys and not new.have_keys:
             await end_keys_of(gateway, project, await roles.consumers(pool, project))
         elif new.have_keys and before.models != new.models:
