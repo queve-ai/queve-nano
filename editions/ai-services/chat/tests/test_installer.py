@@ -497,3 +497,10 @@ def test_the_ai_services_are_optional(tmp_path):
     change(tmp_path, "CHAT", "no")
     with pytest.raises(SystemExit, match="CHAT=yes"):
         init(tmp_path)
+
+
+def test_what_is_generated_can_be_joined_without_a_certificate():
+    """With marks and no certificate, the long speeches, the music and the videos fail at the end."""
+    services = (ROOT / "editions/ai-services/services/compose.yaml").read_text(encoding="utf-8")
+    media = services.split("  services-media:\n")[1].split("\n\n")[0]
+    assert 'CONTENT_MARKING_ENABLED: "false"' in media

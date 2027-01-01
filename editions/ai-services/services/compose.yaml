@@ -112,7 +112,11 @@ services:
     restart: unless-stopped
     logging: *logging
     image: queveai/queve-nano-services-media:edge
-    environment: { WORK_DIR: /work, QUEVE_LANGUAGE: "${SERVICES_LANGUAGE:-en}" }
+    environment:
+      WORK_DIR: /work
+      QUEVE_LANGUAGE: ${SERVICES_LANGUAGE:-en}
+      # Without a certificate to sign with, nothing is marked. If not, it refuses to make videos and music.
+      CONTENT_MARKING_ENABLED: "false"
     volumes: [services-media:/work]
     healthcheck: *executor-health
 
