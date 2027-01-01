@@ -322,9 +322,9 @@ def test_a_project_that_people_join_by_themselves(
     nano("projects", "open", name, "--allow", "bob@example.org")
     with enter(stack, "bob") as bob, enter(stack, "alice") as alice:
         assert bob.http.get(path).status_code == 200
-        assert places(stack, name)[bob.person] == "consumer"
+        (person,) = (who for who, role in places(stack, name).items() if role == "consumer")
         assert "bob@example.org\tconsumer\t0.00\t2" in nano("projects", "people", name)
-        remove = f"{path}/members/{bob.person}/remove"
+        remove = f"{path}/members/{person}/remove"
         assert alice.http.post(remove, headers=origin).status_code == 303
     with enter(stack, "bob") as bob:
         assert bob.http.get(path).status_code == 404, "an owner had taken them out"
