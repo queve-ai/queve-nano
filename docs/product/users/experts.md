@@ -88,4 +88,6 @@ What does change the answers is whether a regulation is still in force. If one o
 - *It is repealed*: the expert no longer uses it, also if somebody asks what it said. It is still in the list, to open it and read it;
 - *It is in force*: it goes on using it, and you are not asked again.
 
+**A repealed regulation can still apply to somebody**, for example to the students who began before the new one: look at its transitional provisions. Then say that it is in force. The expert reads both, and tells who each one is for.
+
 It only finds the ones that are in the expert and that the other one names. If a regulation was repealed by one that is not there, clear *In force* yourself in the data of the document. This works with regulations in Spanish.

@@ -34,7 +34,7 @@ export function Repeals({ api, version, changed }: { api: string; version: strin
   return (
     <section aria-label={t("Norms that seem to be repealed")} className="mb-3 flex flex-col gap-3 rounded-2xl border border-border-light bg-surface-primary p-4 text-sm">
       <h2 className="font-semibold">{t("Norms that seem to be repealed")}</h2>
-      <p className="text-text-secondary">{t("Until you say it, the expert answers with them as if they were in force.")}</p>
+      <p className="text-text-secondary">{t("If one still applies to somebody, such as who began before the new one, say that it is in force: the expert tells them apart. What is repealed is never used in the answers.")}</p>
       <ul className="flex flex-col gap-4">
         {found.map((one) => (
           <li key={one.document.id}>
