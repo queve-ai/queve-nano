@@ -50,6 +50,8 @@ services:
       # The chat.
       CHAT_MONGO_URI: &chat-database mongodb://chat:${CHAT_DB_PASSWORD}@ferretdb:27017/ProjectChat
       CHAT_INTERNAL_URL: http://librechat:3080
+      # Not «chat», which is the personal one.
+      CHAT_HOST: librechat
       SERVICES_INSIDE_URL: https://proxy:8443
       FEATURE_WEB_SEARCH: "false"
       CONNECTOR_DOMAINS: ${SERVICES_MCP_DOMAINS:-}
@@ -238,6 +240,8 @@ services:
       NODE_EXTRA_CA_CERTS: /chat/cert.pem
       TRUST_PROXY: "2"
       LOGIN_MAX: "300"
+      APP_TITLE: queve
+      CUSTOM_FOOTER: queve
       SESSION_EXPIRY: 1000 * 60 * 5
       # Privacy: conversations are not public, and no content in the logs.
       ALLOW_SHARED_LINKS: "false"
@@ -245,13 +249,12 @@ services:
       LOG_TO_FILE: "false"
       CONFIG_PATH: /chat/librechat.yaml
       # What its configuration is written with: a change here makes it again.
-      CONFIGURED_WITH: "${SERVICES_MODELS:-} ${SERVICES_MCP_DOMAINS:-} ${SERVICES_CHOSEN}"
+      CONFIGURED_WITH: "queveai/queve-nano-services:edge ${SERVICES_MODELS:-} ${SERVICES_MCP_DOMAINS:-} ${SERVICES_CHOSEN} ${SERVICES_LANGUAGE:-en}"
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     networks:
       default:
-      # The name that it has in its routes; the other chat has the same one outside.
-      services-chat: { aliases: [chat] }
+      services-chat:
     volumes:
       - services-chat-config:/chat:ro
       - services-chat-uploads:/app/uploads
@@ -279,7 +282,8 @@ services:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     command: [caddy, run, --config, /chat/Caddyfile, --adapter, caddyfile]
     environment:
-      CONFIGURED_WITH: ${SERVICES_URL}
+      # services-chat-setup writes its routes: with another version or address, it starts again.
+      CONFIGURED_WITH: "queveai/queve-nano-services:edge ${SERVICES_URL}"
     read_only: true
     tmpfs: [/config, /data]
     security_opt: [no-new-privileges:true]

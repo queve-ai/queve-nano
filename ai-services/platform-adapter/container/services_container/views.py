@@ -89,7 +89,7 @@ def _field(request, name: str) -> str:
 @never_cache
 @require_GET
 def page(request, rest: str = ""):
-    response = HttpResponse(PAGE.format(lang=language(), title=escape(settings.SERVICES_TITLE), csrf=get_token(request), noscript=escape(texts.NEEDS_JAVASCRIPT)))
+    response = HttpResponse(PAGE.format(lang=language(), title=escape(texts.title()), csrf=get_token(request), noscript=escape(texts.NEEDS_JAVASCRIPT)))
     # The form to leave goes on to Keycloak, which a browser takes as part of it.
     leaves = " {0.scheme}://{0.netloc}".format(urlsplit(settings.OIDC_ISSUER)) if settings.KEYCLOAK else ""
     response["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; "

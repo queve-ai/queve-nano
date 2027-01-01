@@ -279,7 +279,7 @@ OUT = """<!doctype html>
 
 
 def _page(text: str, url: str, link: str, status: int, script: str = "") -> HttpResponse:
-    response = HttpResponse(OUT.format(lang=language(), title=escape(settings.SERVICES_TITLE), text=escape(text), url=escape(url), link=escape(link),
+    response = HttpResponse(OUT.format(lang=language(), title=escape(texts.title()), text=escape(text), url=escape(url), link=escape(link),
                                        script=f"<script>{script}</script>" if script else ""), status=status)
     allowed = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     response["Content-Security-Policy"] = f"default-src 'self'; script-src 'sha256-{allowed}'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"

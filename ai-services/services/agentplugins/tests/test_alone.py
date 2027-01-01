@@ -152,3 +152,9 @@ def test_the_skills_and_the_servers_stay_without_the_person_whose_account_was_de
         assert queve.emit("person.deleted", "", {"subject": "kc-ana", "person": 7})[0] == 200
     assert Skill.objects.count() == McpServer.objects.count() == 2
     assert rows_of_person("agentplugins", "kc-ana") == 0 and rows_of_person("agentplugins", "kc-luis") == 2
+
+
+def test_the_skills_of_the_platform_are_the_same_ones_in_each_language():
+    from agentplugins.platform import ENGLISH, SPANISH
+
+    assert len(ENGLISH) == len(SPANISH) == len({s.name for s in ENGLISH}) and all(len(s.name) <= 64 and len(s.description) <= 1024 for s in ENGLISH)

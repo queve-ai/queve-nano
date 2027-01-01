@@ -413,6 +413,8 @@ p.jump { color: var(--muted); }
    the rest, to the edges and to the bottom. */
 body.bar-page { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 body.bar-page #queve-app, body.bar-page #queve-services { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+/* Its header is of one line, with the name of who pays. */
+body.bar-page header.top .wrap { width: 100%; max-width: none; min-height: 52px; flex-wrap: nowrap; }
 body.bar-page main.portal { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 0;
   width: 100%; max-width: none; }
 /* The holder of the component (ServiceComponent of frontend/src/shell/Shell.tsx) fills it too. */

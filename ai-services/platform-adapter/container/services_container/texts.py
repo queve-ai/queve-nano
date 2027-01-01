@@ -1,5 +1,7 @@
 """What a person reads that the frame does not write itself (frontend/src/container/texts.ts), in one place."""
 
+import os
+
 from queve_common.texts import constants, texts_of
 
 t = texts_of(__file__)
@@ -39,3 +41,8 @@ __getattr__ = constants(t, {
     # The name of the place in its pages, without another one (SERVICES_TITLE).
     "TITLE": "AI services",
 })
+
+
+def title() -> str:
+    """The name of the place: the one of the installation (SERVICES_TITLE), or ours in the language of who reads."""
+    return os.environ.get("SERVICES_TITLE") or t("AI services")

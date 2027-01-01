@@ -370,6 +370,13 @@ def test_nobody_reaches_librechat_without_the_gate(tmp_path):
     assert setup(tmp_path, "write", str(tmp_path)).returncode == 0 and (tmp_path / "cert.pem").read_text() == certificate
 
 
+def test_where_there_is_another_chat_each_one_has_its_name(tmp_path):
+    """With two in the same network, the proxy would take people now to one and now to the other."""
+    assert setup(tmp_path, "write", str(tmp_path), CHAT_HOST="librechat").returncode == 0
+    routes = (tmp_path / "Caddyfile").read_text()
+    assert "reverse_proxy librechat:3080" in routes and "chat:3080" not in routes.replace("librechat:3080", "")
+
+
 @pytest.mark.parametrize(("more", "why"), [({"SERVICES_URL": "http://127.0.0.1:8091"}, "https"), ({"CHAT_OIDC_SECRET": ""}, "CHAT_OIDC_SECRET"),
                                            ({"QUEVE_SERVICES": "summary_now"}, "QUEVE_SERVICES")])
 def test_it_does_not_start_with_something_missing(tmp_path, more, why):

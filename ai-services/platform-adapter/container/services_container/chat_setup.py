@@ -104,6 +104,8 @@ def caddyfile(url: str) -> str:
     if routes.count(ENTERS) != 1:
         raise SystemExit(f"the manifest of the chat has no «{ENTERS.strip()}», or more than one: the gate would not be before LibreChat")
     routes = routes.replace(ENTERS, f"{ENTERS}\timport gate\n").replace("{services_upstream}", "services:8000")
+    # Where the network has another chat with that name, the one of this place has its own.
+    routes = routes.replace("reverse_proxy chat:3080", f"reverse_proxy {os.environ.get('CHAT_HOST') or 'chat'}:3080")
     return CADDYFILE.format(routes="\n".join(f"\t{line}" if line else "" for line in routes.strip().splitlines()), proxy=PROXY,
                             host=urlsplit(url).netloc)
 

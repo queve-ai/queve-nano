@@ -11,7 +11,7 @@ installs, adapts or makes a fork of a smaller edition **has less code to maintai
 <div class="editions" markdown="1">
 
 💬 **[AI services edition](#the-ai-services-edition)**
-Some 120 lines more, in `editions/ai-services`
+Some 148 lines more, in `editions/ai-services`
 
 📊 **[Web admin edition](#the-web-admin-edition)**
 Some 3,600 lines more, in `editions/web-admin`

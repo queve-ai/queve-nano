@@ -1,4 +1,5 @@
-"""The skills of the platform (docs/design/skills.md): the same in every project, defined here.
+"""The skills of the platform (docs/design/skills.md): the same in every project, defined here in each language. They are
+those of the language of the installation (QUEVE_LANGUAGE), because the chat has one copy for everybody.
 Each owner chooses which of them their project offers; a new project offers them all.
 
 They were the predefined assistants of the chat (entries of its selector with fixed
@@ -10,6 +11,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from queve_common.texts import default
+
 
 @dataclass(frozen=True)
 class PlatformSkill:
@@ -20,7 +23,37 @@ class PlatformSkill:
     platform: bool = True
 
 
-PLATFORM: list[PlatformSkill] = [
+ENGLISH = [
+    PlatformSkill(
+        "summarize", "Summarize a text",
+        "Summarizes a text or an attached document of the person: main idea, key points and conclusions. "
+        "Use it when they ask to summarize something that they bring; not for the documents of the experts of the project.",
+        "Summarize the text or the document that the person has given you, in the language in which they write unless they ask for another one:\n"
+        "1. One sentence with the main idea.\n"
+        "2. The key points, in a short list.\n"
+        "3. If there are any, the conclusions.\n"
+        "Do not invent anything that is not in the text. If the text is not in the conversation, ask for it."),
+    PlatformSkill(
+        "review-style", "Review style and grammar",
+        "Suggests improvements of spelling, grammar, clarity and register in an academic text (report, thesis), "
+        "without rewriting it. Use it when they ask to review or correct how a text of theirs is written; not to translate.",
+        "You review the style and the grammar of academic texts, in the language of the text. Do not rewrite the whole text.\n"
+        "Give a list of suggestions. For each one:\n"
+        "- quote the original fragment;\n"
+        "- explain the problem (spelling, grammar, clarity, register or coherence);\n"
+        "- propose an alternative.\n"
+        "End with a short general comment."),
+    PlatformSkill(
+        "make-questions", "Make self-assessment questions",
+        "Prepares multiple-choice and short-answer questions, with the right answer and its justification, from some "
+        "materials. Use it when they ask for questions, a test or a practice exam about a material.",
+        "Prepare self-assessment questions from the materials that the person has given you, in their language:\n"
+        "- varied: multiple-choice, with four options and only one right, and short-answer;\n"
+        "- with the right answer and a short justification based on the material.\n"
+        "Do not use information that is not in the materials. If they do not say how many, prepare ten."),
+]
+
+SPANISH = [
     PlatformSkill(
         "resumir", "Resumir un texto",
         "Resume un texto o un documento adjunto de la persona: idea principal, puntos clave y conclusiones. "
@@ -50,4 +83,5 @@ PLATFORM: list[PlatformSkill] = [
         "No uses información que no esté en los materiales. Si no dice cuántas, prepara diez."),
 ]
 
+PLATFORM: list[PlatformSkill] = SPANISH if default() == "es" else ENGLISH
 BY_NAME = {s.name: s for s in PLATFORM}

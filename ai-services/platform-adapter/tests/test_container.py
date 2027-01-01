@@ -322,3 +322,8 @@ def test_what_the_frame_gets_is_in_the_language_of_each_person(anyone, eva):
     assert seen("es") == ("es", "Esta página necesita JavaScript.", "Resumir por API")
     refused = anyone.get("/frame/jobs", headers={"Accept-Language": "en"})
     assert refused.status_code == 401 and refused.json()["error"]["message"].startswith("You have not signed in")
+
+
+def test_the_name_of_the_place_is_in_the_language_of_who_reads(anyone):
+    assert "<title>AI services</title>" in anyone.get("/", headers={"accept-language": "en"}).text
+    assert "<title>Servicios IA</title>" in anyone.get("/", headers={"accept-language": "es"}).text
