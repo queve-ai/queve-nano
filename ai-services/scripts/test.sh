@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The tests of the AI services, without Docker, a GPU or queve-nano. Each group runs apart, and its output is in a file.
 #   scripts/test.sh                  all of them
-#   scripts/test.sh sdk chat …       only these: common, sdk, adapter, worker, gpu, web, or the name of a service
+#   scripts/test.sh sdk chat …       only these: common, sdk, adapter, browser, worker, gpu, web, or the name of a service
+# `adapter` skips the tests in a browser, which are in `browser`: they need Chromium and Docker.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 logs="${TEST_LOGS:-$HOME/.cache/queve/services-tests/logs}"
@@ -66,7 +67,28 @@ adapter() {
   cd platform-adapter && "${run[@]}" --with-requirements requirements.txt --with-requirements container/requirements.txt \
     --with-requirements "$root/$sdk/requirements-deployed.txt" --with-requirements "$root/services/media/requirements.txt" \
     --with-requirements "$root/services/chat/requirements.txt" --with-requirements "$root/services/documents/requirements.txt" \
-    --with "playwright==1.63.0" "${pytest[@]}" -n 8 --dist loadgroup
+    --with "playwright==1.63.0" "${pytest[@]}" -n 8 --dist loadgroup "$@"
+}
+
+browser() {  # the whole way of a person, in Chromium (playwright install chromium-headless-shell), with the pages built
+  local built="$work/built" name folder wait=()
+  frame_built() {
+    rsync -a --delete --exclude node_modules frontend/ "$built/src/container/" && cd "$built/src/container" \
+      && npm ci --no-audit --no-fund --loglevel=error && FRONTEND_OUT="$built/container" npx vite build --config vite.container.config.ts --logLevel warn
+  }
+  page_built() {
+    folder="$built/src/$1"
+    mkdir -p "$folder"
+    rsync -a --delete --exclude node_modules --exclude ui-kit "services/$1/frontend/" "$folder/"
+    rsync -a --delete frontend/ui-kit/ "$folder/ui-kit/"
+    cd "$folder" && npm ci --no-audit --no-fund --loglevel=error && QUEVE_SERVICE_OUT="$built/$1" npx vite build --logLevel warn
+  }
+  mkdir -p "$built/src"
+  (frame_built) & wait+=($!)
+  for name in summary_page hello media documents; do (page_built "$name") & wait+=($!); done
+  for name in "${wait[@]}"; do wait "$name" || return; done
+  SERVICES_TEST_FRAME="$built/container" SERVICES_TEST_PAGE="$built/summary_page" SERVICES_TEST_HELLO="$built/hello" \
+    SERVICES_TEST_MEDIA="$built/media" SERVICES_TEST_DOCUMENTS="$built/documents" adapter tests/test_container_browser.py tests/test_documents.py
 }
 
 worker() {  # the executors of the jobs; the real tools of the watermarks are only in their image
@@ -88,7 +110,7 @@ asked=("$@")
 for name in "${asked[@]}"; do
   case $name in
     common | sdk) start "$name" "package_$name" ;;
-    adapter | worker | gpu) start "$name" "$name" ;;
+    adapter | browser | worker | gpu) start "$name" "$name" ;;
     web) start frame frame
          for service in "${services[@]}"; do
            [[ ! -f "services/$service/frontend/package.json" ]] || start "web-$service" web "$service"

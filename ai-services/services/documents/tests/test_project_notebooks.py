@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from django.db import connections
 from django.utils import timezone
 
 from documents import access, notebooks, retention
@@ -23,6 +24,7 @@ pytestmark = pytest.mark.django_db
 
 # The fixtures of test_notebooks.py.
 from .test_notebooks import all_on, notebook, source  # noqa: E402,F401
+from .test_experts_api import published  # noqa: E402,F401
 from .conftest import INSTALLED, add_member, make_user  # noqa: E402
 
 if INSTALLED:       # what of queve the tests marked in_queve look at
@@ -339,3 +341,36 @@ def test_their_materials_go_when_it_is_no_longer_shared_or_they_leave(client, wo
                 HTTP_QUEVE_CONFIRM=notebook.slug).status_code == 200
     assert not Material.objects.filter(collection=notebook, private=True).exists()
 
+
+
+# -- Those with an expert, kept in the same way ------------------------------------------------------------------
+
+def test_the_conversations_with_an_expert_are_of_each_person_and_go_after_a_time(client, world, published, settings):  # noqa: F811
+    slug = published.collection.slug
+    login(client, world.student)
+    made = call(client, "PUT", f"experts/{slug}/conversations/c1abcd", {"messages": MESSAGES})
+    assert made.status_code == 201 and made.json()["title"] == "¿Qué es la refracción?" and made.json()["api"].endswith(f"/experts/{slug}/conversations/c1abcd")
+    assert call(client, "GET", f"experts/{slug}/conversations/c1abcd").json()["messages"] == MESSAGES
+    with connections[Conversation.objects.db].cursor() as cursor:          # encrypted
+        cursor.execute("SELECT title, messages FROM documents_conversation")
+        assert "refracci" not in str(cursor.fetchall())
+    # Who manages the expert does not see it.
+    login(client, world.lead)
+    assert call(client, "GET", f"experts/{slug}/conversations").json()["data"] == []
+    assert call(client, "GET", f"experts/{slug}/conversations/c1abcd").status_code == 404
+    settings.DOCUMENTS_CONVERSATION_DAYS = 10
+    Conversation.objects.filter(key="c1abcd").update(updated_at=timezone.now() - timedelta(days=9))
+    assert retention.apply()["conversations_unused"] == 0
+    Conversation.objects.filter(key="c1abcd").update(updated_at=timezone.now() - timedelta(days=11))
+    assert retention.apply()["conversations_unused"] == 1 and not Conversation.objects.exists()
+
+
+def test_who_is_not_in_the_project_keeps_nothing_in_the_server(client, world, published):  # noqa: F811
+    outsider = make_user("fuera")
+    for who in (outsider, None):
+        if who is not None:
+            login(client, who)
+        else:
+            client.logout()
+        assert call(client, "PUT", f"experts/{published.collection.slug}/conversations/c1abcd", {"messages": MESSAGES}).status_code in (401, 403, 404)
+    assert not Conversation.objects.exists()

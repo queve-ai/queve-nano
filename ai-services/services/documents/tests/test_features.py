@@ -118,7 +118,7 @@ def test_the_retention_goes_on_with_the_documents_off(settings):
     tasks.run()
     assert VisitorEvent.objects.count() == 1
     assert retention.apply() == {"visitor_events": 0, "questions": 0, "left_members_assistants": 0, "left_members_notebooks": 0, "my_documents_unused": 0,
-                                 "doi_lookups": 0, "superseded_versions": 0}
+                                 "conversations_unused": 0, "doi_lookups": 0, "superseded_versions": 0}
 
 
 def test_the_guide_of_the_experts_is_their_part_of_the_guide_of_the_owners(client):

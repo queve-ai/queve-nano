@@ -22,6 +22,7 @@ import { only, searched, type Scope } from "../sources/scope";
 import { Notices } from "../chat/Notices";
 import { browserStore } from "../history/browser";
 import { HistoryPanel } from "../history/HistoryPanel";
+import { serverStore } from "../history/server";
 import { newId, titleOf, type Conversation } from "../history/store";
 import type { Source } from "../chat/types";
 import type { CollectionDocuments, DocumentSummary } from "../sources/types";
@@ -73,14 +74,15 @@ export function ExpertView({ route }: { route: Route }) {
   const extra = useMemo(() => (everyone ? { experts: "all" } : {}), [everyone]);
   const chat = useChat({ api, extra, norms: assistant.norms, documents: marked });
 
-  // The history of an expert, only in this browser.
-  const store = useMemo(() => browserStore(assistant.id), [assistant.id]);
+  // The history of an expert: in the server for who is in its project, as in a notebook; for the others, and inside another web, in the browser.
+  const kept = boot.mode === "page" && boot.viewer.member;
+  const store = useMemo(() => (kept ? serverStore(api, assistant.id) : browserStore(assistant.id)), [kept, api, assistant.id]);
   const [stored, setStored] = useState<boolean | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversation, setConversation] = useState(() => newId());
   // The viewer over the whole app (sidebar and conversation hidden), not the browser in full screen.
   const [wide, setWide] = useState(false);
-  const refresh = useCallback(() => store.list().then(setConversations), [store]);
+  const refresh = useCallback(() => store.list().then(setConversations).catch(() => undefined), [store]);
   useEffect(() => {
     // Nothing after the view is gone: the browser store answers later (and in the tests, maybe after their end).
     let live = true;
@@ -88,7 +90,7 @@ export function ExpertView({ route }: { route: Route }) {
       if (!live) return;
       setStored(ok);
       if (!ok) return;
-      const list = await store.list();
+      const list = await store.list().catch(() => []);
       if (live) setConversations(list);
     });
     return () => {
@@ -101,7 +103,7 @@ export function ExpertView({ route }: { route: Route }) {
     const known = conversations.find((c) => c.id === conversation);
     const now = Date.now();
     void store.save({ id: conversation, assistant: assistant.id, title: known?.title ?? titleOf(messages),
-                        createdAt: known?.createdAt ?? now, updatedAt: now, messages }).then(refresh);
+                        createdAt: known?.createdAt ?? now, updatedAt: now, messages }).then(refresh).catch(() => undefined);
     // Saved when an answer ends; the list itself does not save.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat.messages, stored]);
@@ -162,12 +164,14 @@ export function ExpertView({ route }: { route: Route }) {
     setSidebarOpen(false);
     setTimeout(() => composer.current?.focus(), 0);
   }, [chat, setSidebarOpen]);
-  const openConversation = useCallback((found: Conversation) => {
+  const openConversation = useCallback(async (listed: Conversation) => {
+    const found = await store.get(listed.id).catch(() => undefined);        // the list of the server comes without the messages
+    if (!found) return refresh();
     chat.reset(found.messages);
     setConversation(found.id);
     setSidebarOpen(false);
     if (route.name !== "chat") navigate(boot.base);
-  }, [chat, setSidebarOpen, route.name, boot.base]);
+  }, [chat, setSidebarOpen, route.name, boot.base, store, refresh]);
   // The thumbnail of the page of a source, when its document is seen in PDF and the page is known.
   const pdfs = useMemo(() => new Map((documents ?? []).map((d) => [d.url, showsPdf(d) ? d.pdf : null])), [documents]);
   const thumbnail = useCallback(
@@ -199,8 +203,9 @@ export function ExpertView({ route }: { route: Route }) {
       : []),
     ...(stored
       ? [{ id: "conversations", title: t("Conversations"), content: (
-          <HistoryPanel conversations={conversations} current={conversation} onOpen={openConversation}
-                        onRename={(found, title) => void store.save({ ...found, title }).then(refresh)}
+          <HistoryPanel conversations={conversations} current={conversation} onOpen={(found) => void openConversation(found)}
+                        note={kept ? t("Only you see them, in any of your devices. They are deleted after {0} days without using them.", assistant.conversationDays) : t("They are only in this browser.")}
+                        onRename={(found, title) => void store.get(found.id).then((full) => full && store.save({ ...full, title })).then(refresh)}
                         onDelete={(found) => void store.remove(found.id).then(() => { if (found.id === conversation) newConversation(); return refresh(); })} />
         ) }]
       : []),

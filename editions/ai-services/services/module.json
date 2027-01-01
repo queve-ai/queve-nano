@@ -72,6 +72,10 @@
     "SERVICES_MODEL_OPTIONS": {
       "help": "what the requests of a model need besides, such as the steps of an image, in JSON"
     },
+    "SERVICES_CONVERSATION_DAYS": {
+      "help": "days that a conversation with the chat of a project, an expert or a notebook is kept without using it",
+      "default": "90"
+    },
     "SERVICES_LANGUAGE": {
       "help": "language of what the AI services write out of a page, such as the titles of the jobs and the welcome of the chat; each user chooses the one of the pages",
       "values": [

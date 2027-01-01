@@ -56,4 +56,29 @@ describe("an expert", () => {
     expect(screen.getByRole("checkbox", { name: "Preguntar a Normativa" })).toBeChecked();
     expect(screen.queryByText(/Preguntas a/)).not.toBeInTheDocument();
   });
+
+  it("keeps the conversations in the server for who is in the project, and opens them whole", async () => {
+    const kept = { id: "c1abcd", title: "¿Qué es un préstamo?", created_at: "2027-01-01T10:00:00Z", updated_at: "2027-01-01T10:00:00Z", api: "" };
+    const messages = [{ id: "m1", role: "user", kind: "ask", text: "¿Qué es un préstamo?", sources: [], status: "done" },
+                      { id: "m2", role: "assistant", kind: "ask", text: "Dejar un libro quince días.", sources: [], status: "done" }];
+    serve((r) => {
+      if (r.url === `${API}a1b2c3d4e5/documents`) return json(rawList(DOCS));
+      if (r.url.endsWith("/a1b2c3d4e5/conversations")) return json({ object: "list", data: [kept] });
+      if (r.url.endsWith("/a1b2c3d4e5/conversations/c1abcd")) return json({ ...kept, messages });
+      return undefined;
+    });
+    window.history.replaceState(null, "", BASE);
+    render(<App boot={makeBoot()} />);
+    expect(await screen.findByText("Solo las ves tú, en cualquiera de tus dispositivos. Se borran a los 90 días sin usarlas.")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "¿Qué es un préstamo?" }));
+    expect(await screen.findByText("Dejar un libro quince días.")).toBeInTheDocument();
+  });
+
+  it("keeps them in the browser for who is not", async () => {
+    const asked = serve((r) => (r.url === `${API}a1b2c3d4e5/documents` ? json(rawList(DOCS)) : undefined));
+    window.history.replaceState(null, "", BASE);
+    render(<App boot={makeBoot({ viewer: { ...makeBoot().viewer, anonymous: true, member: false } })} />);
+    await screen.findAllByText("Guía");
+    expect(asked.some((r) => r.url.includes("conversations"))).toBe(false);
+  });
 });

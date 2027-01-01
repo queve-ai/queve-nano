@@ -450,6 +450,11 @@ default = "200"
 description = "the room of «My documents» of each person in each project, in megabytes"
 
 [[setting]]
+name = "DOCUMENTS_CONVERSATION_DAYS"
+default = "90"
+description = "the days since its last message after which a conversation with an expert or a notebook goes"
+
+[[setting]]
 name = "DOCUMENTS_MY_DOCUMENTS_DAYS"
 default = "30"
 description = "the days since its last use after which a document of «My documents» goes"

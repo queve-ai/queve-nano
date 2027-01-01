@@ -363,7 +363,8 @@ export default function NotebookView({ route }: { route: Route }) {
                     onRemove={async (r) => { await removeSource(api, r.id).catch(() => undefined); forgetDocuments(); docs.reload(); info.reload(); }} />
     ) }] : []),
     { id: "conversations", title: t("Conversations"), content: (
-      <HistoryPanel conversations={conversations} current={conversation} onOpen={(c) => void openConversation(c)}
+      <HistoryPanel note={t("Only you see them, in any of your devices. They are deleted after {0} days without using them.", collection.conversationDays)}
+                    conversations={conversations} current={conversation} onOpen={(c) => void openConversation(c)}
                     onRename={(c, t) => void store.get(c.id).then((full) => full && store.save({ ...full, title: t })).then(refresh)}
                     onDelete={(c) => void store.remove(c.id).then(() => { if (c.id === conversation) newConversation(); return refresh(); })} />
     ) },

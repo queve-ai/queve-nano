@@ -491,7 +491,6 @@
   "The document is copied with its conversion, without converting it or charging it again. Only the indexing is charged{0}.": "Se copia el documento con su conversión, sin volver a convertirlo ni cobrarlo otra vez. Solo se cobra la indexación{0}.",
   "The document is in «{0}»": "El documento está en «{0}»",
   "The error has been recorded with the code": "El error ha quedado registrado con el código",
-  "The expert, its documents with all their versions and its addresses are deleted. The conversations of the people who use it stay in their browsers.": "Se borran el experto, sus documentos con todas sus versiones y sus direcciones. Las conversaciones de quienes lo usan siguen en su navegador.",
   "The hosts defend different points of view": "Los presentadores defienden perspectivas distintas",
   "The main ideas, in a short time": "Las ideas principales, en poco tiempo",
   "The main topics and their key points, to catch up": "Los temas principales y sus puntos clave, para ponerse al día",
@@ -688,5 +687,8 @@
   "It does not fit in the documents of the team ({0} of {1} MB used). Delete old documents, or clear «Keep».": "No cabe en los documentos del equipo ({0} de {1} MB usados). Borra documentos antiguos o desmarca «Guardar».",
   "What has not started will not be done. The finished documents stay in those of the team, and are charged.": "Lo que no ha empezado no se hará. Los documentos terminados se quedan en los del equipo y se cobran.",
   "They are converted again with another reading, and the new result replaces, for the whole team, what is there now.": "Se vuelven a convertir con otra lectura, y lo nuevo sustituye, para todo el equipo, a lo que hay ahora.",
-  "Its original, its conversion and what the AI made are deleted, for the whole team. This cannot be undone.": "Se borran su original, su conversión y lo que hizo la IA, para todo el equipo. No se puede deshacer."
+  "Its original, its conversion and what the AI made are deleted, for the whole team. This cannot be undone.": "Se borran su original, su conversión y lo que hizo la IA, para todo el equipo. No se puede deshacer.",
+  "The expert, its documents with all their versions, its addresses and the conversations of the people who use it are deleted.": "Se borran el experto, sus documentos con todas sus versiones, sus direcciones y las conversaciones de quienes lo usan.",
+  "Only you see them, in any of your devices. They are deleted after {0} days without using them.": "Solo las ves tú, en cualquiera de tus dispositivos. Se borran a los {0} días sin usarlas.",
+  "They are only in this browser.": "Solo están en este navegador."
 }

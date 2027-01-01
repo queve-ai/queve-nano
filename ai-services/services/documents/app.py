@@ -51,6 +51,7 @@ def assistant_data(collection: Collection, who: Identity | None = None) -> dict:
         "norms": has_documents and collection.template == Collection.Template.NORMS,
         "hasDocuments": has_documents, "chatOpen": collection.chat_open(), "personal": collection.is_personal,
         "contact": collection.contact or t("whoever maintains this expert"), "allowDownload": collection.allow_download,
+        "conversationDays": settings.DOCUMENTS_CONVERSATION_DAYS,
     }
 
 

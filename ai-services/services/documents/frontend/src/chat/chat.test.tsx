@@ -191,7 +191,7 @@ describe("the chat of an assistant", () => {
         : sse([{ type: "error", message: "Has agotado tu límite semanal. Se renueva el lunes.", status: 422 }]),
     );
     window.history.replaceState(null, "", base);
-    render(<App boot={makeBoot({}, { norms: true, template: "norms" })} />);
+    render(<App boot={makeBoot({ viewer: { ...makeBoot().viewer, member: false } }, { norms: true, template: "norms" })} />);
     expect(screen.getByText(/Prevalece siempre el texto oficial de la norma/)).toBeInTheDocument();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText("Tu pregunta"), "¿Cuántas?{Enter}");
@@ -222,14 +222,14 @@ describe("the chat of an assistant", () => {
   });
 });
 
-describe("the history in this browser", () => {
+describe("the history in this browser, for who is not in the project", () => {
   it("keeps each conversation, groups them by date and opens, renames and deletes them", async () => {
     const { clear, list } = await import("../history/browser");
     const { groups } = await import("../history/store");
     await clear();
     server(() => sse([{ type: "sources", sources: [source(1)] }, { type: "delta", text: "Dos [1]." }, { type: "done", found: true }]));
     window.history.replaceState(null, "", "/p/fisica/experts/a1b2c3d4e5/");
-    render(<App boot={makeBoot()} />);
+    render(<App boot={makeBoot({ viewer: { ...makeBoot().viewer, member: false } })} />);
     const user = userEvent.setup();
     expect(await screen.findByRole("heading", { name: "Conversaciones" })).toBeInTheDocument();
     expect(screen.queryByText(/Se guarda solo en este navegador/)).not.toBeInTheDocument();

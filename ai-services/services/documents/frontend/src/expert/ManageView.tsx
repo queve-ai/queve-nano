@@ -102,7 +102,7 @@ export default function ManageView({ path }: { path: string[] }) {
         {tab === "settings" ? (
           <Section title={t("Delete the expert")}>
             <p className="mb-2 text-sm text-text-secondary">
-              {t("The expert, its documents with all their versions and its addresses are deleted. The conversations of the people who use it stay in their browsers.")}
+              {t("The expert, its documents with all their versions, its addresses and the conversations of the people who use it are deleted.")}
             </p>
             <Button kind="danger" onClick={() => setDeleting(true)}>{t("Delete «{0}»", data.assistant.name)}</Button>
             {deleteError ? <div className="mt-2"><Notice tone="error">{deleteError}</Notice></div> : null}

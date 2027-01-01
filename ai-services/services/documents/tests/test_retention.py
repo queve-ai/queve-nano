@@ -19,7 +19,7 @@ def test_technical_log_of_the_anonymous_access_and_question_log(settings):
     QuestionLog.objects.create(collection_slug="c", channel="page", at=timezone.now() - timedelta(days=400))
     QuestionLog.objects.create(collection_slug="c", channel="page")
     assert retention.apply() == {"visitor_events": 1, "questions": 1, "left_members_assistants": 0, "left_members_notebooks": 0, "my_documents_unused": 0,
-                                 "doi_lookups": 0, "superseded_versions": 0}
+                                 "conversations_unused": 0, "doi_lookups": 0, "superseded_versions": 0}
 
 
 def test_what_crossref_said_is_kept_a_year_and_what_it_did_not_find_a_month():

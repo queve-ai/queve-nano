@@ -32,7 +32,7 @@ The notebook begins with an overview of your sources and some questions. Press o
 - **Length**: *Usual*, *Longer* or *Shorter*.
 - In *More settings*, if it can add general knowledge, and if it can solve exercises.
 
-Your conversations are kept in the platform, and you have them in any device.
+Your conversations are kept in the platform, and you have them in any device. Each one is deleted after 90 days without using it, or the days that your platform has chosen.
 
 ## Make materials
 

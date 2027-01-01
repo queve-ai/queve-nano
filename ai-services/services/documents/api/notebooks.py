@@ -20,7 +20,7 @@ from ..models import Collection, Conversation, Material, Note
 from ..ranges import ranged
 from ..texts import t
 from . import schema
-from .base import PEOPLE, ApiError, body, check_keys, endpoint, find_project, flag, ok
+from .base import PEOPLE, ApiError, body, check_keys, endpoint, find_expert, find_project, flag, ok
 from .manage import checked, invalid
 
 READ, WRITE = "notebooks:read", "notebooks:write"
@@ -220,33 +220,61 @@ def sharing_view(request, notebook: str):
 
 # -- Its conversations -----------------------------------------------------------------------------------------
 
-def _conversations(request, collection: Collection):
-    person = request.caller.person
-    return Conversation.objects.filter(collection=collection, person=person.username if person is not None else "-")
-
-
 @endpoint(GET=READ, DELETE=WRITE)
 @_errors
 def conversations_view(request, notebook: str):
-    collection = find_notebook(request, notebook)
-    if request.method == "DELETE":
-        _conversations(request, collection).delete()
-        return HttpResponse(status=204)
-    return ok({"object": "list", "data": [schema.conversation_json(c, messages=False)
-                                          for c in _conversations(request, collection)]})
+    return conversations(request, find_notebook(request, notebook))
 
 
 @endpoint(GET=READ, PUT=WRITE, DELETE=WRITE)
 @_errors
 def conversation_view(request, notebook: str, key: str):
-    collection = find_notebook(request, notebook)
+    return conversation(request, find_notebook(request, notebook), key)
+
+
+def _expert_of(request, expert: str) -> Collection:
+    """An expert, for a person of its project: whoever uses a public one without being in it keeps theirs in the browser."""
+    _person(request)
+    collection = find_expert(request, expert)
+    who = request.caller.identity
+    if access.visible_collection(who, collection.slug) is None or collection.project_id not in who.project_ids():
+        raise ApiError(404, t("That expert does not exist."), "not_found")
+    return collection
+
+
+# The same permission as to ask it: what is kept is only what the person has asked.
+@endpoint(GET="experts:read", DELETE="experts:read")
+@_errors
+def expert_conversations_view(request, expert: str):
+    return conversations(request, _expert_of(request, expert))
+
+
+@endpoint(GET="experts:read", PUT="experts:read", DELETE="experts:read")
+@_errors
+def expert_conversation_view(request, expert: str, key: str):
+    return conversation(request, _expert_of(request, expert), key)
+
+
+def _conversations(request, collection: Collection):
+    person = request.caller.person
+    return Conversation.objects.filter(collection=collection, person=person.username if person is not None else "-")
+
+
+def conversations(request, collection: Collection):
+    """Those of the person in an expert or a notebook."""
+    if request.method == "DELETE":
+        _conversations(request, collection).delete()
+        return HttpResponse(status=204)
+    return ok({"object": "list", "data": [schema.conversation_json(c, messages=False) for c in _conversations(request, collection)]})
+
+
+def conversation(request, collection: Collection, key: str):
     found = _conversations(request, collection).filter(key=key).first()
     if request.method == "PUT":
         data = body(request)
         check_keys(data, ("title", "messages"))
-        conversation, created = notebooks.save_conversation(request.caller.person, collection, key,
-                                                            data.get("title") or "", data.get("messages") or [])
-        return ok(schema.conversation_json(conversation), 201 if created else 200)
+        saved, created = notebooks.save_conversation(request.caller.person, collection, key, data.get("title") or "", data.get("messages") or [])
+        return ok(schema.conversation_json(saved), 201 if created else 200)
     if found is None:
         raise ApiError(404, t("That conversation does not exist."), "not_found")
     if request.method == "DELETE":

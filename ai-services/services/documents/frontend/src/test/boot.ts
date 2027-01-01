@@ -21,6 +21,7 @@ export function makeBoot(overrides: Partial<Boot> = {}, assistant: Partial<NonNu
       personal: false,
       contact: "la Secretaría",
       allowDownload: true,
+      conversationDays: 90,
       ...assistant,
     },
     viewer: { anonymous: false, member: true, manage: false, staff: false, restrictedHidden: false, loginUrl: "/login/", name: "Ana" },

@@ -246,7 +246,7 @@ The copy also has the `.env`, with the secret that opens the keys: protect it.
 | The experts and the notebooks | Until somebody deletes them |
 | The documents that are converted | 30 days from the last use, and 200 MB for each person in each project. The ones of the team of a project, 200 MB for all of them |
 | The results of the jobs, and their files | 7 days, and 5 GB for each person in each project |
-| The conversations of the chat of the projects, and their files | 90 days from the last use |
+| The conversations of the chat of the projects, with their files, and the ones with the experts and the notebooks | 90 days from the last use, or `SERVICES_CONVERSATION_DAYS` |
 
 - **If you delete a project**, its data is deleted from the services in some minutes.
 - **What is ordered in a batch**, such as the text of a video, also stays in the [batches](batches.md), without encryption, for the days that they keep.

@@ -322,10 +322,14 @@ def sharing_json(collection: Collection, user) -> dict:
             "api": f"{notebook_api(collection)}/sharing"}
 
 
+def _keeper(collection: Collection) -> str:
+    return notebook_api(collection) if collection.kind == Collection.Kind.NOTEBOOK else f"{API}experts/{collection.slug}"
+
+
 def conversation_json(conversation, *, messages: bool = True) -> dict:
     body = {"id": conversation.key, "title": conversation.title, "created_at": when(conversation.created_at),
             "updated_at": when(conversation.updated_at),
-            "api": f"{notebook_api(conversation.collection)}/conversations/{conversation.key}"}
+            "api": f"{_keeper(conversation.collection)}/conversations/{conversation.key}"}
     if messages:
         body["messages"] = conversation.messages
     return body

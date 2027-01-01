@@ -7,6 +7,8 @@ import { groups, type Conversation } from "./store";
 import { t } from "../texts";
 
 interface Props {
+  /** Where they are kept, and until when. */
+  note?: string;
   conversations: Conversation[];
   current: string;
   onOpen: (conversation: Conversation) => void;
@@ -14,10 +16,11 @@ interface Props {
   onDelete: (conversation: Conversation) => void;
 }
 
-export function HistoryPanel({ conversations, current, onOpen, onRename, onDelete }: Props) {
+export function HistoryPanel({ note, conversations, current, onOpen, onRename, onDelete }: Props) {
   const [editing, setEditing] = useState("");
   const [title, setTitle] = useState("");
-  if (!conversations.length) return <p className="px-3 text-xs text-text-tertiary">{t("There are none yet.")}</p>;
+  const kept = note ? <p className="px-3 pt-1 text-xs text-text-tertiary">{note}</p> : null;
+  if (!conversations.length) return <><p className="px-3 text-xs text-text-tertiary">{t("There are none yet.")}</p>{kept}</>;
   return (
     <div className="flex flex-col gap-2">
       {groups(conversations).map((group) => (
@@ -60,6 +63,7 @@ export function HistoryPanel({ conversations, current, onOpen, onRename, onDelet
           </ul>
         </div>
       ))}
+      {kept}
     </div>
   );
 }

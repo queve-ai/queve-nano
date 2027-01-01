@@ -19,7 +19,7 @@ An owner or an editor can close the chat of an expert for some time, for example
 
 ### Your conversations
 
-They are **only in your browser**. Nobody else sees them, and they are not in your other devices. If you delete the data of the browser, they are lost.
+They are kept in the platform, and you have them in any device. **Nobody else sees them**, not even the owners of the project. Each one is deleted after 90 days without using it, or the days that your platform has chosen: the page says it under the list. You can delete them before.
 
 ## Create an expert
 

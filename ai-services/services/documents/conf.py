@@ -136,6 +136,8 @@ DOCUMENTS_MEMBER_MAX_NOTEBOOKS = int(_env("DOCUMENTS_MEMBER_MAX_NOTEBOOKS"))
 # project and apart from that of their experts, and the days since the last use after which a document goes.
 DOCUMENTS_MY_DOCUMENTS_MB = int(_env("DOCUMENTS_MY_DOCUMENTS_MB"))
 DOCUMENTS_MY_DOCUMENTS_DAYS = int(_env("DOCUMENTS_MY_DOCUMENTS_DAYS"))
+# A conversation with an expert or a notebook, which its person opens in any device: the days since its last message after which it goes.
+DOCUMENTS_CONVERSATION_DAYS = int(_env("DOCUMENTS_CONVERSATION_DAYS"))
 
 
 # Retention (docs/design/documents.md), in days: technical log of the anonymous access.

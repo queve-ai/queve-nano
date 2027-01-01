@@ -520,8 +520,7 @@ conversation_key = RegexValidator(r"^[A-Za-z0-9_-]{4,40}$", "Between 4 and 40 le
 
 
 class Conversation(models.Model):
-    """A conversation of a notebook, kept in the server so that it opens the same in any device (the experts keep
-    theirs only in the browser). Its key is chosen by the app, as in the browser; its messages are those that the app
+    """A conversation with an expert or with a notebook, kept in the server so that it opens the same in any device. Its key is chosen by the app, as in the browser; its messages are those that the app
     shows: the questions, the answers and the sources they cite. Only its author reads it, also in a notebook of the
     project, where each person has their own (docs/design/notebooks.md, 11)."""
 

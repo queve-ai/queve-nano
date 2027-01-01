@@ -875,6 +875,98 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/conversations:
+    parameters:
+      - $ref: "#/components/parameters/expert"
+    get:
+      tags: [experts]
+      operationId: listExpertConversations
+      summary: The conversations of the person with it
+      description: The most recent first, without their messages.
+      security: [{apiKey: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ConversationList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    delete:
+      tags: [experts]
+      operationId: deleteExpertConversations
+      summary: Deletes all its conversations
+      security: [{apiKey: []}, {}]
+      responses:
+        "204":
+          description: Deleted
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/conversations/{key}:
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - {name: key, in: path, required: true, schema: {type: string, pattern: "^[A-Za-z0-9_-]{4,40}$"}, description: "The key of the conversation, which the client chooses."}
+    get:
+      tags: [experts]
+      operationId: getExpertConversation
+      summary: A conversation, with its messages
+      security: [{apiKey: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Conversation"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    put:
+      tags: [experts]
+      operationId: saveExpertConversation
+      summary: Saves a conversation
+      description: |
+        It creates it or replaces it whole, with its key: the messages are those that the application shows (the
+        questions, the answers and their sources). The questions are made in `experts/{expert}/ask`, with the history;
+        the client saves the conversation. Without a title, the start of the first question.
+      security: [{apiKey: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ConversationWrite"}
+      responses:
+        "200":
+          description: Replaced
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Conversation"}
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Conversation"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    delete:
+      tags: [experts]
+      operationId: deleteExpertConversation
+      summary: Deletes a conversation
+      security: [{apiKey: []}, {}]
+      responses:
+        "204":
+          description: Deleted
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
   /experts/{expert}/ask:
     x-queve-feature: documents
     parameters:

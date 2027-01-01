@@ -1,5 +1,5 @@
-// The conversations kept only in this browser (IndexedDB), by collection: the server keeps none
-// (docs/design/documents.md, 3.7). Inside another web, the browser keeps them apart for that web. Without
+// The conversations kept only in this browser (IndexedDB), by collection: those of who uses a
+// public expert without being in its project, or inside another web (docs/design/documents.md, 3.7). Inside another web, the browser keeps them apart for that web. Without
 // IndexedDB (private browsing), the chat works without history. The database keeps the names of the first
 // conversations with the experts, so that they are still found.
 import type { Conversation, ConversationStore } from "./store";

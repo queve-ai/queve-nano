@@ -13,7 +13,8 @@
 - What a replaced version kept of its text (ingest.retire_version), also of those replaced before it did.
 - What Crossref and OpenAlex said of a work (DoiLookup), DOCUMENTS_DOI_CACHE_DAYS; what they did not find,
   DOCUMENTS_DOI_MISS_DAYS, so that it is asked again sooner.
-- Conversations of the pages are not stored.
+- A conversation with an expert or with a notebook, DOCUMENTS_CONVERSATION_DAYS after its last message, as those of the chat. Those of who uses a public expert without an account are not
+  stored.
 - The technical log of the anonymous access (visitors.py, their visits), DOCUMENTS_ANONYMOUS_LOG_DAYS (7, to validate
   with the DPO); the log of questions without content, DOCUMENTS_QUESTION_LOG_DAYS (12 months).
 """
@@ -66,6 +67,7 @@ def apply(now=None) -> dict:
     # the process of the service does not see the people out of its projects, so it cannot tell them apart here.
     left_notebooks = (Conversation.objects.filter(left_at__lt=gone).delete()[0]
                       + Note.objects.filter(private=True, left_at__lt=gone).delete()[0])
+    conversations = Conversation.objects.filter(updated_at__lt=now - timedelta(days=settings.DOCUMENTS_CONVERSATION_DAYS)).delete()[0]
     from . import notebooks
 
     def remove(material: Material) -> bool:
@@ -85,5 +87,5 @@ def apply(now=None) -> dict:
            + DoiLookup.objects.filter(found=False, fetched_at__lt=now - timedelta(days=settings.DOCUMENTS_DOI_MISS_DAYS))
            .delete()[0])
     return {"visitor_events": visitors, "questions": questions, "left_members_assistants": left,
-            "left_members_notebooks": left_notebooks, "my_documents_unused": unused, "doi_lookups": doi,
+            "left_members_notebooks": left_notebooks, "conversations_unused": conversations, "my_documents_unused": unused, "doi_lookups": doi,
             "superseded_versions": superseded}

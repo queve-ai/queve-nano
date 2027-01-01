@@ -48,6 +48,8 @@ urlpatterns = [
     # The experts of every project, for the page of the administration (admin.py): only with its session.
     path(P + "admin/experts", admin.experts_view, name="api_admin_experts"),
     *collection_routes("experts", "expert", "api_expert"),
+    path(P + "experts/<str:expert>/conversations", notebooks.expert_conversations_view, name="api_expert_conversations"),
+    path(P + "experts/<str:expert>/conversations/<str:key>", notebooks.expert_conversation_view, name="api_expert_conversation"),
     path(P + "experts/<str:expert>/public", manage.public_view, name="api_expert_public"),
     path(P + "projects/<str:ref>/experts", manage.project_experts_view, name="api_project_experts"),
     path(P + "projects/<str:ref>/experts/default", manage.project_default_view, name="api_project_experts_default"),

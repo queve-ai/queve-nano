@@ -147,6 +147,30 @@ The services SHALL say to each person first what is left of their own limit in t
 - **WHEN** the project has no credits left and the person has
 - **THEN** they read that it is that of the project, for everybody, and when it is renewed
 
+### Requirement: Conversations in any device
+
+The conversations with the chat of a project, the experts and the notebooks SHALL be kept in the platform, encrypted those of the experts and the notebooks, and only their person can read them. Each one MUST be deleted after the days without using it that the administrator chooses, 90 if they do not.
+
+#### Scenario: Another device
+
+- **WHEN** a person asks an expert in one device and opens it in another one
+- **THEN** they find the conversation there, with its answers and its sources
+
+#### Scenario: Who manages the expert
+
+- **WHEN** an owner of the project opens the expert
+- **THEN** they do not see what the others have asked
+
+#### Scenario: Without using it
+
+- **WHEN** a conversation has not been used in the days that the administrator has chosen
+- **THEN** it is deleted
+
+#### Scenario: Who is not in the project
+
+- **WHEN** somebody uses a public expert without being in its project
+- **THEN** their conversation is only in their browser, and the page says so
+
 ### Requirement: Language of the services
 
 The services SHALL be in English and in Spanish, and each person SHALL choose theirs.

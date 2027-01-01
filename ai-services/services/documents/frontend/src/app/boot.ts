@@ -30,6 +30,8 @@ export interface Assistant {
   personal: boolean;
   contact: string;
   allowDownload: boolean;
+  /** How long a conversation with it is kept without using it. */
+  conversationDays: number;
 }
 
 /** The kinds of collection, each with its root in the app (App.tsx): the expert, the notebook

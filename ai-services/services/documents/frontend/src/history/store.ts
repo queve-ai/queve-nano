@@ -1,6 +1,6 @@
 // Where the conversations of a collection are kept (docs/design/documents.md, 3.7): the root of each kind
-// chooses its store. The expert keeps them only in the browser (browser.ts); the notebooks, in the server
-// (server.ts; docs/design/notebooks.md, 4).
+// chooses its store. The notebooks and the experts keep them in the server (server.ts), and a public expert, for who is not in its
+// project, in the browser (browser.ts; docs/design/notebooks.md, 4).
 import type { Message } from "../chat/types";
 import { language, t } from "../texts";
 

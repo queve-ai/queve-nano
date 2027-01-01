@@ -191,6 +191,8 @@ jobs:
             groups: web
           - part: adapter
             groups: adapter
+          - part: browser
+            groups: browser
           - part: services
             groups: sdk documents media chat agentplugins hello summary_now summary_page summary_queue
           - part: executors
@@ -204,6 +206,8 @@ jobs:
           version: 0.14.0
       - run: sudo apt-get update && sudo apt-get install --yes ffmpeg pandoc
         if: matrix.part != 'pages'
+      - run: uvx playwright@1.63.0 install --with-deps chromium-headless-shell
+        if: matrix.part == 'browser'
       - run: python3 ai-services/scripts/check_texts.py
         if: matrix.part == 'pages'
       - run: ai-services/scripts/test.sh ${{ matrix.groups }}
