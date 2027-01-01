@@ -1,0 +1,2557 @@
+# The routes of the experts, the notebooks and «Documents» in the API of queve (/api/queve/v1), as OpenAPI 3.1: their
+# tags, their paths and the components that only they use, which queve adds to its own (config/api/queve-v1.yaml) when it
+# publishes it, while the service is on (portal/web/api_docs.py). Written with anchors of YAML, so that the operations of
+# collections/ are those of the experts, described once. The other references #/components/… are those of queve.
+# x-queve-after, which is not published: the tag, or the path, of queve or of this file after which each one goes
+# (portal/web/openapi.py, merge); the paths without it, the last ones, in this order.
+tags:
+  - name: experts
+    description: The experts and their documents (with a token, permissions `experts:read`, `experts:write` and, to approve what is public, `experts:approve`; with an API key, what its person can do; with nothing, what is public).
+    x-queve-after: files
+  - name: collections
+    description: "The collections of documents of any kind (`kind`: the experts, the notebooks and «My documents»), with the same routes and the same permissions as those of the experts, which are their alias for the experts. The answers are the same, with their links under `collections/`; a collection of a kind that is not active in the service is «not found». The sources of a notebook, its questions and its searches go here."
+    x-queve-after: experts
+  - name: notebooks
+    description: "The notebooks of each person and those of the project, shared by an owner: their settings, who they are shared with, their conversations, their notes and the materials of the «Studio» panel (their sources, in `collections/{c}`). Only with the context token or the API key of who uses them; a token does not use them (there are no `notebooks:*` permissions)."
+    x-queve-after: collections
+
+paths:
+  /batches/estimate:
+    x-queve-after: /deferred
+    x-queve-feature: jobs_documents
+    post:
+      tags: [jobs]
+      operationId: estimateDocumentsBatch
+      summary: What a batch of documents would be, without creating it
+      description: >-
+        Of the service «Documents»: the analysis of each file (what it has, how it would be read, whether it was
+        already in «My documents»), the options, their cost and their room in «My documents», with the fields and the
+        files of `POST /jobs` of the type `documents`. It creates nothing. `POST /jobs` with `estimate_only` gives the
+        estimate of queve (its parts, with their price and when they would end).
+      security: [{apiKey: []}, {contextToken: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: {type: array, items: {type: string, format: binary}}
+                file_id: {type: array, items: {type: string}, description: "Files of yours of `/api/openai/v1/files`, instead of `file`."}
+                documents: {type: string, description: "The numbers of «My documents», separated by commas: again, without uploading them."}
+                batch: {type: string, description: "A previous batch: again, with its options."}
+                mode: {type: string}
+              additionalProperties: {type: string}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DocumentsEstimate"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: "It does not fit in «My documents» (`limit_reached`)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+
+  /batches/{job_id}/documents:
+    x-queve-after: /batches/estimate
+    x-queve-feature: jobs_documents
+    parameters:
+      - $ref: "#/components/parameters/job"
+    get:
+      tags: [jobs]
+      operationId: listBatchDocuments
+      summary: The documents of a batch of documents
+      description: >-
+        Of the service «Documents», like `POST /batches/estimate`: the batch is the job of type `documents` that `POST
+        /jobs` gives. Each document, with its state, its quality, its doubts, the reason if it failed, the first
+        sentence of its summary and its number in «My documents» (`my_document`). A job of another type is «not
+        found».
+      security: [{apiKey: []}, {contextToken: []}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/JobDocumentList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+
+  /batches/{job_id}/documents/{n}/result:
+    x-queve-after: /batches/{job_id}/documents
+    x-queve-feature: jobs_documents
+    parameters:
+      - $ref: "#/components/parameters/job"
+      - {name: n, in: path, required: true, description: The number of the document in the batch (`n`)., schema: {type: integer}}
+    get:
+      tags: [jobs]
+      operationId: getBatchDocumentResult
+      summary: A document of a batch of documents
+      description: >-
+        Of the service «Documents», like `GET /batches/{job_id}/documents`. While the batch goes on or when it ends,
+        in one format, whole or the range that `Range` asks for. An expired batch, or a document that is not converted
+        yet or does not have that format, is «not found».
+      security: [{apiKey: []}, {contextToken: []}]
+      parameters:
+        - {name: format, in: query, schema: {type: string, enum: [md, json, summary, card, bib, docx, tex, original], default: md}}
+      responses:
+        "200":
+          description: The file, with its type and its name in `Content-Disposition`
+          content:
+            text/markdown: {schema: {type: string, format: binary}}
+            application/json: {schema: {type: object}}
+            application/x-bibtex: {schema: {type: string, format: binary}}
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document: {schema: {type: string, format: binary}}
+            application/x-tex: {schema: {type: string, format: binary}}
+            application/octet-stream: {schema: {type: string, format: binary}}
+        "206":
+          description: The part asked for with `Range`
+          content:
+            application/octet-stream: {schema: {type: string, format: binary}}
+        "400":
+          description: That format does not exist (`invalid_format`)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "416":
+          description: That range is outside (`invalid_range`; `Content-Range` says how many bytes it has)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+
+  /admin/experts:
+    x-queve-after: /me/preferences
+    x-queve-feature: documents
+    get:
+      tags: [admin]
+      operationId: listAllExperts
+      summary: The experts of all the projects
+      description: Like `/admin/experts/`. The experts of all the projects, in pages, with who uses them (the email of who created a personal one), their published documents and whether they are public; and, in `pending`, those that wait for the approval of what is public (decided with `POST experts/{expert}/public`). **Only with the session of the administration:** it carries the emails of people (403 `not_allowed_for_token`). Without the experts, 404 `feature_disabled`.
+      security: [{session: []}]
+      parameters:
+        - {$ref: "#/components/parameters/limit"}
+        - {$ref: "#/components/parameters/cursor"}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data, has_more, next_cursor, pending]
+                properties:
+                  object: {const: list}
+                  data: {type: array, items: {$ref: "#/components/schemas/AdminExpert"}}
+                  has_more: {type: boolean}
+                  next_cursor: {type: ["string", "null"]}
+                  pending: {type: array, items: {$ref: "#/components/schemas/AdminExpert"}, description: "Those that wait for the approval of what is public."}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+
+  # -- The experts (docs/design/documents.md, 11) ---------------------------------------------------------
+  /experts:
+    x-queve-feature: documents
+    get:
+      tags: [experts]
+      operationId: listExperts
+      summary: The experts that the caller can use
+      description: |
+        There is no public directory: without identification, none. With a key, those of its project that this person
+        can use and have «API access»; with a token, those of the project (or those of its origin) with «API access»
+        and some published document; with a context token, those of the project of the token.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - {name: project, in: query, schema: {type: string}, description: Only those of that project (its identifier or its name).}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ExpertList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+    get: &getExpert
+      tags: [experts]
+      operationId: getExpert
+      summary: An expert
+      description: |
+        To use it: its name, its description, its template, whether it is of norms, whether its chat is open, its
+        model and who to ask. Who manages it also gets its settings (`settings`), what is public, whether it is the
+        default one and the space; with `?describe=true`, the description of its form (`form`).
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - $ref: "#/components/parameters/describe"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Expert"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    patch: &updateExpert
+      tags: [experts]
+      operationId: updateExpert
+      summary: Changes its settings
+      description: |
+        Through the form of the web: what is not sent does not change. With `?validate=true`, it validates without
+        saving (the notices while writing). What is public and the websites are requested: the approval stays on the
+        web. With a token, always of the project.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - $ref: "#/components/parameters/validate"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ExpertWrite"}
+      responses:
+        "200":
+          description: Done (or, with `?validate=true`, what the form finds wrong)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {$ref: "#/components/schemas/Expert"}
+                  - {$ref: "#/components/schemas/Validation"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    delete: &deleteExpert
+      tags: [experts]
+      operationId: deleteExpert
+      summary: Deletes the expert
+      description: |
+        With its documents, its versions and its files, and it stops being the default one. With the header
+        `Queve-Confirm: <identifier>`. It cannot be undone.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - {name: Queve-Confirm, in: header, required: true, schema: {type: string}, description: The identifier of the expert.}
+      responses:
+        "204":
+          description: Deleted
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+    get: &listExpertDocuments
+      tags: [experts]
+      operationId: listExpertDocuments
+      summary: Its documents
+      description: |
+        The published ones that the caller can read, in their order, with their folders. Who manages it, all of them,
+        with the state of their last version; with `?describe=true`, the forms to add them (`forms`). With
+        `?experts=all`, also the experts of the project that can be asked at the same time, each one with what the
+        caller can read (`experts`; never inside the widget).
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - $ref: "#/components/parameters/describe"
+        - {name: experts, in: query, schema: {type: string, enum: [all]}}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DocumentList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    post: &addExpertDocuments
+      tags: [experts]
+      operationId: addExpertDocuments
+      summary: Uploads documents or imports a web page
+      description: |
+        In `multipart/form-data`, one or several files (`file`, repeated) with the data of the upload of the web; with
+        several, each one takes its title and its address, and either all fit or none is added. In JSON, `{"url",
+        "title"}` imports a web page, which becomes its official source. The ingestion is deferred: each document
+        arrives with its version `converting`, and its state is read in `…/versions/{number}`.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: "#/components/schemas/DocumentUpload"}
+          application/json:
+            schema: {$ref: "#/components/schemas/DocumentImport"}
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DocumentsAdded"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/batch:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+    post: &batchExpertDocuments
+      tags: [experts]
+      operationId: batchExpertDocuments
+      summary: An action on several documents
+      description: Publish the version waiting for review, move to a folder (`folder`; empty, out of the folders), make public (it is requested) or restricted, or remove. The result of each one.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, documents]
+              properties:
+                action: {type: string, enum: [publish, folder, public, restricted, remove]}
+                documents: {type: array, items: {type: integer}}
+                folder: {type: string}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BatchResult"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/order:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+    put: &orderExpertDocuments
+      tags: [experts]
+      operationId: orderExpertDocuments
+      summary: The order of its documents
+      description: The named ones, first and in that order. It returns the list of documents.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [documents], properties: {documents: {type: array, items: {type: integer}}}}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DocumentList"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/copy:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+    post: &copyExpertDocuments
+      tags: [experts]
+      operationId: copyExpertDocuments
+      summary: Copies documents of another collection, without converting them again
+      description: |
+        Documents of another collection of the same project that the caller manages (for example, of their «My
+        documents» of the AI service «Documents», or of another expert), with their conversion as it is: their
+        original, their text with the corrections of its review, their figures, their doubts and their references. The
+        conversion is not charged again; in an expert, each copy waits for review and is indexed when it is published.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from, documents]
+              properties:
+                from: {type: string, description: The identifier of the collection to copy from}
+                documents: {type: array, items: {type: integer}, description: The numbers of its documents}
+      responses:
+        "201":
+          description: The copies, in the order asked for
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DocumentsAdded"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+    get: &getExpertDocument
+      tags: [experts]
+      operationId: getExpertDocument
+      summary: A document
+      description: |
+        And, if it is published, what the viewer shows: its HTML, its outline, its official source and the data of the
+        norm. Who manages it also gets its data (`settings`) and its versions; with `?describe=true`, the forms of its
+        data and of a new version.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - $ref: "#/components/parameters/describe"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Document"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    patch: &updateExpertDocument
+      tags: [experts]
+      operationId: updateExpertDocument
+      summary: Changes its data
+      description: Title, address (before publishing it), folder, visibility, order, official source and, in an expert of norms, the data of the norm. Through the form of the web; what is not sent does not change.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DocumentSettings"}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Document"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    delete: &removeExpertDocument
+      tags: [experts]
+      operationId: removeExpertDocument
+      summary: Removes the document
+      description: With all its versions and its files.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      responses:
+        "204":
+          description: Removed
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/pdf:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+    get: &getExpertDocumentPdf
+      tags: [experts]
+      operationId: getExpertDocumentPdf
+      summary: The PDF of the viewer
+      description: With `Range`. With `?download=1`, like «Download as PDF», where the expert allows downloads.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - {name: download, in: query, schema: {type: string, enum: ["1"]}}
+      responses:
+        "200":
+          description: The PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        "206":
+          description: The part asked for with `Range`
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/original:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+    get: &getExpertDocumentOriginal
+      tags: [experts]
+      operationId: getExpertDocumentOriginal
+      summary: The original file
+      description: To download it, where the expert allows it (or for who manages it); a PDF, also to see it. With `?download=1`, as a download.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - {name: download, in: query, schema: {type: string, enum: ["1"]}}
+      responses:
+        "200":
+          description: The file, with its type
+          content:
+            "*/*":
+              schema: {type: string, format: binary}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/assets:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+    get: &getExpertDocumentAsset
+      tags: [experts]
+      operationId: getExpertDocumentAsset
+      summary: An image of the text
+      description: An image of the text of the published version, with the name (`?name=`) that its HTML gives it, which links it signed for the reader.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - {name: name, in: query, required: true, schema: {type: string}, example: "img/figure-1.png"}
+      responses:
+        "200":
+          description: The image, with its type
+          content:
+            "*/*":
+              schema: {type: string, format: binary}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/chunks/{chunk}:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+      - {name: chunk, in: path, required: true, schema: {type: integer}, description: "The fragment, as a source gives it (`chunk`)."}
+    get: &getExpertChunk
+      tags: [experts]
+      operationId: getExpertChunk
+      summary: A cited fragment
+      description: Its text, its anchor, its page and its boxes in the PDF of the viewer (fractions of the page from its top left corner).
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Chunk"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/elements/{element}:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/element"
+    get: &getExpertElement
+      tags: [experts]
+      operationId: getExpertElement
+      summary: An element of the conversion
+      description: |
+        A paragraph, a title, a table or a figure of the conversion of the published version, by its reference
+        (`texts-12`, `tables-0`, `pictures-3`), with the same form as a cited fragment: its text, the anchor of its
+        section, its page and its boxes in the PDF of the viewer. It serves to cite without the index; in the viewer,
+        `…/docs/<document>?el=<reference>`. The documents converted before 29/11/2026 have no elements.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Element"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/versions:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+    post: &addExpertDocumentVersion
+      tags: [experts]
+      operationId: addExpertDocumentVersion
+      summary: A new version
+      description: |
+        A file (`multipart/form-data`, with its source to index), or the web page again (JSON, with `url`; without it,
+        its official source). Deferred, like the upload: it arrives `converting`.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: {type: string, format: binary}
+                file_id: {type: string, description: "A file of yours of `/api/openai/v1/files`, instead of `file`."}
+                source: {type: string, format: binary}
+          application/json:
+            schema: {type: object, properties: {url: {type: string, format: uri}}}
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/VersionReview"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/versions/{number}:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    get: &getExpertDocumentVersion
+      tags: [experts]
+      operationId: getExpertDocumentVersion
+      summary: A version
+      description: The state of the conversion, of the PDF of the viewer and of the indexing, its notices and its converted text (with the correction, if there is one). It is polled until it is `review` (it can be reviewed and published) or `published`.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/VersionReview"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    patch: &correctExpertDocumentVersion
+      tags: [experts]
+      operationId: correctExpertDocumentVersion
+      summary: Corrects the converted text
+      description: The whole Markdown; equal to the converted one, it removes the correction. Only in `review` or `published`.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [markdown], properties: {markdown: {type: string}}}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/VersionReview"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/versions/{number}/preview:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    post: &previewExpertDocumentVersion
+      tags: [experts]
+      operationId: previewExpertDocumentVersion
+      summary: How a text will look
+      description: The HTML and the outline of a Markdown, as it will be published, without saving anything.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [markdown], properties: {markdown: {type: string}}}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Preview"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/versions/{number}/publish:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    post: &publishExpertDocumentVersion
+      tags: [experts]
+      operationId: publishExpertDocumentVersion
+      summary: Publishes the version
+      description: Its fragments are indexed in a deferred job (`indexing`), charged to the project; when it ends, it is the published one, at the same address.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/VersionReview"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/versions/{number}/assets:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    get: &getExpertDocumentVersionAsset
+      tags: [experts]
+      operationId: getExpertDocumentVersionAsset
+      summary: An image of the text of a version
+      description: To review it before publishing it, with the name (`?name=`) that its HTML gives it. For who manages the expert.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - {name: name, in: query, required: true, schema: {type: string}, example: "img/figure-1.png"}
+      responses:
+        "200":
+          description: The image, with its type
+          content:
+            "*/*":
+              schema: {type: string, format: binary}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/versions/{number}/original:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    get: &getExpertDocumentVersionOriginal
+      tags: [experts]
+      operationId: getExpertDocumentVersionOriginal
+      summary: The original of a version
+      description: To review it before publishing it. For who manages the expert.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      responses:
+        "200":
+          description: The file, with its type
+          content:
+            "*/*":
+              schema: {type: string, format: binary}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/documents/{document}/versions/{number}/pdf:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    get: &getExpertDocumentVersionPdf
+      tags: [experts]
+      operationId: getExpertDocumentVersionPdf
+      summary: The PDF of the viewer of a version
+      description: With `Range`. For who manages the expert.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      responses:
+        "200":
+          description: The PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        "206":
+          description: The part asked for with `Range`
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/public:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+    post:
+      tags: [experts]
+      operationId: decideExpertPublic
+      summary: Approves or withdraws what is public
+      description: |
+        What is public of the expert (its public documents and being embedded with an account): `approve`, when
+        someone of the administration has read its documents, or `reject`, which withdraws it. Only the
+        administration: its context token (the application of queve), the key of one of its people or an
+        administration token with `experts:approve`. An expert without published documents, or a personal one, is not
+        approved (409 `invalid_status`).
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [decision], properties: {decision: {type: string, enum: [approve, reject]}}}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Expert"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/search:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+    post: &searchExpert
+      tags: [experts]
+      operationId: searchExpert
+      summary: Searches without a model
+      description: |
+        The fragments that answer best, with their link to the viewer of queve. In the documents that the caller can
+        read; `documents`, only in those; `experts`, also in other experts of the project (or `"all"`). A token
+        searches with `experts:read`. Without an account, with the limits of each visitor.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: {type: string}
+                documents: {type: array, items: {type: integer}}
+                experts: {$ref: "#/components/schemas/ExpertsScope"}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SearchResult"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /experts/{expert}/ask:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/expert"
+    post: &askExpert
+      tags: [experts]
+      operationId: askExpert
+      summary: Asks the expert
+      description: |
+        With the history that the client keeps (the server does not keep the conversation). The rules of the web: the
+        chat closed by its dates, «not stated» if the documents do not say it, the summary of a whole document and the
+        limits. The project pays, from the share of who asks if they are a member, or from its public use. A token
+        does not ask (403 `not_allowed_for_token`).
+
+        With `"stream": true`, SSE events (`text/event-stream`, each one `data: {json}`): `sources` (the sources),
+        `delta` (the text), `error` (with its `code`) and `done` (whether it was found and the usage). If the expert
+        answers with an agent, also `step` (each search or reading, before and after, and the check of the citations),
+        `thinking` (what the model reasons) and `notice` (a citation that is not in the documents). Without it, a JSON
+        with the answer.
+      security: [{apiKey: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Question"}
+      responses:
+        "200":
+          description: The answer
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Answer"}
+            text/event-stream:
+              schema: {type: string}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/BudgetExceeded"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "502":
+          description: The model has not answered (`unavailable`)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "503":
+          description: Many questions at the same time (`busy`), with `Retry-After`
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+  # The same routes for any kind of collection (docs/design/documents.md, 11.1): each operation is that of
+  # the experts (its anchor), with its own operationId. Change the one of the experts and both change.
+  /collections/{collection}:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+    get: {<<: *getExpert, operationId: getCollection, tags: [collections], summary: A collection}
+    patch: {<<: *updateExpert, operationId: updateCollection, tags: [collections]}
+    delete: {<<: *deleteExpert, operationId: deleteCollection, tags: [collections], summary: Deletes the collection}
+  /collections/{collection}/app:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+    get:
+      tags: [collections]
+      operationId: getCollectionApp
+      summary: What the application of the collection needs to mount
+      description: |
+        What the application of the collection needs to show itself on its own page, which is the same for everyone,
+        or in a shell (the collection, the project, who sees it and what they can do, and the active features). For
+        the person of the context token, and for anyone if it is public; never with a key, a management token or from
+        another website. With `?embed=1`, as the frame of an expert inside the websites that it authorizes (with
+        `embed`: those websites and whether one signs in with the account). It uses no quota.
+      security: [{contextToken: []}, {}]
+      parameters:
+        - {name: embed, in: query, schema: {type: string, enum: ["1"]}}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AppBoot"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /collections/{collection}/documents:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+    get: {<<: *listExpertDocuments, operationId: listCollectionDocuments, tags: [collections]}
+    post: {<<: *addExpertDocuments, operationId: addCollectionDocuments, tags: [collections]}
+  /collections/{collection}/documents/batch:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+    post: {<<: *batchExpertDocuments, operationId: batchCollectionDocuments, tags: [collections]}
+  /collections/{collection}/documents/order:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+    put: {<<: *orderExpertDocuments, operationId: orderCollectionDocuments, tags: [collections]}
+  /collections/{collection}/documents/copy:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+    post: {<<: *copyExpertDocuments, operationId: copyCollectionDocuments, tags: [collections]}
+  /collections/{collection}/documents/{document}:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+    get: {<<: *getExpertDocument, operationId: getCollectionDocument, tags: [collections]}
+    patch: {<<: *updateExpertDocument, operationId: updateCollectionDocument, tags: [collections]}
+    delete: {<<: *removeExpertDocument, operationId: removeCollectionDocument, tags: [collections]}
+  /collections/{collection}/documents/{document}/pdf:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+    get: {<<: *getExpertDocumentPdf, operationId: getCollectionDocumentPdf, tags: [collections]}
+  /collections/{collection}/documents/{document}/original:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+    get: {<<: *getExpertDocumentOriginal, operationId: getCollectionDocumentOriginal, tags: [collections]}
+  /collections/{collection}/documents/{document}/assets:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+    get: {<<: *getExpertDocumentAsset, operationId: getCollectionDocumentAsset, tags: [collections]}
+  /collections/{collection}/documents/{document}/chunks/{chunk}:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+      - {name: chunk, in: path, required: true, schema: {type: integer}, description: "The fragment, as a source gives it (`chunk`)."}
+    get: {<<: *getExpertChunk, operationId: getCollectionChunk, tags: [collections]}
+  /collections/{collection}/documents/{document}/elements/{element}:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/element"
+    get: {<<: *getExpertElement, operationId: getCollectionElement, tags: [collections]}
+  /collections/{collection}/documents/{document}/versions:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+    post: {<<: *addExpertDocumentVersion, operationId: addCollectionDocumentVersion, tags: [collections]}
+  /collections/{collection}/documents/{document}/versions/{number}:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    get: {<<: *getExpertDocumentVersion, operationId: getCollectionDocumentVersion, tags: [collections]}
+    patch: {<<: *correctExpertDocumentVersion, operationId: correctCollectionDocumentVersion, tags: [collections]}
+  /collections/{collection}/documents/{document}/versions/{number}/preview:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    post: {<<: *previewExpertDocumentVersion, operationId: previewCollectionDocumentVersion, tags: [collections]}
+  /collections/{collection}/documents/{document}/versions/{number}/publish:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    post: {<<: *publishExpertDocumentVersion, operationId: publishCollectionDocumentVersion, tags: [collections]}
+  /collections/{collection}/documents/{document}/versions/{number}/original:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    get: {<<: *getExpertDocumentVersionOriginal, operationId: getCollectionDocumentVersionOriginal, tags: [collections]}
+  /collections/{collection}/documents/{document}/versions/{number}/assets:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    get: {<<: *getExpertDocumentVersionAsset, operationId: getCollectionDocumentVersionAsset, tags: [collections]}
+  /collections/{collection}/documents/{document}/versions/{number}/pdf:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+      - $ref: "#/components/parameters/document"
+      - $ref: "#/components/parameters/number"
+    get: {<<: *getExpertDocumentVersionPdf, operationId: getCollectionDocumentVersionPdf, tags: [collections]}
+  /collections/{collection}/search:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+    post: {<<: *searchExpert, operationId: searchCollection, tags: [collections], summary: Searches without a model}
+  /collections/{collection}/ask:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/collection"
+    post: {<<: *askExpert, operationId: askCollection, tags: [collections], summary: Asks}
+  /projects/{project}/app:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/project"
+    get:
+      tags: [experts]
+      operationId: getProjectApp
+      summary: What the application of a page of the project without a collection needs
+      description: |
+        With `?page=new`, a new expert, for who can create it (403 if not; 409 if they have reached their limit); with
+        `?page=my_documents`, «My documents» of the person, which is created on its first use. For the person of the
+        context token. It uses no quota.
+      security: [{contextToken: []}]
+      parameters:
+        - {name: page, in: query, required: true, schema: {type: string, enum: [new, my_documents]}, example: new}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AppBoot"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /projects/{project}/experts:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/project"
+    get:
+      tags: [experts]
+      operationId: listProjectExperts
+      summary: The experts of the project
+      description: |
+        Those that the caller can use or manage (with a token, all those of the project), whether they can create and,
+        with `?describe=true`, the description of the form to create it.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - $ref: "#/components/parameters/describe"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ProjectExperts"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    post:
+      tags: [experts]
+      operationId: createExpert
+      summary: Creates an expert
+      description: |
+        Through the form of the web, with its terms accepted (`accept_terms`). An owner or a token, of the project or
+        personal (a token, always of the project); a member, if an owner lets them, a personal one and up to their
+        maximum (409 `limit_reached`). With `?validate=true`, it validates without creating.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      parameters:
+        - $ref: "#/components/parameters/validate"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ExpertWrite"}
+      responses:
+        "200":
+          description: With `?validate=true`, what the form finds wrong
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Validation"}
+        "201":
+          description: Created
+          headers:
+            Location:
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Expert"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /projects/{project}/experts/default:
+    x-queve-feature: documents
+    parameters:
+      - $ref: "#/components/parameters/project"
+    put:
+      tags: [experts]
+      operationId: setDefaultExpert
+      summary: The default expert of the project
+      description: One of the project that the caller manages (not personal), or `null` for none.
+      security: [{apiKey: []}, {managementToken: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [expert], properties: {expert: {type: ["string", "null"]}}}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {type: object, required: [expert], properties: {expert: {type: ["string", "null"]}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /projects/{project}/notebooks:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/project"
+    get:
+      tags: [notebooks]
+      operationId: listProjectNotebooks
+      summary: The notebooks that the caller uses in the project
+      description: |
+        First those of the project (`scope: project`), which an owner shares with all the members, and then their own
+        (`scope: personal`): nobody sees the personal notebooks of the others. With whether they can create another
+        one (`can_create`), whether what they create is of a member (`member`, with its limit) and, with
+        `?describe=true` and if they can create, the form (`form`).
+      security: [{apiKey: []}, {}]
+      parameters:
+        - $ref: "#/components/parameters/describe"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/NotebookList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    post:
+      tags: [notebooks]
+      operationId: createNotebook
+      summary: Creates a notebook
+      description: |
+        Personal, of the caller: the owners and, if an owner allows it and the administration approves it, the
+        members, with their limit of notebooks (409 `limit_reached`). Without a name, «Untitled notebook»: it takes
+        the title that the summary of its sources gives it. With `?validate=true`, it validates without saving.
+      security: [{apiKey: []}, {}]
+      parameters:
+        - $ref: "#/components/parameters/validate"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/NotebookSettings"}
+      responses:
+        "200":
+          description: With `?validate=true`, what the form finds wrong
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Validation"}
+        "201":
+          description: Created
+          headers:
+            Location: {schema: {type: string}, description: Its route in this API.}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Notebook"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /notebooks/{notebook}:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/notebook"
+    get:
+      tags: [notebooks]
+      operationId: getNotebook
+      summary: A notebook
+      description: |
+        Its routes (its own and those of its sources, under `collections/{c}`), how its chat answers, how many sources
+        it has, its summary (`overview`), whether it has the audio overview, whether it is of the project (`scope`,
+        `sharing`), what the caller does in it (`manage`, `edits`, `studio`, `can_share`) and, to who manages it, its
+        settings; with `?describe=true`, its form.
+      security: [{apiKey: []}, {}]
+      parameters:
+        - $ref: "#/components/parameters/describe"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Notebook"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    patch:
+      tags: [notebooks]
+      operationId: updateNotebook
+      summary: Changes its name or how its chat answers
+      description: What is not sent does not change. With `?validate=true`, it validates without saving.
+      security: [{apiKey: []}, {}]
+      parameters:
+        - $ref: "#/components/parameters/validate"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/NotebookSettings"}
+      responses:
+        "200":
+          description: Done (or, with `?validate=true`, what the form finds wrong)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {$ref: "#/components/schemas/Notebook"}
+                  - {$ref: "#/components/schemas/Validation"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    delete:
+      tags: [notebooks]
+      operationId: deleteNotebook
+      summary: Deletes the notebook
+      description: |
+        With its sources, its conversations, its notes and its materials (in one of the project, also those of its
+        members). With the header `Queve-Confirm: <identifier>`. It cannot be undone.
+      security: [{apiKey: []}, {}]
+      parameters:
+        - {name: Queve-Confirm, in: header, required: true, schema: {type: string}, description: The identifier of the notebook.}
+      responses:
+        "204":
+          description: Deleted
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /notebooks/{notebook}/sharing:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/notebook"
+    get:
+      tags: [notebooks]
+      operationId: getNotebookSharing
+      summary: Whether the notebook is of the project
+      description: What its members see, whether they download the originals of its sources and whether the caller can share it.
+      security: [{apiKey: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/NotebookSharing"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    put:
+      tags: [notebooks]
+      operationId: shareNotebook
+      summary: Shares it with the members of the project, or stops sharing it
+      description: |
+        Only an owner who manages it, in a project with members that offers «Notebooks» (403 if not). With `scope:
+        project`, all the members use it, each one with their private conversations and notes; they see «The whole
+        notebook» (`view: notebook`: its sources, its materials and the notes of the notebook) or «Only the chat»
+        (`view: chat`); with `materials: true` (by default), each one also makes their own materials, private and
+        charged to them. With `scope: personal` it is again only of who created it, and the private conversations,
+        notes and materials of the others in it are deleted: with the header `Queve-Confirm: <identifier>`.
+      security: [{apiKey: []}, {}]
+      parameters:
+        - {name: Queve-Confirm, in: header, required: false, schema: {type: string}, description: "The identifier of the notebook, to stop sharing it."}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/NotebookSharingWrite"}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/NotebookSharing"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /notebooks/{notebook}/conversations:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/notebook"
+    get:
+      tags: [notebooks]
+      operationId: listNotebookConversations
+      summary: Its conversations
+      description: The most recent first, without their messages.
+      security: [{apiKey: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ConversationList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    delete:
+      tags: [notebooks]
+      operationId: deleteNotebookConversations
+      summary: Deletes all its conversations
+      security: [{apiKey: []}, {}]
+      responses:
+        "204":
+          description: Deleted
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /notebooks/{notebook}/conversations/{key}:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/notebook"
+      - {name: key, in: path, required: true, schema: {type: string, pattern: "^[A-Za-z0-9_-]{4,40}$"}, description: "The key of the conversation, which the client chooses."}
+    get:
+      tags: [notebooks]
+      operationId: getNotebookConversation
+      summary: A conversation, with its messages
+      security: [{apiKey: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Conversation"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    put:
+      tags: [notebooks]
+      operationId: saveNotebookConversation
+      summary: Saves a conversation
+      description: |
+        It creates it or replaces it whole, with its key: the messages are those that the application shows (the
+        questions, the answers and their sources). The questions are made in `collections/{c}/ask`, with the history;
+        the client saves the conversation. Without a title, the start of the first question.
+      security: [{apiKey: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ConversationWrite"}
+      responses:
+        "200":
+          description: Replaced
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Conversation"}
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Conversation"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    delete:
+      tags: [notebooks]
+      operationId: deleteNotebookConversation
+      summary: Deletes a conversation
+      security: [{apiKey: []}, {}]
+      responses:
+        "204":
+          description: Deleted
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /notebooks/{notebook}/notes:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/notebook"
+    get:
+      tags: [notebooks]
+      operationId: listNotebookNotes
+      summary: Its notes
+      security: [{apiKey: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/NoteList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    post:
+      tags: [notebooks]
+      operationId: createNotebookNote
+      summary: A new note
+      description: Written, or an answer of the chat with its sources (`origin`, `answer`), which are still cited.
+      security: [{apiKey: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/NoteWrite"}
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Note"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /notebooks/{notebook}/notes/{number}:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/notebook"
+      - {name: number, in: path, required: true, schema: {type: integer}, description: The number of the note.}
+    get:
+      tags: [notebooks]
+      operationId: getNotebookNote
+      summary: A note
+      security: [{apiKey: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Note"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    patch:
+      tags: [notebooks]
+      operationId: updateNotebookNote
+      summary: Changes its title or its text
+      security: [{apiKey: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false, properties: {title: {type: string}, text: {type: string}}}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Note"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    delete:
+      tags: [notebooks]
+      operationId: deleteNotebookNote
+      summary: Deletes the note
+      description: The source that was made with it, if any, stays in the notebook.
+      security: [{apiKey: []}, {}]
+      responses:
+        "204":
+          description: Deleted
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /notebooks/{notebook}/notes/{number}/source:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/notebook"
+      - {name: number, in: path, required: true, schema: {type: integer}, description: The number of the note.}
+    post:
+      tags: [notebooks]
+      operationId: noteToSource
+      summary: Turns the note into a source
+      description: |
+        A Markdown document of the notebook, which is converted, indexed and cited like any other source (without the
+        citations of the note). 409 `invalid_status` if it already is one or is empty.
+      security: [{apiKey: []}, {}]
+      responses:
+        "201":
+          description: The new source, being converted
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Document"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /notebooks/{notebook}/materials:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/notebook"
+    get:
+      tags: [notebooks]
+      operationId: listNotebookMaterials
+      summary: The materials of the «Studio» panel
+      description: The ones made and the ones being made, without their result, and those that can be asked for (`kinds`).
+      security: [{apiKey: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MaterialList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    post:
+      tags: [notebooks]
+      operationId: requestNotebookMaterial
+      summary: Asks for a material
+      description: |
+        A deferred job, charged to who asks for it, with the sources of the notebook (or those of `documents`): it
+        arrives `pending`, and is polled at its route until `ready` or `failed`. The audio overview (`audio`) needs
+        the project to offer speech (403 `not_offered`). At most four at the same time in a notebook (409 `busy`);
+        without quota, 422 `quota_exhausted` (`type` `budget_exceeded`).
+      security: [{apiKey: []}, {}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MaterialRequest"}
+      responses:
+        "201":
+          description: Asked for
+          headers:
+            Location: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Material"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "422": {$ref: "#/components/responses/BudgetExceeded"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /notebooks/{notebook}/materials/{number}:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/notebook"
+      - {name: number, in: path, required: true, schema: {type: integer}, description: The number of the material.}
+    get:
+      tags: [notebooks]
+      operationId: getNotebookMaterial
+      summary: A material, with its result
+      security: [{apiKey: []}, {}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Material"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    delete:
+      tags: [notebooks]
+      operationId: deleteNotebookMaterial
+      summary: Deletes the material
+      description: If it is being made, its job is cancelled (what is already done is charged).
+      security: [{apiKey: []}, {}]
+      responses:
+        "204":
+          description: Deleted
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /notebooks/{notebook}/materials/{number}/audio:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/notebook"
+      - {name: number, in: path, required: true, schema: {type: integer}, description: The number of the material.}
+    get:
+      tags: [notebooks]
+      operationId: getNotebookMaterialAudio
+      summary: The audio overview, in MP3
+      description: With `Range`. With `?download=1`, to download it.
+      security: [{apiKey: []}, {}]
+      parameters:
+        - {name: download, in: query, schema: {type: string, enum: ["1"]}}
+      responses:
+        "200":
+          description: The audio
+          content:
+            audio/mpeg:
+              schema: {type: string, format: binary}
+        "206":
+          description: The part asked for with `Range`
+          content:
+            audio/mpeg:
+              schema: {type: string, format: binary}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /notebooks/{notebook}/materials/{number}/source:
+    x-queve-feature: notebooks
+    parameters:
+      - $ref: "#/components/parameters/notebook"
+      - {name: number, in: path, required: true, schema: {type: integer}, description: The number of the material.}
+    post:
+      tags: [notebooks]
+      operationId: materialToSource
+      summary: Turns the material into a source
+      description: Its text in Markdown, without citations, as one more source of the notebook. 409 `invalid_status` if it is not ready yet.
+      security: [{apiKey: []}, {}]
+      responses:
+        "201":
+          description: The new source, being converted
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Document"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+
+components:
+  parameters:
+    expert:
+      name: expert
+      in: path
+      required: true
+      description: The identifier of the expert.
+      schema: {type: string}
+    notebook:
+      name: notebook
+      in: path
+      required: true
+      description: The identifier of the notebook.
+      schema: {type: string}
+    collection:
+      name: collection
+      in: path
+      required: true
+      description: The identifier of the collection, of any kind (`kind`).
+      schema: {type: string}
+    document:
+      name: document
+      in: path
+      required: true
+      description: The number of the document (`id`).
+      schema: {type: integer}
+    element:
+      name: element
+      in: path
+      required: true
+      description: "The reference of an element of the conversion: `texts-12`, `tables-0`, `pictures-3`."
+      schema: {type: string, pattern: "^[a-z]+-[0-9]+$"}
+    number:
+      name: number
+      in: path
+      required: true
+      description: The number of the version.
+      schema: {type: integer}
+    validate:
+      name: validate
+      in: query
+      description: "`true`: it validates with the form without saving anything, and answers 200 with what it finds wrong."
+      schema: {type: string, enum: ["true", "1"]}
+  schemas:
+    AppBoot:
+      type: object
+      description: The start of the application of the experts, the notebooks and «My documents» (documents/app.py, boot).
+      required: [mode, base, page, collection, project, viewer, features]
+      properties:
+        mode: {type: string, enum: [page, embed]}
+        csrf: {type: string}
+        base: {type: string}
+        page: {type: string}
+        collection: {type: [object, "null"]}
+        project: {type: [object, "null"]}
+        viewer: {type: object}
+        features: {type: object}
+        embed: {type: object}
+    JobDocumentList:
+      type: object
+      required: [object, data]
+      properties:
+        object: {const: list}
+        data:
+          type: array
+          items:
+            type: object
+            required: [n, file, title, status, pages, reading, quality, doubts, about, reason, reused, my_document]
+            properties:
+              n: {type: integer}
+              file: {type: string}
+              title: {type: string}
+              status: {type: string}
+              pages: {type: [integer, "null"]}
+              reading: {type: [string, "null"]}
+              quality: {type: [string, "null"]}
+              doubts: {type: integer}
+              about: {type: [string, "null"], description: The first sentence of its summary.}
+              reason: {type: [string, "null"], description: Why it failed or was skipped.}
+              reused: {type: boolean}
+              my_document: {type: [integer, "null"], description: Its number in «My documents».}
+    Validation:
+      type: object
+      required: [valid, fields]
+      properties:
+        valid: {type: boolean}
+        fields: {type: object, additionalProperties: {type: array, items: {type: string}}}
+    ExpertSettings:
+      type: object
+      description: |
+        The fields of the form of the expert on the web, with their values. A member who is not an owner does not have
+        `scope`, `default_visibility`, `embed_origins` or `embed_members` (their experts are personal); without what
+        is public, `default_visibility`, `embed_origins` and `embed_members` are missing too. The dates, in local time
+        (`YYYY-MM-DDTHH:MM`).
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 200}
+        description: {type: string}
+        scope: {type: string, enum: [personal, project]}
+        instructions: {type: string, maxLength: 8000}
+        contact: {type: string, maxLength: 200}
+        default_visibility: {type: string, enum: [public, restricted]}
+        chat_opens_at: {type: string, description: "YYYY-MM-DDTHH:MM, or empty"}
+        chat_closes_at: {type: string, description: "YYYY-MM-DDTHH:MM, or empty"}
+        allow_download: {type: boolean}
+        template: {type: string, enum: [study, norms]}
+        allow_general_knowledge: {type: boolean}
+        allow_exercises: {type: boolean}
+        model: {type: string}
+        describe_figures: {type: boolean}
+        embed_origins: {type: array, items: {type: string}, description: "Websites (https://name.domain) that can embed it and call this API from the browser."}
+        embed_members: {type: boolean}
+        api_access: {type: boolean, description: "«API access»: without it, the keys, the tokens and the other websites do not use it."}
+        chat_goal: {type: string, enum: [default, learning, custom], description: "Of a notebook (`NotebookSettings`), through `collections/{c}`."}
+        answer_length: {type: string, enum: [default, longer, shorter], description: Of a notebook.}
+    ExpertWrite:
+      description: The settings that change (or, when creating it, those given; the rest takes the initial values of the form). When creating it, `accept_terms` is required.
+      allOf:
+        - {$ref: "#/components/schemas/ExpertSettings"}
+        - type: object
+          properties:
+            accept_terms: {type: boolean, description: "I accept the terms of use: only my own material or with a licence that allows it."}
+            embed_origins: {type: [array, string, "null"], items: {type: string}, description: "A list of websites, or a text with one per line."}
+            chat_opens_at: {type: ["string", "null"]}
+            chat_closes_at: {type: ["string", "null"]}
+    Expert:
+      type: object
+      required: [id, kind, name, description, project, url, api, template, norms, personal, has_documents, chat_open, model, contact, allow_download, api_access, manage]
+      properties:
+        id: {type: string, description: "Its identifier, which does not change."}
+        kind: {type: string, enum: [expert, notebook, my_documents], description: "The kind of collection: `expert` through `experts/`; through `collections/`, also the notebooks of the caller."}
+        name: {type: string}
+        description: {type: string}
+        project:
+          type: object
+          required: [id, address, name]
+          properties:
+            id: {type: string}
+            address: {type: string}
+            name: {type: string}
+        url: {type: string, description: Its page in queve.}
+        api: {type: string, description: "Its route in this API, under `experts/` or `collections/`, like that of the request."}
+        template: {type: string, enum: [study, norms]}
+        norms: {type: boolean}
+        personal: {type: boolean}
+        has_documents: {type: boolean}
+        chat_open: {type: boolean, description: Whether it can be asked now (its dates).}
+        model: {type: string}
+        contact: {type: string, description: Who to ask if it is not stated.}
+        allow_download: {type: boolean}
+        api_access: {type: boolean}
+        manage: {type: boolean, description: Whether the caller manages it.}
+        other_experts: {type: integer, description: How many other experts of the project the caller can ask at the same time (`experts` in ask).}
+        settings: {oneOf: [{$ref: "#/components/schemas/ExpertSettings"}, {type: "null"}]}
+        public:
+          type: object
+          required: [requested, approved, embed, wanted]
+          properties:
+            requested: {type: boolean}
+            approved: {type: boolean}
+            wanted: {type: boolean, description: "Whether its documents are public by default (a personal one never is)."}
+            embed:
+              type: ["object", "null"]
+              description: The codes to embed it, when what is public is approved and it has websites.
+              required: [script, iframe]
+              properties:
+                script: {type: string}
+                iframe: {type: string}
+        default: {type: boolean}
+        author: {type: string}
+        space:
+          type: object
+          required: [used_mb, project_mb, limit_mb, max_file_mb]
+          properties:
+            used_mb: {type: number}
+            project_mb: {type: number}
+            limit_mb: {type: ["integer", "null"]}
+            max_file_mb: {type: integer}
+        can_add: {type: boolean}
+        search_notes: {type: array, items: {type: string}, description: "What its search lacks here and what is noticed, for who manages it. Empty if it has everything."}
+        created_at: {type: string, format: date-time}
+        form: {type: array, items: {$ref: "#/components/schemas/FormField"}}
+    ExpertList:
+      type: object
+      required: [object, data]
+      properties:
+        object: {const: list}
+        data: {type: array, items: {$ref: "#/components/schemas/Expert"}}
+    ProjectExperts:
+      type: object
+      required: [object, data, project, can_create, member, manage, members_create, default]
+      properties:
+        object: {const: list}
+        data:
+          type: array
+          items:
+            allOf:
+              - {$ref: "#/components/schemas/Expert"}
+              - type: object
+                required: [usable, documents]
+                properties:
+                  usable: {type: boolean, description: "Whether the caller uses it (the others, they manage)."}
+                  documents: {type: integer, description: "How many documents it has, published or not."}
+        project:
+          type: object
+          required: [id, address, name, active, offered, limit_mb, used_mb, member_limit_mb, member_used_mb, member_max]
+          properties:
+            id: {type: string}
+            address: {type: string}
+            name: {type: string}
+            active: {type: boolean}
+            offered: {type: boolean, description: Whether the project offers the experts.}
+            limit_mb: {type: ["integer", "null"]}
+            used_mb: {type: ["number", "null"], description: "The space used by its experts; for who manages the project."}
+            member_limit_mb: {type: ["integer", "null"], description: "The space of each member, if the caller creates as a member."}
+            member_used_mb: {type: ["number", "null"]}
+            member_max: {type: ["integer", "null"], description: "How many experts each member can have, if the caller creates as a member."}
+        can_create: {type: boolean}
+        member: {type: boolean, description: "Whether the caller creates as a member: their experts are personal, with the limits of each member."}
+        manage: {type: boolean, description: "Whether the caller manages the project."}
+        members_create: {type: boolean, description: "Whether the members can create their own experts in the project."}
+        default: {type: ["string", "null"], description: The default expert of the project.}
+        form: {type: array, items: {$ref: "#/components/schemas/FormField"}}
+    AdminExpert:
+      type: object
+      required: [id, name, url, manage, project, personal, author, documents, published, public]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        url: {type: string, description: Its page in queve.}
+        manage: {type: string, description: Its management page.}
+        project:
+          type: object
+          required: [id, address, name, url]
+          properties:
+            id: {type: string}
+            address: {type: ["string", "null"]}
+            name: {type: string}
+            url: {type: string}
+        personal: {type: boolean}
+        author: {type: string, description: "The email of who created a personal one (empty in one of the project)."}
+        documents: {type: integer}
+        published: {type: integer, description: How many of its documents are published.}
+        public:
+          type: object
+          required: [wanted, approved]
+          properties:
+            wanted: {type: boolean, description: Whether its documents are public by default.}
+            approved: {type: boolean}
+    ExpertsScope:
+      description: Other experts of the same project that are asked at the same time (the one of the route rules), or `"all"`, all those that the caller can use.
+      oneOf:
+        - {type: array, items: {type: string}}
+        - {const: all}
+    OutlineItem:
+      type: object
+      required: [level, title, anchor]
+      properties:
+        level: {type: integer}
+        title: {type: string}
+        anchor: {type: string}
+    Version:
+      type: object
+      required: [number, status, status_label, error, warnings, file, source, converter, pages, created_at, corrected, view_pdf, view_pdf_error, published, published_at, api, original, pdf]
+      properties:
+        number: {type: integer}
+        status: {type: string, enum: [converting, review, indexing, published, superseded, failed]}
+        status_label: {type: string}
+        error: {type: string}
+        warnings:
+          type: array
+          items:
+            type: object
+            required: [text, pages]
+            properties:
+              text: {type: string}
+              pages: {type: array, items: {type: integer}}
+        file: {type: string}
+        source: {type: string}
+        converter: {type: string}
+        pages: {type: integer}
+        created_at: {type: string, format: date-time}
+        corrected: {type: boolean}
+        view_pdf: {type: ["string", "null"], enum: [pending, ready, failed, null]}
+        view_pdf_error: {type: string}
+        published: {type: boolean}
+        published_at: {type: ["string", "null"], format: date-time}
+        api: {type: string}
+        original: {type: ["string", "null"], description: The route of its original.}
+        pdf: {type: ["string", "null"], description: "The route of its PDF of the viewer, if it has one."}
+    VersionReview:
+      allOf:
+        - {$ref: "#/components/schemas/Version"}
+        - type: object
+          required: [markdown, converted, html, outline, editable, document, collection, expert]
+          properties:
+            document:
+              type: object
+              required: [id, slug, title, url]
+              properties: {id: {type: integer}, slug: {type: string}, title: {type: string}, url: {type: string}}
+            collection:
+              type: object
+              required: [id, kind, name, url]
+              properties: {id: {type: string}, kind: {type: string, enum: [expert, notebook, my_documents]}, name: {type: string}, url: {type: string}}
+            expert:
+              type: object
+              description: The collection, with its former name.
+              required: [id, name, url]
+              properties: {id: {type: string}, name: {type: string}, url: {type: string}}
+            markdown: {type: string, description: "The text that is indexed and seen (the correction, if there is one)."}
+            converted: {type: string, description: The one of the conversion.}
+            html: {type: string}
+            outline: {type: array, items: {$ref: "#/components/schemas/OutlineItem"}}
+            editable: {type: boolean}
+    DocumentSettings:
+      type: object
+      description: The fields of the form of the document on the web. Those of the norm (`norm_*`, `in_force`), only in an expert of norms; the address (`slug`), only before publishing it.
+      additionalProperties: false
+      properties:
+        title: {type: string, maxLength: 300}
+        slug: {type: string}
+        folder: {type: string, maxLength: 120}
+        visibility: {type: string, enum: ["", public, restricted]}
+        position: {type: integer}
+        source_url: {type: string}
+        in_force: {type: boolean}
+        norm_rank: {type: string}
+        norm_body: {type: string}
+        norm_approved_on: {type: string, description: "YYYY-MM-DD, or empty"}
+        norm_published_in: {type: string}
+        norm_modifies: {type: string}
+        norm_repeals: {type: string}
+    Work:
+      type: object
+      description: A work as it was read from its references (and completed by its DOI). It only carries what is known of it.
+      additionalProperties: true
+      properties:
+        title: {type: string}
+        authors:
+          type: array
+          items: {type: object, required: [family, given], properties: {family: {type: string}, given: {type: string}}}
+        year: {type: integer}
+        container: {type: string}
+        doi: {type: string}
+        url: {type: string}
+        raw: {type: string}
+        open_access: {type: boolean}
+        oa_url: {type: string}
+
+    Document:
+      type: object
+      required: [id, slug, title, folder, url, api, published, kind, pages, in_force, public, version, published_at, downloadable, pdf, original]
+      properties:
+        id: {type: integer, description: "Its number, which names it in the routes."}
+        slug: {type: string, description: Its address in queve.}
+        title: {type: string}
+        folder: {type: string}
+        url: {type: ["string", "null"], description: "Its page in the viewer of queve, if it is published."}
+        api: {type: string}
+        published: {type: boolean}
+        kind: {type: ["string", "null"]}
+        pages: {type: ["integer", "null"]}
+        in_force: {type: boolean}
+        public: {type: boolean}
+        version: {type: ["integer", "null"], description: The published version.}
+        published_at: {type: ["string", "null"], format: date-time}
+        downloadable: {type: boolean}
+        pdf: {type: ["string", "null"], description: The route of its PDF of the viewer.}
+        original: {type: ["string", "null"], description: The route of its original.}
+        visibility: {type: ["string", "null"], enum: [public, restricted, null], description: "For who manages it: its own (null: that of the expert)."}
+        effective_visibility: {type: string, enum: [public, restricted]}
+        position: {type: integer}
+        last: {oneOf: [{$ref: "#/components/schemas/Version"}, {type: "null"}]}
+        html: {type: string}
+        outline: {type: array, items: {$ref: "#/components/schemas/OutlineItem"}}
+        official: {type: boolean}
+        source:
+          type: ["object", "null"]
+          required: [url, fetched_at]
+          properties:
+            url: {type: string}
+            fetched_at: {type: ["string", "null"], format: date-time}
+        norm:
+          type: ["object", "null"]
+          required: [rank, body, approved_on, published_in, modifies, repeals]
+          properties:
+            rank: {type: string}
+            body: {type: string}
+            approved_on: {type: ["string", "null"], format: date}
+            published_in: {type: string}
+            modifies: {type: string}
+            repeals: {type: string}
+        settings: {$ref: "#/components/schemas/DocumentSettings"}
+        doubts:
+          type: array
+          description: "For who manages it, a document alone: what may be wrong in its conversion."
+          items:
+            type: object
+            required: [kind, reason, page, excerpt]
+            properties:
+              kind: {type: string}
+              reason: {type: string}
+              page: {type: ["integer", "null"]}
+              excerpt: {type: string}
+        ai:
+          type: object
+          description: What the AI did with it, in a batch of the service «Documents».
+          properties:
+            summary: {type: string}
+            card:
+              type: object
+              description: "The card: each field, with its value and its page."
+              additionalProperties:
+                type: object
+                additionalProperties: true
+                properties: {valor: {type: string}, pagina: {type: ["integer", "null"]}}
+        batch: {type: string, description: "The batch that it came from, or empty."}
+        bibliography:
+          type: object
+          description: "Its header and its references, if they were extracted."
+          properties:
+            header: {$ref: "#/components/schemas/Work"}
+            references: {type: array, items: {$ref: "#/components/schemas/Work"}}
+        versions: {type: array, items: {$ref: "#/components/schemas/Version"}}
+        forms:
+          type: object
+          properties:
+            document: {type: array, items: {$ref: "#/components/schemas/FormField"}}
+            version: {type: array, items: {$ref: "#/components/schemas/FormField"}}
+    DocumentList:
+      type: object
+      required: [object, data, folders]
+      properties:
+        object: {const: list}
+        data: {type: array, items: {$ref: "#/components/schemas/Document"}}
+        folders: {type: array, items: {type: string}}
+        experts:
+          type: array
+          description: With `?experts=all`.
+          items:
+            allOf:
+              - {$ref: "#/components/schemas/Expert"}
+              - type: object
+                required: [documents]
+                properties: {documents: {type: array, items: {$ref: "#/components/schemas/Document"}}}
+        forms:
+          type: object
+          properties:
+            upload: {type: array, items: {$ref: "#/components/schemas/FormField"}}
+            import: {type: array, items: {$ref: "#/components/schemas/FormField"}}
+    DocumentsAdded:
+      type: object
+      required: [object, data]
+      properties:
+        object: {const: list}
+        data: {type: array, items: {$ref: "#/components/schemas/Document"}}
+    DocumentUpload:
+      type: object
+      properties:
+        file: {type: array, items: {type: string, format: binary}, description: One or several.}
+        file_id: {type: array, items: {type: string}, description: "Files of yours of `/api/openai/v1/files`, instead of `file`."}
+        title: {type: string, description: "Empty: the name of the file (with several, always)."}
+        slug: {type: string, description: "Its address; empty, it is proposed from the title."}
+        folder: {type: string}
+        visibility: {type: string, enum: ["", public, restricted]}
+        source: {type: string, format: binary, description: "If the file is a PDF, its source format (Markdown, HTML or DOCX) to index it."}
+    DocumentImport:
+      description: "A web page that is imported (`url`), or a text that is pasted (`text`), which becomes a Markdown document."
+      oneOf:
+        - type: object
+          required: [url]
+          additionalProperties: false
+          properties:
+            url: {type: string, format: uri}
+            title: {type: string}
+        - type: object
+          required: [text]
+          additionalProperties: false
+          properties:
+            text: {type: string, maxLength: 500000}
+            title: {type: string}
+    BatchResult:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [id, ok]
+            properties:
+              id: {type: integer}
+              ok: {type: boolean}
+              error: {type: string}
+    Preview:
+      type: object
+      required: [html, outline]
+      properties:
+        html: {type: string}
+        outline: {type: array, items: {$ref: "#/components/schemas/OutlineItem"}}
+    Chunk:
+      type: object
+      required: [id, document_id, anchor, page, text, boxes]
+      properties:
+        id: {type: integer}
+        document_id: {type: integer}
+        anchor: {type: string}
+        page: {type: ["integer", "null"]}
+        text: {type: string}
+        boxes: {type: array, items: {type: array, items: {type: number}}}
+    Element:
+      type: object
+      required: [id, document_id, label, anchor, page, text, boxes]
+      properties:
+        id: {type: string, description: "Its reference: `texts-12`."}
+        document_id: {type: integer}
+        label: {type: string, description: "Its type, that of docling: `text`, `section_header`, `list_item`, `table`, `picture`…"}
+        anchor: {type: string, description: The anchor of its section in the text of the viewer.}
+        page: {type: ["integer", "null"]}
+        text: {type: string}
+        boxes: {type: array, items: {type: array, items: {type: number}}, description: "[[page, left, top, right, bottom]] as fractions of the page, or [[page]] if only the page is known."}
+    Source:
+      type: object
+      required: [n, document, document_id, section, path, page, url, chunk, text, score, related, collection, boxes]
+      properties:
+        n: {type: integer, description: "The number with which the answer cites it: [n]."}
+        document: {type: string, description: Its title.}
+        document_id: {type: integer}
+        section: {type: string}
+        path: {type: string, description: The path of sections.}
+        page: {type: ["integer", "null"]}
+        url: {type: string, description: "The viewer of queve at that point, with the passage highlighted."}
+        chunk: {type: ["integer", "null"]}
+        text: {type: string}
+        score: {type: number}
+        related: {type: boolean, description: Brought by a cross-reference of another fragment (norms).}
+        collection: {type: string, description: Its expert.}
+        boxes: {type: array, items: {type: array, items: {type: number}}}
+        quote: {type: string, description: "The sentence that the agent cites, checked in the document."}
+    SearchResult:
+      type: object
+      required: [query, confident, reranked, results]
+      properties:
+        query: {type: string}
+        confident: {type: boolean, description: Whether the best fragment passes the confidence threshold.}
+        reranked: {type: boolean}
+        results: {type: array, items: {$ref: "#/components/schemas/Source"}}
+    Question:
+      type: object
+      required: [question]
+      properties:
+        question: {type: string}
+        history:
+          type: array
+          description: The previous turns, which the client keeps.
+          items:
+            type: object
+            required: [role, content]
+            properties:
+              role: {type: string, enum: [user, assistant]}
+              content: {type: string}
+        documents: {type: array, items: {type: integer}, description: Only in those documents.}
+        experts: {$ref: "#/components/schemas/ExpertsScope"}
+        stream: {type: boolean, default: false}
+    Answer:
+      type: object
+      required: [answer, found, sources, query, reranked, usage]
+      properties:
+        answer: {type: string, description: "In Markdown, with the citations [n]."}
+        found: {type: boolean, description: "Whether the documents had the answer (if not, «Not stated» and the most similar fragments)."}
+        sources: {type: array, items: {$ref: "#/components/schemas/Source"}}
+        query: {type: string, description: "The query used to search (the question, rewritten with the history)."}
+        reranked: {type: boolean}
+        usage:
+          type: ["object", "null"]
+          properties:
+            input_tokens: {type: integer}
+            output_tokens: {type: integer}
+    NotebookSettings:
+      type: object
+      description: |
+        The fields of the form of the notebook on the web, with their values: its name and how its chat answers, like
+        «Set up the chat» of Gemini Notebook. With the goal `custom`, its instructions are required.
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 200}
+        chat_goal: {type: string, enum: [default, learning, custom], description: "Default, learning guide or custom (with `instructions`)."}
+        instructions: {type: string, maxLength: 8000}
+        answer_length: {type: string, enum: [default, longer, shorter]}
+        model: {type: string}
+        allow_general_knowledge: {type: boolean}
+        allow_exercises: {type: boolean}
+        describe_figures: {type: boolean}
+    Notebook:
+      type: object
+      required: [id, kind, name, project, url, api, documents, ask, search, sources, sources_max, has_documents, chat_goal, answer_length, model, audio, audio_missing, audio_waits, words_only, manage, can_add, scope, sharing, can_share, edits, can_make, studio, overview, created_at, space]
+      properties:
+        id: {type: string}
+        kind: {const: notebook}
+        name: {type: string}
+        project:
+          type: object
+          required: [id, address, name]
+          properties:
+            id: {type: string}
+            address: {type: string}
+            name: {type: string}
+        url: {type: string, description: Its page in queve.}
+        api: {type: string, description: "Its route in this API: `notebooks/{n}`."}
+        documents: {type: string, description: "The route of its sources: `collections/{c}/documents`."}
+        ask: {type: string, description: "The route of its questions: `collections/{c}/ask`."}
+        search: {type: string}
+        sources: {type: integer, description: How many sources it has.}
+        sources_max: {type: integer}
+        has_documents: {type: boolean, description: Whether it has some source ready to be asked.}
+        chat_goal: {type: string, enum: [default, learning, custom]}
+        answer_length: {type: string, enum: [default, longer, shorter]}
+        model: {type: string}
+        audio: {type: boolean, description: Whether the audio overview can be asked for (the project offers speech).}
+        audio_missing: {type: string, description: "Why there is none in this installation, to say it on the screen (empty if the installation has speech)."}
+        audio_waits: {type: string, description: "How long it may take, to say it on the screen, if here the voice is made when there is room and not at once (empty if it is not said)."}
+        words_only: {type: string, description: "Why its sources, or some of them, are searched only by words, to say it on the screen (empty if they are also searched by meaning)."}
+        manage: {type: boolean, description: "Whether the caller can change it (add sources, its settings, delete it)."}
+        can_add: {type: boolean}
+        scope: {type: string, enum: [personal, project], description: "Personal (only of its author) or of the project (of all its members)."}
+        sharing:
+          description: In one of the project, what its members see, whether they download the originals of its sources and whether they make their own materials.
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [view, download, materials]
+              properties:
+                view: {type: string, enum: [notebook, chat]}
+                download: {type: boolean}
+                materials: {type: boolean}
+        can_share: {type: boolean, description: Whether the caller can share it with the members or stop sharing it.}
+        edits: {type: boolean, description: "Whether the caller makes and deletes the materials of the notebook and writes its notes (if not, their notes and their materials are private)."}
+        can_make: {type: boolean, description: "Whether the caller makes materials: those of the notebook or, a member if allowed, their own, private."}
+        studio: {type: boolean, description: "Whether the caller sees its sources, its materials and its notes, or only its chat."}
+        overview: {oneOf: [{$ref: "#/components/schemas/Material"}, {type: "null"}], description: "The summary of its sources, with three questions, which is made by itself when they change."}
+        created_at: {type: string, format: date-time}
+        space:
+          type: object
+          required: [used_mb, limit_mb, max_file_mb]
+          properties:
+            used_mb: {type: number}
+            limit_mb: {type: ["integer", "null"]}
+            max_file_mb: {type: integer}
+        settings: {$ref: "#/components/schemas/NotebookSettings"}
+        form: {type: array, items: {$ref: "#/components/schemas/FormField"}}
+    NotebookList:
+      type: object
+      required: [object, data, project, can_create, member, members_create, refusal]
+      properties:
+        object: {const: list}
+        data:
+          type: array
+          items:
+            allOf:
+              - {$ref: "#/components/schemas/Notebook"}
+              - type: object
+                required: [summary]
+                properties:
+                  summary: {type: string, description: "The summary of its overview, when it is ready, as plain text."}
+        project:
+          type: object
+          required: [id, address, name, active, offered, personal, audio, member_limit, member_limit_mb, member_used_mb]
+          properties:
+            id: {type: string}
+            address: {type: string}
+            name: {type: string}
+            active: {type: boolean}
+            offered: {type: boolean, description: Whether the project offers the notebooks.}
+            personal: {type: boolean, description: Whether it is the personal project of the caller.}
+            audio: {type: boolean, description: Whether its notebooks can make audio overviews.}
+            member_limit: {type: ["integer", "null"], description: "How many notebooks a member can have (null for an owner)."}
+            member_limit_mb: {type: ["integer", "null"], description: "The space of each member for their sources, the same as that of their experts (null for an owner)."}
+            member_used_mb: {type: ["number", "null"]}
+        can_create: {type: boolean}
+        member: {type: boolean}
+        members_create: {type: boolean}
+        refusal: {type: string, description: "Why the caller cannot create a notebook in a project that offers them (their limit, or that the members no longer create), or empty."}
+        form: {type: array, items: {$ref: "#/components/schemas/FormField"}}
+    NotebookSharing:
+      type: object
+      required: [scope, view, download, materials, can_share, notebook, api]
+      properties:
+        scope: {type: string, enum: [personal, project]}
+        view: {type: string, enum: [notebook, chat], description: "What its members see: the whole notebook or only the chat."}
+        download: {type: boolean, description: Whether the members download the originals of its sources.}
+        materials: {type: boolean, description: "Whether each member makes their own materials, private and charged to them (with «The whole notebook»)."}
+        can_share: {type: boolean}
+        notebook: {type: string}
+        api: {type: string}
+    NotebookSharingWrite:
+      type: object
+      required: [scope]
+      additionalProperties: false
+      properties:
+        scope: {type: string, enum: [personal, project]}
+        view: {type: string, enum: [notebook, chat]}
+        download: {type: boolean}
+        materials: {type: boolean}
+    ChatMessage:
+      type: object
+      required: [role]
+      description: A message as the application shows it.
+      properties:
+        id: {type: string}
+        role: {type: string, enum: [user, assistant]}
+        kind: {type: string, enum: [ask, search]}
+        text: {type: string}
+        sources: {type: array, items: {type: object}}
+        status: {type: string}
+        found: {type: boolean}
+        error: {type: string}
+    ConversationWrite:
+      type: object
+      required: [messages]
+      additionalProperties: false
+      properties:
+        title: {type: string}
+        messages: {type: array, maxItems: 200, items: {$ref: "#/components/schemas/ChatMessage"}}
+    Conversation:
+      type: object
+      required: [id, title, created_at, updated_at, api]
+      properties:
+        id: {type: string, description: Its key.}
+        title: {type: string}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        api: {type: string}
+        messages: {type: array, items: {$ref: "#/components/schemas/ChatMessage"}}
+    ConversationList:
+      type: object
+      required: [object, data]
+      properties:
+        object: {const: list}
+        data: {type: array, items: {$ref: "#/components/schemas/Conversation"}}
+    NoteWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        title: {type: string, maxLength: 200}
+        text: {type: string, maxLength: 100000, description: "In Markdown, with the citations [n] of its sources."}
+        sources: {type: array, items: {type: object}, description: "The sources that it cites, with the form of those of an answer (`Source`)."}
+        origin: {type: string, enum: [written, answer, material]}
+    Note:
+      type: object
+      required: [id, title, text, sources, origin, document, private, editable, created_at, updated_at, api]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        text: {type: string}
+        sources: {type: array, items: {type: object}}
+        origin: {type: string, enum: [written, answer, material]}
+        document: {type: ["integer", "null"], description: "The source that was made with it, if any."}
+        private: {type: boolean, description: "Whether only who wrote it sees it: that of a member in a notebook of the project."}
+        editable: {type: boolean, description: Whether the caller can change or delete it.}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        api: {type: string}
+    NoteList:
+      type: object
+      required: [object, data]
+      properties:
+        object: {const: list}
+        data: {type: array, items: {$ref: "#/components/schemas/Note"}}
+    MaterialRequest:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind: {type: string, enum: [study_guide, briefing, faq, timeline, mind_map, flashcards, quiz, audio]}
+        options:
+          type: object
+          description: What each one admits (the `options` of `kinds` in the list).
+          properties:
+            focus: {type: string, maxLength: 500, description: "About what, in the words of the person."}
+            difficulty: {type: string, enum: [easy, medium, hard]}
+            count: {type: string, enum: [fewer, standard, more]}
+            format: {type: string, enum: [deep_dive, brief, critique, debate], description: Of the audio overview.}
+            length: {type: string, enum: [short, default, long], description: Of the audio overview.}
+        documents: {type: ["array", "null"], items: {type: integer}, description: "Only of those sources; null, of all."}
+    Material:
+      type: object
+      required: [id, kind, kind_label, title, status, status_label, error, options, partial, template, created_at, finished_at, api, audio, private, deletable]
+      properties:
+        id: {type: integer}
+        kind: {type: string, enum: [overview, study_guide, briefing, faq, timeline, mind_map, flashcards, quiz, audio]}
+        kind_label: {type: string}
+        title: {type: string}
+        status: {type: string, enum: [pending, ready, failed]}
+        status_label: {type: string}
+        error: {type: string}
+        options: {type: object}
+        partial: {type: boolean, description: "Whether the sources did not fit whole and the start of each one was read."}
+        template: {type: string, description: "The template that it was made with, with its version."}
+        created_at: {type: string, format: date-time}
+        finished_at: {type: ["string", "null"], format: date-time}
+        api: {type: string}
+        audio: {type: ["string", "null"], description: "The route of the audio of the audio overview, when it is ready."}
+        private: {type: boolean, description: "Whether only who made it sees it: that of a member in a notebook of the project."}
+        deletable: {type: boolean, description: Whether the caller can delete it.}
+        result:
+          type: ["object", "null"]
+          description: |
+            When it is ready, with the form of its kind; its texts cite the sources of `sources` with [n]. `overview`:
+            `title`, `summary`, `questions`. `study_guide` and `briefing`: `title`, `markdown`. `faq`: `items`
+            (`question`, `answer`). `timeline`: `events` (`date`, `event`) and `people` (`name`, `role`). `mind_map`:
+            `root` (`label`, `children`, up to three levels). `flashcards`: `cards` (`front`, `back`). `quiz`:
+            `questions` (`question`, `options`, `answer`, the position of the right one, `hint`, `explanation`).
+            `audio`: `turns` (`speaker`, A or B, and `text`) and `seconds`.
+        sources: {type: array, items: {$ref: "#/components/schemas/Source"}, description: "The fragments that it read, numbered as it cites them."}
+    MaterialList:
+      type: object
+      required: [object, data, kinds]
+      properties:
+        object: {const: list}
+        data: {type: array, items: {$ref: "#/components/schemas/Material"}}
+        kinds:
+          type: array
+          items:
+            type: object
+            required: [kind, title, options]
+            properties:
+              kind: {type: string}
+              title: {type: string}
+              options: {type: array, items: {type: string}}

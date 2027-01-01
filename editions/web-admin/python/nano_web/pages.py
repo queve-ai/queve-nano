@@ -21,6 +21,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from nano_web import keys, languages, members, people, roles, session
+from nano_web.applications import unique
 
 log = logging.getLogger("nano.pages")
 
@@ -54,6 +55,7 @@ Handler = Callable[[Request], Awaitable[Response]]
 @dataclass(frozen=True)
 class Project:
     id: str
+    uid: str  # another one if it is deleted and created again
     name: str
     role: roles.Role | None  # nobody chooses it in the personal one
     can_have_keys: bool
@@ -94,6 +96,7 @@ def describe(team: Row, info: dict[str, list[Row]], mine: roles.Mine | None) -> 
     name, renewal = team["team_id"], team["budget_reset_at"]
     return Project(
         id=name,
+        uid=unique(team),
         name=team["team_alias"] or name,
         role=mine.role if mine else None,
         can_have_keys=mine.can_have_keys if mine else True,
@@ -144,6 +147,7 @@ def render(request: Request, template: str, status: int = 200, **values: Any) ->
         day=lambda value: languages.day(value, language),
         date=lambda value: languages.date(value, language),
         chat=bool(settings.chat_secret),
+        services=settings.services.get("services"),
         path=request.url.path,
         status=status,
         **values,
@@ -185,14 +189,15 @@ async def show(
         return session.start(request)
     async with administer(request.app.state.settings) as gateway:
         projects, info = await read_projects(gateway, request.app.state.pool, person["id"])
-    chosen = next((item for item in projects if item.id == project), None)
+    # The AI services know it by its uid.
+    chosen = next((item for item in projects if project in (item.id, item.uid)), None)
     if project and not chosen:
         # The same whether it does not exist or it belongs to others.
         raise HTTPException(404)
     return render(
         request, template, status, person=person, projects=projects, project=chosen,
         personal=next((item for item in projects if item.personal), None),
-        keys=keys.read(info, project) if project else [], **values,
+        keys=keys.read(info, chosen.id) if chosen else [], **values,
     )  # fmt: skip
 
 

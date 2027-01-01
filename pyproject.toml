@@ -47,7 +47,8 @@ docs = [
 
 [tool.ruff]
 line-length = 100
-extend-exclude = [".agents", ".claude"]
+# ai-services/ has its own rules, in its ruff.toml.
+extend-exclude = [".agents", ".claude", "ai-services"]
 
 [tool.ruff.lint]
 select = ["A", "ARG", "B", "C4", "E", "F", "I", "N", "PL", "PT", "PTH", "RET", "RUF", "S", "SIM", "UP", "W"]

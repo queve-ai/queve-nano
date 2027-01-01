@@ -1,0 +1,68 @@
+# «Resumir por API» (services/summary_now) without queve, over any API compatible with that of OpenAI
+# (docs/design/platform-adapter.md, 7). Only the service is published, on this machine; the adapter, to nobody.
+#   docker compose --env-file ~/.config/queve-adapter.env -f platform-adapter/compose.yaml up -d --build --wait
+# With --profile trial, also a model that only repeats what it is asked: ADAPTER_OPENAI_URL=http://models:8000/v1.
+name: queve-adapter
+
+x-piece: &piece
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  adapter:
+    <<: *piece
+    image: queve/platform-adapter:0.1.0
+    build:
+      context: .
+      target: runtime
+      additional_contexts: {common: ../packages/queve-common, sdk: ../packages/queve-service-sdk}
+    environment:
+      # Each service, with the credential of its process.
+      - ADAPTER_SERVICES=summary_now=${SUMMARY_NOW_TOKEN:?env.example}
+      # Those of env.example that are given; without the others, their value by default (adapter.py).
+      - ADAPTER_OPENAI_URL
+      - ADAPTER_OPENAI_KEY
+      - ADAPTER_MODELS
+      - ADAPTER_REASONING
+      - ADAPTER_SECRET
+      - ADAPTER_SOURCE
+      - ADAPTER_PERSON_KEY
+      - ADAPTER_PERSON
+      - ADAPTER_PERSON_NAME
+      - ADAPTER_PERSON_EMAIL
+      - ADAPTER_PROJECT
+      - ADAPTER_PROJECT_NAME
+      - ADAPTER_CONFIDENTIAL
+    volumes: [adapter:/data]
+
+  summary-now:
+    <<: *piece
+    image: queve/summary-now-apart:0.1.0
+    build:
+      context: ../services/summary_now
+      dockerfile: ../../platform-adapter/service.Dockerfile
+      args: {SERVICE: summary_now}
+      additional_contexts: {common: ../packages/queve-common, sdk: ../packages/queve-service-sdk}
+    environment:
+      PLATFORM_URL: http://adapter:8000
+      PLATFORM_TOKEN: ${SUMMARY_NOW_TOKEN:?env.example}
+      SERVICE_SECRET_KEY: ${SUMMARY_NOW_SECRET_KEY:?env.example}
+      SERVICE_HOSTS: ${SUMMARY_NOW_HOSTS:-127.0.0.1,localhost}
+    ports: ["127.0.0.1:${SUMMARY_NOW_PORT:-8090}:8000"]
+    volumes: [summary-now:/data]
+    depends_on: {adapter: {condition: service_healthy}}
+
+  models:
+    <<: *piece
+    profiles: [trial]
+    image: queve/platform-adapter:0.1.0
+    command: [python, -m, queve_common.model_doubles, vllm, --served-model-name, llm]
+    environment:
+      - VLLM_API_KEY=${ADAPTER_OPENAI_KEY:-}
+
+volumes:
+  adapter:
+  summary-now:

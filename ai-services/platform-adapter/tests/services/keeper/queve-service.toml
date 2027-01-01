@@ -1,0 +1,32 @@
+# A service only of these tests (test_events.py): it keeps the notes of a project, sealed, and says each one that is kept.
+manifest = 1
+contract = "1.0"
+hooks = ["remaining"]
+
+[[service]]
+id = "notes"
+name = "Notas"
+web = true
+api = true
+uses = ["chat"]
+
+[[service]]
+id = "albums"
+name = "Álbumes"
+web = true
+uses = ["images"]
+
+[[event]]
+name = "note.kept"
+description = "a note is kept"
+data = { note = "string", words = "integer?" }
+
+[[periodic]]
+name = "count"
+
+[[check]]
+name = "keeper-full"
+service = "other"
+
+[[consumer]]
+events = ["project.deleting", "member.removed", "member.added", "person.deleted"]

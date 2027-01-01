@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# The tests of the AI services, without Docker, a GPU or queve-nano. Each group runs apart, and its output is in a file.
+#   scripts/test.sh                  all of them
+#   scripts/test.sh sdk chat …       only these: common, sdk, adapter, worker, gpu, web, or the name of a service
+set -uo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+logs="${TEST_LOGS:-$HOME/.cache/queve/services-tests/logs}"
+work="$HOME/.cache/queve/services-tests"
+mkdir -p "$logs" "$work"
+rm -f "$logs"/*.log
+cd "$root" || exit 1
+# The tests read the texts in Spanish, with the catalogues.
+export PYTHONDONTWRITEBYTECODE=1 QUEVE_URL= QUEVE_LANGUAGE=es
+sdk=packages/queve-service-sdk
+run=(uv run --quiet --no-project --python 3.13 --with-editable "$root/packages/queve-common" --with-editable "$root/$sdk"
+     --with "pytest==9.2.0" --with "pytest-xdist==3.9.0" --with "PyYAML==6.0.3" --with "jsonschema==4.26.0")
+pytest=(python -m pytest -q -p no:cacheprovider -W ignore::UserWarning)
+services=()
+for folder in services/*/; do services+=("$(basename "$folder")"); done
+
+start() {  # start <name> <command…>: in the background
+  local name=$1
+  shift
+  { "$@" > "$logs/$name.log" 2>&1 && echo ok > "$logs/$name.state" || echo failed > "$logs/$name.state"; } &
+}
+
+alone() {  # a service with the SDK, and nothing else of the platform
+  local name=$1 folder="services/$1" needs=()
+  for file in "$folder/requirements.txt" "$folder/tests/requirements.txt"; do
+    [[ ! -f "$file" ]] || needs+=(--with-requirements "$root/$file")
+  done
+  mkdir -p "$work/$name"
+  env PYTHONPATH="$root/services" DJANGO_SETTINGS_MODULE=queve_service.standalone.settings_test QUEVE_SERVICE="$name" \
+    STANDALONE_DB="$work/$name/db.sqlite3" "${run[@]}" --with-requirements "$root/$sdk/requirements.txt" "${needs[@]}" \
+    "${pytest[@]}" --rootdir "$folder" --confcutdir "$folder" "$folder/tests" -m "not queve and not registered" -n 4
+}
+
+frame() {  # the pages around them, without queve
+  rsync -a --delete --exclude node_modules --exclude ui-kit frontend/ "$work/frame/"
+  rsync -a --delete frontend/ui-kit/ "$work/frame/ui-kit/"
+  cd "$work/frame" && npm ci --no-audit --no-fund --loglevel=error && npm run --silent check && npm test
+}
+
+web() {  # the pages of a service
+  local name=$1
+  local copy="$work/web-$name"
+  mkdir -p "$copy"
+  rsync -a --delete --exclude node_modules --exclude ui-kit "services/$name/frontend/" "$copy/"
+  rsync -a --delete frontend/ui-kit/ "$copy/ui-kit/"
+  cd "$copy" && npm ci --no-audit --no-fund --loglevel=error && npx tsc --noEmit -p . && npx vitest run
+}
+
+package_sdk() {
+  cd "$sdk" && "${run[@]}" --with-requirements requirements.txt --with-requirements requirements-link.txt "${pytest[@]}" tests -n 4
+}
+
+package_common() {
+  # With a few processors: with many, the libraries of the verifier ask for more memory than it allows itself.
+  cd packages/queve-common && taskset -c 0-7 "${run[@]}" --with-requirements "$root/$sdk/requirements.txt" --with "sentry-sdk==2.77.0" \
+    --with "boto3==1.44.18" --with "httpx==0.28.1" --with "moto[server]==5.2.6" --with "h2==4.4.1" --with "hpack==4.2.0" \
+    --with "hyperframe==6.1.0" --with-requirements requirements-marking.txt --with-requirements requirements-watermark.txt \
+    "${pytest[@]}" tests -n 4
+}
+
+adapter() {
+  cd platform-adapter && "${run[@]}" --with-requirements requirements.txt --with-requirements container/requirements.txt \
+    --with-requirements "$root/$sdk/requirements-deployed.txt" --with-requirements "$root/services/media/requirements.txt" \
+    --with-requirements "$root/services/chat/requirements.txt" --with-requirements "$root/services/documents/requirements.txt" \
+    --with "playwright==1.63.0" "${pytest[@]}" -n 8 --dist loadgroup
+}
+
+worker() {  # the executors of the jobs; the real tools of the watermarks are only in their image
+  cd worker && "${run[@]}" --with-requirements requirements.txt --with-requirements "$root/packages/queve-common/requirements-marking.txt" \
+    --with-requirements "$root/packages/queve-common/requirements-watermark.txt" "${pytest[@]}" tests -n 4 \
+    --ignore tests/test_watermark_tools.py
+}
+
+gpu() {  # the executors that ask the engines, and the conversion of documents
+  local name
+  for name in conversion music speech video; do
+    (cd "gpu-services/$name" && "${run[@]}" --with-requirements "$root/worker/requirements.txt" --with-requirements tests/requirements.txt \
+      "${pytest[@]}" tests) || return
+  done
+}
+
+asked=("$@")
+[[ $# -gt 0 ]] || asked=(common sdk adapter worker gpu web "${services[@]}")
+for name in "${asked[@]}"; do
+  case $name in
+    common | sdk) start "$name" "package_$name" ;;
+    adapter | worker | gpu) start "$name" "$name" ;;
+    web) start frame frame
+         for service in "${services[@]}"; do
+           [[ ! -f "services/$service/frontend/package.json" ]] || start "web-$service" web "$service"
+         done ;;
+    *) [[ -d "services/$name/tests" ]] || { echo "There are no tests of $name" >&2; exit 2; }
+       start "$name" alone "$name" ;;
+  esac
+done
+wait
+status=0
+for file in "$logs"/*.log; do
+  state=$(cat "${file%.log}.state")
+  rm "${file%.log}.state"
+  [[ "$state" == ok ]] || status=1
+  printf '%-20s %-7s %s\n' "$(basename "$file" .log)" "$state" "$(grep -E 'passed|failed|Tests  ' "$file" | tail -1)"
+done
+echo "The output of each one: $logs"
+exit $status

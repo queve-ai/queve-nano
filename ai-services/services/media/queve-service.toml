@@ -1,0 +1,331 @@
+# The manifest of the general services of media (portal/config/manifests.py; docs/design/custom-services.md, 4.2.1): a
+# service of services/ that every deployment installs (AI_SERVICES of env/common.env), on the SDK (queve_service),
+# which runs in the services host (docs/design/software-architecture.md, 2.16). In the format of the contract of the
+# services (config/api/queve-manifest-v1.schema.json): it names no code; what answers each call back, its code
+# registers it (service.py, kinds.py).
+manifest = 1
+contract = "1.0"
+# The calls back that it answers besides its events and its types of job (config/api/queve-hooks-v1.yaml): what is
+# left of a project that is deleted (what was made at once, its files).
+hooks = ["remaining"]
+# What the SDK keeps for it (the answers of its deferred executions, its forgotten events, its outbox), in a database
+# of its own: media keeps nothing else.
+own_database = true
+# Its buttons in «AI services» of a project (contributions.py).
+contributions = ["service-buttons"]
+
+# The events it consumes (portal/events/catalog.py): what was made at once in a project that is deleted (service.py).
+# Those of its jobs, queve leads them by the hooks of its types.
+[[consumer]]
+events = ["project.deleting"]
+
+[[service]]
+id = "transcription"
+name = "Transcription"
+note = "The text and the subtitles of an audio or a video."
+group = "Audio, image and video"
+order = 90
+web = true
+api = true
+# What it asks of the models of queve (`uses`: the double of its tests, queve_service.testing, and the layer
+# contract): the speech and the images at once, on behalf of the person; the rest, the workers of queve.
+uses = ["stt"]
+
+[[service]]
+id = "speech"
+name = "Speech"
+note = "A text read aloud."
+group = "Audio, image and video"
+order = 100
+web = true
+api = true
+uses = ["tts"]
+
+[[service]]
+id = "image"
+name = "Image generation"
+note = "Images from a description."
+group = "Audio, image and video"
+order = 110
+web = true
+api = true
+# Many images, when there is room: a batch of /v1/images/generations of the core, which its page orders.
+uses = ["image"]
+
+[[service]]
+id = "video"
+name = "Video generation"
+group = "Audio, image and video"
+order = 120
+web = true
+api = true
+feature = "jobs_video"
+note = "Short clips with optional narration and music. Deferred only."
+# The models of the core that its montage orders on behalf of the person: the clip, the narration and the music.
+uses = ["tts", "model:video-*", "model:music"]
+optional_uses = ["tts", "model:music"]
+
+[[service]]
+id = "music"
+name = "Music generation"
+group = "Audio, image and video"
+order = 130
+web = true
+api = true
+feature = "jobs_music"
+note = "A song or background music from its style and, if you want, its lyrics. Deferred only."
+uses = ["model:music"]
+
+[[feature]]
+name = "jobs_transcription"
+variable = "FEATURE_JOBS_TRANSCRIPTION"
+default = true
+needs = "jobs"
+description = "transcription jobs"
+compose_profiles = { exec-media = ["exec-media"] }
+
+[[feature]]
+name = "jobs_speech"
+variable = "FEATURE_JOBS_SPEECH"
+default = true
+needs = "jobs"
+description = "speech jobs"
+compose_profiles = { exec-media = ["exec-media"] }
+
+# The video and the music are models of the core (jobs_video and jobs_music, of config/platform.toml): what each model
+# admits and its limits of use are of the core (the catalog of compute and /admin/; docs/backlog/deferred-in-core.md,
+# 3.4). The many images, a batch of the core (batch_api).
+
+# Its settings (scripts/features.py gives them to the processes of queve; the operation changes them in env/): the
+# limits of what a job asks, how a transcription and a montage are made, and how long what is made at once is kept.
+[[setting]]
+name = "MEDIA_MAX_AUDIO_HOURS"
+default = "6"
+description = "the longest audio of a transcription, in hours"
+
+[[setting]]
+name = "MEDIA_TRANSCRIPTION_PART_SECONDS"
+default = "600"
+description = "the pieces of a transcription, in seconds of audio (cut at its silences)"
+
+[[setting]]
+name = "MEDIA_MAX_SPEECH_CHARACTERS"
+default = "200000"
+description = "the longest text of a speech job, in characters"
+
+[[setting]]
+name = "MEDIA_GENERATED_FILES_MINUTES"
+default = "60"
+description = "how long what is made at once (images and voice) is kept, in minutes"
+
+[[setting]]
+name = "MEDIA_VIDEO_DEFAULT_MODEL"
+default = "video-480p"
+description = "the model of the clip of a montage by default (one of the family video of the catalog of compute)"
+
+[[setting]]
+name = "MEDIA_VIDEO_MAX_NARRATION"
+default = "400"
+description = "the longest narration of a video, in characters"
+
+[[setting]]
+name = "MEDIA_VIDEO_MAX_SECONDS"
+default = "30"
+description = "the longest montage with its narration, in seconds"
+
+[[setting]]
+name = "MEDIA_MUSIC_DEFAULT_STYLE"
+default = "ambient, cinematic, calm, instrumental"
+description = "the style of the background music of a montage when nobody says one"
+
+[[setting]]
+name = "MEDIA_REVIEW"
+default = "true"
+description = "whether an LLM reviews each request of video or music against the conditions of use first"
+
+[[setting]]
+name = "MEDIA_REVIEW_MODEL"
+default = ""
+description = "the LLM of that review (empty: the model of the chat of queve)"
+
+# Its periodic task (service.py, generate.py): what was made at once goes after MEDIA_GENERATED_FILES_MINUTES.
+[[periodic]]
+name = "generated-files"
+
+# Its types of job (kinds.py), in the order of their pages in the tab «Jobs» of a project; with hooks (hooks =
+# true), which its code registers, and queve leads their jobs. What each part is charged is the paths of what it
+# measured ([[job_type.cost]]); what a job reserves, queve says it from the size of its parts.
+# The text by paragraphs (speech.run, tts) and the pieces joined by a worker with ffmpeg (speech.merge, cpu).
+[[job_type]]
+name = "speech"
+pattern = "map-merge"
+feature = "jobs_speech"
+service = "speech"
+hooks = true
+label = "Speech"
+with_files = true
+needs_model = "tts"
+page = "project_speech"
+
+[[job_type.cost]]
+part = "speech.run"
+model = "tts"
+characters = "units"
+
+# The audio cut at its silences (transcription.split, cpu), each piece transcribed (transcription.run, stt) and the
+# texts joined by the service with their time marks.
+[[job_type]]
+name = "transcription"
+pattern = "split-map-merge"
+feature = "jobs_transcription"
+service = "transcription"
+hooks = true
+label = "Transcription"
+with_files = true
+needs_model = "stt"
+page = "project_transcription"
+
+[[job_type.cost]]
+part = "transcription.run"
+model = "stt"
+seconds = "units"
+
+# The montages of «media» (docs/backlog/deferred-in-core.md, 6.2): what its pages of video and music order, on the models
+# of the core. The review of the request with an LLM (video.split, music.split; decision 17: only in the web), the
+# parts of the engines, which are the steps of the core (video.run, music.run: the executor of the core runs them,
+# charged at the prices of the core by the seconds made), the narration (speech.run) and the merge on the CPU
+# (video.merge, music.merge: the marks of synthetic content). The limits of use of the models count their parts.
+[[job_type]]
+name = "video_montage"
+pattern = "split-map-merge"
+feature = "jobs_video"
+service = "video"
+hooks = true
+label = "Video"
+with_files = true
+allow_very_low = false
+noun = "videos"
+page = "project_video"
+# Its clips are charged at the price of their model (the longest montage, MEDIA_VIDEO_MAX_SECONDS, in 720p, and its
+# narration and music): above the cap of queve by default.
+max_cost = 600
+
+[[job_type.cost]]
+part = "*.split"
+model = "resource"
+input_tokens = "usage.input_tokens"
+output_tokens = "usage.output_tokens"
+
+[[job_type.cost]]
+part = "video.run"
+model = "params.model"
+seconds = "usage.seconds"
+
+[[job_type.cost]]
+part = "music.run"
+model = "params.model"
+seconds = "usage.seconds"
+
+[[job_type.cost]]
+part = "speech.run"
+model = "tts"
+characters = "units"
+
+[[job_type]]
+name = "music_montage"
+pattern = "split-map-merge"
+feature = "jobs_music"
+service = "music"
+hooks = true
+label = "Music"
+with_files = true
+allow_very_low = false
+noun = "pieces of music"
+page = "project_music"
+
+[[job_type.cost]]
+part = "*.split"
+model = "resource"
+input_tokens = "usage.input_tokens"
+output_tokens = "usage.output_tokens"
+
+[[job_type.cost]]
+part = "music.run"
+model = "params.model"
+seconds = "usage.seconds"
+
+# Its pages in the shell of queve (web/shell.py; docs/design/software-architecture.md, 2.9): one per service, under the
+# tab «AI services» of the project, with the same component (frontend/, built apart in static/media/page.js), which
+# asks the API of the page (api.py) for its form with the token of context of the person. Images and speech also at
+# once: their pages are there with the jobs off; many images, a batch of the core.
+[[page]]
+path = "images"
+element = "queve-media"
+script = "media/page.js"
+attributes = { kind = "images" }
+service = "image"
+name = "project_images"
+title = "Images"
+tab = "services"
+
+[[page]]
+path = "speech"
+element = "queve-media"
+script = "media/page.js"
+attributes = { kind = "speech" }
+service = "speech"
+name = "project_speech"
+title = "Speech"
+tab = "services"
+
+[[page]]
+path = "transcription"
+element = "queve-media"
+script = "media/page.js"
+attributes = { kind = "transcription" }
+service = "transcription"
+name = "project_transcription"
+title = "Transcription"
+tab = "services"
+feature = "jobs_transcription"
+
+[[page]]
+path = "video"
+element = "queve-media"
+script = "media/page.js"
+attributes = { kind = "video" }
+service = "video"
+name = "project_video"
+title = "Video"
+tab = "services"
+feature = "jobs_video"
+
+[[page]]
+path = "music"
+element = "queve-media"
+script = "media/page.js"
+attributes = { kind = "music" }
+service = "music"
+name = "project_music"
+title = "Music"
+tab = "services"
+feature = "jobs_music"
+
+# Its routes in the proxy (scripts/proxy-config.py; docs/design/addresses.md, 5.1): the API of its pages, with the
+# token of context of the person or a key (api.py), to the services host, where media runs
+# (docs/design/software-architecture.md, 2.16).
+[[route]]
+name = "api"
+# The audio of a transcription, that of a file of queve.
+max_body_mb = 2048
+caddy = '''
+@media_api path /api/queve/v1/media/*
+handle @media_api {
+	reverse_proxy {services_upstream} {
+		import replicas {
+			read_timeout 10m
+			write_timeout 10m
+		}
+	}
+}
+'''

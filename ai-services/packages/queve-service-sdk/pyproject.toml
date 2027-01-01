@@ -1,0 +1,25 @@
+# The SDK of the AI services of queve (docs/service-development-guide.md; docs/design/software-architecture.md, 2.16):
+# what a service uses of queve, and its standalone mode to run it and test it without queve. Installed in the image of
+# the portal (pip install, as queve-common), and on the host with uv (scripts/service-dev.sh and scripts/test.sh quick,
+# --with-editable). Its dependencies, fixed as those of the portal, in requirements.txt: they come with whoever installs
+# it (the portal has its own), so none here.
+[build-system]
+requires = ["flit_core==3.12.0"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "queve-service-sdk"
+version = "0.1.0"
+description = "The SDK of the AI services of queve"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.entry-points.pytest11]
+queve_service = "queve_service.testing"
+
+[tool.flit.module]
+name = "queve_service"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+DJANGO_SETTINGS_MODULE = "queve_service.standalone.settings_test"

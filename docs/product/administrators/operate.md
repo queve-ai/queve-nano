@@ -125,6 +125,10 @@ In Keycloak, a release only changes its own client, `nano`. It does it as `admin
 `KEYCLOAK_ADMIN_PASSWORD` of `.env`: if you change that password in Keycloak, change it there
 too, or the platform does not start.
 
+> [!CAUTION]
+> With the optional [AI services](ai-services.md#where-the-data-are), this copy does not have the files of the users, nor the keys that open
+> part of their data. Copy them apart.
+
 ### Go back
 
 If an upgrade fails, go back to the copy that it made, with its version and its configuration.

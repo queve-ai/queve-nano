@@ -1,0 +1,8 @@
+{
+  "A program sends a text and gets its summary at once.": "Un programa manda un texto y recibe su resumen al momento.",
+  "Summarize by API": "Resumir por API",
+  "The project does not offer «Summarize». {0}": "El proyecto no ofrece «Resumir». {0}",
+  "The text has {0} characters; at once, {1} are summarized at most.": "El texto tiene {0} caracteres; al momento se resumen {1} como mucho.",
+  "The text to summarize is missing («text»).": "Falta el texto que hay que resumir («text»).",
+  "Tutorial": "Tutorial"
+}

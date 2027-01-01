@@ -1,0 +1,3 @@
+# What only the tests of the chat need (scripts/service-dev.sh test installs it in the pass alone): the database of
+# LibreChat in memory, for its purge (test_purge.py).
+mongomock==4.3.0

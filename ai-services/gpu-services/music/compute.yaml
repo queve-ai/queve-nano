@@ -1,0 +1,22 @@
+# The part of the catalog of compute of the GPU service «music» (portal/config/compute/ joins it to
+# config/compute/catalog.yaml, which names it in `modules`; its fields, as there). The model of the family music, of
+# the core (docs/backlog/deferred-in-core.md, 3.4): asked by POST /v1/music (portal/jobs/calls/generations.py), only in
+# deferred, and by the montage of «media» (also the background music of a video); with FEATURE_JOBS_MUSIC (without
+# it, no part goes to this resource). Its server is of the kind engine, which the platform declares (server_kinds of the
+# catalog): the engines of long jobs, one part at a time and no load to read, as the video. Its real engine is on the
+# classrooms (the profile media of the catalog); its simulated one, in config/compute/trial.yaml.
+modes: [music]                    # the mode of its engine, which only the worker uses
+
+resources:
+  # One piece on a classroom GPU: about 23 s for a song of a minute, measured there, and one of two minutes, the longest,
+  # in proportion, with the load of the model in each piece, not measured (docs/design/video-audio.md, 4.4).
+  music:
+    mode: music
+    family: music
+    description: "Music (deferred only)"
+    part_seconds: 60
+    price: {name: "Music (deferred only)", per: 1}
+    # What a request may ask: its style (the prompt), its lyrics and its length in seconds.
+    admits: {max_prompt: 300, max_lyrics: 3000, min_seconds: 5, max_seconds: 120}
+    # The limits of use by default, which /admin/ changes by model.
+    limits: {max_active: 3, max_per_project_day: 50}

@@ -362,7 +362,8 @@ come from the groups of the organization, or if LiteLLM is replaced.
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
 | The chat, joined to the gateway | 119 | 208 | The chat does not have its list of models ready, stops recognising people if the address changes, and breaks the sign-in of who starts there |
-| **Total** | **119** | **208** | |
+| The AI services, joined to the platform | 29 | 0 | There is no database for them, nor the models of formulas |
+| **Total** | **148** | **208** | |
 
 ### The chat, joined to the gateway
 
@@ -375,6 +376,15 @@ Where: [`editions/ai-services/chat/litellm`](https://github.com/queve-ai/queve-n
   be changed later in its interface. **LibreChat** rejects whoever was identified by another address, and has
   no option for it.
 - **Remove it when** LiteLLM accepts keys in its configuration, and LibreChat a change of address and other pages in the same one.
+
+### The AI services, joined to the platform
+
+Where: [`editions/ai-services/services`](https://github.com/queve-ai/queve-nano/tree/main/editions/ai-services/services).
+
+- `create-database.sh` creates the database of the services, and the user of their chat, in the one that the platform already has.
+- `download.py` downloads the models that read formulas, with their sums, once.
+
+The code of the services themselves is in [`ai-services/`](ai-services/README.md), and it is not counted here: it is a product that is also used without this platform. It has its own page, with its parts and its tests.
 
 ## The installer, for all of them
 

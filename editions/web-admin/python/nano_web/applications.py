@@ -54,6 +54,7 @@ class Caller:
     application: str
     projects: list[str]
     own_project: bool  # and nothing else: its credits are not of the people
+    service: bool  # of this platform: also for who cannot have keys
     rules: list[str]  # who can use it
     claims: Row  # of the token of the person, from Keycloak
 
@@ -108,7 +109,15 @@ async def check_credential(request: Request, source: str) -> Caller:
     except (binascii.Error, UnicodeDecodeError) as problem:
         raise wrong from problem
     # Keycloak has other clients, such as the one of the chat.
+    services = request.app.state.settings.services
     async with request.app.state.pool.connection() as connection:
+        if name in services:
+            await connection.execute(
+                "INSERT INTO applications (name, url, projects) VALUES (%s, %s, %s)"
+                " ON CONFLICT (name) DO UPDATE SET url = excluded.url"
+                " WHERE applications.url <> excluded.url",
+                (name, services[name], [ALL]),
+            )
         rows = await connection.execute(
             "SELECT projects, own_project, rules, sources FROM applications WHERE name = %s",
             (name,),
@@ -129,9 +138,9 @@ async def check_credential(request: Request, source: str) -> Caller:
         )
     if answer.status_code == HTTPStatus.UNAUTHORIZED:
         raise wrong
-    return Caller(
-        name, row["projects"], row["own_project"], row["rules"], answer.raise_for_status().json()
-    )
+    claims = answer.raise_for_status().json()
+    service = name in services
+    return Caller(name, row["projects"], row["own_project"], service, row["rules"], claims)
 
 
 async def find_person(request: Request) -> tuple[Caller, people.Person]:
@@ -215,13 +224,14 @@ async def describe(gateway: Gateway, info: Row, person: str, role: roles.Role | 
 
 
 async def projects_of(
-    gateway: Gateway, pool: Pool, person: str
+    gateway: Gateway, pool: Pool, person: str, *, service: bool = False
 ) -> tuple[list[Row], list[Row], dict[str, roles.Mine]]:
-    """Their projects and their keys. What a consumer cannot spend with a key is not theirs."""
+    """Their projects and their keys. What a consumer cannot spend with a key is only for the
+    services of this platform: they keep the key, and the person never sees it."""
     mine = {
         project: found
         for project, found in (await roles.mine(pool, person)).items()
-        if found.can_have_keys
+        if found.can_have_keys or service
     }
     info, shared = await asyncio.gather(
         gateway.info(person), asyncio.gather(*(gateway.team(project) for project in mine))
@@ -263,7 +273,9 @@ async def own_projects(
     if not people.is_complete(settings, metadata):
         await people.welcome(gateway, settings, person)
     await people.accept(gateway, request.app.state.pool, person)
-    teams, own_keys, mine = await projects_of(gateway, request.app.state.pool, person.id)
+    teams, own_keys, mine = await projects_of(
+        gateway, request.app.state.pool, person.id, service=caller.service
+    )
     if caller.own_project and not spendable(caller, person.id, teams):
         await people.join(gateway, caller.application, person.id)
         log.info("Person %s: uses the application %s", person.id, caller.application)
@@ -382,7 +394,9 @@ async def check_people(request: Request) -> Response:
                 return {"id": name, "active": False, "allowed": False, "projects": []}
             if not await access.allowed(reader, caller.rules, person):
                 return {"id": name, "active": True, "allowed": False, "projects": []}
-            all_of_them, _, _ = await projects_of(gateway, request.app.state.pool, name)
+            all_of_them, _, _ = await projects_of(
+                gateway, request.app.state.pool, name, service=caller.service
+            )
             teams = spendable(caller, name, all_of_them)
             found = [{"id": team["team_id"], "uid": unique(team)} for team in teams]
             return {"id": name, "active": True, "allowed": True, "projects": found}

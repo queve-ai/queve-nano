@@ -439,3 +439,61 @@ def test_every_service_with_files_has_their_hash(published):
     labelled = {name for name, body in found.items() if a_hash.search(body)}
     # It only reads them the first time.
     assert labelled == with_files - {"keycloak"}
+
+
+def test_the_ai_services_are_optional(tmp_path):
+    values = init(tmp_path, *PRODUCTION)
+    assert "ai-services-services" not in values["COMPOSE_FILE"]
+    assert "services" not in values["COMPOSE_PROFILES"]
+    assert "SERVICES_SECRET" not in values
+    for wrong, text in (("", "SERVICES_URL"), ("https://ai.example.org", "name or a port")):
+        change(tmp_path, "SERVICES_MEDIA", "yes")
+        change(tmp_path, "SERVICES_URL", wrong)
+        with pytest.raises(SystemExit, match=text):
+            init(tmp_path)
+    change(tmp_path, "SERVICES_URL", "https://services.example.org")
+    change(tmp_path, "SERVICES_MODELS", "chat=qwen")
+    values = init(tmp_path)
+    assert values["VOLUMES"] == "services:/data"
+    assert "editions/ai-services-services.yaml" in values["COMPOSE_FILE"]
+    assert values["SERVICES_CHOSEN"] == "media"
+    assert values["SERVICES_EXECUTORS"] == "http://services-media:8000"
+    assert values["SERVICES_TOOLS"] == ""
+    assert values["SERVICES_ADDRESS"] == "https://services.example.org"
+    assert values["SERVICES_PUBLISHED"] == "127.0.0.1:"  # the port of the platform is enough
+    assert values["SERVICES_UPSTREAM"] == "services:8000"
+    profiles = values["COMPOSE_PROFILES"].split(",")
+    assert {"services-media"} == {name for name in profiles if name.startswith("services")}
+    secret = values["SERVICES_SECRET"]
+
+    # With all of them, one that is added later keeps what the others had.
+    for name in ("SERVICES_CHAT", "SERVICES_DOCUMENTS", "SERVICES_FILES", "SERVICES_EXAMPLES"):
+        change(tmp_path, name, "yes")
+    change(tmp_path, "SERVICES_URL", "https://ai.example.org:8444")
+    values = init(tmp_path)
+    assert values["SERVICES_SECRET"] == secret
+    assert values["SERVICES_CHOSEN"].startswith("chat,agentplugins,documents,media,hello")
+    assert values["SERVICES_ADDRESS"] == "https://ai.example.org:8445"
+    assert values["SERVICES_PUBLISHED"].endswith(":8444")
+    assert values["SERVICES_UPSTREAM"] == "services-entry:8080"
+
+    assert values["VOLUMES"].startswith("services:/data,librechat:/app/uploads,")
+    for name, wrong, good, text in (
+        ("SERVICES_DOCUMENTS", "no", "yes", "SERVICES_DOCUMENTS=yes"),
+        ("SERVICES_MODELS", "embedding=bge-m3", "chat=qwen", "need a model to talk"),
+    ):
+        change(tmp_path, name, wrong)
+        with pytest.raises(SystemExit, match=text):
+            init(tmp_path)
+        change(tmp_path, name, good)
+
+    change(tmp_path, "SERVICES_CONTEXTS", "qwen=32768")  # its services would not start
+    with pytest.raises(SystemExit, match="SERVICES_CONTEXTS must be like qwen:32768"):
+        init(tmp_path)
+    change(tmp_path, "SERVICES_CONTEXTS", "qwen:32768,org/gemma-3:8192")
+    change(tmp_path, "SERVICES_MODELS", "chat=qwen,embedding=org/bge-m3")
+    init(tmp_path)
+
+    change(tmp_path, "CHAT", "no")
+    with pytest.raises(SystemExit, match="CHAT=yes"):
+        init(tmp_path)

@@ -1,0 +1,347 @@
+# The AI services: experts, notebooks, documents, a chat for each project, images and sound. Their code is in ai-services/, and
+# does not depend on this platform: here they are joined to its people, its projects, its models and its databases.
+#
+# The configuration is in the .env file that `nano init` creates.
+x-logging: &logging { driver: local }
+
+x-executor-health: &executor-health
+  test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/steps', timeout=5)"]
+  interval: 10s
+  timeout: 6s
+  start_period: 60s
+  start_interval: 2s
+
+services:
+  services: &services
+    restart: unless-stopped
+    logging: *logging
+    image: queveai/queve-nano-services:edge
+    environment: &environment
+      SERVICES_URL: ${SERVICES_URL:?create the configuration with nano init, see the README}
+      QUEVE_SERVICES: ${SERVICES_CHOSEN}
+      QUEVE_LANGUAGE: ${SERVICES_LANGUAGE:-en}
+      SERVICES_PLATFORM_URL: ${BASE_URL}/portal
+      SERVICES_PLATFORM_PROJECT_URL: ${BASE_URL}/portal/projects/{project}
+      SERVICES_INTERNAL_URL: http://services:8000
+      SERVICES_EXECUTORS: ${SERVICES_EXECUTORS:-}
+      SERVICES_TOOLS: ${SERVICES_TOOLS:-}
+      SERVICES_VOICES: ${SERVICES_VOICES:-}
+      SERVICE_DATABASE_URL: postgresql://services:${SERVICES_DB_PASSWORD}@documentdb/services
+      # This platform: who is each person, in which projects they are, and the key that they spend with.
+      ADAPTER_SOURCE: nano
+      ADAPTER_SECRET: ${SERVICES_SECRET:?create the configuration with nano init, see the README}
+      ADAPTER_APPLICATIONS_URL: http://web:8000/applications
+      ADAPTER_KEYCLOAK_URL: http://keycloak:8080/auth
+      ADAPTER_KEYCLOAK_PUBLIC_URL: ${BASE_URL}/auth
+      ADAPTER_KEYCLOAK_REALM: nano
+      ADAPTER_KEYCLOAK_CLIENT: services
+      ADAPTER_KEYCLOAK_SECRET: ${SERVICES_CLIENT_SECRET}
+      ADAPTER_OPENAI_URL: http://litellm:4000/v1
+      ADAPTER_BATCHES_URL: ${SERVICES_BATCHES_URL:-}
+      ADAPTER_MODELS: ${SERVICES_MODELS:-chat=${MODEL_NAME:-}}
+      ADAPTER_REASONING: ${SERVICES_REASONING:-}
+      SERVICES_MODEL_OPTIONS: ${SERVICES_MODEL_OPTIONS:-}
+      # The documents.
+      FEATURE_JOBS_DOCUMENTS: "true"
+      FEATURE_DOCUMENT_PROCESSOR: "true"
+      FEATURE_CHAT_PROCESSOR: "true"
+      CHAT_PROCESSOR_CONTEXTS: ${SERVICES_CONTEXTS:-}
+      CHAT_PROCESSOR_VISION: ${SERVICES_VISION:-}
+      # The chat.
+      CHAT_MONGO_URI: &chat-database mongodb://chat:${CHAT_DB_PASSWORD}@ferretdb:27017/ProjectChat
+      CHAT_INTERNAL_URL: http://librechat:3080
+      SERVICES_INSIDE_URL: https://proxy:8443
+      FEATURE_WEB_SEARCH: "false"
+      CONNECTOR_DOMAINS: ${SERVICES_MCP_DOMAINS:-}
+      CHAT_JWT_SECRET: ${SERVICES_CHAT_JWT_SECRET}
+      CHAT_JWT_REFRESH_SECRET: ${SERVICES_CHAT_JWT_REFRESH_SECRET}
+      CHAT_CREDS_KEY: ${SERVICES_CHAT_CREDS_KEY}
+      CHAT_CREDS_IV: ${SERVICES_CHAT_CREDS_IV}
+      CHAT_OIDC_SECRET: ${SERVICES_CHAT_OIDC_SECRET}
+      CHAT_OIDC_SESSION_SECRET: ${SERVICES_CHAT_SESSION_SECRET}
+      CHAT_GATEWAY_KEY: ${SERVICES_CHAT_KEY}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # «door» is the name by which LibreChat asks for the models.
+    networks:
+      default:
+      services-chat: { aliases: [door] }
+    volumes: [services:/data]
+    # It waits for what the models are answering, which is already paid.
+    stop_grace_period: 45s
+    depends_on:
+      services-database:
+        condition: service_completed_successfully
+      web:
+        condition: service_healthy
+
+  services-database:
+    image: ghcr.io/ferretdb/postgres-documentdb:17-0.107.0-ferretdb-2.7.0@sha256:2386795ec2aa7ae559304361979f1dc5708d383ee9020ae63dadc2940dfe58f7
+    labels: { nano.config: "${CONFIG_HASH}" }
+    user: postgres
+    entrypoint: [sh, /config/create-database.sh]
+    environment:
+      CHAT_DB_PASSWORD: ${CHAT_DB_PASSWORD:?create the configuration with nano init, see the README}
+      PASSWORD: ${SERVICES_DB_PASSWORD:?create the configuration with nano init, see the README}
+    configs:
+      - source: services-database
+        target: /config/create-database.sh
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      documentdb:
+        condition: service_healthy
+
+  # The steps of their work that are not of a model.
+  services-documents:
+    profiles: [services-documents]
+    restart: unless-stopped
+    logging: *logging
+    image: queveai/queve-nano-services-documents:edge
+    environment: { WORK_DIR: /work, QUEVE_LANGUAGE: "${SERVICES_LANGUAGE:-en}" }
+    networks: [default, services-tools]
+    volumes: [services-documents:/work]
+    healthcheck: *executor-health
+
+  services-media:
+    profiles: [services-media]
+    restart: unless-stopped
+    logging: *logging
+    image: queveai/queve-nano-services-media:edge
+    environment: { WORK_DIR: /work, QUEVE_LANGUAGE: "${SERVICES_LANGUAGE:-en}" }
+    volumes: [services-media:/work]
+    healthcheck: *executor-health
+
+  # From PDF, Word and others to Markdown, on CPU.
+  docling:
+    profiles: [services-files]
+    restart: unless-stopped
+    logging: *logging
+    image: quay.io/docling-project/docling-serve-cpu:v1.43.0@sha256:1e16b2a58b0c54aece1b2fbed1f6fa6c9934d6b35222fd4678dd4f92aaecb731
+    environment:
+      DOCLING_SERVE_ENABLE_REMOTE_SERVICES: "true"
+      DOCLING_SERVE_ENABLE_UI: "false"
+      DOCLING_SERVE_MAX_SYNC_WAIT: "3600" # a large PDF takes minutes
+      DOCLING_SERVE_ENG_LOC_NUM_WORKERS: "2"
+      OMP_NUM_THREADS: "4"
+      # The model that writes the formulas. In float32: on many CPU, bfloat16 is 4 times slower.
+      DOCLING_SERVE_DEFAULT_CODE_FORMULA_PRESET: formulas
+      DOCLING_SERVE_CUSTOM_CODE_FORMULA_PRESETS: >-
+        {"formulas": {"engine_options": {"engine_type": "transformers", "torch_dtype": "float32"},
+        "model_spec": {"name": "CodeFormulaV2", "default_repo_id": "docling-project/CodeFormulaV2", "prompt": "",
+        "response_format": "plaintext", "stop_strings": ["</doctag>", "<end_of_utterance>"], "max_new_tokens": 2048,
+        "engine_overrides": {"transformers": {"extra_config": {"transformers_model_type": "automodel-imagetexttotext",
+        "extra_generation_config": {"skip_special_tokens": false}}}}}}}
+    cpus: 4
+    mem_limit: 8g
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services-tools]
+    volumes: [services-formulas:/opt/app-root/src/.cache/docling/models/docling-project--CodeFormulaV2:ro]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      start_period: 180s
+      start_interval: 3s
+    depends_on:
+      services-formulas:
+        condition: service_completed_successfully
+
+  # It downloads that model the first time, 0.6 GB. Without a way out to the Internet, the formulas are not written.
+  services-formulas:
+    profiles: [services-files]
+    image: quay.io/docling-project/docling-serve-cpu:v1.43.0@sha256:1e16b2a58b0c54aece1b2fbed1f6fa6c9934d6b35222fd4678dd4f92aaecb731
+    labels: { nano.config: "${CONFIG_HASH}" }
+    user: "0"
+    entrypoint: [python, /config/download.py]
+    environment: { RES_OPTIONS: "timeout:2 attempts:1" }
+    configs:
+      - source: services-formulas
+        target: /config/download.py
+    networks: [services-downloads]
+    volumes: [services-formulas:/models]
+
+  # The PDF of a Word or of a text, to see a citation in its place.
+  pdf-render:
+    profiles: [services-files]
+    restart: unless-stopped
+    logging: *logging
+    image: gotenberg/gotenberg:9.16.0@sha256:bb1516dc41ef6cfdea4a38101db56613d21238c6e7bd4cc0066c054a83634c1d
+    command:
+      - gotenberg
+      - --api-timeout=300s
+      - --webhook-disable=true
+      - --chromium-disable-javascript=true
+      - --chromium-deny-public-ips=true
+      - --chromium-deny-private-ips=true
+      - --libreoffice-restart-after=10
+    cpus: 2
+    mem_limit: 2g
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [services-tools]
+    healthcheck:
+      test: [CMD, curl, -fsS, "http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 8s
+      start_period: 60s
+      start_interval: 2s
+
+  # Their chat: LibreChat, which only answers to who comes through its entry.
+  services-chat-setup:
+    <<: *services
+    profiles: [services-chat]
+    command: [python, -m, services_container.chat_setup, write, /chat]
+    restart: "no"
+    networks: [services-chat]
+    healthcheck: { disable: true }
+    volumes: [services-chat-config:/chat]
+    environment: { <<: *environment }
+    depends_on: {}
+
+  librechat:
+    profiles: [services-chat]
+    restart: unless-stopped
+    logging: *logging
+    image: queveai/queve-nano-services-chat:edge
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3080"
+      NODE_ENV: production
+      MONGO_URI: *chat-database
+      SCHEDULES_SINGLE_PROCESS: "true"
+      DOMAIN_CLIENT: ${SERVICES_URL}/chat
+      DOMAIN_SERVER: ${SERVICES_URL}/chat
+      NO_INDEX: "true"
+      SEARCH: "false"
+      CREDS_KEY: ${SERVICES_CHAT_CREDS_KEY}
+      CREDS_IV: ${SERVICES_CHAT_CREDS_IV}
+      JWT_SECRET: ${SERVICES_CHAT_JWT_SECRET}
+      JWT_REFRESH_SECRET: ${SERVICES_CHAT_JWT_REFRESH_SECRET}
+      ALLOW_EMAIL_LOGIN: "false"
+      ALLOW_REGISTRATION: "false"
+      ALLOW_SOCIAL_LOGIN: "true"
+      ALLOW_SOCIAL_REGISTRATION: "true"
+      OPENID_AUTO_REDIRECT: "true"
+      OPENID_CLIENT_ID: chat
+      OPENID_CLIENT_SECRET: ${SERVICES_CHAT_OIDC_SECRET}
+      OPENID_ISSUER: https://proxy:8443/oauth/chat/.well-known/openid-configuration
+      OPENID_NAME_CLAIM: name
+      OPENID_SESSION_SECRET: ${SERVICES_CHAT_SESSION_SECRET}
+      OPENID_SCOPE: openid profile email
+      OPENID_CALLBACK_URL: /oauth/openid/callback
+      OPENID_USE_PKCE: "true"
+      GATEWAY_API_KEY: ${SERVICES_CHAT_KEY}
+      NODE_EXTRA_CA_CERTS: /chat/cert.pem
+      TRUST_PROXY: "2"
+      LOGIN_MAX: "300"
+      SESSION_EXPIRY: 1000 * 60 * 5
+      # Privacy: conversations are not public, and no content in the logs.
+      ALLOW_SHARED_LINKS: "false"
+      DEBUG_LOGGING: "false"
+      LOG_TO_FILE: "false"
+      CONFIG_PATH: /chat/librechat.yaml
+      # What its configuration is written with: a change here makes it again.
+      CONFIGURED_WITH: "${SERVICES_MODELS:-} ${SERVICES_MCP_DOMAINS:-} ${SERVICES_CHOSEN}"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks:
+      default:
+      # The name that it has in its routes; the other chat has the same one outside.
+      services-chat: { aliases: [chat] }
+    volumes:
+      - services-chat-config:/chat:ro
+      - services-chat-uploads:/app/uploads
+      - services-chat-images:/app/client/public/images
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3080/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 180s
+      start_interval: 2s
+    depends_on:
+      services-chat-setup:
+        condition: service_completed_successfully
+      ferretdb:
+        condition: service_healthy
+      services-entry:
+        condition: service_started
+      services:
+        condition: service_healthy
+
+  services-entry:
+    profiles: [services-chat]
+    restart: unless-stopped
+    logging: *logging
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    command: [caddy, run, --config, /chat/Caddyfile, --adapter, caddyfile]
+    environment:
+      CONFIGURED_WITH: ${SERVICES_URL}
+    read_only: true
+    tmpfs: [/config, /data]
+    security_opt: [no-new-privileges:true]
+    networks:
+      default:
+      # The name that its certificate has.
+      services-chat: { aliases: [proxy] }
+    volumes: [services-chat-config:/chat:ro]
+    depends_on:
+      services-chat-setup:
+        condition: service_completed_successfully
+      services:
+        condition: service_healthy
+
+  # It accepts them as services of the platform, and links to them.
+  web:
+    environment:
+      PLATFORM_SERVICE_SERVICES: '{"name": "services", "url": "${SERVICES_URL}"}'
+
+  identity:
+    environment:
+      SERVICES_URL: ${SERVICES_URL}
+      SERVICES_CLIENT_SECRET: ${SERVICES_CLIENT_SECRET:?create the configuration with nano init, see the README}
+    configs:
+      - source: services-client
+        target: /config/5-services.json
+
+  caddy:
+    environment:
+      SERVICES_ADDRESS: ${SERVICES_ADDRESS}
+      SERVICES_UPSTREAM: ${SERVICES_UPSTREAM}
+    ports:
+      - "${SERVICES_PUBLISHED}:8445"
+    configs:
+      - source: services-sites
+        target: /etc/caddy/sites/services.caddy
+    depends_on:
+      services:
+        condition: service_healthy
+
+networks:
+  services-chat:
+  # Without a way out: they convert files of people.
+  services-tools:
+    internal: true
+  services-downloads:
+
+volumes:
+  services:
+  services-formulas:
+  services-documents:
+  services-media:
+  services-chat-config:
+  services-chat-uploads:
+  services-chat-images:
+
+configs:
+  services-formulas:
+    file: editions/ai-services/services/download.py
+  services-database:
+    file: editions/ai-services/services/create-database.sh
+  services-client:
+    file: editions/ai-services/services/client.json
+  services-sites:
+    file: editions/ai-services/services/sites.caddy

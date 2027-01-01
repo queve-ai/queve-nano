@@ -1,0 +1,4 @@
+# What the chat needs besides the SDK, as in the image of the portal: its adapter of LibreChat, which reads its database
+# (integration/mongo.py) and calls its API (integration/api.py, served.py).
+httpx==0.28.1
+pymongo==4.19.0

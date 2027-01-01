@@ -13,6 +13,9 @@ msgstr "Ir al contenido"
 msgid "Chat"
 msgstr "Chat"
 
+msgid "AI services"
+msgstr "Servicios IA"
+
 msgid "Your quota"
 msgstr "Tu cuota"
 

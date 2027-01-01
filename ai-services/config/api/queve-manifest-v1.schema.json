@@ -1,0 +1,367 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://queve/config/api/queve-manifest-v1.schema.json",
+  "title": "The manifest of a service of queve (queve-service.toml), format 1",
+  "description": "The target form of the manifest of a derived service (services/<name>/queve-service.toml), part of the contract of the services (docs/design/software-architecture.md, 2.18). It is checked by portal/tests/test_service_contract.py, which lists what each manifest of today does not meet yet until step 4 of the plan of the SDK (docs/backlog/service-sdk.md). The GPU services (level = \"gpu\") have their own format (docs/service-development-guide.md, 12) and are not checked here.",
+  "x-queve-contract": "1.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest", "contract"],
+  "properties": {
+    "manifest": {
+      "const": 1,
+      "description": "The format of this file. A new format is another schema (queve-manifest-v2), with a period in which queve accepts both."
+    },
+    "contract": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "description": "The version of the contract that the service needs, «<major>.<minor>»: queve does not install it if its contract is of another major version or of an earlier minor one."
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/capability"},
+      "description": "The optional parts of the contract that it uses (docs/design/software-architecture.md, 2.18). The Governance only loads them if some installed service declares them, and a service that asks for one that the deployed queve does not have is not installed."
+    },
+    "service": {"type": "array", "items": {"$ref": "#/$defs/service"}},
+    "feature": {"type": "array", "items": {"$ref": "#/$defs/feature"}},
+    "price": {"type": "array", "items": {"$ref": "#/$defs/price"}},
+    "job_type": {"type": "array", "items": {"$ref": "#/$defs/job_type"}},
+    "consumer": {"type": "array", "items": {"$ref": "#/$defs/consumer"}},
+    "event": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+    "page": {"type": "array", "items": {"$ref": "#/$defs/page"}},
+    "route": {"type": "array", "items": {"$ref": "#/$defs/route"}},
+    "check": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+    "periodic": {"type": "array", "items": {"$ref": "#/$defs/periodic"}},
+    "setting": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/setting"},
+      "description": "Its configuration and its secrets: environment variables of the processes of queve (the portal and the host of services), which the scripts give them from a Compose file generated from the manifests (scripts/features.py compose), with the value of env/ or of the secrets file if it says it, or the one here. The service reads them with service.setting(name). What changes over time is not configuration: it goes in its database and its page of /admin/."
+    },
+    "platform_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "uses": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "The uses of the compute catalog (`chat`, `reasoning`, `agent`, `embedding`, `rerank`) whose default model it can ask for. Without them, any model of the catalog."},
+        "rpm": {"type": "integer", "minimum": 1, "description": "Its requests per minute. Without it, those of queve for a service (120)."}
+      },
+      "description": "Its key in the gateway, that of what it asks for as the platform (models(platform=True): a hook, a periodic task, what no person pays): which models it can ask for and at what rate."
+    },
+    "deferred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reserve": {"oneOf": [{"const": "history"}, {"type": "number", "minimum": 0}], "description": "How a deferred call to one of its routes that does not say its reservation is reserved: `history` (by default), the 90th percentile of the cost of the last deferred calls to that route, or some fixed credits."},
+        "default": {"type": "number", "minimum": 0, "description": "The credits that the history reserves while there is none. Without it, those of queve (JOBS_CALL_DEFAULT_RESERVE, 5)."},
+        "estimate": {"type": "boolean", "description": "Whether its routes answer the question of the reservation (the same request with `Queve-Estimate: 1`), as the SDK does. Without it, queve does not ask: a service that does not know the question would run the view."}
+      },
+      "description": "Its default reservation of a deferred call to one of its routes (the deferred work of the core, 5.3): every POST route of a service with api can be asked for deferred, and queve reserves what the route answers to the question, or what is here, or the history of the route."
+    },
+    "hooks": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"enum": ["inactive-person", "probe", "remaining"]},
+      "description": "The optional calls back that it serves (queve-hooks-v1.yaml): what is personal of an inactive person, what it prepares for the probes and what is left of a project that is being deleted (`remaining`). Those of its events, its checks, its periodic tasks and the hooks of its types of job are deduced from [[consumer]], [[check]], [[periodic]] and [[job_type]]."
+    },
+    "contributions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+      "description": "The points of the pages of the Governance to which it adds something (hooks/contributions). They are open: the Governance asks the services that declare them for those that its pages show (today `service-buttons`, the buttons of «AI services»; `custom-cards`, the cards of the Customization; and `chat-extras`, what the chat of the project carries: the development guide, 13), and a new point does not change the contract."
+    },
+    "served_models": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/served_models"},
+      "description": "The models that it serves itself in /api/openai/v1 (capability served-models@1): the door sends it the requests with that prefix."
+    },
+    "federated_identity": {
+      "$ref": "#/$defs/federated_identity",
+      "description": "The application with its own sign-in that it integrates (capability federated-identity@1): queve, its OpenID provider, gives it an OIDC client (issuer /oauth/<service>, client_id the name of the service, secret <SERVICE>_OIDC_SECRET) and an opaque subject per (service, project, person). redirect_paths: the routes where the application receives the codes; one with {project}, where /authorize sends them (the project goes in it), and those that it sends to /token without the project. session_path and session_cookies, together: if the application renews its session with cookies of its own, the path of those cookies in a project and their names; queve expires them on each new sign-in and knows whose session it is (GET /oauth/<service>/session)."
+    },
+    "middleware": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "description": "The Django middleware of its own pages (capability own-pages@1)."
+    },
+    "own_database": {
+      "const": true,
+      "description": "The data of a service (and what the SDK stores for it) always go in a database of its own, with its name and with a PostgreSQL user of its own, which opens no other. Saying it is optional; `false` is not valid."
+    },
+    "database_extensions": {
+      "type": "array",
+      "items": {"enum": ["vector"]},
+      "uniqueItems": true,
+      "description": "The PostgreSQL extensions that its migrations ask for and only a superuser can create: the deployment creates them in the database of the service."
+    }
+  },
+  "dependentSchemas": {
+    "served_models": {"$ref": "#/$defs/needs/served-models"},
+    "federated_identity": {"$ref": "#/$defs/needs/federated-identity"},
+    "middleware": {"$ref": "#/$defs/needs/own-pages"}
+  },
+  "$defs": {
+    "capability": {
+      "enum": ["federated-identity@1", "served-models@1", "anonymous-access@1", "own-pages@1"]
+    },
+    "needs": {
+      "served-models": {"required": ["capabilities"], "properties": {"capabilities": {"contains": {"const": "served-models@1"}}}},
+      "federated-identity": {"required": ["capabilities"], "properties": {"capabilities": {"contains": {"const": "federated-identity@1"}}}},
+      "own-pages": {"required": ["capabilities"], "properties": {"capabilities": {"contains": {"const": "own-pages@1"}}}}
+    },
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"},
+    "text": {"type": "string", "minLength": 1},
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "group", "order", "web", "api"],
+      "properties": {
+        "id": {"$ref": "#/$defs/name"},
+        "name": {"$ref": "#/$defs/text"},
+        "group": {"$ref": "#/$defs/text"},
+        "order": {"type": "integer"},
+        "web": {"type": "boolean"},
+        "api": {"type": "boolean"},
+        "kind": {"enum": ["general", "custom"]},
+        "custom_class": {"enum": ["app", "chat"]},
+        "modes": {"type": "array", "items": {"enum": ["interactive", "deferred"]}, "deprecated": true, "description": "No longer used: it is known by `api` (every `POST` of a service with API can be asked for deferred) and by its `[[job_type]]`."},
+        "needs": {"type": "array", "items": {"$ref": "#/$defs/name"}},
+        "uses": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^(chat|reasoning|agent|embedding|rerank|stt|tts|image|models|model:[a-z0-9*][a-z0-9._/*-]*|jobs:[a-z][a-z0-9_-]*|service:[a-z][a-z0-9_]*)$"}
+        },
+        "optional_uses": {"type": "array", "items": {"type": "string"}, "description": "Those of `uses` without which the service still gives something (a video without narration): another platform that does not have them offers it all the same. In queve it changes nothing."},
+        "model_needs": {
+          "type": "object",
+          "propertyNames": {"enum": ["chat", "reasoning", "agent", "embedding", "rerank", "stt", "tts", "image"]},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "context": {"type": "integer", "minimum": 1, "description": "The context tokens, as a minimum."},
+              "vision": {"const": true},
+              "reasoning": {"const": true},
+              "tools": {"const": true}
+            }
+          },
+          "description": "What it needs of the model of each use of `uses` (since version 1.2 of the contract): the person is only offered the models that meet it (`ctx.models.options`). Declaring a use, even empty (`chat = {}`), says that the model can be chosen in it."
+        },
+        "member_creation": {"type": "boolean"},
+        "feature": {"type": "string"},
+        "note": {"type": "string"},
+        "item": {"type": "string"},
+        "items": {"type": "string"}
+      }
+    },
+    "setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "description": "The variable, which starts with the name of the service in capitals and _ (DEMO_ of demo)."},
+        "description": {"$ref": "#/$defs/text"},
+        "default": {"type": "string", "pattern": "^[^${}\\n\\r]*$", "description": "Its value if env/ does not say another. A secret has none."},
+        "secret": {"type": "boolean", "description": "Whether it is a secret: it goes in the secrets file (~/.config/queve/queve.env), never in env/."},
+        "generate": {"type": "integer", "minimum": 16, "maximum": 64, "description": "Only a secret: setup.sh creates it at random, with that length. Without it, the operators set it."}
+      }
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "variable", "default", "description"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "variable": {"type": "string", "pattern": "^FEATURE_[A-Z0-9_]+$"},
+        "default": {"type": "boolean"},
+        "capability": {"type": "string", "pattern": "^[a-z][a-z-]*@[1-9][0-9]*$", "description": "The optional part of the platform without which this feature cannot work (queve_service.capabilities.PLATFORM): where it is missing, it is off. queve has them all."},
+        "description": {"$ref": "#/$defs/text"},
+        "needs": {"type": "string"},
+        "compose_profiles": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}
+      }
+    },
+    "price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "group", "gateway", "concepts"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^([a-z][a-z0-9_-]*|[a-z0-9_-]*\\{[a-z_]+\\}[a-z0-9_-]*)$", "description": "With expand, it carries {<setting>}: one for each entry of that setting."},
+        "name": {"$ref": "#/$defs/text"},
+        "group": {"$ref": "#/$defs/text"},
+        "gateway": {"type": "boolean", "description": "Whether the gateway charges it (a model) or only the deferred work does (a type of job). What is neither a model nor a long job is an immediate type of job: a service does not charge on its own."},
+        "expand": {"type": "string"},
+        "concepts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/concept"}}
+      }
+    },
+    "concept": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "field", "per", "unit", "noun"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "name": {"$ref": "#/$defs/text"},
+        "field": {"type": "string", "minLength": 1},
+        "per": {"type": "integer", "minimum": 1},
+        "unit": {"type": "string"},
+        "noun": {"type": "string"},
+        "one": {"type": "string"},
+        "models": {"type": "array", "items": {"type": "string"}},
+        "base": {"type": "number", "minimum": 0}
+      }
+    },
+    "job_type": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "feature": {"type": "string"},
+        "service": {"type": "string"},
+        "pattern": {
+          "enum": ["single", "map-merge", "split-map-merge", "hooks", "immediate"],
+          "description": "How its service runs it. «immediate»: without a queue, parts or hooks, to charge what the service does at once: it creates it through the public API (`POST /jobs` with `immediate` and what was measured in `params`) and queve charges it at the interactive price with its cost rules (`params.<what was measured>`), each quantity up to its limit (`limits`) and under the cap of the type (`max_cost`); it replaces charge. Without `pattern` and with `hooks`, when its parts end queve calls its `finish` or, if it has none, its `on_merge` without a part."
+        },
+        "hooks": {"type": "boolean", "description": "Whether it serves the calls back of its jobs (hooks/jobs/<type>/<hook>): its code registers who serves them; the manifest says nothing of a language."},
+        "cost": {"type": "array", "items": {"$ref": "#/$defs/cost"}},
+        "content_params": {"type": "array", "items": {"type": "string", "pattern": "^[a-z_][a-z0-9_]*(\\.[a-z_][a-z0-9_]*)*$"}, "description": "What is content in its parameters (the name of a file), which is deleted with its results: paths in them (`documents.name`: that of each row of the list `documents`)."},
+        "max_cost": {"type": "number", "exclusiveMinimum": 0, "description": "The most that one of its jobs can reserve, in credits, with what its split and its hooks add: when it goes over it, the job fails with its reason. Without it, that of queve (50 credits)."},
+        "label": {"type": "string", "description": "Its name in the pages, the notices and «Status». Without it, its `name`."},
+        "service_label": {"type": "string", "description": "The service under which its usage goes in the history of a project and the analysis. Without it, its `label`."},
+        "with_files": {"type": "boolean", "description": "Whether its result is files that a person downloads (the signal of the empty results)."},
+        "allow_very_low": {"type": "boolean", "description": "Whether it can be asked for with the quota used up, with very low priority. Without it, yes."},
+        "needs_model": {"type": "string", "description": "The model that a project has to offer to ask for it from the web."},
+        "page": {"type": "string", "description": "The `name` of the `[[page]]` of the service where it is asked for: the «Jobs» tab of a project links it."},
+        "interruptible_parts": {"type": "array", "items": {"type": "string"}, "description": "The kinds of part that are interrupted when their job is cancelled (they take a whole GPU for minutes)."},
+        "internet_parts": {"type": "array", "items": {"type": "string"}, "description": "The kinds of part that need the Internet: only the nodes with a way out run them."},
+        "max_active": {"oneOf": [{"type": "integer", "minimum": 1}, {"$ref": "#/$defs/setting_name"}], "description": "How many unfinished ones a person can have at the same time: a number, or the `name` of a `[[setting]]` of the manifest that gives it (the operators adjust it in `env/`)."},
+        "max_per_project_day": {"oneOf": [{"type": "integer", "minimum": 1}, {"$ref": "#/$defs/setting_name"}], "description": "How many a project can ask for in 24 hours: a number, or the `name` of a `[[setting]]` of the manifest that gives it."},
+        "noun": {"type": "string", "description": "What its jobs are called in the plural, in the rejections for those limits («videos»)."},
+        "id_prefix": {"type": "string", "pattern": "^[a-z][a-z0-9]*_$", "description": "The prefix of the identifiers of its jobs. Without it, «job_»."},
+        "fatal_part_failure": {"type": "boolean", "description": "Whether a part that fails makes the whole job fail. Without it, yes."},
+        "in_jobs_api": {"type": "boolean", "description": "Whether its jobs are in the API of the jobs (`/api/queve/v1/jobs`); those of a service with an API of its own, no. Without it, yes; an `immediate` type, never."},
+        "result_labels": {"type": "object", "additionalProperties": {"type": "string"}, "description": "The name of each result (its format) in the page of the job, in their order."},
+        "silent": {"type": "boolean", "description": "Whether the service itself says what there is to say at the end: without the notice of the jobs."}
+      }
+    },
+    "setting_name": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "description": "The `name` of a `[[setting]]` of the manifest: its value, that of the environment or its `default`."},
+    "path": {"type": "string", "pattern": "^(usage|params|units|resource|kind)(\\.[a-z0-9_]+)*$", "description": "A value of what a part measured, by its path (`usage.input_tokens`, `params.pages`, `resource`), without expressions of any language: a missing step, nothing."},
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model"],
+      "properties": {
+        "model": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "description": "The model of its price: a path to it (`resource`, `params.model`) or its alias as it is (`tts`)."},
+        "part": {"type": "string"},
+        "when": {"$ref": "#/$defs/path", "description": "Whether the rule applies to the part: a path, which applies if what it finds is not nothing, zero or empty."},
+        "limits": {"type": "object", "additionalProperties": false, "properties": {"input_tokens": {"type": "number", "exclusiveMinimum": 0}, "output_tokens": {"type": "number", "exclusiveMinimum": 0}, "seconds": {"type": "number", "exclusiveMinimum": 0}, "characters": {"type": "number", "exclusiveMinimum": 0}, "images": {"type": "number", "exclusiveMinimum": 0}, "pages": {"type": "number", "exclusiveMinimum": 0}}, "description": "Only in an immediate type, and required for each quantity of its rule: the most that queve believes of what the service says that it measured in a job (`{ characters = 2000 }`). Beyond it, it rejects it (400 `implausible_quantity`) and charges nothing."},
+        "input_tokens": {"$ref": "#/$defs/path"},
+        "output_tokens": {"$ref": "#/$defs/path"},
+        "seconds": {"$ref": "#/$defs/path"},
+        "characters": {"$ref": "#/$defs/path"},
+        "images": {"$ref": "#/$defs/path"},
+        "pages": {"$ref": "#/$defs/path"}
+      }
+    },
+    "consumer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["events"],
+      "properties": {
+        "events": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "keeps": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description", "data"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9_-]*$"},
+        "description": {"$ref": "#/$defs/text"},
+        "data": {
+          "type": "object",
+          "description": "Its data, field by field, with their type: string, integer, number, boolean, date, datetime or string[]; with «?» at the end, it may be missing. Identifiers and states, never content. queve turns them into the JSON Schema of the event (queve-events-v1.yaml).",
+          "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+          "additionalProperties": {"type": "string", "pattern": "^(string|integer|number|boolean|date|datetime|string\\[\\])\\??$"}
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "element", "title"],
+      "properties": {
+        "path": {"type": "string"},
+        "element": {"type": "string", "pattern": "^[a-z][a-z0-9]*-[a-z0-9-]+$"},
+        "title": {"$ref": "#/$defs/text"},
+        "entry": {"type": "string"},
+        "script": {"type": "string", "pattern": "^[^/].*\\.js$"},
+        "tab": {"type": "string", "pattern": "^[a-z]+$"},
+        "feature": {"type": "string"},
+        "attributes": {"type": "object", "additionalProperties": {"type": "string"}},
+        "name": {"type": "string"},
+        "frame": {"enum": ["bar"]},
+        "help": {"type": "string", "pattern": "^/"},
+        "scope": {"enum": ["project", "admin"], "description": "Whose page it is: of a project (/p/<project>/<path>, by default) or of the administration (/admin/<path>, without a project, only for the administration, which sees it in the home of /admin/ with its `summary`)."},
+        "summary": {"$ref": "#/$defs/text", "description": "A page of the administration: what the home of /admin/ says of it."},
+        "service": {"$ref": "#/$defs/name", "description": "The `id` of the `[[service]]` of this manifest that the page belongs to, if it has several: another platform shows it only if it offers that service."}
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "oneOf": [{"required": ["caddy"]}, {"required": ["paths"]}],
+      "properties": {
+        "name": {"type": "string"},
+        "caddy": {"type": "string", "description": "The Caddy directives of the route, in the site of queve. Not in a service registered through the API, except in cpu and sim: there, only «paths»."},
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "pattern": "^/"},
+          "description": "One route per prefix, whose Caddy queve writes: its paths (with * of Caddy), each one under those of the service: /api/queve/v1/projects/*/<service>…, /api/queve/v1/<service>… or /p/*/<service>/app…, without .. or //."
+        },
+        "max_body_mb": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How much the files of a request to the route can take, in MB (never more than FILE_MAX_MB of the deployment). Without it, the route carries no files: only a body of up to INLINE_MAX_MB. What goes over the limit is rejected before reading it (413 too_large)."
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "service"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "service": {"type": "string", "minLength": 1, "description": "The service of the incidents of this check (Incident.service of queve: `api`, `infra`, `other` or an AI service): who they are assigned to when it fails."}
+      }
+    },
+    "periodic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]*$", "description": "Its name, unique in the service: queve calls it every few minutes, with its own (hooks/periodic/<name>). Its code registers who serves it."}
+      }
+    },
+    "served_models": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["prefix"],
+      "properties": {
+        "prefix": {"type": "string", "pattern": "^[a-z][a-z0-9-]*[-/]$", "description": "The start of the name of its models: it ends in - (expert-) or in / (chat/)."},
+        "route": {"type": "string", "pattern": "^/internal/", "description": "Where it serves the OpenAI requests of those models (by default, /internal/<service>/v1/openai)."}
+      }
+    },
+    "federated_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "redirect_paths"],
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "redirect_paths": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^/"}},
+        "session_path": {"type": "string", "pattern": "^/p/\\{project\\}/[a-z0-9_/-]+/$"},
+        "session_cookies": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      }
+    }
+  }
+}

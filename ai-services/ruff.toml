@@ -1,0 +1,21 @@
+# What ruff looks at in every file of Python (scripts/checks.py ruff; README, «Pruebas»): names that do not exist or that nobody
+# uses, and constructions that are almost always a mistake. Not the style: nobody is told how to write.
+target-version = "py312"
+line-length = 140
+# Generated, or of others.
+extend-exclude = ["**/image/deps/**"]
+
+[lint]
+select = ["F", "E4", "E7", "E9", "B", "ASYNC", "PLE", "RUF100"]
+ignore = [
+    "E741",      # a variable called l
+    "B905",      # zip() without strict=: which one is right has to be thought each time, and writing it everywhere says nothing
+    "ASYNC109",  # a function with a parameter `timeout`, which some libraries that we wrap have
+    "ASYNC110",  # waiting in a loop with sleep: the tests do, and what waits for another process has no event to wait for
+]
+# The marks (noqa) of rules that are not on yet stay, with their reasons: those that catch every exception (BLE001), mostly.
+external = ["A", "ARG", "BLE", "C901", "N", "S"]
+
+# The code is written in lines of up to 140 characters, as where it comes from.
+[format]
+exclude = ["*"]

@@ -1,0 +1,12 @@
+# What the tests of «video» need besides pytest and queve-common (scripts/test.sh quick gpu, gpu-service-dev.sh): the
+# contract and the executor. The simulated engine needs ffmpeg on the host (without it, its tests are skipped).
+httpx==0.28.1
+PyYAML==6.0.3
+jsonschema==4.26.0
+# The marking of what its executor makes (queve_common.marking; docs/design/content-marking.md, 2.2).
+c2pa-python==0.39.2
+cryptography==51.0.0
+# And its watermark (queve_common.marking.watermark), with the doubles of its tools.
+numpy==2.5.5
+pillow==13.0.0
+av==19.1.0

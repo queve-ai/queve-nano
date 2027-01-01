@@ -31,6 +31,7 @@ edition a task is possible. Without anything there, it always is.
 | Use the models of another queve-nano | `./queve-nano connect` | [Another platform](models.md#use-the-models-of-another-platform) | |
 | Replace a model without anybody noticing | Its alias, in LiteLLM | [Replace a model](models.md#replace-and-retire-a-model) | |
 | Let an application spend for its users | `./queve-nano application add` | [Applications](applications.md) | Web admin |
+| Offer experts, notebooks, a chat for each project or transcription | `SERVICES_…`, in `.env` | [AI services](ai-services.md) | AI services |
 | Start a model on a GPU | It depends on where the GPU is | [How it works](how-models-work.md) | |
 | Offer images, speech, music or video | `./queve-nano node engine`, with its price | [Images, audio and video](images-and-audio.md) | |
 | Read scanned pages or take data out of documents | `./queve-nano node engine` | [Models for one task](one-task-models.md) | |

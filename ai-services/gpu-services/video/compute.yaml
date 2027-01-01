@@ -1,0 +1,35 @@
+# The part of the catalog of compute of the GPU service «video» (portal/config/compute/ joins it to
+# config/compute/catalog.yaml, which names it in `modules`; its fields, as there). The models of the family video, of
+# the core (docs/backlog/deferred-in-core.md, 3.4): asked by POST /v1/videos (portal/jobs/calls/generations.py), only in
+# deferred, and by the montage of «media»; with FEATURE_JOBS_VIDEO (without it, no part goes to this resource). Its
+# server is of the kind engine, which the platform declares (server_kinds of the catalog): the engines of long jobs, one
+# part at a time and no load to read, as the music. Its real engine is on the classrooms (the profile media of the
+# catalog); its simulated one, in config/compute/trial.yaml.
+modes: [video]                    # the mode of its engine, which only the worker uses
+
+resources:
+  # One clip of 121 frames at 720p on a classroom GPU, with the load of its model: 1,409 s measured there on 28/12/2026 (581 at
+  # 480p), until the resource has history (docs/design/video-audio.md, 4.4; jobs/queue/eta.py).
+  video:
+    mode: video
+    family: video
+    part_seconds: 1450
+    # Its models, one per quality: what a request names (`model`), its price per second of clip and what its engine
+    # takes (the size, the frames and their rate, and the steps of Wan2.2 for each clip).
+    models:
+      video-480p:
+        label: "480p (832 × 480), faster"
+        price: {name: "Video 480p", per: 1}
+        params: {width: 832, height: 480, frames: 121, fps: 24, steps: 50}
+      video-720p:
+        label: "720p (1280 × 704), about three times slower"
+        price: {name: "Video 720p", per: 1}
+        params: {width: 1280, height: 704, frames: 121, fps: 24, steps: 50}
+    # What a request may ask: the longest description, whether it may start from an image (each deployment says it)
+    # and the largest image, in MB.
+    admits:
+      max_prompt: 2000
+      image_input: {variable: VIDEO_IMAGE_INPUT, default: "false"}
+      max_image_mb: 10
+    # The limits of use by default, which /admin/ changes by model: a clip takes a whole GPU for minutes.
+    limits: {max_active: 2, max_per_project_day: 20}

@@ -1,0 +1,6 @@
+# The server, as that of the services.
+gunicorn==26.2.0
+# The client of what is behind, and what the SDK of the services needs to be imported (queve_service.capabilities).
+httpx==0.28.1
+# The keys of the data (vault.py).
+cryptography==51.0.0

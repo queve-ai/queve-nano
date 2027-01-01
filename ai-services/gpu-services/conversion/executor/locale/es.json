@@ -1,0 +1,8 @@
+{
+  "A figure could not be described.": "No se ha podido describir una figura.",
+  "The figure {0} could not be described.": "No se ha podido describir la figura {0}.",
+  "The figures have not been described: this worker does not know where the model «{model}» is.": "Las figuras no se han descrito: este worker no sabe dónde está el modelo «{model}».",
+  "The full reading (the OCR service) was not available: it was read with the fast one, without converting the formulas.": "La lectura completa (el servicio de OCR) no ha estado disponible: se ha leído con la rápida, sin convertir las fórmulas.",
+  "The full reading was not available: it was read with the fast one, without converting the formulas.": "La lectura completa no ha estado disponible: se ha leído con la rápida, sin convertir las fórmulas.",
+  "The slide {0} could not be described.": "No se ha podido describir la diapositiva {0}."
+}

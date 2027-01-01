@@ -1,0 +1,356 @@
+# The routes of the skills and the MCP servers of a project in the API of queve (/api/queve/v1), as OpenAPI 3.1: its paths
+# and its schemas, which queve adds to its own (config/api/queve-v1.yaml) when it publishes it, while the service is on
+# (portal/web/api_docs.py). They are of the section of the projects, whose tag is of queve; the references
+# #/components/… that are not here, too.
+paths:
+  /projects/{project}/skills:
+    x-queve-feature: agentplugins
+    parameters:
+      - $ref: "#/components/parameters/project"
+    get:
+      tags: [projects]
+      operationId: listSkills
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: The skills of the chat of the project
+      description: |
+        Those of the platform, with the ones that it offers, and those of the project; those that its members can use
+        (`available`), and whether the caller manages the project (`manage`). Any member reads them (with their
+        context token) while the project offers them; who manages it, always (to a member, if it does not offer them,
+        404). With a context token, only in its project, and only who manages it changes them. With
+        `FEATURE_AGENTPLUGINS` off, 404 `feature_disabled`.
+      parameters:
+        - $ref: "#/components/parameters/describe"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SkillList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    post:
+      tags: [projects]
+      operationId: createSkill
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: Creates a skill of the project
+      description: |
+        As on the web, and it reaches the chat of the project. At most 30.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SkillWrite"}
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SkillSaved"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /projects/{project}/skills/platform:
+    x-queve-feature: agentplugins
+    parameters:
+      - $ref: "#/components/parameters/project"
+    put:
+      tags: [projects]
+      operationId: chooseSkillsPlatform
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: Chooses the skills of the platform that it offers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: ["on"], properties: {"on": {type: array, items: {type: string}}}}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {type: object, required: [platform], properties: {platform: {type: array, items: {$ref: "#/components/schemas/PlatformSkill"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /projects/{project}/skills/{name}:
+    x-queve-feature: agentplugins
+    parameters:
+      - $ref: "#/components/parameters/project"
+      - {name: name, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [projects]
+      operationId: getSkill
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: A skill of the project
+      parameters:
+        - $ref: "#/components/parameters/describe"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Skill"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    patch:
+      tags: [projects]
+      operationId: updateSkill
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: Changes a skill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SkillWrite"}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SkillSaved"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    delete:
+      tags: [projects]
+      operationId: deleteSkill
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: Deletes a skill
+      responses:
+        "204":
+          description: Done
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /projects/{project}/connectors:
+    x-queve-feature: agentplugins
+    parameters:
+      - $ref: "#/components/parameters/project"
+    get:
+      tags: [projects]
+      operationId: listConnectors
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: The MCP servers of the chat of the project
+      description: |
+        With the domains that the administration allows. The key of a server is never returned (`has_key`), and its
+        address, only to who manages the project (`manage`). Any member reads them (with their context token) while
+        the project offers them; who manages it, always. With a context token, only in its project, and only who
+        manages it changes them. With `FEATURE_AGENTPLUGINS` off, 404 `feature_disabled`.
+      parameters:
+        - $ref: "#/components/parameters/describe"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ConnectorList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    post:
+      tags: [projects]
+      operationId: createConnector
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: Adds an MCP server
+      description: |
+        Only of the allowed domains, and it reaches the chat of the project. At most 10.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ConnectorWrite"}
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ConnectorSaved"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+  /projects/{project}/connectors/{connector_id}:
+    x-queve-feature: agentplugins
+    parameters:
+      - $ref: "#/components/parameters/project"
+      - {name: connector_id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [projects]
+      operationId: getConnector
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: An MCP server
+      parameters:
+        - $ref: "#/components/parameters/describe"
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Connector"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    patch:
+      tags: [projects]
+      operationId: updateConnector
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: Changes an MCP server
+      description: |
+        Without `key`, the one that it had stays.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ConnectorWrite"}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ConnectorSaved"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    delete:
+      tags: [projects]
+      operationId: deleteConnector
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: Removes an MCP server
+      responses:
+        "204":
+          description: Done
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+
+components:
+  schemas:
+    PlatformSkill:
+      type: object
+      required: [name, title, "on"]
+      properties:
+        name: {type: string}
+        title: {type: string}
+        description: {type: string}
+        "on": {type: boolean}
+
+    Skill:
+      type: object
+      required: [name, title, description, only_when_asked]
+      properties:
+        name: {type: string, description: Short and without spaces; it is the one written in the chat with $.}
+        title: {type: string}
+        description: {type: string, description: What it is for and when to use it; the model reads it too.}
+        instructions: {type: string, description: "Only for who manages the project: a member sees what it is for and how to ask for it."}
+        only_when_asked: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        form: {type: array, items: {$ref: "#/components/schemas/FormField"}, description: "With `?describe=true`, for who manages the project: the fields of its form, with their values."}
+
+    SkillSaved:
+      allOf:
+        - $ref: "#/components/schemas/Skill"
+
+    SkillWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {type: string, pattern: "^[a-z0-9][a-z0-9-]{0,58}[a-z0-9]$"}
+        title: {type: string, maxLength: 120}
+        description: {type: string, maxLength: 400}
+        instructions: {type: string, maxLength: 8000}
+        only_when_asked: {type: boolean}
+
+    SkillList:
+      type: object
+      required: [offered, not_offered, platform, skills, available, manage, max_skills, members_create, open]
+      properties:
+        offered: {type: boolean, description: Whether the project offers the skills to its members.}
+        not_offered: {type: string, description: "Why it does not offer them (empty if it does)."}
+        platform: {type: array, items: {$ref: "#/components/schemas/PlatformSkill"}}
+        skills: {type: array, items: {$ref: "#/components/schemas/Skill"}}
+        available:
+          type: array
+          description: Those that its members can use in the chat of the project, those of the platform first.
+          items:
+            type: object
+            required: [name, title, description, platform, only_when_asked]
+            properties:
+              name: {type: string}
+              title: {type: string}
+              description: {type: string}
+              platform: {type: boolean}
+              only_when_asked: {type: boolean}
+        manage: {type: boolean, description: Whether the caller manages the project (creates them and chooses those of the platform).}
+        max_skills: {type: integer, description: How many of its own the project can have.}
+        members_create: {type: boolean, description: Whether its members also create their own in the chat.}
+        open: {type: boolean, description: "Whether the project is open (closed, they are not changed)."}
+        form: {type: array, items: {$ref: "#/components/schemas/FormField"}, description: "With `?describe=true`, for who manages the project: the fields of the form of a new skill."}
+
+    Connector:
+      type: object
+      required: [id, name, slug, description, auth, has_key]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        slug: {type: string, description: "Its short name, unique in the project: with it, it is turned on in the chat of the project by API (+mcp:<short name>)."}
+        description: {type: string}
+        url: {type: string, description: "Its address, only for who manages the project: it may carry a secret of the service."}
+        domain: {type: string}
+        auth: {type: string, enum: [none, key]}
+        has_key: {type: boolean, description: Whether it has a shared key; the key is never returned.}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        form: {type: array, items: {$ref: "#/components/schemas/FormField"}, description: "With `?describe=true`, for who manages the project: the fields of its form, with their values (the key, never)."}
+
+    ConnectorSaved:
+      allOf:
+        - $ref: "#/components/schemas/Connector"
+
+    ConnectorWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 60}
+        slug: {type: string, maxLength: 40, pattern: "^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$", description: "Empty when creating it: it is proposed from the name."}
+        description: {type: string, maxLength: 400}
+        url: {type: string, description: "https://, of an allowed domain."}
+        auth: {type: string, enum: [none, key]}
+        key: {type: string, description: "With auth key; empty when changing, the one that it had stays."}
+
+    ConnectorList:
+      type: object
+      required: [offered, not_offered, domains, connectors, manage, max_connectors, open]
+      properties:
+        offered: {type: boolean}
+        not_offered: {type: string, description: "Why it does not offer them (empty if it does)."}
+        domains: {type: array, items: {type: string}}
+        connectors: {type: array, items: {$ref: "#/components/schemas/Connector"}}
+        manage: {type: boolean, description: "Whether the caller manages the project (adds, changes and deletes them)."}
+        max_connectors: {type: integer}
+        open: {type: boolean, description: "Whether the project is open (closed, they are not changed)."}
+        form: {type: array, items: {$ref: "#/components/schemas/FormField"}, description: "With `?describe=true`, for who manages the project: the fields of the form of a new MCP server."}

@@ -1,0 +1,161 @@
+# The manifest of agentplugins (config/manifests.py; docs/design/custom-services.md, 4.2.1): the skills and the MCP
+# servers of each project, the resources of low level that the services of high level use (the chat, the experts), in
+# the forms of the open standard Agent Plugins (docs/design/skills.md and connectors.md). Two services of the catalog of
+# the projects, so that a project may offer one without the other, and one feature for both: the deployment has them
+# or not. In the format of the contract of the services (config/api/queve-manifest-v1.schema.json): it names no code;
+# what answers each call back, its code registers it (sdk.py).
+manifest = 1
+contract = "1.0"
+# Its data (the skills, the choice of those of the platform and the MCP servers) and what the SDK keeps for it, in a
+# database of its own (config/databases.py).
+own_database = true
+# The calls back that it answers besides its events (config/api/queve-hooks-v1.yaml): what is left of a project that is
+# deleted, and its cards of the custom services in «AI services» and «Management» of each project.
+hooks = ["remaining"]
+contributions = ["custom-cards"]
+
+# The events it consumes (portal/events/catalog.py): its data of a project that is deleted (sdk.py).
+[[consumer]]
+events = ["project.deleting", "person.deleted"]
+
+# Its events (service.emit of the SDK; docs/design/software-architecture.md, 2.12), to the services that use the
+# skills and the MCP servers of a project: they say what changed, never its content, which they ask its API
+# (internal.py: plugins.py). Delivered after the change; who takes one twice, without effect.
+[[event]]
+name = "skill.changed"
+description = "the skills of the project changed: one created or changed (`skill`, its identifier in the plugin, p:<id>), or the choice of those of the platform (`skill` empty)"
+data = { skill = "string" }
+
+[[event]]
+name = "skill.deleted"
+description = "a skill of the project was deleted (`skill`, its identifier in the plugin, p:<id>, and `name`)"
+data = { skill = "string", name = "string" }
+
+[[event]]
+name = "mcp-server.changed"
+description = "an MCP server of the project was created or changed (`server`, its identifier)"
+data = { server = "integer" }
+
+[[event]]
+name = "mcp-server.deleted"
+description = "an MCP server of the project was deleted (`server`, its identifier, and `name`, its short name)"
+data = { server = "integer", name = "string" }
+
+[[service]]
+id = "skills"
+name = "Skills"
+group = "Custom"
+order = 60
+web = true
+api = false
+feature = "agentplugins"
+note = "Procedures for tasks, in the chat of the project."
+kind = "custom"
+custom_class = "chat"
+needs = ["chat"]
+member_creation = true
+# What it has, one and several, as the person reads it: later("skill"), later("skills").
+item = "skill"
+items = "skills"
+
+[[feature]]
+name = "agentplugins"
+variable = "FEATURE_AGENTPLUGINS"
+default = true
+description = "skills and MCP servers of the chat of each project, their pages and their copy in the chat (docs/design/skills.md and connectors.md)"
+
+# Its pages in the shell of queve (web/shell.py; docs/design/software-architecture.md, 2.9), in React with a build of their
+# own (frontend/, one module for the six): the list of the skills of the project and the form of one, new or to change,
+# which the component asks the API of management.
+[[page]]
+path = "skills/"
+element = "queve-skills"
+script = "agentplugins/page.js"
+attributes = { view = "list" }
+name = "project_skills"
+title = "Skills"
+tab = "services"
+feature = "agentplugins"
+
+[[page]]
+path = "skills/new"
+element = "queve-skills"
+script = "agentplugins/page.js"
+attributes = { view = "form" }
+name = "skill_new"
+title = "New skill"
+tab = "services"
+feature = "agentplugins"
+
+[[page]]
+path = "skills/{name}/"
+element = "queve-skills"
+script = "agentplugins/page.js"
+attributes = { view = "form" }
+name = "skill_edit"
+title = "Skill"
+tab = "services"
+feature = "agentplugins"
+
+# Its routes in the proxy (scripts/proxy-config.py; docs/design/software-architecture.md, 2.16): those of the API of
+# management (/api/queve/v1/projects/<project>/skills… and connectors…), to the services host, with the same addresses.
+# Its pages are of the shell, in the portal.
+[[route]]
+name = "services-host"
+caddy = '''
+@agentplugins_host path_regexp ^/api/queve/v1/projects/[^/]+/(skills|connectors)(/.*)?$
+handle @agentplugins_host {
+	reverse_proxy {services_upstream} {
+		import replicas
+	}
+}
+'''
+
+# -- The MCP servers ------------------------------------------------------------------------------------------
+
+[[service]]
+id = "connectors"
+name = "MCP servers"
+group = "Custom"
+order = 70
+web = true
+api = false
+feature = "agentplugins"
+note = "External services that the chat of the project can ask."
+kind = "custom"
+custom_class = "chat"
+needs = ["chat"]
+item = "MCP server"
+items = "MCP servers"
+
+# Its pages in the shell of queve (web/shell.py; docs/design/software-architecture.md, 2.9): the list of the MCP
+# servers of the project and the form of one, new or to change, which the component asks the API of management.
+[[page]]
+path = "connectors/"
+element = "queve-connectors"
+script = "agentplugins/page.js"
+attributes = { view = "list" }
+name = "project_connectors"
+title = "MCP servers"
+tab = "services"
+feature = "agentplugins"
+
+[[page]]
+path = "connectors/new"
+element = "queve-connectors"
+script = "agentplugins/page.js"
+attributes = { view = "form" }
+name = "connector_new"
+title = "New MCP server"
+tab = "services"
+feature = "agentplugins"
+
+[[page]]
+path = "connectors/{connector}/"
+element = "queve-connectors"
+script = "agentplugins/page.js"
+attributes = { view = "form" }
+name = "connector_edit"
+title = "MCP server"
+tab = "services"
+feature = "agentplugins"

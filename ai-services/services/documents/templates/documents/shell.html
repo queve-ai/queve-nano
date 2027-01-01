@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ shell }} · {{ service_name }}</title>
+  <link rel="icon" href="/branding/icon.svg" type="image/svg+xml">
+  {% for href in styles %}<link rel="stylesheet" href="{{ href }}">
+  {% endfor %}<link rel="stylesheet" href="/branding/colors.css">
+  {% if script %}<script type="module" src="{{ script }}"></script>{% endif %}
+</head>
+{% comment %}The minimal shell of the SDK (views_shell.py): no header of queve, only the component (an expert, unless
+?element= says another one; @queve/ui-kit/shell).{% endcomment %}
+<body>
+  <div id="queve-shell" data-client="{{ client }}" data-authorize="{{ authorize }}" data-token="{{ token }}"
+       data-element="queve-expert"><main id="main"><p>{{ loading }}</p></main></div>
+</body>
+</html>

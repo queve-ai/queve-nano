@@ -13,6 +13,9 @@ execution are disabled.
 Your conversations stay in the platform until you delete them. The *Projects* at the left are only folders
 for them: they are not your [projects](projects.md), and do not have a budget.
 
+To attach a document or an image, or to spend from another project, see if your platform has
+[the chat of each project](project-chat.md).
+
 ## If it stops because of the budget
 
 The chat spends from your **personal project**, and never from the others. When it runs out, the chat

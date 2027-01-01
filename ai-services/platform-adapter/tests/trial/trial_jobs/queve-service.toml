@@ -1,0 +1,34 @@
+manifest = 1
+contract = "1.0"
+
+[[service]]
+id = "trial_jobs"
+name = "De prueba"
+group = "Pruebas"
+order = 1
+web = true
+api = true
+note = "Solo para las pruebas."
+uses = ["chat"]
+
+# A file that is cut by a step on the CPU, whose pieces a model reads, and which another step joins.
+[[job_type]]
+name = "reading"
+service = "trial_jobs"
+pattern = "split-map-merge"
+hooks = true
+label = "Lectura"
+with_files = true
+result_labels = { txt = "Lo leído" }
+max_active = 2
+noun = "lecturas"
+
+# One that leads its job itself, held until it is prepared, and goes on with the parts that end well.
+[[job_type]]
+name = "gathering"
+service = "trial_jobs"
+pattern = "hooks"
+hooks = true
+label = "Recopilación"
+id_prefix = "gather_"
+fatal_part_failure = false

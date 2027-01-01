@@ -1,0 +1,13 @@
+# Another one of these tests: it only hears what the other says.
+manifest = 1
+contract = "1.0"
+
+[[service]]
+id = "follower"
+name = "Seguidor"
+web = true
+api = true
+uses = ["chat"]
+
+[[consumer]]
+events = ["note.kept"]

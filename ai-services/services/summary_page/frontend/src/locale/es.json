@@ -1,0 +1,16 @@
+{
+  "(estimated cost: {0})": "(coste estimado: {0})",
+  "A model summarizes at once the text that you write. There is no queue here: long texts cannot be summarized.": "Un modelo resume al momento el texto que escribas. Aquí no hay cola: los textos largos no se pueden resumir.",
+  "A model summarizes the text that you write: at once or, if it is long, in the queue.": "Un modelo resume el texto que escribas: al momento o, si es largo, en la cola.",
+  "Error {0}": "Error {0}",
+  "Order in the queue": "Encargar en la cola",
+  "Ordered: «{0}». Below you have how it goes; you can leave while it is done.": "Encargado: «{0}». Abajo tienes cómo va; puedes salir mientras se hace.",
+  "Refresh": "Actualizar",
+  "Summarize": "Resumir",
+  "Summarize now": "Resumir ahora",
+  "Summary": "Resumen",
+  "Text": "Texto",
+  "The server cannot be reached: check the connection.": "No se ha podido conectar con el servidor: revisa la conexión.",
+  "You have not ordered any yet.": "Todavía no has encargado ninguno.",
+  "Your summaries in the queue": "Tus resúmenes en la cola"
+}

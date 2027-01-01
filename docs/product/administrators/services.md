@@ -86,6 +86,8 @@ The ones of *Web admin*, and:
 | `ferretdb` | [FerretDB](https://github.com/FerretDB/FerretDB) | LibreChat only knows how to talk to MongoDB, which is not open source. FerretDB understands the same language, and stores in PostgreSQL |
 | `documentdb` | PostgreSQL with the [DocumentDB](https://documentdb.io) extension | Where FerretDB stores: the conversations. It is another PostgreSQL because it needs that extension |
 
+The optional [AI services](ai-services.md#install-them) have some more, and that page says which ones.
+
 ## Others
 
 If you have chosen an [engine](engines.md) on this machine, `vllm`, `sglang` or `llama-cpp` loads the model in the GPU, or in the

@@ -1,0 +1,41 @@
+"""What a person reads that the frame does not write itself (frontend/src/container/texts.ts), in one place."""
+
+from queve_common.texts import constants, texts_of
+
+t = texts_of(__file__)
+
+__getattr__ = constants(t, {
+    "NO_KEY": "You do not have a valid key in that project: paste it in «Your projects».",
+    "KEY_OF_ANOTHER": "That key belongs to another person: use one made with your account.",
+    "NO_KEYS_HERE": "Keys of projects are not used here.",
+    "SIGNED_OUT": "You have not signed in, or your session has ended: reload the page to sign in.",
+    "KEY_WITHOUT_PROJECT": "That key does not belong to any project.",
+    "NOT_YOURS": "You cannot pay with that project, or it no longer exists.",
+    "WRONG_PASSWORD": "That password is not valid.",
+    "NEEDS_JAVASCRIPT": "This page needs JavaScript.",
+    # Above the page of what the platform only makes in batches (jobs/away.py), before anything is ordered.
+    "WAITS": ("The platform does it when it has room: it can take minutes or hours. If it has had none in 24 hours, the order fails and "
+              "you can repeat it."),
+    "SIGNED_OUT_INSIDE": "You have not signed in, or your session has ended.",
+    "SIGN_IN_AGAIN": "Sign in again",
+    "TO_THE_PROJECTS": "See your projects",
+    "NOBODY_PAYS": "It is not known who pays for this request: open the page again from your project.",
+    # Why a job stops: its page shows it.
+    "WORK_WITHOUT_KEY": "The key that paid for this job is no longer valid.",
+    "WORK_WITHOUT_PERSON": ("The key that paid for this job is no longer valid, and another cannot be asked for until you sign in: sign "
+                            "in and order it again."),
+    "WORK_MAYBE_PAID": ("The key that paid stopped being valid before the video was done. It has not been ordered again, because it may "
+                        "have been charged already. Order it again, if you still want it."),
+    "WORK_OUT_OF_PROJECT": "You can no longer pay with that project, or it no longer exists.",
+    "WORK_REFUSED": "The platform does not let that model be used with the key that pays for this job.",
+    "WORK_UNANSWERED": "The models have not answered in several hours.",
+    "WORK_NOT_TAKEN": "The model has not accepted the order: {}",
+    "WORK_WITHOUT_ROOM": "The platform has had no room to do it in 24 hours. Order it again, if you still want it.",
+    "WORK_STOPPED_THERE": "The platform has cancelled the order.",
+    "WORK_LOST": "The platform no longer has what it was ordered.",
+    "WORK_WITHOUT_TOOL": "«{}» is missing here, which does that step: whoever administers this place adds it.",
+    "SERVICE_FAILED": "The service has failed to prepare the result.",
+    "SERVICE_GONE": "The service that did this job is no longer here.",
+    # The name of the place in its pages, without another one (SERVICES_TITLE).
+    "TITLE": "AI services",
+})

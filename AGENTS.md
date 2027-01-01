@@ -46,6 +46,7 @@ everything of the previous one; a **module** is a part of an edition, such as th
 | `editions/models-api/` | The smallest edition: the gateway, its databases and the entry; and `batches/`, `nodes/`, `monitoring/` and `engines/` |
 | `editions/web-admin/` | What Web admin adds: single sign-on, pages and personal quota |
 | `editions/ai-services/` | What AI services adds: the chat |
+| `ai-services/` | The AI services, that can also be used without the rest. They have their own rules: [docs/development/ai-services/](docs/development/ai-services/README.md) |
 | `install/` | The installer, for all of them |
 | `python/`, in each one | The own code of each part, in its package. None imports another, except the base, `nano` |
 | `tests/unit/`, `tests/integration/` | Tests; the integration ones need Docker |

@@ -1,0 +1,188 @@
+/* The style of the app: Tailwind 4 on the tokens of LibreChat (tokens.css), the font Inter, and
+   the colour of action of the institution (--accent, from /branding/colors.css, which the page
+   loads before this file; the value here is only the fallback). */
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "./tokens.css";
+/* The classes of the components of @queve/ui-kit, a package of the workspace outside src/. */
+@source "../../ui-kit/src";
+
+/* Inter as LibreChat draws it: its @font-face carry `size-adjust: 94%`, so its 16 px look like
+   15. The same letters of @fontsource-variable/inter (Latin, the only ones of our texts), with the
+   same adjustment, so that the text of an expert and that of the chat of the project are the same
+   size and nobody has to zoom when changing from one to the other. */
+@font-face {
+  font-family: "Inter Queve";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  size-adjust: 94%;
+}
+@font-face {
+  font-family: "Inter Queve";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  size-adjust: 94%;
+}
+
+/* The dark theme: the attribute data-theme of <html>, the one theme of queve (@queve/ui-kit/theme). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --accent: #cb0017;
+  --accent-dark: #9e0012;
+  --highlight: rgb(255 214 0 / 0.38);
+}
+[data-theme="dark"] {
+  --highlight: rgb(255 214 0 / 0.28);
+}
+
+@theme inline {
+  --font-sans: "Inter Queve", "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  --color-presentation: var(--presentation);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-secondary-alt: var(--text-secondary-alt);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-text-warning: var(--text-warning);
+  --color-text-destructive: var(--text-destructive);
+  --color-ring-primary: var(--ring-primary);
+  --color-surface-active: var(--surface-active);
+  --color-surface-active-alt: var(--surface-active-alt);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-hover-alt: var(--surface-hover-alt);
+  --color-surface-primary: var(--surface-primary);
+  --color-surface-primary-alt: var(--surface-primary-alt);
+  --color-surface-primary-contrast: var(--surface-primary-contrast);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-secondary-alt: var(--surface-secondary-alt);
+  --color-surface-tertiary: var(--surface-tertiary);
+  --color-surface-tertiary-alt: var(--surface-tertiary-alt);
+  --color-surface-dialog: var(--surface-dialog);
+  --color-surface-submit: var(--surface-submit);
+  --color-surface-submit-hover: var(--surface-submit-hover);
+  --color-surface-destructive: var(--surface-destructive);
+  --color-surface-destructive-hover: var(--surface-destructive-hover);
+  --color-surface-chat: var(--surface-chat);
+  --color-border-light: var(--border-light);
+  --color-border-medium: var(--border-medium);
+  --color-border-medium-alt: var(--border-medium-alt);
+  --color-border-heavy: var(--border-heavy);
+  --color-border-xheavy: var(--border-xheavy);
+  --color-border-destructive: var(--border-destructive);
+  --color-accent: var(--accent);
+  --color-accent-dark: var(--accent-dark);
+  --color-highlight: var(--highlight);
+}
+
+@layer base {
+html,
+body,
+#assistant-app,
+#queve-shell,
+#queve-own-page,
+queve-expert,
+queve-notebook,
+queve-my-documents {
+  height: 100%;
+}
+/* The components of the collections (elements.tsx) take the place of their parent, as a block. */
+queve-expert,
+queve-notebook,
+queve-my-documents {
+  display: block;
+}
+body {
+  margin: 0;
+  background: var(--presentation);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--ring-primary);
+  outline-offset: 2px;
+}
+}
+
+/* The text of an answer or of a document (Markdown, and the HTML converted by the portal). */
+.prose-chat {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.prose-chat p,
+.prose-chat ul,
+.prose-chat ol,
+.prose-chat pre,
+.prose-chat table,
+.prose-chat blockquote {
+  margin: 0 0 0.75em;
+}
+.prose-chat ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.prose-chat ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.prose-chat h1,
+.prose-chat h2,
+.prose-chat h3,
+.prose-chat h4,
+.prose-chat h5,
+.prose-chat h6 {
+  font-weight: 600;
+  margin: 1.1em 0 0.4em;
+  line-height: 1.3;
+  scroll-margin-top: 12px;
+}
+.prose-chat h1 { font-size: 1.5rem; }
+.prose-chat h2 { font-size: 1.25rem; }
+.prose-chat h3 { font-size: 1.1rem; }
+.prose-chat a { color: var(--accent); text-decoration: underline; }
+[data-theme="dark"] .prose-chat a { color: #ff6b7d; }
+.prose-chat code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  background: var(--surface-tertiary);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
+.prose-chat pre {
+  background: var(--surface-tertiary);
+  border-radius: 8px;
+  padding: 0.75em;
+  overflow-x: auto;
+}
+.prose-chat pre code { background: none; padding: 0; }
+.prose-chat table { border-collapse: collapse; display: block; overflow-x: auto; }
+.prose-chat th,
+.prose-chat td { border: 1px solid var(--border-medium); padding: 0.35em 0.6em; text-align: left; }
+.prose-chat blockquote { border-left: 3px solid var(--border-heavy); padding-left: 0.8em; color: var(--text-secondary); }
+.prose-chat img { max-width: 100%; height: auto; }
+.prose-chat .page-mark {
+  display: block;
+  color: var(--text-tertiary);
+  font-size: 0.8rem;
+  border-top: 1px dashed var(--border-medium);
+  margin: 1.2rem 0 0.4rem;
+  padding-top: 2px;
+  text-align: right;
+}
+.prose-chat .hl { background: var(--highlight); box-shadow: 0 0 0 4px var(--highlight); border-radius: 3px; }
+
+/* The text layer of PDF.js: what is searched, and the passage of a citation without boxes. */
+.textLayer mark {
+  color: transparent;
+  border-radius: 2px;
+}
+.textLayer mark.fragment-hit { background: var(--highlight); }
+.textLayer mark.search-hit { background: rgb(255 140 0 / 0.35); }

@@ -1,0 +1,40 @@
+{
+  "realm": "nano",
+  "clients": [
+    {
+      "clientId": "services",
+      "name": "AI services",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "$(env:SERVICES_CLIENT_SECRET)",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "consentRequired": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "$(env:SERVICES_URL)/sign-in/callback/"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "$(env:SERVICES_URL)/"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "profile",
+        "email"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "services",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "A text of up to {0} characters is summarized at once, without the queue.": "Un texto de hasta {0} caracteres se resume al momento, sin la cola.",
+  "At once or in the queue": "Al momento o en la cola",
+  "Summarize": "Resumir",
+  "Summary": "Resumen",
+  "Summary of a long text": "Resumen de un texto largo",
+  "Summary of a text of {0} characters": "Resumen de un texto de {0} caracteres",
+  "The model did not summarize any part of the text.": "El modelo no ha resumido ninguna parte del texto.",
+  "The project does not offer «Summarize». {0}": "El proyecto no ofrece «Resumir». {0}",
+  "The summary of a text: at once or, if it is long, in the queue.": "El resumen de un texto: al momento o, si es largo, en la cola.",
+  "The text has {0} characters; at most, {1}.": "El texto tiene {0} caracteres; como mucho, {1}.",
+  "The text has {0} characters; at once, {1} are summarized at most. Order it in the queue (by API, POST /api/queve/v1/jobs with «type»: «{2}»).": "El texto tiene {0} caracteres; al momento se resumen {1} como mucho. Encárgalo en la cola (por API, POST /api/queve/v1/jobs con «type»: «{2}»).",
+  "The text to summarize is missing («text»).": "Falta el texto que hay que resumir («text»).",
+  "Tutorial": "Tutorial"
+}

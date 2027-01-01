@@ -6,12 +6,14 @@ import pytest
 from nano.crypto import cipher
 from nano_web import pages, roles, session
 from starlette.applications import Starlette
+from starlette.requests import Request
 from starlette.testclient import TestClient
 
 BASE = "https://ai.example.org"
 SETTINGS = SimpleNamespace(
-    base_url=BASE, issuer=f"{BASE}/auth/realms/nano", encryption_key="k", chat_secret=""
-)
+    base_url=BASE, issuer=f"{BASE}/auth/realms/nano", encryption_key="k", chat_secret="",
+    services={},
+)  # fmt: skip
 
 
 @pytest.fixture
@@ -24,6 +26,7 @@ def client():
 def team(name, spend=0.0, **other):
     return {
         "team_id": name, "team_alias": name.title(), "metadata": {},
+        "created_at": "2026-12-01T00:00:00Z",
         "spend": spend, "max_budget": 10.0, "budget_reset_at": "2026-12-28T00:00:00Z",
     } | other  # fmt: skip
 
@@ -96,3 +99,25 @@ def test_the_language_does_not_lead_to_another_site(client):
 def test_the_static_files_are_served(client):
     for name in ("site.css", "page.js", "icons.svg", "fonts/OFL.txt"):
         assert client.get(f"/portal/static/{name}").status_code == 200
+
+
+def test_each_project_leads_to_its_ai_services(client):
+    """To everybody in it, also who cannot have keys. Without them installed, there is no link."""
+    mine = SimpleNamespace(role=roles.Role.CONSUMER, can_have_keys=False, people=3)
+    project = pages.describe(team("lab"), {"keys": []}, mine)
+    other = pages.describe(team("lab", created_at="2027-01-01T00:00:00Z"), {"keys": []}, mine)
+    assert project.uid != other.uid  # it is not the one that was deleted
+
+    def page(**more):
+        client.app.state.settings = SimpleNamespace(**vars(SETTINGS) | more)
+        scope = {"type": "http", "app": client.app, "path": "/", "query_string": b"", "headers": []}
+        values = {"person": {"name": "Bob", "email": "bob@example.org"}, "project": project}
+        return pages.render(
+            Request(scope), "project.html", secret=None, keys=[], periods=[], **values
+        ).body.decode()
+
+    address = "https://services.example.org"
+    assert f'href="{address}/p/{project.uid}/?enter&amp;lang=en"' in page(
+        services={"services": address}
+    )
+    assert "AI services" not in page()

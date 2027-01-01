@@ -1,0 +1,17 @@
+{
+  "source": "https://github.com/c2pa-org/conformance-public/tree/0b7dcb2b5cfaa8e45a15eaab5dc7328ad2c13bf0/trust-list",
+  "license": "CC BY 4.0, Coalition for Content Provenance and Authenticity (C2PA)",
+  "commit": "0b7dcb2b5cfaa8e45a15eaab5dc7328ad2c13bf0",
+  "published_at": "2026-12-21T15:00:25Z",
+  "fetched_at": "2026-12-22",
+  "files": {
+    "C2PA-TRUST-LIST.pem": {
+      "sha256": "95df1be27ad4a45f498855baadd2050de1e3e0aa04ed2a23fc3ff79c60fa4ca3",
+      "certificates": 38
+    },
+    "C2PA-TSA-TRUST-LIST.pem": {
+      "sha256": "619fc492f0784279d4b13894fadba0ff3c37b734e3d80e28e84774acd332b938",
+      "certificates": 26
+    }
+  }
+}

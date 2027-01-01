@@ -47,6 +47,13 @@
       "tests/integration/test_real_browser.py"
     ]
   },
+  "The AI services, joined to the platform": {
+    "code": [
+      "editions/ai-services/services/create-database.sh",
+      "editions/ai-services/services/download.py"
+    ],
+    "tests": []
+  },
   "The sign-in, joined to the platform": {
     "code": [
       "editions/web-admin/tls/create-certificate.sh"

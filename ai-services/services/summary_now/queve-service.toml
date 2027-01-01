@@ -1,0 +1,23 @@
+# The manifest of «Summarize by API», level 1 of the tutorial (docs/service-tutorial/1-immediate.md): what it adds to
+# queve, which queve reads without importing the service (portal/config/manifests.py). In the format of the contract of
+# the services (config/api/queve-manifest-v1.schema.json).
+manifest = 1
+contract = "1.0"
+
+# The service in the catalog of queve: the owner of a project offers it to its members in «Management», here only by API
+# (it has no page: web = false).
+[[service]]
+id = "summary_now"
+name = "Summarize by API"
+group = "Tutorial"
+order = 1010
+web = false
+api = true
+note = "A program sends a text and gets its summary at once."
+# What it asks of the public APIs of queve: the model of the chat. Its tests may ask the double of queve only this.
+uses = ["chat"]
+
+# Its route in the proxy (scripts/proxy-config.py): its API, to the services host, where it runs.
+[[route]]
+name = "api"
+paths = ["/api/queve/v1/summary_now"]

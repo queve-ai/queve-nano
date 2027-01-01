@@ -1,0 +1,112 @@
+# The routes of «Summarize» in the API of queve (/api/queve/v1), as OpenAPI 3.1, which queve adds to its own
+# (config/api/queve-v1.yaml) when the service is installed.
+paths:
+  /summary_page:
+    post:
+      tags: [me]
+      operationId: summarizePage
+      security: [{apiKey: []}, {contextToken: []}]
+      summary: The summary of a text, at once
+      description: |
+        A model summarizes the text in a short paragraph. An active member of a project that offers the service asks
+        for it, with their API key (or their context token), and what is asked of the model is charged to their quota
+        of the project, at the price of the model, as in the chat. A longer text is sent to the queue: `POST /jobs`
+        with `"type": "summary_page"`, its `text` and, if wanted, its `model`, which is followed like any job.
+
+        With `"stream": true`, the summary arrives as the model writes it, in Server-Sent Events: `{"delta": text}`
+        for each piece and `{"done": true}` at the end, or `{"error": message}` if the model fails halfway (what is
+        rejected before starting is an error with its status, as without `stream`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: {type: string, maxLength: 6000, description: The text to summarize}
+                model: {type: string, description: "The model, one of `GET /summary_page/models`. Without it, the default one"}
+                stream: {type: boolean, description: Whether the summary arrives in pieces (Server-Sent Events)}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SummaryPage"}
+            text/event-stream:
+              schema: {type: string, description: "With stream: the events of the summary, a line data: with its JSON each one"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/BudgetExceeded"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503":
+          description: The model does not answer now (`unavailable`)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+  /summary_page/models:
+    get:
+      tags: [me]
+      operationId: listSummaryPageModels
+      security: [{apiKey: []}, {contextToken: []}]
+      summary: The models that can summarize
+      description: |
+        Those that the person can choose in their project, with what each one is and what it costs. The first one is
+        the default. What is not known of a model is `null`.
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [object, data]
+                properties:
+                  object: {const: list}
+                  data: {type: array, items: {$ref: "#/components/schemas/SummaryPageModel"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503":
+          description: The models do not answer now (`unavailable`)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+components:
+  schemas:
+    SummaryPageModel:
+      type: object
+      required: [name, type, description, exact, context, vision, reasoning, tools, interactive, deferred, deferred_factor, prices, unknown]
+      properties:
+        name: {type: string, description: The name to ask for it with}
+        type: {type: [string, "null"], description: "`chat`"}
+        description: {type: string}
+        exact: {type: [string, "null"], description: "Of an alias, its exact model"}
+        context: {type: [integer, "null"], description: "The context *tokens*"}
+        vision: {type: [boolean, "null"], description: Whether it sees images}
+        reasoning: {type: [boolean, "null"], description: Whether it reasons}
+        tools: {type: [boolean, "null"], description: Whether it uses tools}
+        interactive: {type: [boolean, "null"], description: Whether it answers at once}
+        deferred: {type: [boolean, "null"], description: Whether it admits deferred work}
+        deferred_factor: {type: [number, "null"], description: The part of the price that deferred work pays}
+        prices:
+          type: [array, "null"]
+          items:
+            type: object
+            required: [of, credits, per, unit]
+            properties:
+              of: {enum: [input, output, cached_input]}
+              credits: {type: number, description: The credits for every `per` units}
+              per: {type: integer}
+              unit: {enum: [token, character, second, image]}
+        unknown: {type: array, items: {type: string}, description: What the service needs of the model and is not known to be met}
+    SummaryPage:
+      type: object
+      required: [summary, characters]
+      properties:
+        summary: {type: string, description: The summary}
+        characters: {type: integer, description: The characters of the summarized text}

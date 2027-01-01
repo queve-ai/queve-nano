@@ -1,0 +1,79 @@
+# The routes of «Greetings» in the API of queve (/api/queve/v1), as OpenAPI 3.1: its paths and its schemas, which queve
+# adds to its own (config/api/queve-v1.yaml) when the service is installed. The references #/components/… may name
+# those of queve (parameters, responses) or those below.
+paths:
+  /projects/{project}/hello:
+    parameters:
+      - $ref: "#/components/parameters/project"
+    get:
+      tags: [projects]
+      operationId: listGreetings
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: The greetings of the project
+      description: |
+        The last 20, and whether the caller can greet (`can_greet`). Any member reads them, with their context token,
+        or a token with `projects:read`. If the project does not offer «Greetings», 404 `not_offered` (with the
+        reason, for who manages it).
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GreetingList"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    post:
+      tags: [projects]
+      operationId: createGreeting
+      security: [{managementToken: []}, {contextToken: []}]
+      summary: A new greeting
+      description: |
+        A model greets the `name` given; the greeting is saved and charged to the project by its characters. Greeting
+        is something that a member does (`projects:act`): an active member, with their context token, or a token with
+        `projects:write`; one that only reads, 403.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: {type: string, maxLength: 80, description: Who to greet}
+      responses:
+        "201":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Greeting"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/BudgetExceeded"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503":
+          description: The model does not answer now (`unavailable`)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+components:
+  schemas:
+    Greeting:
+      type: object
+      required: [id, name, text, created_at]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        text: {type: string}
+        created_at: {type: string, format: date-time}
+    GreetingList:
+      type: object
+      required: [greetings, can_greet, max_name]
+      properties:
+        greetings: {type: array, items: {$ref: "#/components/schemas/Greeting"}}
+        can_greet: {type: boolean, description: Whether the caller can greet (an active member of an open project)}
+        max_name: {type: integer, description: How many characters `name` admits}

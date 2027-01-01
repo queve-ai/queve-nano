@@ -1,0 +1,601 @@
+# The manifest of the experts, the notebooks and the AI service «Documents» (portal/config/manifests.py;
+# docs/design/custom-services.md, 4.2.1): a service of services/ that every deployment installs (AI_SERVICES of
+# env/common.env), on the SDK (queve_service), in the format of the contract of the services
+# (config/api/queve-manifest-v1.schema.json): it names no code; what answers each call back, its code registers it
+# (receiver.py, kinds.py, batch/hooks.py).
+manifest = 1
+contract = "1.0"
+# Its data in a database of its own (portal/config/databases.py), which the deployment makes with the extension of the
+# vectors of its fragments (config/postgres/portal-db.sh).
+own_database = true
+database_extensions = ["vector"]
+# The calls back that it answers besides its events and its types of job (config/api/queve-hooks-v1.yaml): what is
+# left of a project that is deleted (its collections), what is personal of who does not use queve in a year, and the
+# expert of the project of the probes (probes.py).
+hooks = ["inactive-person", "probe", "remaining"]
+# Its cards in «AI services» of a project (contributions.py).
+contributions = ["custom-cards"]
+# Its own pages (the experts, the notebooks and «My documents», also inside another web), the experts with «API
+# access» as models of /api/openai/v1 (served.py), and the public experts, which nobody uses without being a member.
+capabilities = ["own-pages@1", "served-models@1", "anonymous-access@1"]
+# Its key of the platform in the gateway (DOCUMENTS_GATEWAY_KEY; projects/service_keys.py): the embeddings of the
+# questions and the reranker of the search, which no person pays (service.models).
+platform_key = { uses = ["embedding", "rerank"], rpm = 600 }
+
+# The experts with «API access» (served.py): queve sends here the requests of the models with this prefix.
+[[served_models]]
+prefix = "expert-"
+
+# Its check of the state (health.py), by its name, which the Governance runs (hooks/checks).
+[[check]]
+name = "documents-stuck"
+service = "experts"
+
+# Its periodic task (tasks.py): the versions whose jobs ended without result, and its retention.
+[[periodic]]
+name = "documents"
+
+# The events it consumes (events/catalog.py; receiver.py): its data of a project that is deleted
+# (projects/deletion.py) and what is personal of who leaves and comes back. Those of its jobs, queve leads them by the
+# hooks of its types. Those that make the SDK forget what it keeps (the project, its offer, its members), queve sends
+# them to every service without consuming them (queve_service.forgets).
+[[consumer]]
+events = ["project.deleting", "person.deleted", "member.removed", "member.added", "member.activated"]
+
+[[service]]
+id = "experts"
+name = "Experts"
+group = "Custom"
+order = 40
+web = true
+api = false
+feature = "documents"
+note = "They answer about their documents and cite them."
+kind = "custom"
+custom_class = "app"
+member_creation = true
+item = "expert"
+items = "experts"
+# What it asks of the models of queve (`uses`): the answers, the embeddings and the reranker of the search.
+uses = ["agent", "chat", "embedding", "rerank", "models"]
+# Without them it searches by the words (llm.py, search.py), and nothing is read aloud (notebooks.py).
+optional_uses = ["embedding", "rerank"]
+
+[[service]]
+id = "notebooks"
+name = "Notebooks"
+group = "Custom"
+order = 50
+web = true
+api = false
+feature = "notebooks"
+note = "The sources of each person, with a chat, notes and materials to study."
+kind = "custom"
+custom_class = "app"
+member_creation = true
+item = "notebook"
+items = "notebooks"
+uses = ["agent", "chat", "embedding", "rerank", "tts", "models"]
+optional_uses = ["embedding", "rerank", "tts"]
+
+[[service]]
+id = "documents"
+name = "Documents"
+group = "Documents"
+order = 80
+web = true
+api = true
+feature = "jobs_documents"
+note = "Batches of documents converted to text and summarised, in «My documents» and in a ZIP. Only deferred."
+uses = ["chat"]
+
+[[feature]]
+name = "documents"
+variable = "FEATURE_DOCUMENTS"
+default = true
+needs = "jobs"
+description = "experts and their documents, /p/<project>/experts/, search"
+# docling, and the executors of the conversions (exec-documents) and of the index of the documents (batch.run, in
+# exec-calls, which the jobs start).
+compose_profiles = { documents = ["docling", "docling-models"], exec-documents = ["exec-documents"] }
+
+[[feature]]
+name = "documents_public"
+variable = "FEATURE_DOCUMENTS_PUBLIC"
+default = true
+needs = "documents"
+capability = "anonymous-access@1"
+description = "public collections and widget"
+
+[[feature]]
+name = "document_processor"
+variable = "FEATURE_DOCUMENT_PROCESSOR"
+default = false
+needs = "documents"
+description = "the processor of documents: «My documents» of each person, figures, references and what is doubtful"
+
+[[feature]]
+name = "jobs_documents"
+variable = "FEATURE_JOBS_DOCUMENTS"
+default = false
+needs = "document_processor"
+description = "the AI service «Documents»: batches of documents converted and summarised, /p/<project>/documents/"
+compose_profiles = { references = ["grobid"] }
+
+[[feature]]
+name = "chat_processor"
+variable = "FEATURE_CHAT_PROCESSOR"
+default = false
+needs = "jobs_documents"
+description = "the window of the chat that asks how to read an attached document (quick, or full with figures and formulas)"
+
+# The full reading with the OCR (FEATURE_OCR) is the feature of the GPU service gpu-services/ocr, in its manifest.
+
+[[feature]]
+name = "notebooks"
+variable = "FEATURE_NOTEBOOKS"
+default = true
+needs = "documents"
+description = "notebooks: the sources of a person, a chat with citations, notes and materials to study (docs/design/notebooks.md)"
+# The audio of a notebook: its voice (speech.run) in the executor of the media.
+compose_profiles = { exec-media = ["exec-media"] }
+
+[[job_type]]
+name = "documents"
+hooks = true
+pattern = "hooks"
+label = "Documents"
+service_label = "Documentos"
+internet_parts = ["documents.doi"]
+# A document that fails does not stop the batch.
+fatal_part_failure = false
+feature = "jobs_documents"
+service = "documents"
+# Unfinished batches of a person at once: queve refuses one more (429, too_many_jobs).
+max_active = "DOCUMENTS_BATCH_MAX_ACTIVE"
+noun = "batches"
+# The names of the files of its rows are content: they go with its results (jobs/queue/retention.py).
+content_params = ["documents.name"]
+
+# Each document read, by page and figure described, at the price of what it was read with (the executor of the
+# conversion writes it in its usage, from the prices of its part: batch/order.py, page_parts); the summary, by tokens. Only
+# paths, as the contract of the manifest says (docs/backlog/service-sdk.md, 8, decision 10).
+[[job_type.cost]]
+part = "documents.pages"
+when = "usage.price"
+model = "usage.price"
+pages = "usage.billed_pages"
+images = "usage.images"
+
+[[job_type.cost]]
+part = "documents.ai"
+model = "resource"
+input_tokens = "usage.input_tokens"
+output_tokens = "usage.output_tokens"
+
+[[job_type]]
+name = "document-convert"
+hooks = true
+pattern = "single"
+label = "Conversion of a document"
+service_label = "Expertos (miembros)"
+# The library says itself what it has to (ingest.notify), or nothing.
+silent = true
+feature = "documents"
+
+# docling runs on the CPU of the services VM: its reading is not charged. The full reading with the OCR service is
+# GPU: by page, as in «Documents». Each figure described is charged in both (docs/design/ocr.md, 3). The executor of
+# the conversion writes the price and what is charged, from the prices of the part (ingest.py, PRICES).
+[[job_type.cost]]
+when = "usage.price"
+model = "usage.price"
+pages = "usage.billed_pages"
+images = "usage.images"
+
+[[job_type]]
+name = "document-index"
+hooks = true
+pattern = "map-merge"
+label = "Indexing of a document"
+service_label = "Expertos (miembros)"
+# The library says itself what it has to (ingest.notify), or nothing.
+silent = true
+feature = "documents"
+
+[[job_type.cost]]
+model = "embedding"
+input_tokens = "usage.input_tokens"
+
+[[job_type]]
+name = "document-render"
+hooks = true
+pattern = "single"
+label = "PDF of the viewer"
+service_label = "Expertos (miembros)"
+# The library says itself what it has to (ingest.notify), or nothing.
+silent = true
+feature = "documents"
+
+[[job_type]]
+name = "notebook-material"
+hooks = true
+pattern = "single"
+label = "Materials of a notebook"
+service_label = "Cuadernos"
+# The library says itself what it has to (ingest.notify), or nothing.
+silent = true
+feature = "notebooks"
+
+[[job_type.cost]]
+model = "resource"
+input_tokens = "usage.input_tokens"
+output_tokens = "usage.output_tokens"
+
+[[job_type]]
+name = "notebook-audio"
+hooks = true
+pattern = "map-merge"
+label = "Audio overview of a notebook"
+service_label = "Cuadernos"
+# The library says itself what it has to (ingest.notify), or nothing.
+silent = true
+feature = "notebooks"
+
+[[job_type.cost]]
+part = "batch.run"
+model = "resource"
+input_tokens = "usage.input_tokens"
+output_tokens = "usage.output_tokens"
+
+[[job_type.cost]]
+part = "speech.run"
+model = "tts"
+characters = "units"
+
+# Its settings (docs/service-development-guide.md, 13.7): conf.py reads them, and the operation tunes them in env/.
+
+[[setting]]
+name = "DOCUMENTS_EMBEDDING_MODEL"
+default = ""
+description = "the model of the embeddings (empty: that of the use «embedding» of the catalog of compute)"
+
+[[setting]]
+name = "DOCUMENTS_RERANK_MODEL"
+default = ""
+description = "the reranker of the search (empty: that of the use «rerank»)"
+
+[[setting]]
+name = "DOCUMENTS_DEFAULT_MODEL"
+default = ""
+description = "the model of the answers by default of an expert and of the chat of a notebook (empty: that of the use «agent»)"
+
+[[setting]]
+name = "DOCUMENTS_MODELS"
+default = ""
+description = "the models that an expert may choose, separated by commas (empty: those of the uses «agent» and «chat»)"
+
+[[setting]]
+name = "DOCUMENTS_FIGURES_MODEL"
+default = ""
+description = "the model that describes the figures of a document when that of its expert does not see images (empty: that of the use «chat»)"
+
+[[setting]]
+name = "DOCUMENTS_NOTEBOOKS_MATERIALS_MODEL"
+default = ""
+description = "the model of the materials of the notebooks and of the script of their audio (empty: that of the use «chat»)"
+
+[[setting]]
+name = "DOCUMENTS_MAX_FILE_MB"
+default = "50"
+description = "the largest document that is uploaded, in megabytes"
+
+[[setting]]
+name = "DOCUMENTS_MAX_COLLECTION_MB"
+default = "500"
+description = "the most that the documents of an expert or a notebook take, in megabytes"
+
+[[setting]]
+name = "DOCUMENTS_IMPORT_TIMEOUT"
+default = "30"
+description = "the longest download of a document from an address, in seconds"
+
+[[setting]]
+name = "DOCUMENTS_EMBEDDING_DIMENSIONS"
+default = "1024"
+description = "the dimensions of the vectors of the embedding model (after changing them, the command documents_vectors, and the documents are published again)"
+
+[[setting]]
+name = "DOCUMENTS_EMBED_BATCH"
+default = "16"
+description = "the texts of each request of embeddings"
+
+[[setting]]
+name = "DOCUMENTS_EMBED_LINES_PER_PART"
+default = "8"
+description = "the requests of embeddings of each part of the index job"
+
+[[setting]]
+name = "DOCUMENTS_QUERY_PREFIX"
+default = ""
+description = "what precedes a question for the embedding model (e5: «query: »)"
+
+[[setting]]
+name = "DOCUMENTS_PASSAGE_PREFIX"
+default = ""
+description = "what precedes a fragment for the embedding model (e5: «passage: »)"
+
+[[setting]]
+name = "DOCUMENTS_CHUNK_TARGET"
+default = "1500"
+description = "the size that a fragment looks for, in characters"
+
+[[setting]]
+name = "DOCUMENTS_CHUNK_MAX"
+default = "3000"
+description = "the largest fragment, in characters"
+
+[[setting]]
+name = "DOCUMENTS_SMALL_CHUNK"
+default = "300"
+description = "a fragment shorter than this also passes its whole section, in characters"
+
+[[setting]]
+name = "DOCUMENTS_CANDIDATES"
+default = "20"
+description = "the fragments that the search gives the reranker"
+
+[[setting]]
+name = "DOCUMENTS_TOP_K"
+default = "6"
+description = "the fragments of an answer"
+
+[[setting]]
+name = "DOCUMENTS_RERANK_THRESHOLD"
+default = "0.05"
+description = "the score of the best fragment under which the RAG answers that it is not in the documents"
+
+[[setting]]
+name = "DOCUMENTS_AGENT_RERANK_THRESHOLD"
+default = "-2"
+description = "the score of the best fragment under which the agent gets the passages with a warning"
+
+[[setting]]
+name = "DOCUMENTS_RERANK_RETRY_AFTER"
+default = "60"
+description = "how long a reranker that fails is not asked again, in seconds"
+
+[[setting]]
+name = "DOCUMENTS_DESCRIBE_FIGURES_AUTO"
+default = "true"
+description = "describe the figures of a PDF with many of them when its model sees images"
+
+[[setting]]
+name = "DOCUMENTS_ANSWER_STRATEGY"
+default = "agent"
+description = "how an expert answers: agent (searches, reads and cites with tools) or rag (one search and one answer)"
+
+[[setting]]
+name = "DOCUMENTS_AGENT_CHECKS"
+default = "true"
+description = "the agent checks its answer before giving it"
+
+[[setting]]
+name = "DOCUMENTS_AGENT_MAX_STEPS"
+default = "8"
+description = "the most calls of the agent to its tools"
+
+[[setting]]
+name = "DOCUMENTS_AGENT_MAX_TOKENS"
+default = "4096"
+description = "the tokens of each turn of the agent, with its reasoning"
+
+[[setting]]
+name = "DOCUMENTS_AGENT_PRESEARCH"
+default = "true"
+description = "the service searches the question before the first turn of the agent"
+
+[[setting]]
+name = "DOCUMENTS_SUMMARY_MAX_CHARACTERS"
+default = "200000"
+description = "the longest document that is summarised whole, in characters"
+
+[[setting]]
+name = "DOCUMENTS_ANSWER_MAX_TOKENS"
+default = "8192"
+description = "the tokens of an answer, with its reasoning"
+
+[[setting]]
+name = "DOCUMENTS_NOTEBOOKS_SOURCES_MAX"
+default = "50"
+description = "the sources of a notebook"
+
+[[setting]]
+name = "DOCUMENTS_NOTEBOOKS_CONTEXT_MAX_CHARACTERS"
+default = "60000"
+description = "what the selected sources of a notebook may have to go whole to the model, in characters"
+
+[[setting]]
+name = "DOCUMENTS_NOTEBOOKS_MATERIALS_MAX_CHARACTERS"
+default = "60000"
+description = "what the model of the materials reads at most, in characters"
+
+[[setting]]
+name = "DOCUMENTS_MAX_TURNS"
+default = "10"
+description = "the turns of a conversation with an expert"
+
+[[setting]]
+name = "DOCUMENTS_MAX_QUESTION"
+default = "1000"
+description = "the longest question, in characters"
+
+[[setting]]
+name = "DOCUMENTS_BATCH_MAX_ACTIVE"
+default = "2"
+description = "the batches of the AI service «Documents» that a person may have unfinished at once"
+
+[[setting]]
+name = "DOCUMENTS_MEMBER_MAX_EXPERTS"
+default = "3"
+description = "the experts that a member who is not an owner may create in a project"
+
+[[setting]]
+name = "DOCUMENTS_MEMBER_MAX_NOTEBOOKS"
+default = "10"
+description = "the notebooks that a member who is not an owner may create in a project"
+
+[[setting]]
+name = "DOCUMENTS_MY_DOCUMENTS_MB"
+default = "200"
+description = "the room of «My documents» of each person in each project, in megabytes"
+
+[[setting]]
+name = "DOCUMENTS_MY_DOCUMENTS_DAYS"
+default = "30"
+description = "the days since its last use after which a document of «My documents» goes"
+
+[[setting]]
+name = "DOCUMENTS_VISITOR_PER_MINUTE"
+default = "5"
+description = "the questions a minute of a visitor without an account"
+
+[[setting]]
+name = "DOCUMENTS_VISITOR_PER_DAY"
+default = "50"
+description = "the questions a day of a visitor without an account"
+
+[[setting]]
+name = "DOCUMENTS_VISITOR_SEARCH_PER_MINUTE"
+default = "30"
+description = "the searches a minute of a visitor without an account"
+
+[[setting]]
+name = "DOCUMENTS_ANONYMOUS_LOG_DAYS"
+default = "7"
+description = "the days that the technical log of the anonymous access is kept"
+
+[[setting]]
+name = "DOCUMENTS_QUESTION_LOG_DAYS"
+default = "365"
+description = "the days that the log of the questions is kept"
+
+[[setting]]
+name = "DOCUMENTS_DOI_CACHE_DAYS"
+default = "365"
+description = "the days that what Crossref and OpenAlex said of a work is kept"
+
+[[setting]]
+name = "DOCUMENTS_DOI_MISS_DAYS"
+default = "30"
+description = "the days that a work that they did not find is not asked again"
+
+[[price]]
+id = "documents"
+name = "Documents (only deferred)"
+group = "Documents"
+gateway = false
+concepts = [
+  { id = "fast_page", name = "Page with the quick reading", field = "input_cost_per_page", per = 100, unit = "100 pages", noun = "pages", one = "page", models = ["documents-fast"] },
+  { id = "full_page", name = "Page with the full reading", field = "input_cost_per_page", per = 100, unit = "100 pages", noun = "pages", one = "page", models = ["documents-full"] },
+  { id = "figure", name = "Figure described", field = "output_cost_per_image", per = 1, unit = "figure", noun = "figures", one = "figure", models = ["documents-fast", "documents-full"] },
+]
+
+# Its pages in the shell of queve (web/shell.py; docs/design/software-architecture.md, 2.9), under the tab «AI services»
+# of the project, with their component (frontend/src/lists/, built apart in static/documents/page.js) on the API of the experts and of the notebooks
+# with the token of context of the person, which sends to the expert by default of the project. The shell serves them
+# (web/shell.py, service_page: its members and the administration), with their names.
+[[page]]
+path = "experts/"
+element = "queve-experts"
+script = "documents/page.js"
+attributes = { view = "experts" }
+title = "Experts"
+tab = "services"
+feature = "documents"
+name = "documents_project"
+
+# «Experts» of the administration (/admin/experts/): every expert and the public ones to approve, with GET
+# admin/experts of its API; the start of /admin/ lists it with its summary (web/shell.py, scope = "admin").
+[[page]]
+path = "experts/"
+scope = "admin"
+element = "queve-experts"
+script = "documents/page.js"
+attributes = { view = "admin" }
+title = "Experts"
+summary = "every expert, and the public ones to approve"
+feature = "documents"
+name = "documents_index"
+
+[[page]]
+path = "notebooks/"
+element = "queve-experts"
+script = "documents/page.js"
+attributes = { view = "notebooks" }
+title = "Notebooks"
+tab = "services"
+feature = "notebooks"
+name = "documents_notebooks"
+
+# Its routes in the proxy (scripts/proxy-config.py; docs/design/addresses.md, 5.1), to the services host, where the
+# documents run (docs/design/software-architecture.md, 2.16): the experts, the notebooks and the collections of the API
+# of queve, also under the alias /v1/ for the clients set up with it and an API key (their streamed answers, the long
+# timeouts; docs/design/documents.md, 11); those of a project in the API of management (its experts, its expert by
+# default, its notebooks) and of the administration; the documents of a batch of «Documents» (batches/<id>/documents,
+# only under /api/queve/v1: /v1/batches is the Batch API of OpenAI); the pages under a project (the
+# experts, the notebooks, «My documents» and the window of the chat, and their old addresses under /assistants; not
+# the lists of the experts and of the notebooks of a project, pages of the shell, [[page]]), the guide of the experts (and its old address) and the minimal shell of the SDK.
+[[route]]
+name = "api"
+# Several documents in one request, each of DOCUMENTS_MAX_FILE_MB at most: together, what an expert may keep.
+max_body_mb = 500
+caddy = '''
+@documents_api path_regexp documents_api ^/(?:api/queve/)?v1/((?:experts|notebooks|collections)(?:/.*)?)$
+handle @documents_api {
+	rewrite * /api/queve/v1/{re.documents_api.1}?{query}
+	reverse_proxy {services_upstream} {
+		import replicas {
+			read_timeout 15m
+			write_timeout 15m
+		}
+	}
+}
+'''
+
+# The estimate of a batch of documents, with its files: that of a file of queve, as POST /jobs.
+[[route]]
+name = "batches"
+max_body_mb = 2048
+caddy = '''
+@documents_batches path_regexp ^/api/queve/v1/batches/[^/]+/documents(?:/[0-9]+/result)?$
+handle @documents_batches {
+	reverse_proxy {services_upstream} {
+		import replicas {
+			read_timeout 15m
+		}
+	}
+}
+@documents_management path_regexp ^/api/queve/v1/(projects/[^/]+/(experts|experts/default|notebooks|app)|admin/experts|batches/estimate)$
+handle @documents_management {
+	reverse_proxy {services_upstream} {
+		import replicas {
+			read_timeout 5m
+		}
+	}
+}
+'''
+
+[[route]]
+name = "pages"
+max_body_mb = 500
+caddy = '''
+@documents_pages path_regexp ^/(p/[^/]+/(experts|notebooks)/.+|p/[^/]+/(documents|assistants)(/.*|\.json)?|admin/assistants/?|help/(experts|assistants/?)|sdk/shell/.*)$
+handle @documents_pages {
+	reverse_proxy {services_upstream} {
+		import replicas {
+			read_timeout 15m
+			write_timeout 15m
+		}
+	}
+}
+'''

@@ -1,0 +1,62 @@
+# The manifest of «Summarize», level 3 of the tutorial (docs/service-tutorial/3-page.md): what it adds to
+# queve, which queve reads without importing the service (portal/config/manifests.py). In the format of the contract of
+# the services (config/api/queve-manifest-v1.schema.json).
+manifest = 1
+contract = "1.2"
+# Its button in «AI services» of each project, which its code gives (service.py), and which takes to its page.
+contributions = ["service-buttons"]
+
+# The service in the catalog of queve: the owner of a project offers it to its members in «Management», by the web (its
+# page) and by API.
+[[service]]
+id = "summary_page"
+name = "Summarize"
+group = "Tutorial"
+order = 1030
+web = true
+api = true
+note = "The summary of a text: at once or, if it is long, in the queue."
+# What it asks of the public APIs of queve: the model of the chat. Its tests may ask the double of queve only this.
+uses = ["chat"]
+# In it, the person chooses the model, between those with room for a text and its summary. What a model has to have: context (in
+# tokens), vision, reasoning and tools.
+model_needs = { chat = { context = 4096 } }
+
+# Its type of job (service.py, LongSummary): a long text, in the queue. Ordered by the public API of queve (POST
+# /api/queve/v1/jobs with its name); its code registers its hooks (hooks = true): `order`, which orders it, and
+# `on_merge`, which joins its result. Its part is of batch.run (requests to a model, which the workers already run),
+# charged at the deferred price of its model by what the model measured (the paths of [[job_type.cost]], in its usage).
+[[job_type]]
+name = "summary_page"
+service = "summary_page"
+pattern = "single"
+hooks = true
+label = "Summary of a long text"
+with_files = true
+# Its result, as the person reads it: later("Summary").
+result_labels = { txt = "Summary" }
+# Its page, where it is ordered: the tab «Jobs» of the project links to it.
+page = "summary_page"
+
+[[job_type.cost]]
+part = "batch.run"
+model = "resource"
+input_tokens = "usage.input_tokens"
+output_tokens = "usage.output_tokens"
+
+# Its page in each project, in the tab «AI services»: an element of its static files (static/summary_page/page.js, the
+# build of frontend/) that the shell of queve mounts, with the token of context of the person. Its path, words with -
+# (not _): /p/<project>/summary-page/.
+[[page]]
+path = "summary-page/"
+element = "queve-summary-page"
+script = "summary_page/page.js"
+name = "summary_page"
+title = "Summarize"
+tab = "services"
+
+# Its route in the proxy (scripts/proxy-config.py): its API, to the services host, where it runs. Its page is of the
+# shell, in the portal.
+[[route]]
+name = "api"
+paths = ["/api/queve/v1/summary_page", "/api/queve/v1/summary_page/models"]

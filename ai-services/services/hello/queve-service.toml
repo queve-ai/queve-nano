@@ -1,0 +1,89 @@
+# The manifest of «Greetings», the example service (docs/service-development-guide.md): what it adds to queve. queve reads
+# it without importing the service (portal/config/manifests.py); each table, in docs/design/custom-services.md, 4.2.1.
+# In the format of the contract of the services (config/api/queve-manifest-v1.schema.json): it names no code nor uses
+# expressions of a language; what answers each call back, its code registers it (service.py). A service of the SDK
+# (queve_service), it runs in the services host (HOSTED_SERVICES=*), whose route of the proxy is the last table.
+manifest = 1
+contract = "1.0"
+# The calls back that it answers besides its events (config/api/queve-hooks-v1.yaml): what is left of a project that is
+# deleted, and its button in «Servicios IA» of each project.
+hooks = ["remaining"]
+contributions = ["service-buttons"]
+
+# The events it consumes (portal/events/catalog.py): its greetings of a project that is deleted (apps.py).
+[[consumer]]
+events = ["project.deleting", "person.deleted"]
+
+# The service in the catalog of queve: the owner of a project offers it to its members in its settings.
+[[service]]
+id = "hello"
+name = "Greetings"
+group = "Examples"
+order = 1000
+web = true
+api = true
+note = "Service of example: a model greets whoever you say."
+# What it asks of the public APIs of queve: the model of the chat (service.py). Its tests may ask only this of the
+# double of queve (the fixture queve of the SDK), and the layer "contract" checks that double against a deployed queve.
+uses = ["chat"]
+
+# Its type of job, «Greetings in a batch» (service.py, Greetings): a greeting for each name of a list, in the deferred mode.
+# It has hooks (hooks = true), which its code registers in its receiver; queve leads its jobs. Its parts are of
+# batch.run (a request to a model, which the workers already run), charged at the deferred price of its model by what
+# they measured (the paths of [[job_type.cost]], in their usage).
+[[job_type]]
+name = "greetings"
+service = "hello"
+pattern = "map-merge"
+hooks = true
+label = "Greetings in a batch"
+with_files = true
+
+[[job_type.cost]]
+part = "batch.run"
+model = "resource"
+input_tokens = "usage.input_tokens"
+output_tokens = "usage.output_tokens"
+
+# What it has done, a greeting kept: a job of an immediate type (service.py, Jobs.immediate), already completed, which
+# queve charges at its interactive price by the characters that the service measured (params.characters), at the price
+# of [[price]] «hello» below, and believes only up to its limit (limits: a greeting is a sentence; beyond it, queve
+# refuses the job). What it asks the models is charged by the gateway, at their price.
+[[job_type]]
+name = "greeting"
+service = "hello"
+pattern = "immediate"
+label = "Greeting kept"
+
+[[job_type.cost]]
+model = "hello"
+characters = "params.characters"
+limits = { characters = 2000 }
+
+# The price of a greeting kept, by its characters. Its base price (base, per 1.000 characters) is the one of the list
+# until the administration publishes another in /admin/prices/, which may change it (docs/design/custom-services.md,
+# 4.6).
+[[price]]
+id = "hello"
+name = "Greetings kept"
+group = "Examples"
+gateway = false
+concepts = [
+  { id = "text", name = "Text kept", field = "input_cost_per_character", per = 1000, unit = "1,000 characters", noun = "characters", one = "character", base = 0.01 },
+]
+
+# Its page in each project, in the tab «Servicios IA»: an element of its static files (static/hello/page.js) that the
+# shell of queve mounts, with the token of context of the person; it greets by its API (service.py).
+[[page]]
+path = "hello/"
+element = "queve-hello"
+script = "hello/page.js"
+name = "hello_page"
+title = "Greetings"
+tab = "services"
+
+# Its route in the proxy (scripts/proxy-config.py; docs/design/addresses.md, 10): its API, to the services host, where
+# it runs. Its page is of the shell, in the portal.
+[[route]]
+name = "api"
+paths = ["/api/queve/v1/projects/*/hello"]

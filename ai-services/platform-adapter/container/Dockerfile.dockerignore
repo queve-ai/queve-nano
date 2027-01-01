@@ -1,0 +1,25 @@
+# The context of container/Dockerfile (the root of the repository): only what it copies.
+*
+!platform-adapter/*.py
+!platform-adapter/locale
+!platform-adapter/requirements.txt
+!platform-adapter/container/requirements.txt
+!platform-adapter/container/services_container
+!packages/queve-common
+!packages/queve-service-sdk
+!services
+services/*/shots
+services/*/executor
+services/*/frontend/node_modules
+services/*/frontend/dist
+!frontend
+frontend/node_modules
+frontend/tools
+frontend/dist
+!config/site
+!config/branding
+!portal/static/portal.css
+!config/chat/librechat.yaml
+!scripts/chat_template.py
+**/__pycache__
+**/*.pyc

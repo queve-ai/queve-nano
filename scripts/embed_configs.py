@@ -26,7 +26,7 @@ def embed(match: re.Match[str]) -> str:
 
 def published(path: Path, version: str) -> str:
     text = path.read_text(encoding="utf-8")
-    text = text.replace("image: queveai/queve-nano:edge", f"image: queveai/queve-nano:{version}")
+    text = re.sub(r"(image: queveai/queve-nano[\w-]*):edge", rf"\1:{version}", text)
     return HEADER + CONFIG.sub(embed, text)
 
 

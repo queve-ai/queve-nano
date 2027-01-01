@@ -1,0 +1,94 @@
+# The routes of the page of the chat of a project in the API of queve (/api/queve/v1), as OpenAPI 3.1: its paths, which queve
+# adds to its own (config/api/queve-v1.yaml) when it publishes it, while the service is on (portal/web/api_docs.py). They
+# are of the section of the person (me), whose tag is of queve, and go in it where x-queve-after says (the path of queve, or
+# of this file, after which each one goes; it is not published); the references #/components/… are of queve too.
+paths:
+  /projects/{project}/chat:
+    x-queve-after: /projects/{project}/head
+    x-queve-feature: chat
+    parameters:
+      - $ref: "#/components/parameters/project"
+    get:
+      tags: [me]
+      operationId: getProjectChat
+      summary: The chat of the project for you
+      description: |
+        What the page of the chat of the project (`<queve-chat>`) needs: where the LibreChat of the project is, the
+        address of the page, where to tell that the chat is open (`POST projects/{project}/chat/ready`) and what the
+        chat carries (its skills, with their title and their description, and its MCP servers, with the domain where
+        they send the data). Only for who can use the chat of the project now (an active member of a project that
+        offers it; if not, 403 `forbidden`), with their context token or their session: a management token is nobody
+        (403 `not_allowed_for_token`).
+      security: [{contextToken: []}, {session: []}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [project, app, page, ready, skills, connectors, carries]
+                properties:
+                  project:
+                    type: object
+                    required: [id, address, name]
+                    properties:
+                      id: {type: string}
+                      address: {type: ["string", "null"]}
+                      name: {type: string}
+                  app: {type: string, description: "Where the LibreChat of the project is: `/p/<id>/chat/app/`."}
+                  page: {type: string, description: The address of the page of the chat.}
+                  ready: {type: string, description: "Where the page tells that the chat is open: `POST projects/{project}/chat/ready`."}
+                  skills:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, title, description]
+                      properties:
+                        name: {type: string}
+                        title: {type: string}
+                        description: {type: string}
+                  connectors:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, description, domain]
+                      properties:
+                        name: {type: string}
+                        description: {type: string}
+                        domain: {type: string}
+                  carries: {type: string, description: "What the chat carries, in one line («2 skills · 1 MCP server»), or empty."}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+
+  /projects/{project}/chat/ready:
+    x-queve-after: /projects/{project}/chat
+    x-queve-feature: chat
+    parameters:
+      - $ref: "#/components/parameters/project"
+    post:
+      tags: [me]
+      operationId: projectChatReady
+      summary: The chat of the project is open
+      description: |
+        The page of the chat of the project (`<queve-chat>`) tells that the chat is open: the chat user of the caller,
+        which LibreChat creates on the first entry, joins the group of the project and sees its skills. Only for who
+        can use the chat of the project now (if not, 403 `forbidden`), with their context token or their session: a
+        management token is nobody (403 `not_allowed_for_token`).
+      security: [{contextToken: []}, {session: []}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ready]
+                properties:
+                  ready: {type: boolean}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}

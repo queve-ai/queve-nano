@@ -1,0 +1,17 @@
+{
+  "100 pages": "100 páginas",
+  "Described figure": "Figura descrita",
+  "Document conversion": "Conversión de documentos",
+  "Document conversion (API, deferred only)": "Conversión de documentos (API, solo en diferido)",
+  "Documents": "Documentos",
+  "Documents to Markdown with their structure (docling, and OCR in the full reading), their references (GROBID) and their PDF (Gotenberg).": "Documentos a Markdown con su estructura (docling, y el OCR en la lectura completa), sus referencias (GROBID) y su PDF (Gotenberg).",
+  "GROBID (CRF)": "GROBID (CRF)",
+  "Only by API and deferred: a document to Markdown, with its structure.": "Solo por API y en diferido: un documento a Markdown, con su estructura.",
+  "Page with fast reading": "Página con lectura rápida",
+  "Page with full reading": "Página con lectura completa",
+  "figure": "figura",
+  "figures": "figuras",
+  "page": "página",
+  "pages": "páginas",
+  "the public conversion of documents: the type of job conversion of /api/queve/v1/jobs": "la conversión pública de documentos: el tipo de trabajo conversion de /api/queve/v1/jobs"
+}

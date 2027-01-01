@@ -1,0 +1,127 @@
+# The service of low level «conversion» in Compose (docs/design/documents.md, 4; docs/design/conversion.md): docling,
+# GROBID and Gotenberg, images from outside by their digest, which run on the CPU of the services VM, the same in every
+# environment (no simulated engine: the real ones run on any machine). compose.yaml of queve includes this file; the
+# features start docling (profile "documents") and GROBID (profile "references"); Gotenberg always runs, because the
+# portal makes with it the executive summary of the analysis too. scripts/gpu-service-dev.sh starts them alone, with
+# their ports only on 127.0.0.1 (docling, the service of its API, and its sidecars grobid and pdf-render). No ports
+# here. Only the worker of the services VM (its executor, exec-documents) and the portal call them, on the network of
+# queve, without a key.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # Conversion of documents to Markdown (PDF, DOCX, PPTX, XLSX, HTML), on CPU. Remote services: the description of
+  # figures with the vision model.
+  docling:
+    profiles: ["documents"]
+    image: quay.io/docling-project/docling-serve-cpu:v1.43.0@sha256:1e16b2a58b0c54aece1b2fbed1f6fa6c9934d6b35222fd4678dd4f92aaecb731
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      DOCLING_SERVE_ENABLE_REMOTE_SERVICES: "true"
+      DOCLING_SERVE_ENABLE_UI: "false"
+      # A large PDF can take minutes on CPU: the synchronous endpoint waits for it.
+      DOCLING_SERVE_MAX_SYNC_WAIT: ${DOCLING_MAX_SYNC_WAIT:-3600}
+      DOCLING_SERVE_ENG_LOC_NUM_WORKERS: ${DOCLING_WORKERS:-2}
+      OMP_NUM_THREADS: ${DOCLING_THREADS:-4}
+      # The model that writes the formulas of a full reading, which its image does not bring (docling-models). In float32:
+      # the bfloat16 of docling is 4 times slower on a CPU without instructions for it (docs/design/conversion.md, 3).
+      DOCLING_SERVE_DEFAULT_CODE_FORMULA_PRESET: formulas
+      DOCLING_SERVE_CUSTOM_CODE_FORMULA_PRESETS: >-
+        {"formulas": {"engine_options": {"engine_type": "transformers", "torch_dtype": "float32"},
+        "model_spec": {"name": "CodeFormulaV2", "default_repo_id": "docling-project/CodeFormulaV2", "prompt": "",
+        "response_format": "plaintext", "stop_strings": ["</doctag>", "<end_of_utterance>"], "max_new_tokens": 2048,
+        "engine_overrides": {"transformers": {"extra_config": {"transformers_model_type": "automodel-imagetexttotext",
+        "extra_generation_config": {"skip_special_tokens": false}}}}}}}
+    volumes:
+      - docling-models:/opt/app-root/src/.cache/docling/models/docling-project--CodeFormulaV2:ro
+    depends_on:
+      docling-models:
+        condition: service_completed_successfully
+    cpus: ${DOCLING_CPUS:-4}
+    mem_limit: ${DOCLING_MEMORY:-8g}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 40
+
+  # Downloads that model, once (0.6 GB), and ends. Without a way out to the Internet it says so and ends well too: docling
+  # starts, and a full reading is the fast one, which says it.
+  docling-models:
+    profiles: ["documents"]
+    image: quay.io/docling-project/docling-serve-cpu:v1.43.0@sha256:1e16b2a58b0c54aece1b2fbed1f6fa6c9934d6b35222fd4678dd4f92aaecb731
+    restart: "no"
+    logging: *logging
+    user: "0"
+    environment: {RES_OPTIONS: "timeout:2 attempts:1"}
+    entrypoint: ["python", "-c"]
+    command:
+      - |
+        import pathlib
+        repo, revision = "docling-project/CodeFormulaV2", "ecedbe111d15c2dc60bfd4a823cbe80127b58af4"
+        done = pathlib.Path("/models/.revision")
+        if not done.exists() or done.read_text() != revision:
+            try:
+                import socket
+                socket.create_connection(("huggingface.co", 443), timeout=3).close()    # without a network, said at once
+                from huggingface_hub import snapshot_download
+                snapshot_download(repo, revision=revision, local_dir="/models")
+                done.write_text(revision)
+            except Exception as e:
+                print(f"{repo} was not downloaded, and the full readings of docling will be fast ones: {type(e).__name__}: {e}")
+    volumes:
+      - docling-models:/models
+
+  # The header and the references of the PDF of a batch of the AI service «Documentos»
+  # (docs/design/documents-service.md, 9.4): GROBID with its CRF models only, on the CPU, without consolidating (it
+  # calls nothing outside). The worker of the services VM calls it (slot "grobid").
+  grobid:
+    profiles: ["references"]
+    image: grobid/grobid:0.9.1-crf@sha256:223957791ac2bbe48609dcc58a689b16b60baeae13a8734ef440ae6bfb38f4cd
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      JAVA_OPTS: ${GROBID_JAVA_OPTS:--Xmx3g}
+    cpus: ${GROBID_CPUS:-2}
+    # Its models loaded take about 3 GB, outside the heap too: with less, the kernel kills it while it starts.
+    mem_limit: ${GROBID_MEMORY:-5g}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8070/api/isalive"]
+      start_period: 120s
+      interval: 15s
+      timeout: 8s
+      retries: 40
+
+  # The PDF of each version of a document, for the viewer (docs/design/documents.md, 4.4): the office documents with
+  # LibreOffice and the converted text with Chromium, behind one HTTP API. The worker of the services VM calls it for
+  # the documents, and the portal for the executive summary of the analysis (docs/design/custom-services.md, 5.4), so
+  # it runs always, without the documents too. Chromium loads nothing from the network and runs no JavaScript (the
+  # pages come with everything inline).
+  pdf-render:
+    image: gotenberg/gotenberg:9.16.0@sha256:bb1516dc41ef6cfdea4a38101db56613d21238c6e7bd4cc0066c054a83634c1d
+    restart: unless-stopped
+    logging: *logging
+    command:
+      - gotenberg
+      - --api-timeout=${PDF_RENDER_TIMEOUT:-300s}
+      - --webhook-disable=true
+      - --chromium-disable-javascript=true
+      - --chromium-deny-public-ips=true
+      - --chromium-deny-private-ips=true
+      - --libreoffice-restart-after=10
+    cpus: ${PDF_RENDER_CPUS:-2}
+    mem_limit: ${PDF_RENDER_MEMORY:-2g}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 8s
+      retries: 20
+
+volumes:
+  # The model of the formulas of docling: it is downloaded again if it is lost.
+  docling-models:

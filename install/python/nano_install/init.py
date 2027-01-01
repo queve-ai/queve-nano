@@ -28,6 +28,7 @@ from nano.release import LLAMA_CPP_GPU, SHARE
 
 WRITTEN = "`nano init` writes this file"
 LOCAL_URL = "https://127.0.0.1:8443"
+LOCAL_SERVICES = "https://127.0.0.1:8444"  # of AI, which need an address of their own
 LOOPBACK = "127.0.0.1"
 HEADER = """\
 # The options of queve-nano. Change what you need and run: ./queve-nano start
@@ -58,6 +59,10 @@ class Module(NamedTuple):
     profiles: Mapping[str, str] = MappingProxyType({})  # an option, and what it adds in Compose
     secrets: Mapping[str, str] = MappingProxyType({})  # with their prefix
     databases: Mapping[str, str] = MappingProxyType({})  # to copy, and the option that has it
+    # To copy also: `service:/path`, and the option that has it. Its service stops meanwhile.
+    volumes: Mapping[str, str] = MappingProxyType({})
+    # A variable, and what each option adds to it, separated by commas.
+    lists: Mapping[str, Mapping[str, str]] = MappingProxyType({})
     replace: tuple[str, ...] = ()  # what an upgrade replaces one by one, in this order
 
 
@@ -148,7 +153,7 @@ TRIAL_MODELS = {
 
 # The chat encrypts with AES-256-CBC, whose initialization vector has 16 bytes.
 # Komodo uses the 32 characters of its private key as they are.
-BYTES = {"CHAT_CREDS_IV": 16, "KOMODO_PRIVATE_KEY": 16}
+BYTES = {"CHAT_CREDS_IV": 16, "SERVICES_CHAT_CREDS_IV": 16, "KOMODO_PRIVATE_KEY": 16}
 
 
 # Where the logs go. Compose cannot choose it with a variable, because each driver rejects the
@@ -173,10 +178,18 @@ CALCULATED = (
     "COMPOSE_FILE",
     "COMPOSE_PROJECT_NAME",
     "DATABASES",
+    "VOLUMES",
     "REPLACE",
     "CONFIG_HASH",
     "CADDY_HASH",
     "CHAT_HASH",
+    "SERVICES_CHOSEN",
+    "SERVICES_EXECUTORS",
+    "SERVICES_TOOLS",
+    "SERVICES_ADDRESS",
+    "SERVICES_PUBLISHED",
+    "SERVICES_UPSTREAM",
+    "SERVICES_BATCHES_URL",
     "MODELS",
     "MODEL_ADDRESS",
     "MODEL_PROVIDER",
@@ -248,6 +261,7 @@ def choose(args: argparse.Namespace, saved: dict[str, str], found: list[Module])
         model = TRIAL_MODELS[chosen.get("ENGINE_GPU", "no")]
         defaults |= {"BASE_URL": LOCAL_URL, "ENGINE": "llama-cpp", "ENGINE_GPU": "no"}
         defaults |= {"MODEL": model, "MODEL_NAME": "demo-model"}
+        defaults |= {"SERVICES_URL": LOCAL_SERVICES} if "SERVICES_URL" in known else {}
     if "IDP_ISSUER" in given and "SIGN_IN" in known:
         defaults["SIGN_IN"] = "organization"
     if "CERTIFICATE_EMAIL" in given:
@@ -284,6 +298,7 @@ def validate(options: dict[str, str], directory: Path, found: list[Module]) -> N
     for name in ("PERSONAL_BUDGET", "MODEL_INPUT_PRICE", "MODEL_OUTPUT_PRICE"):
         if name in options and not re.fullmatch(r"\d+(\.\d+)?", options[name]):
             sys.exit(f"{name} must be a number.")
+    validate_services(options)
     validate_engine(options)
     validate_trial(options)
     validate_certificate(options, directory)
@@ -302,6 +317,36 @@ def validate_alerts(options: dict[str, str]) -> None:
             needs(options, "SMTP_PASSWORD")
     if (options["ALERTS"] == "email") == ("://" in options["ALERTS_TO"]):
         sys.exit("ALERTS_TO must be an email address, or the address of a webhook, as ALERTS says.")
+
+
+SERVICES = ("SERVICES_CHAT", "SERVICES_DOCUMENTS", "SERVICES_MEDIA", "SERVICES_EXAMPLES")
+
+
+def validate_services(options: dict[str, str]) -> None:
+    if not any(options.get(name) == "yes" for name in SERVICES):
+        return
+    if options["CHAT"] != "yes":
+        sys.exit("The AI services need CHAT=yes: they keep their data in its databases.")
+    needs(options, "SERVICES_URL")
+    url, own = urlsplit(options["BASE_URL"]), urlsplit(options["SERVICES_URL"])
+    if own.scheme != "https" or not own.hostname or own.path or own.query:
+        sys.exit("SERVICES_URL must be like https://services.example.org, without a path.")
+    if own.netloc == url.netloc:
+        sys.exit("SERVICES_URL needs a name or a port that BASE_URL does not have.")
+    if options["SERVICES_FILES"] == "yes" and options["SERVICES_DOCUMENTS"] != "yes":
+        sys.exit("SERVICES_FILES is for the documents: it needs SERVICES_DOCUMENTS=yes.")
+    if not options["MODEL_NAME"] and "chat=" not in options["SERVICES_MODELS"]:
+        sys.exit("The AI services need a model to talk: SERVICES_MODELS=chat=<its name>.")
+    if options["SERVICES_MODELS"] and not re.search(r"(^|,)chat=", options["SERVICES_MODELS"]):
+        sys.exit("SERVICES_MODELS needs also the one to talk, chat=<its name>.")
+    # With a mistake here, the services do not start.
+    for name, form, example in (
+        ("SERVICES_CONTEXTS", r"[^,:=\s]+:\d+", "qwen:32768,gemma:8192"),
+        ("SERVICES_MODELS", r"[\w-]+=[^,=\s]+", "chat=qwen,embedding=bge-m3"),
+        ("SERVICES_VOICES", r"[^,=\s]+=[^,=]+", "vivian=Vivian,ryan=Ryan"),
+    ):
+        if options[name] and not re.fullmatch(rf"{form}(,{form})*", options[name]):
+            sys.exit(f"{name} must be like {example}.")
 
 
 def validate_engine(options: dict[str, str]) -> None:
@@ -429,12 +474,44 @@ def calculate(
             for name, option in module.databases.items()
             if not option or options[option] == "yes"
         ),
+        "VOLUMES": ",".join(
+            name
+            for module in chosen
+            for name, option in module.volumes.items()
+            if not option or options[option] == "yes"
+        ),
         "REPLACE": ",".join(dict.fromkeys(name for module in chosen for name in module.replace)),
         "COMPOSE_FILE": compose_files(options, directory, chosen),
         # The recipe of the engine has another one.
         "COMPOSE_PROJECT_NAME": saved.get("COMPOSE_PROJECT_NAME") or "queve-nano",
+        **{
+            name: ",".join(text for option, text in items.items() if options[option] == "yes")
+            for module in chosen
+            for name, items in module.lists.items()
+        },
+        **services(options),
         **engine(options, saved),
         **provider(options, saved),
+    }
+
+
+def services(options: dict[str, str]) -> dict[str, str]:
+    """Where the AI services are: a name of their own in the same port, or another port."""
+    url, own = urlsplit(options["BASE_URL"]), urlsplit(options.get("SERVICES_URL", ""))
+    if not own.hostname:
+        return {}
+    port = own.port or 443
+    same = port == (url.port or 443)
+    return {
+        "SERVICES_ADDRESS": f"https://{own.hostname}" + ("" if same else ":8445"),
+        # Nobody uses it if they are in the same port: Compose has no way not to publish it.
+        "SERVICES_PUBLISHED": f"{LOOPBACK}:" if same else f"{options['BIND_ADDRESS']}:{port}",
+        "SERVICES_UPSTREAM": (
+            "services-entry:8080" if options["SERVICES_CHAT"] == "yes" else "services:8000"
+        ),
+        "SERVICES_BATCHES_URL": (
+            "http://batches:8000/v1" if options.get("BATCHES") == "yes" else ""
+        ),
     }
 
 

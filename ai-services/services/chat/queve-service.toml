@@ -1,0 +1,236 @@
+# The manifest of the chat (config/manifests.py; docs/design/custom-services.md, 4.2.1): the chat of each project, in
+# LibreChat, a service of services/ that every deployment installs (AI_SERVICES of env/common.env), in the format of the
+# contract of the services (config/api/queve-manifest-v1.schema.json): it names no code; what answers each call back,
+# its code registers it (hooks.py).
+manifest = 1
+contract = "1.0"
+# Its data (its copy of each project in LibreChat, its agents and its purges) and what the SDK keeps for it, in a database
+# of its own (config/databases.py).
+own_database = true
+# A federated identity per project and person (LibreChat takes it for its user), and the chat of each project by API
+# (served.py), a model that it serves.
+capabilities = ["federated-identity@1", "served-models@1"]
+# The calls back that it answers besides its events (config/api/queve-hooks-v1.yaml): the users of the chat of an
+# inactive person, what is left of a project that is deleted, and its button in «AI services» (with what the chat of
+# the project carries).
+hooks = ["inactive-person", "remaining"]
+contributions = ["service-buttons"]
+
+# The client of OpenID Connect that queve gives it (identity/oidc.py; OPENID_* of LibreChat in compose.yaml): its
+# issuer is /oauth/chat, its secret CHAT_OIDC_SECRET, and LibreChat gets the codes at the callback of the chat of each
+# project (where /authorize sends them: the project comes in it) and sends to /token the one it knows, without the
+# project (DOMAIN_SERVER).
+[federated_identity]
+name = "Chat"
+redirect_paths = ["/p/{project}/chat/app/oauth/openid/callback", "/chat/oauth/openid/callback"]
+# LibreChat renews its session with cookies of its own, which outlive the session of queve: they are of who signed in with them
+# (docs/design/addresses.md, 6; the question of its route below, before it renews).
+session_path = "/p/{project}/chat/app/"
+session_cookies = ["refreshToken", "token_provider"]
+
+# The chat of each project with its skills and its MCP servers (served.py), at its route by default
+# (/internal/chat/v1/openai/chat/completions: internal.py).
+[[served_models]]
+prefix = "chat/"
+
+# The events it consumes (events/catalog.py; hooks.py): the sessions of the chat and the group of each project in
+# LibreChat follow the members and the project, and its data of a project that is deleted (projects/deletion.py).
+[[consumer]]
+events = ["project.deleting", "person.deleted", "member.added", "member.activated", "member.suspended", "member.role-changed", "member.removed",
+          "offer.changed", "project.closed", "project.reopened", "project.approved",
+          # Those of agentplugins (services/agentplugins): the skills and the MCP servers of each project, which it
+          # copies to LibreChat (plugins.py).
+          "skill.changed", "skill.deleted", "mcp-server.changed", "mcp-server.deleted"]
+
+# Its periodic tasks (hooks.py): the agents of the chat by API that nobody uses, the copy of the skills and the MCP
+# servers of every project in LibreChat (tasks.py), and the purge of the chat (purge.py).
+[[periodic]]
+name = "chat-agents"
+
+[[periodic]]
+name = "skills"
+
+[[periodic]]
+name = "chat-purge"
+
+# Its settings and its secrets (conf.py; docs/service-development-guide.md, 13.7). The secrets, which LibreChat also
+# uses, scripts/setup.sh creates (also in its own list, since LibreChat and MongoDB need them without the chat).
+[[setting]]
+name = "CHAT_INTERNAL_URL"
+description = "where LibreChat is inside the network: its API and its agents API"
+default = "http://chat:3080"
+
+[[setting]]
+name = "CHAT_JWT_SECRET"
+description = "the secret with which LibreChat signs its credentials: the chat signs those of its users with it"
+secret = true
+generate = 32
+
+[[setting]]
+name = "CHAT_MONGO_URI"
+description = "the database of LibreChat (MongoDB)"
+default = "mongodb://mongodb:27017/LibreChat"
+
+[[setting]]
+name = "CHAT_DB_PASSWORD"
+description = "the password of the user of the chat in its database"
+secret = true
+generate = 24
+
+[[setting]]
+name = "CHAT_AGENTS_IDLE_DAYS"
+description = "the days after which an agent of the chat by API that nobody uses is deleted"
+default = "30"
+
+[[setting]]
+name = "CHAT_RETENTION_DAYS"
+description = "the days without activity after which the purge deletes the conversations and the files of the chat"
+default = "90"
+
+[[setting]]
+name = "CHAT_SYNC_REPAIR_HOURS"
+description = "every how many hours the periodic task copies again a project whose copy in LibreChat did not change"
+default = "24"
+
+# Its pieces of Compose (docs/backlog/core-without-services.md, 3.2 and 7.10): LibreChat, its database (MongoDB, with
+# the users that mongodb-init makes) and the RAG API of its files, only where the deployment installs the chat
+# (AI_SERVICES of env/) and with this feature on.
+[[feature]]
+name = "chat"
+variable = "FEATURE_CHAT"
+default = true
+description = "the chat of each project: LibreChat, its database and the RAG API of its files"
+compose_profiles = { chat = ["chat", "mongodb", "mongodb-init", "rag-api"] }
+
+# The web search of the chat: SearXNG and the extractor of web pages (gpu-services/web-search).
+[[feature]]
+name = "web_search"
+variable = "FEATURE_WEB_SEARCH"
+default = true
+needs = "chat"
+description = "web search in the chat"
+compose_profiles = { web-search = ["searxng", "web-scraper"] }
+
+[[service]]
+id = "chat"
+name = "Generic chat"
+note = "Conversations with the models of the project, with documents, images and skills."
+group = "Chat"
+order = 10
+web = true
+api = true
+feature = "chat"
+# What it asks of the models of queve, with the key of the chat for each person (docs/backlog/core-without-services.md,
+# 7.3): the LLMs of its selector (a setting of the chat in the project), the embeddings of its files, the reranker of
+# the web search and the voice; and the API of agentplugins (its skills and its MCP servers: plugins.py).
+uses = ["chat", "reasoning", "embedding", "rerank", "stt", "tts", "service:agentplugins"]
+
+[[service]]
+id = "web-search"
+name = "Web search in the chat"
+group = "Chat"
+order = 20
+web = true
+api = false
+feature = "web_search"
+
+# Its page in the shell of queve (web/shell.py; docs/design/software-architecture.md, 2.9; addresses.md, 6): the whole
+# window for the chat, under the reduced header of queve (frame = "bar"), with <queve-chat> (src/chat_frame/ of its
+# frontend/, built apart: docs/service-development-guide.md, 7.2), which asks the API for what the chat of the project
+# carries (api.py) and opens LibreChat of the project in its frame.
+# Who may open it is said by the Governance, before the routes of the shell (identity/views.py, chat_page: the routes
+# project_chat and project_chat_conversation), since the chat runs in the services host, which has no session.
+[[page]]
+path = "chat/"
+element = "queve-chat"
+script = "chat/page.js"
+name = "shell_chat"
+title = "Chat"
+frame = "bar"
+help = "/help/user/chat.html"
+
+[[page]]
+path = "chat/c/{conversation}"
+element = "queve-chat"
+script = "chat/page.js"
+name = "shell_chat_conversation"
+title = "Chat"
+frame = "bar"
+help = "/help/user/chat.html"
+
+# Its routes in the proxy (scripts/proxy-config.py; docs/design/addresses.md, 6; custom-services.md, 4.5). LibreChat of
+# a project under /p/<id>/chat/app/, always with the identifier, never with the name: its cookies carry that path, so
+# that each project has its own session in the browser and several can be open at once. LibreChat still serves itself
+# under /chat (DOMAIN_CLIENT, DOMAIN_SERVER), and the proxy moves its cookies and redirections under the prefix. Its
+# client takes the prefix from <base> (docker/chat/Dockerfile). /chat/ (the chat of the last project) is the portal's.
+# And what the page of the chat asks (api.py), to the services host, where the chat runs (docs/design/software-
+# architecture.md, 2.16). The proxy takes the cookies out only before the chat (the process of the service), never
+# before LibreChat, which lives on its own session (scripts/proxy-config.py).
+[[route]]
+name = "chat"
+# What LibreChat takes of the files of a message (serverFileSizeLimit of config/chat/librechat.yaml).
+max_body_mb = 50
+caddy = '''
+@chat_host path_regexp ^/api/queve/v1/projects/[^/]+/chat(/ready)?$
+handle @chat_host {
+	reverse_proxy {services_upstream} {
+		import replicas
+	}
+}
+
+# The agents API of LibreChat and its keys are only for the chat (served.py, in the services host), which reaches
+# LibreChat inside the network (the chat of the project by the API of queve, docs/backlog/public-api.md, 6): not
+# published.
+@chat_agents_api path_regexp ^/p/[0-9][0-9a-hjkmnp-tv-z]{9}/chat/app/api/(agents/v1|api-keys)(/.*)?$
+handle @chat_agents_api {
+	respond 404
+}
+@chat_app path_regexp chat_app ^/p/([0-9][0-9a-hjkmnp-tv-z]{9})/chat/app(/.*)$
+handle @chat_app {
+	vars chat_project {re.chat_app.1}
+	rewrite * {re.chat_app.2}?{query}
+	# LibreChat renews its session with its cookie alone: only if it is of who is signed in to queve (portal/identity/views.py,
+	# session). Also its images, which it gives by the same cookie. What it has of the person goes with the token that it renews, of a few minutes.
+	@chat_renews path /api/auth/refresh /api/auth/refresh/* /images/*
+	forward_auth @chat_renews {portal_upstream} {
+		uri /oauth/chat/session
+		import replicas
+	}
+	reverse_proxy chat:3080 {
+		import replicas
+		flush_interval -1
+		# The cookies of the chat, only for the prefix of this project.
+		header_down Set-Cookie "(?i)(;\s*)path=/" "${1}Path=/p/{vars.chat_project}/chat/app/"
+		# Its redirections (after the login, errors), back under the prefix.
+		header_down Location "^(https://[^/]+)/chat$" "${1}/p/{vars.chat_project}/chat/app/"
+		header_down Location "^(https://[^/]+)/chat/" "${1}/p/{vars.chat_project}/chat/app/"
+		# The address to which the portal sends the code: the callback under the prefix, which
+		# tells the portal the project (portal/identity/views.py).
+		header_down Location "(redirect_uri=https%3A%2F%2F[^%&]+(%3A[0-9]+)?)%2Fchat%2Foauth" "${1}%2Fp%2F{vars.chat_project}%2Fchat%2Fapp%2Foauth"
+		# Needed by the rule below (LibreChat v0.8.9 sends no-referrer).
+		header_down Referrer-Policy strict-origin-when-cross-origin
+		header_down +Content-Security-Policy "frame-ancestors 'self'"
+	}
+}
+
+# The static files of LibreChat, the same for every project. The browser asks for some of them
+# with the base that LibreChat writes, /chat/, before the image sets the prefix of the project
+# (the preload scanner of Chromium reads ahead of the inline script).
+@chat_assets path /chat/assets/*
+handle @chat_assets {
+	uri strip_prefix /chat
+	reverse_proxy chat:3080 {
+		import replicas
+	}
+}
+
+# The login page of LibreChat goes to /chat/oauth/openid, without the prefix: back to the
+# prefix of the page it came from. Without it, the portal (/chat/ leads to the last project).
+@chat_relogin {
+	path /chat/oauth/openid
+	header_regexp chat_ref Referer ^https://[^/]+/p/([0-9][0-9a-hjkmnp-tv-z]{9})/chat/app/
+}
+handle @chat_relogin {
+	redir * /p/{re.chat_ref.1}/chat/app/oauth/openid 302
+}
+'''

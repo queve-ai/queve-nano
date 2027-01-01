@@ -1,0 +1,41 @@
+# The code that the own pieces of queve share (docs/design/software-architecture.md, 2.6): one package,
+# installed in the image of each piece (pip install, from the build context "common") and, for the tests
+# on the host, with uv (scripts/test.sh quick, --with-editable). No dependencies: the SDK of Sentry, which
+# the module of errors uses when it is there, and boto3, which the adapter of S3 of the module of objects uses, come
+# with each piece; httpx, which the base of the executors uses, comes with the worker and with each GPU service.
+[build-system]
+# flit_core: small, without dependencies, and it writes nothing in the source folder when it builds.
+requires = ["flit_core==3.12.0"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "queve-common"
+version = "0.1.0"
+description = "The code that the own pieces of queve share"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+errors = ["sentry-sdk==2.77.0"]
+# The result of the requests, for Prometheus (queve_common.outcomes).
+outcomes = ["prometheus-client==0.26.0"]
+objects = ["boto3==1.44.18"]
+# The format of the encrypted objects (queve_common.sealing).
+sealing = ["cryptography==51.0.0"]
+# The base of the executors of parts (queve_common.executors).
+executors = ["httpx==0.28.1"]
+# The contract of the API of a GPU service (queve_common.contract).
+contract = ["PyYAML==6.0.3", "jsonschema==4.26.0"]
+# The protocol of the tunnel of the services (queve_common.link.protocol): HTTP/2 without I/O, with its two
+# libraries of frames and headers, pinned too.
+link = ["h2==4.4.1", "hpack==4.2.0", "hyperframe==6.1.0"]
+# The marking of the content generated with AI (queve_common.marking): C2PA and the certificates. The images install it
+# from requirements-marking.txt, with the sums of every package.
+marking = ["c2pa-python==0.39.2", "cryptography==51.0.0"]
+# Its watermarks (queve_common.marking.watermark): the runtime of the models of TrustMark and AudioSeal, and the formats
+# of the images, the audio and the video. The images install it from requirements-watermark.txt; what turns the weights
+# into ONNX, only at their build, from requirements-watermark-build.txt.
+watermark = ["numpy==2.5.5", "onnxruntime==1.32.0", "pillow==13.0.0", "av==19.1.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

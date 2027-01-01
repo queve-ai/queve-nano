@@ -1,0 +1,40 @@
+{
+  "name": "@queve/ui-kit",
+  "private": true,
+  "version": "0.1.0",
+  "description": "What the interfaces of queve share: the theme, the format of the credits, the requests and their errors, the dialogs, the contract of the context, the base of the components, what the pages of the services share (their client, their fields, their jobs) and the minimal shell (docs/design/software-architecture.md, 2.9)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    "./answers": "./src/answers.ts",
+    "./api": "./src/api.ts",
+    "./client": "./src/client.ts",
+    "./component": "./src/component.tsx",
+    "./context": "./src/context.ts",
+    "./context-token": "./src/contextToken.ts",
+    "./credits": "./src/credits.ts",
+    "./dialogs": "./src/dialogs.tsx",
+    "./element": "./src/element.ts",
+    "./own-page": "./src/ownPage.ts",
+    "./errors": "./src/errors.ts",
+    "./fields": "./src/fields.tsx",
+    "./icons": "./src/icons.tsx",
+    "./jobs": "./src/jobs.tsx",
+    "./load": "./src/load.ts",
+    "./models": "./src/models.tsx",
+    "./portal": "./src/portal.tsx",
+    "./private-storage": "./src/privateStorage.ts",
+    "./shell": "./src/shell.ts",
+    "./testing": "./src/testing.ts",
+    "./testing-dom": "./src/testingDom.ts",
+    "./texts": "./src/texts.ts",
+    "./theme": "./src/theme.ts",
+    "./use-theme": "./src/useTheme.ts"
+  },
+  "peerDependencies": {
+    "@radix-ui/react-dialog": "1.3.1",
+    "@sentry/react": "11.20.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

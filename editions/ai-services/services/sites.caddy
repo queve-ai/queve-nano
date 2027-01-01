@@ -1,0 +1,8 @@
+# The AI services have an address of their own, because their pages are at the root of a site.
+{$SERVICES_ADDRESS} {
+	tls {$TLS:internal}
+	# Who goes in and out of LibreChat is decided by its own entry, if there is one.
+	reverse_proxy {$SERVICES_UPSTREAM} {
+		flush_interval -1
+	}
+}

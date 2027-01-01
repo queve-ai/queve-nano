@@ -1,0 +1,7 @@
+- [x] Bring the services, their SDK, their adapter and their tests
+- [x] The texts in English, with a catalogue in Spanish
+- [x] The module of the installer, with each group as an option
+- [x] The databases of the platform, the sign-in and the keys
+- [x] The tab in each project, and the links back
+- [x] The copies of their volumes
+- [x] The documentation of users, administrators and developers

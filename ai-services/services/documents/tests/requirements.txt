@@ -1,0 +1,4 @@
+# What the tests of the documents need alone besides the SDK and requirements.txt, with the versions of the portal
+# (portal/requirements.txt and requirements-test.txt): the OpenAPI of queve against their answers (common.Conformance).
+PyYAML==6.0.3
+jsonschema==4.26.0

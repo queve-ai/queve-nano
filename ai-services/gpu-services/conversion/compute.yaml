@@ -1,0 +1,52 @@
+# The part of the catalog of compute of the service of low level «conversion» (portal/config/compute/ joins it to
+# config/compute/catalog.yaml, which names it in `modules`; its fields, as there). Only the worker of the services VM
+# uses it: its servers run on the CPU of that VM, in every environment, reached by their addresses (no `hosts`: they
+# are not model servers of a machine).
+modes: [docling, grobid, pdf-render]   # the modes of its three engines, which only the worker uses
+
+resources:
+  # The parts of the documents (docs/design/documents-service.md, 8): a stretch of up to 30 pages
+  # (JOBS_DOCUMENTS_PART_PAGES). Until there is history, at the pace of the evaluation of the processor
+  # (docs/design/capacity.md, 8): docling on the CPU, about 1 page per second; GROBID, the header and the
+  # references of one document; Gotenberg, the PDF of one version. The full reading with the model of OCR is the
+  # resource ocr of the GPU service gpu-services/ocr.
+  docling:
+    mode: docling
+    part_seconds: 30
+
+  grobid:
+    mode: grobid
+    part_seconds: 10
+
+  pdf-render:
+    mode: pdf-render
+    part_seconds: 10
+
+servers:
+  # docling converts documents on the CPU of the services VM; the embeddings of their fragments use the slot
+  # embedding (parts batch.run).
+  docling:
+    resource: docling
+    kind: docling
+    url: {variable: DOCLING_URL, default: "http://docling:5001"}
+    day: 1
+    night: 2
+  # Gotenberg makes the PDF of each version, for the viewer.
+  pdf-render:
+    resource: pdf-render
+    kind: gotenberg
+    url: {variable: PDF_RENDER_URL, default: "http://pdf-render:3000"}
+    day: 1
+    night: 2
+  # GROBID reads the header and the references of the PDF of a batch of the AI service «Documentos», on the CPU.
+  grobid:
+    resource: grobid
+    kind: grobid
+    url: {variable: GROBID_URL, default: "http://grobid:8070"}
+    day: 2
+    night: 4
+
+server_kinds:                     # no metrics of load: the limits of day and night of each slot
+  docling: {}
+  gotenberg: {}
+  grobid: {}

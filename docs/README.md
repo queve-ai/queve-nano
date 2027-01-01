@@ -18,7 +18,9 @@ later.
    give them the keys.
 2. **Web admin.** It adds a web console. Users sign in with the account of their organization, create their own keys and
    manage their projects, without asking an administrator.
-3. **AI services.** It adds services that anybody can use in the browser, without technical knowledge. For now, a chat.
+3. **AI services.** It adds a chat that anybody can use in the browser, without technical knowledge. If you want, also
+   [more services](product/users/ai-services.md): experts that answer from documents, notebooks to study, transcription, images
+   and others.
 
 [Compare the editions](product/administrators/editions.md).
 
