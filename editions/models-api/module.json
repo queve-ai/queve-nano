@@ -6,6 +6,7 @@
     "LITELLM_MASTER_KEY": "sk-",
     "LITELLM_SALT_KEY": "sk-",
     "NANO_BATCH_TOKEN": "",
+    "NANO_SERVICE_TOKEN": "",
     "POSTGRES_PASSWORD": "",
     "ENGINE_API_KEY": "sk-"
   },

@@ -7,6 +7,7 @@ It also rejects a request for a model of another type, before the engine receive
 answers 404, and LiteLLM takes it as a fault of the machine: nobody has the model for some seconds.
 """
 
+import hmac
 import os
 from typing import Any
 
@@ -201,6 +202,8 @@ async def catalogue(request: Request) -> JSONResponse:
         deployments = [item for item in everything if item["model_name"] == exact]
         if deployments := await usable(exact, deployments, project):
             found.append(describe(name, exact, deployments))
+    if of_a_service(request.headers):
+        types = None
     # The ones that the key cannot use are not for who has it.
     return JSONResponse(
         {"data": [m for m in found if types is None or (m["type"] or "chat") in types]}
@@ -231,6 +234,13 @@ def names(data: Row) -> set[str]:
     return {name for name in found if isinstance(name, str)}
 
 
+def of_a_service(headers: Any) -> bool:
+    """A service of the platform asks for a person, such as an expert for its answer. What the
+    person can use there, the service looks at it; the types are for what they ask themselves."""
+    token = str(headers.get("x-nano-service", ""))
+    return hmac.compare_digest(token.encode(), os.environ["NANO_SERVICE_TOKEN"].encode())
+
+
 class RightType(CustomLogger):
     """A key can say the types of model that it can use: `types`, in its metadata. The Web admin
     edition writes them in the ones of the consumers of a project, as its owners choose. LiteLLM can
@@ -244,7 +254,8 @@ class RightType(CustomLogger):
         call_type: str,  # noqa: ARG002
     ) -> Row:
         types = (user_api_key_dict.metadata or {}).get("types")
-        if types is not None:
+        headers = (data.get("proxy_server_request") or {}).get("headers") or {}
+        if types is not None and not of_a_service(headers):
             for name in names(data):
                 if (kind := kind_of(name)) and kind not in types:
                     raise HTTPException(403, {"error": REFUSAL.format(kind)})

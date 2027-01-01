@@ -7,7 +7,7 @@ from collections.abc import Callable
 import httpx2
 
 from .browser import Browser
-from .conftest import Keycloak, Stack, chat
+from .conftest import MODEL, Keycloak, Stack, chat
 from .test_projects import places
 
 
@@ -341,3 +341,18 @@ def test_the_models_of_the_keys_of_the_consumers(
         assert public.get("/api/queve/v1/models", headers=mine).json()["data"]
         let("speech")
         assert chat(public, key, "Hello").status_code == 403
+
+        # What a service asks for the person is not limited, and only the services can say it.
+        body = {"model": MODEL, "messages": [{"role": "user", "content": "Hello"}]}
+        for token, status in ((stack.secrets["NANO_SERVICE_TOKEN"], 200), ("invented", 403)):
+            asked = public.post(
+                "/api/openai/v1/chat/completions",
+                json=body,
+                headers={**mine, "x-nano-service": token},
+            )
+            assert asked.status_code == status
+
+        # Who becomes an editor keeps the key, now without that limit.
+        bob_id = personal(bob).rpartition("personal-")[2]
+        alice.http.post(f"{path}/members/{bob_id}", data={"role": "editor"}, headers=origin)
+        assert chat(public, key, "Hello").status_code == 200

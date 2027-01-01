@@ -100,10 +100,15 @@ class Config:
     secret: str = field(repr=False)
     data: Path
     openai_key: str = field(default="", repr=False)
+    service_token: str = field(default="", repr=False)  # with it, the platform knows that a service asks, and not the person with their key
     reasoning: tuple[str, ...] = ()                     # the models that reason, and can be asked not to
     # What each one offers in a project, if its manifest is known: {service: {the id of each [[service]]: that table}}. A service that
     # is apart offers itself, by its name.
     offers: Mapping[str, Offer] = field(default_factory=dict)
+
+    def as_a_service(self) -> dict[str, str]:
+        """What a request of a service says besides the key. Never one that a program orders by itself, which has the models of its key."""
+        return {"x-nano-service": self.service_token} if self.service_token else {}
 
 
 def _needed(environ: Mapping[str, str], name: str, least: int = 1) -> str:
@@ -146,7 +151,8 @@ def load(environ: Mapping[str, str], here: Mapping[str, Offer] | None = None) ->
     """The settings of the environment. `here`: the services of this process, with what they offer, instead of ADAPTER_SERVICES."""
     here = here or {}
     return Config(openai_url=_needed(environ, "ADAPTER_OPENAI_URL").rstrip("/"),
-                    openai_key=environ.get("ADAPTER_OPENAI_KEY", "").strip(), models=models_of(environ),
+                    openai_key=environ.get("ADAPTER_OPENAI_KEY", "").strip(), service_token=environ.get("ADAPTER_SERVICE_TOKEN", "").strip(),
+                    models=models_of(environ),
                     services=dict.fromkeys(here, "") or _pairs(environ, "ADAPTER_SERVICES", 16), secret=_needed(environ, "ADAPTER_SECRET", 32),
                     data=Path(environ.get("ADAPTER_DATA", "/data")), offers=here,
                     reasoning=tuple(filter(None, (name.strip() for name in environ.get("ADAPTER_REASONING", "").split(",")))))
@@ -597,6 +603,8 @@ class Adapter:
         headers = {name: request.headers[name] for name in ("Content-Type", "Accept") if name in request.headers}
         if key:
             headers["Authorization"] = f"Bearer {key}"
+        # Only what has the delegated token of a service comes here.
+        headers |= self.config.as_a_service()
         return self.client.send(self.client.build_request(request.method, url, headers=headers, content=request.read()), stream=True)
 
     def renewed(self, found: httpx.Response, subject: str, project: str, key: str) -> str:

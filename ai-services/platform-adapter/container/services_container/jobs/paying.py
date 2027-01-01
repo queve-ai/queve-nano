@@ -69,6 +69,11 @@ class Payer:
         self._job, self._own, self._payers = job, key, payers
         self._lock, self._key, self._until, self._dead = threading.Lock(), "", 0.0, ""
 
+    @property
+    def of_a_service(self) -> bool:
+        """Whether a service asks. What somebody orders directly to the models has none."""
+        return bool(self._job.service)
+
     def key(self) -> str:
         """Its key now; Ended if there is none that counts."""
         if self._job.via == "key":
@@ -151,7 +156,8 @@ class Models:
         for again in (True, False):
             key = payer.key()
             used = key or self._adapter.config.openai_key
-            sent["headers"] = {**sent.get("headers", {}), **({"Authorization": f"Bearer {used}"} if used else {})}
+            sent["headers"] = {**sent.get("headers", {}), **({"Authorization": f"Bearer {used}"} if used else {}),
+                               **(self._adapter.config.as_a_service() if payer.of_a_service else {})}
             try:
                 with self._adapter.client.stream("POST", f"{self._adapter.config.openai_url}/{path}", timeout=TIMEOUT, **sent) as found:
                     if found.status_code == 401 and key and again:

@@ -25,6 +25,7 @@ services:
       # Those of env.example that are given; without the others, their value by default (adapter.py).
       - ADAPTER_OPENAI_URL
       - ADAPTER_OPENAI_KEY
+      - ADAPTER_SERVICE_TOKEN
       - ADAPTER_MODELS
       - ADAPTER_REASONING
       - ADAPTER_SECRET

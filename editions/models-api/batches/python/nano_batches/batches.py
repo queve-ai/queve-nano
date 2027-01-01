@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import hmac
 import json
 import mimetypes
 import secrets
@@ -328,11 +329,13 @@ async def create_batch(request: Request) -> Response:
     if not isinstance(metadata, dict | None) or len(text) > MAX_METADATA or "\\u0000" in text:
         raise HTTPException(400, "`metadata` must be a small object.")
     name = new_id("batch_")
+    said = request.headers.get("x-nano-service", "")
     async with pool(request).connection() as connection:
         cursor = await connection.execute(
             "INSERT INTO batches"
-            " (id, owner, key, endpoint, input_file_id, completion_window, metadata, expires_at)"
-            " SELECT %s, %s, %s, %s, id, %s, %s, now() + make_interval(hours => %s)"
+            " (id, owner, key, endpoint, input_file_id, completion_window, metadata, of_a_service,"
+            " expires_at)"
+            " SELECT %s, %s, %s, %s, id, %s, %s, %s, now() + make_interval(hours => %s)"
             " FROM files WHERE id = %s AND owner = %s AND kind IS NULL",
             (
                 name,
@@ -341,6 +344,7 @@ async def create_batch(request: Request) -> Response:
                 body["endpoint"],
                 window,
                 Jsonb(metadata) if metadata is not None else None,
+                hmac.compare_digest(said.encode(), settings(request).service_token.encode()),
                 WINDOWS[window],
                 str(body.get("input_file_id")).replace("\0", ""),
                 owner,

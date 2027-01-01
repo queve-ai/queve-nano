@@ -66,6 +66,8 @@ MIGRATIONS = (
     """,
     # Why it sends nothing until `paused_until`.
     "ALTER TABLE batches ADD paused_for text;",
+    # A service of the platform ordered it, and not the person with their key.
+    "ALTER TABLE batches ADD of_a_service boolean NOT NULL DEFAULT false;",
 )
 
 PART = Part(

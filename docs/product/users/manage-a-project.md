@@ -59,7 +59,7 @@ Choose it in *For all the consumers*. There are two lists, and one does not depe
 1. Turn on *They can create keys*.
 2. Choose what the keys can use: chat and text, search in documents, images, speech, transcription, music or video.
 
-With a key they can also use the services that you have allowed and that have an API. **With the chat by the API, anybody can make their own chat**, also if the one of the web is off.
+With a key they can also use the services that you have allowed and that have an API, such as an expert, without choosing any type of model: what the service asks is not limited. **With the chat by the API, anybody can make their own chat**, also if the one of the web is off.
 
 - What you choose counts at once, also for the keys that they already have. If you turn off *They can create keys*, those are deleted.
 - What is off, they neither see nor can use.

@@ -216,8 +216,9 @@ class Away:
         """An answer of the platform, its content still to be read, and the key that asked."""
         for again in (True, False):
             key = payer.key()
+            headers = {"Authorization": f"Bearer {key}", **(self._work.adapter.config.as_a_service() if payer.of_a_service else {})}
             try:
-                with self._client.stream(method, f"{self._url}/{path}", headers={"Authorization": f"Bearer {key}"}, timeout=TIMEOUT, **sent) as found:
+                with self._client.stream(method, f"{self._url}/{path}", headers=headers, timeout=TIMEOUT, **sent) as found:
                     if found.status_code == 401 and again:
                         payer.refused(key)
                         continue
@@ -448,6 +449,8 @@ class Away:
 class Whose:
     """The keys for what is left of a batch when nobody pays any more: that which ordered it and, if it does not count, that of its person
     now, since for queve-nano it is theirs and not of a key."""
+
+    of_a_service = False                # it only stops and deletes
 
     def __init__(self, work: Work, sent: Sent):
         self._work, self._sent, self._dead = work, sent, ""

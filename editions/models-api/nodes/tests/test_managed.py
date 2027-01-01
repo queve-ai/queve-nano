@@ -208,6 +208,7 @@ def settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
         "BASE_URL",
         "NANO_ENCRYPTION_KEY",
         "NANO_BATCH_TOKEN",
+        "NANO_SERVICE_TOKEN",
     ):
         monkeypatch.setenv(name, "x")
     return Settings(

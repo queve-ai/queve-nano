@@ -110,7 +110,7 @@ class Place:
     def start(self) -> None:
         settings = {"QUEVE_SERVICES": "media", "ADAPTER_MODELS": MODELS, "ADAPTER_BATCHES_URL": f"{self._url}/v1",
                     "ADAPTER_APPLICATIONS_URL": f"{self.people.url}/applications", "SERVICES_VOICES": "vivian=Vivian,ryan=Ryan",
-                    "SERVICES_EXECUTORS": self._executor, "SERVICES_INTERNAL_URL": f"http://localhost:{self.port}",
+                    "SERVICES_EXECUTORS": self._executor, "ADAPTER_SERVICE_TOKEN": "of-a-service", "SERVICES_INTERNAL_URL": f"http://localhost:{self.port}",
                     "SERVICES_MODEL_OPTIONS": json.dumps({"rueda": {"num_frames": 32, "fps": 16}, "toca": {"options": {"tags": "$input"}}}), **self._more}
         self._process = container(self.folder, self.people, self.port, self._files, **settings)
         self.url = self._process.__enter__()
@@ -641,6 +641,16 @@ def test_a_key_that_ends_in_the_middle_orders_the_rest_again(place, eva):
         ended(own, job)
     assert [b["status"] for b in place.batches.batches.values()] == ["failed", "completed"] and len(place.batches.made) == 1
     wait_for(lambda: nothing_left(place))
+
+
+def test_only_what_a_service_orders_says_it(place, eva, api):
+    """It opens the models that the key of a consumer does not: a program that asks for a model by itself never has it."""
+    with page(eva, "media") as own:
+        own.post(SPEECH, json={"model": "habla", "input": "Hola " * 300, "voice": "vivian"}, headers=LATER).raise_for_status()
+        wait_for(lambda: len(place.batches.said) == 1)
+    api.post(SPEECH, json={"model": "habla", "input": "Hola " * 300, "voice": "vivian"}, headers=LATER).raise_for_status()
+    wait_for(lambda: len(place.batches.said) == 2)
+    assert place.batches.said == ["of-a-service", ""]
 
 
 def test_the_key_of_a_program_that_ends_ends_its_job(place, api):

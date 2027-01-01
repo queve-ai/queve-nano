@@ -195,6 +195,17 @@ def test_only_the_delegated_token_opens_the_models_and_only_those(platform, conn
     assert ask("models", method="DELETE") == (501, "not_implemented")
 
 
+def test_what_a_service_asks_says_it_and_its_secret_is_not_in_the_answer(tmp_path):
+    seen: list = []
+    with serving(behind(200, {"choices": []}, seen=seen)) as there, \
+            in_this_process(tmp_path, ADAPTER_OPENAI_URL=f"{there}/v1", ADAPTER_SERVICE_TOKEN="of-a-service") as platform:
+        token = context(platform.connection()).token
+        answer = platform.http.post("/api/openai/v1/chat/completions", json={"model": "llm", "messages": HOLA}, headers={"Authorization": f"Bearer {token}",
+                                                                                                                         "x-nano-service": "invented"})
+    assert answer.status_code == 200 and "of-a-service" not in answer.text + str(answer.headers)
+    assert [headers["x-nano-service"] for _, headers in seen] == ["of-a-service"]
+
+
 def test_a_delegated_token_ends(models, tmp_path, monkeypatch):
     with in_this_process(tmp_path, ADAPTER_OPENAI_URL=f"{models[0]}/v1") as platform:
         _it_ends(platform.connection(), monkeypatch)

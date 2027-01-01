@@ -77,6 +77,7 @@ services:
       FLEX_PRICE: ${FLEX_PRICE:-0.5}
       BATCH_PRICE: ${BATCH_PRICE:-0.25}
       NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN}
+      NANO_SERVICE_TOKEN: ${NANO_SERVICE_TOKEN}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
     configs:

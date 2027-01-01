@@ -36,6 +36,8 @@ services:
       ADAPTER_KEYCLOAK_REALM: nano
       ADAPTER_KEYCLOAK_CLIENT: services
       ADAPTER_KEYCLOAK_SECRET: ${SERVICES_CLIENT_SECRET}
+      # What a service asks for a person does not depend on the models that their own key can use.
+      ADAPTER_SERVICE_TOKEN: ${NANO_SERVICE_TOKEN}
       ADAPTER_OPENAI_URL: http://litellm:4000/v1
       ADAPTER_BATCHES_URL: ${SERVICES_BATCHES_URL:-}
       ADAPTER_MODELS: ${SERVICES_MODELS:-chat=${MODEL_NAME:-}}

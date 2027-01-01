@@ -43,3 +43,13 @@ The owners of a project SHALL choose the types of model that the keys of its con
 
 - **WHEN** an owner stops allowing a type
 - **THEN** the keys that the consumers already have can no longer use it
+
+#### Scenario: A service that answers with a model
+
+- **WHEN** a consumer asks by the API an expert that is shared with them, and the types of their key do not have the chat
+- **THEN** the expert answers, and a request of that key to the same model is still rejected
+
+#### Scenario: A consumer who becomes an editor
+
+- **WHEN** a consumer with a key becomes an editor or an owner
+- **THEN** they keep the key, which can then use all the types

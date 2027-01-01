@@ -107,6 +107,7 @@ class Batches:
         self.refuses: list[tuple[int, dict]] = []
         self.ends: list[str] = []
         self.made: list[tuple[str, str, dict]] = []         # (key, endpoint, body) of each request that an engine has answered
+        self.said: list[str] = []                       # with what each batch said that a service ordered it
         self.keeps = 0                                  # so many deletions of a file fail
         self.loses_an_answer = False                    # that of the next batch that is created: it is made, and nobody is told
 
@@ -182,6 +183,7 @@ class Batches:
     # -- The batches ---------------------------------------------------------------------------------------------------------------
 
     def _post_batches(self, request, key, owner, name) -> httpx.Response:
+        self.said.append(request.headers.get("x-nano-service", ""))
         body = json.loads(request.content)
         if body.get("endpoint") not in ENDPOINTS:
             return refuses(400, f"`endpoint` must be one of: {', '.join(ENDPOINTS)}")
