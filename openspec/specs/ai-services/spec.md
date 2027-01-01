@@ -80,6 +80,25 @@ The quiz of a notebook SHALL be downloadable in GIFT, which Moodle imports, with
 - **WHEN** a question or an answer has characters that GIFT reserves
 - **THEN** Moodle shows the same text, and the same answer is the right one
 
+### Requirement: What a team makes
+
+In a shared project, its owners and editors SHALL see the images, the audio, the videos and the batches of documents that the others make in the services, and correct the documents. What a consumer makes, and what anybody attaches in a chat, MUST be seen only by that person.
+
+#### Scenario: Another editor corrects a document
+
+- **WHEN** an editor converts a batch of documents and another one opens it
+- **THEN** the second one sees it and can correct it
+
+#### Scenario: A document attached in the chat
+
+- **WHEN** an owner attaches a document in their chat
+- **THEN** it is neither in the documents nor in the jobs of the team
+
+#### Scenario: Somebody who stops being an editor
+
+- **WHEN** an editor becomes a consumer
+- **THEN** they no longer see what the team makes
+
 ### Requirement: Language of the services
 
 The services SHALL be in English and in Spanish, and each person SHALL choose theirs.

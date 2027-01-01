@@ -1,6 +1,6 @@
 """The pages of the collections, always under their project (docs/design/addresses.md): the experts,
 /p/<project>/experts/<id>/ (the model Collection, called "assistant" in the code), the notebooks,
-/p/<project>/notebooks/<id>/, and «My documents», /p/<project>/documents/. Using a
+/p/<project>/notebooks/<id>/, «My documents», /p/<project>/documents/, and those of the team, under its team/. Using a
 collection and managing it go under the same word, the management behind manage/; its documents behind docs/,
 so that their addresses, which come from their titles, never clash with ask, search or embed. The old
 addresses of the experts, under /assistants/, lead to the new ones for good (views_project.moved)."""
@@ -75,6 +75,8 @@ urlpatterns = [
     *collection_urls("p/<project:project>/notebooks/<id:slug>/", Kind.NOTEBOOK, "notebooks", notebook_page),
     # «My documents» of each person in the project (docs/design/documents.md, 2.5)
     *collection_urls("p/<project:project>/documents/", Kind.MY_DOCUMENTS, "my_documents", mine_page),
+    # Those of the team: each document has an address that any owner or editor can give to another.
+    *collection_urls("p/<project:project>/documents/team/", Kind.TEAM_DOCUMENTS, "team_documents", mine_page),
     # The window of the chat (views_chat.py), with the token of context of the person: its configuration answers also
     # with the feature off (that it is off).
     path(B + "chat/config", views_chat.chat_config, name="documents_chat_config"),

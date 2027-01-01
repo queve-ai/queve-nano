@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import hashlib
 import importlib
 import io
 import json
@@ -307,8 +308,32 @@ def test_the_page_of_a_job_shows_each_of_its_images(place, eva):
         assert (shown.status_code, shown.headers["Content-Type"], shown.content) == (200, "image/png", png())
         assert "sandbox" in shown.headers["Content-Security-Policy"] and f"imagen-{n}.png" in shown.headers["Content-Disposition"]
     assert [eva.get(f"/frame/jobs/{job}/images/{n}").status_code for n in (0, 4)] == [404, 404]
-    place.rows("container_jobs_job", subject=OTHER)         # of another person of the project
+    place.rows("container_jobs_job", subject=OTHER, team=0)         # of another person of the project, and not of the team
     assert eva.get(f"/frame/jobs/{job}/images/1").status_code == 404
+
+
+def test_what_one_makes_is_seen_by_the_owners_and_the_editors(place, eva):
+    """They see it and save it, and only who ordered it changes it. A consumer sees neither the list nor the job with its address."""
+    with page(eva, "media") as own:
+        job = own.post(IMAGES, json={"model": "pinta", "prompt": "Un gato", "n": 1}, headers=LATER).json()["id"]
+        ended(own, job)
+    project = eva.get(f"/frame/jobs/{job}").json()["project"]
+    team = f"/frame/jobs?project={project}&team=1"
+    assert eva.get(team).json() == {"jobs": [], "has_more": False, "team": True}           # it is hers
+    place.rows("container_jobs_job", subject=OTHER)
+    (folder,) = [path for path in place.folder.rglob(job) if path.is_dir()]                  # with its files, which are kept by person
+    shutil.copytree(folder.parents[1], folder.parents[2] / hashlib.sha256(OTHER.encode()).hexdigest()[:32])
+    assert eva.get(f"/frame/jobs?project={project}").json()["jobs"] == []
+    (shown,) = eva.get(team).json()["jobs"]
+    assert shown["id"] == job and shown["theirs"] and not shown["goes_on"]
+    given = eva.get(f"{eva.get(f'/frame/jobs/{job}').json()['links']['result']}&format=png")
+    assert (given.status_code, given.content) == (200, png())
+    assert eva.change("POST", f"/frame/jobs/{job}/delete").status_code == 404 == eva.change("POST", f"/frame/jobs/{job}/cancel").status_code
+
+    mine = place.people.projects[0]
+    mine["members"] = (OTHER, *mine["members"])             # now another one owns it, and Eva is a consumer
+    assert eva.get(team).json() == {"jobs": [], "has_more": False, "team": False}
+    assert eva.get(f"/frame/jobs/{job}").status_code == 404 == eva.get(f"/frame/jobs/{job}/result?format=png").status_code
 
 
 def test_a_job_that_ended_is_deleted_with_what_it_made(place, eva):

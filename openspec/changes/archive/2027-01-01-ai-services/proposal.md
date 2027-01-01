@@ -13,6 +13,8 @@ The edition *AI services* can install experts, notebooks, batches of documents, 
 - **Each project of the portal has the tab *AI services***, and the services have links back to the portal.
 - Users sign in once. Whoever cannot have keys in a project can also use its services.
 - The consumers of a project use its shared experts and notebooks. The rest, only if an owner allows it.
+- Their keys only use the types of model that an owner chooses, apart from the services.
+- The owners and the editors of a project see what the others make: documents, images, audio and video.
 - An administrator can open a project, so that people join it by themselves as consumers, with the same rules as the applications.
 - `./queve-nano backup` and `upgrade` also copy the files of the services.
 

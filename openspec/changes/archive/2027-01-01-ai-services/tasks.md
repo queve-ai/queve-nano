@@ -5,6 +5,8 @@
 - [x] The tab in each project, and the links back
 - [x] What the consumers of a project can use
 - [x] The quizzes, to import them in Moodle
+- [x] The models that the keys of the consumers can use
+- [x] What a team makes, seen by its owners and editors
 - [x] Projects that people join by themselves
 - [x] The copies of their volumes
 - [x] The documentation of users, administrators and developers

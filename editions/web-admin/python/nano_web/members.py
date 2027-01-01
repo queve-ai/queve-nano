@@ -14,7 +14,7 @@ from nano.database import Pool
 from nano.gateway import Gateway, administer
 from psycopg import sql
 
-from nano_web import limits, people, roles
+from nano_web import limits, offers, people, roles
 from nano_web.roles import Role
 from nano_web.settings import Settings
 
@@ -74,10 +74,14 @@ async def complete(gateway: Gateway, place: roles.Place, rules: roles.Rules) -> 
     )
 
 
-async def read(gateway: Gateway, pool: Pool, project: str, search: str, number: int) -> Page:
+async def read(  # noqa: PLR0913
+    gateway: Gateway, pool: Pool, project: str, search: str, number: int, *, everybody: bool = False
+) -> Page:
     """First the owners, and then the editors. With thousands of people, by pages."""
     rules = await roles.rules(pool, project)
-    places, total = await roles.search(pool, project, search, PAGE, (number - 1) * PAGE)
+    places, total = await roles.search(
+        pool, project, search, PAGE, (number - 1) * PAGE, everybody=everybody
+    )
     found = await asyncio.gather(*(complete(gateway, place, rules) for place in places))
     return Page(list(found), total, number)
 
@@ -143,6 +147,16 @@ async def end_keys_of(gateway: Gateway, project: str, people: set[str]) -> None:
         await gateway.post("/key/delete", {"keys": found[start : start + PAGE]})
 
 
+async def write_types(gateway: Gateway, project: str, people: set[str], rules: roles.Rules) -> None:
+    """What the keys of these consumers can use from now on. Not the ones of the applications, that
+    never give them to the person."""
+    for key in await gateway.project_keys(project) if people else []:
+        metadata = key["metadata"] or {}
+        if key["user_id"] in people and not metadata.get("application"):
+            metadata = {**metadata, "types": offers.types(rules.models)}
+            await gateway.post("/key/update", {"key": key["token"], "metadata": metadata})
+
+
 async def change(  # noqa: PLR0913, PLR0917
     settings: Settings,
     pool: Pool,
@@ -158,6 +172,11 @@ async def change(  # noqa: PLR0913, PLR0917
         await limits.apply(gateway, after)
         if not rules.can_have_keys(role):
             await end_keys(gateway, before.project, before.person)
+        elif role is Role.CONSUMER:
+            await write_types(gateway, before.project, {before.person}, rules)
+        elif before.role is Role.CONSUMER:
+            # Their keys were limited, and now they can create others.
+            await end_keys(gateway, before.project, before.person)
     log.info(
         "Person %s: %s in %s: %s, limit %s", owner, before.person, before.project, role, credit
     )
@@ -172,6 +191,8 @@ async def set_rules(
         await limits.write(gateway, limits.consumers(project), new.credit)
         if before.have_keys and not new.have_keys:
             await end_keys_of(gateway, project, await roles.consumers(pool, project))
+        elif new.have_keys and before.models != new.models:
+            await write_types(gateway, project, await roles.consumers(pool, project), new)
     log.info("Person %s: consumers of %s: %s", owner, project, new)
 
 
@@ -182,6 +203,17 @@ async def remove(settings: Settings, pool: Pool, project: str, person: str, owne
     async with administer(settings) as gateway:
         await end_keys(gateway, project, person)
     log.info("Person %s: removed %s from the project %s", owner, person, project)
+
+
+async def leave_out(settings: Settings, pool: Pool, project: str, email: str, owner: str) -> None:
+    """Somebody of an open project, by their email. Nothing says if they were in it."""
+    place = await roles.by_email(pool, project, email)
+    if place and not place.by_rule:
+        return  # they are in the list, and are removed there
+    for person in (await people.read_people(settings, email=email, exact="true")).values():
+        await roles.leave_out(pool, project, person.id)
+    if place:
+        await remove(settings, pool, project, place.person, owner)
 
 
 async def delete(settings: Settings, pool: Pool, project: str, owner: str) -> None:

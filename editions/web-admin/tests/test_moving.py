@@ -66,7 +66,9 @@ class Pool:
     async def execute(self, query: str, values: Any) -> Rows:
         if query.startswith("INSERT INTO places"):
             names = ("project", "person", "email", "role", "credit")
-            self.places.setdefault(values[1], dict(zip(names, values, strict=True)))
+            self.places.setdefault(
+                values[1], {**dict(zip(names, values, strict=True)), "by_rule": False}
+            )
         self.done |= query.startswith("INSERT INTO consumers")
         return Rows(self.places.get(values[1]) if query.startswith("SELECT") else None)
 

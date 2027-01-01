@@ -79,7 +79,7 @@ async def create(  # noqa: PLR0913
     days: int,
     *,
     as_administrator: bool = False,
-    **metadata: str,
+    **metadata: Any,
 ) -> dict[str, Any]:
     """Return what LiteLLM answers, with the key and when it expires.
 

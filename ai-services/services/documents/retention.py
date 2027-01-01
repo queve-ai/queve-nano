@@ -9,7 +9,7 @@
   conversations, private notes and private materials (with their audio) in the notebooks of the project
   (docs/design/notebooks.md, 12). Everything personal of a person whose account goes, before it goes (the hook
   inactive-person of queve, delete_personal).
-- A document of «My documents», DOCUMENTS_MY_DOCUMENTS_DAYS after its last use (Document.touch).
+- A document of «My documents» or of the team, DOCUMENTS_MY_DOCUMENTS_DAYS after its last use (Document.touch).
 - What a replaced version kept of its text (ingest.retire_version), also of those replaced before it did.
 - What Crossref and OpenAlex said of a work (DoiLookup), DOCUMENTS_DOI_CACHE_DAYS; what they did not find,
   DOCUMENTS_DOI_MISS_DAYS, so that it is asked again sooner.
@@ -29,7 +29,7 @@ from queve_common import passes
 from . import visitors as visits
 
 from . import governance
-from .models import Collection, Conversation, Document, DoiLookup, Material, Note, QuestionLog
+from .models import PROCESSED, Collection, Conversation, Document, DoiLookup, Material, Note, QuestionLog
 
 
 def delete_personal(user) -> int:
@@ -73,7 +73,7 @@ def apply(now=None) -> dict:
         return True
 
     left_notebooks += passes.each(Material.objects.filter(left_at__lt=gone, private=True), remove, "the material of who left")
-    unused = passes.each(Document.objects.filter(collection__kind=Collection.Kind.MY_DOCUMENTS, used_at__lt=now - timedelta(
+    unused = passes.each(Document.objects.filter(collection__kind__in=PROCESSED, used_at__lt=now - timedelta(
         days=settings.DOCUMENTS_MY_DOCUMENTS_DAYS)), delete, "the document that nobody uses")
     from .ingest import SUPERSEDED_EMPTY
     from .models import DocumentVersion

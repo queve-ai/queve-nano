@@ -69,7 +69,7 @@ def test_the_projects_come_with_the_person_and_one_pays(people, eva):
     assert not state["gives_keys"] and [p["name"] for p in state["projects"]] == ["Humanidades", "Proyecto personal"]
     assert state["projects"][0] == {
         "id": HUMANITIES, "uid": "uid-of-humanities", "address": "humanities", "name": "Humanidades", "personal": False,
-        "refusal": "", "lacking": {}, "withheld": [],
+        "refusal": "", "lacking": {}, "withheld": [], "manages": True,
         "limit": {"limit": 1000.0, "limit_remaining": 250.5, "limit_reset": "2026-12-29T00:00:00+00:00"}}
     assert state["projects"][1]["personal"] and state["projects"][1]["limit"] is None
     assert not people.changes                                                   # a key is asked only when it is used

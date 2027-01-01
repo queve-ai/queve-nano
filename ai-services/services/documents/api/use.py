@@ -109,7 +109,7 @@ def app_view(request, expert: str):
 def project_app_view(request, ref: str):
     """GET projects/{p}/app?page=new|my_documents: the bootstrap of the pages of a project that are not of a
     collection that the address names: a new expert, for who may create one, and «My documents» of the person (made
-    at its first use). Only for the person of a token of context."""
+    at its first use), with those of the team for an owner or an editor of a shared project. Only for the person of a token of context."""
     from ..views_manage import LimitReached, require_creation
     from django.core.exceptions import PermissionDenied
 
@@ -133,7 +133,7 @@ def project_app_view(request, ref: str):
         mine = access.my_documents(caller.person, project)
         if mine is None:
             raise not_found()
-        return ok(app.boot(who=caller.identity, collection=mine))
+        return ok(app.boot(who=caller.identity, collection=mine, team=access.team_documents(caller.person, project)))
     raise ApiError(400, t("«page»: new or my_documents."), "invalid_parameter")
 
 
@@ -169,7 +169,8 @@ def documents_get(request, ref: str):
         docs = access.readable_documents(request.caller.identity, [collection]).select_related(
             "current_version", "collection")
     docs = list(docs.order_by("position", "title"))
-    data = {"object": "list", "data": [schema.document_json(d, manage=manage) for d in docs],
+    by = schema.uploaders(collection, docs)
+    data = {"object": "list", "data": [{**schema.document_json(d, manage=manage), **by.get(d.pk, {})} for d in docs],
             "folders": sorted({d.folder for d in docs if d.folder}, key=str.lower)}
     if request.GET.get("experts") == "all":
         # The experts of the project that can be asked with this one, each with what who calls can read
@@ -199,7 +200,7 @@ def document_get(request, ref: str, document: int):
         sync_versions()
     doc = find_document(request, collection, document, manage)
     doc.touch()
-    data = schema.document_json(doc, manage=manage)
+    data = {**schema.document_json(doc, manage=manage), **schema.uploaders(collection, [doc]).get(doc.pk, {})}
     if doc.current_version is not None:
         data |= schema.content_json(doc)
     if manage:

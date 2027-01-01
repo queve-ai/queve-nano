@@ -48,6 +48,8 @@ export function BatchView({ base, id, documents, onProgress, project, collection
   const byId = new Map(documents.map((d) => [d.id, d]));
   const counts = data.documents ?? { total: 0, done: 0, doubtful: 0, failed: 0 };
   const kept = data.table.filter((row) => row.my_document && byId.has(row.my_document));
+  // Where they are: in those of the team or in «My documents» (never in both, batch/order.py).
+  const from = kept.length ? byId.get(kept[0].my_document!)!.collection : collection;
   const order = async (mode: "rebuild" | "repeat", fields: Record<string, string>) => {
     setProblem("");
     try {
@@ -131,11 +133,11 @@ export function BatchView({ base, id, documents, onProgress, project, collection
         </div>
       </Section>
       {toExpert ? (
-        <ToExpert kind={toExpert} project={project} from={collection} documents={kept.map((row) => row.my_document!)}
+        <ToExpert kind={toExpert} project={project} from={from} documents={kept.map((row) => row.my_document!)}
                   onClose={() => setToExpert(null)} />
       ) : null}
       {repeating ? (
-        <Repeat base={base} rows={kept} onCancel={() => setRepeating(false)}
+        <Repeat base={base} rows={kept} team={Boolean(data.team)} onCancel={() => setRepeating(false)}
                 onOrder={(fields) => { setRepeating(false); void order("repeat", fields); }} />
       ) : null}
       <Confirm open={cancelling} title={t("Cancel the batch?")} action={t("Cancel the batch")} kind="danger" onCancel={() => setCancelling(false)}
@@ -148,7 +150,8 @@ export function BatchView({ base, id, documents, onProgress, project, collection
                    setProblem(e instanceof ApiError ? e.message : t("It could not be cancelled."));
                  }
                }}>
-        {t("What has not started will not be done. The finished documents stay in «My documents», and are charged.")}
+        {data.team ? t("What has not started will not be done. The finished documents stay in those of the team, and are charged.")
+          : t("What has not started will not be done. The finished documents stay in «My documents», and are charged.")}
       </Confirm>
     </div>
   );
@@ -156,8 +159,8 @@ export function BatchView({ base, id, documents, onProgress, project, collection
 
 /** «Repeat»: some documents of the batch converted again with another reading, as a new version of each; first
  * those with doubts. Its cost before ordering it. */
-function Repeat({ base, rows, onOrder, onCancel }: {
-  base: string; rows: BatchRow[]; onOrder: (fields: Record<string, string>) => void; onCancel: () => void;
+function Repeat({ base, rows, team, onOrder, onCancel }: {
+  base: string; rows: BatchRow[]; team: boolean; onOrder: (fields: Record<string, string>) => void; onCancel: () => void;
 }) {
   const [chosen, setChosen] = useState<Set<number>>(() => {
     const doubtful = rows.filter((r) => r.doubts).map((r) => r.my_document!);
@@ -179,7 +182,8 @@ function Repeat({ base, rows, onOrder, onCancel }: {
   return (
     <Confirm open title={t("Repeat some documents")} action={t("Repeat")} onCancel={onCancel} busy={!chosen.size}
              onConfirm={() => onOrder(fields)}>
-      <p>{t("They are converted again with another reading, and the new result replaces what is in «My documents».")}</p>
+      <p>{team ? t("They are converted again with another reading, and the new result replaces, for the whole team, what is there now.")
+        : t("They are converted again with another reading, and the new result replaces what is in «My documents».")}</p>
       <ul className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto">
         {rows.map((row) => (
           <li key={row.n}>

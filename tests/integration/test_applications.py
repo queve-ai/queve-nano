@@ -16,6 +16,7 @@ from .conftest import MODEL, Keycloak, Stack, chat
 from .test_batches import ended, lines, results, start, wait
 from .test_limits import first_rejection
 from .test_pages import enter
+from .test_projects import places
 
 URL = "https://notes.example.org"
 CALLBACK = f"{URL}/sign-in/callback/"
@@ -208,6 +209,62 @@ def test_only_where_it_is_allowed(
     application.register("--projects", "all")
     assert chat(public, secret, "Hello").status_code == 401  # what is allowed has changed
     assert len(application.projects(alice)) > 1
+
+
+def test_a_consumer_in_the_services_of_the_platform(
+    stack: Stack, nano: Nano, register: Callable[..., Application], name: str
+) -> None:
+    """They receive also the projects where a consumer cannot have keys, with what they can use."""
+    nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+    nano("projects", "role", name, "bob@example.org", "consumer")
+    service, other = (
+        register("platform-test", "--projects", "all"),
+        register(f"b-{name}", "--projects", "all"),
+    )
+    alice, bob = service.token("alice"), service.token("bob")
+    assert service.projects(bob)[name]["services"] == ["experts", "notebooks"]
+    assert "services" not in service.projects(alice)[name]
+    assert name not in other.projects(other.token("bob"))
+
+    path, origin = f"/portal/projects/{name}/consumers", {"Origin": stack.base_url}
+    with enter(stack, "alice") as owner:
+        chosen = {"services": ["chat", "nothing"], "limit": ""}
+        owner.http.post(path, data=chosen, headers=origin)
+    allowed = ["experts", "notebooks", "chat", "skills", "connectors", "web-search"]
+    assert service.projects(bob)[name]["services"] == allowed
+    consumers = f"/applications/projects/{name}/consumers"
+    assert service.http.get(consumers).json() == {"services": allowed}
+    assert other.http.get(consumers).status_code == 404
+
+
+def test_an_open_project(
+    stack: Stack, nano: Nano, register: Callable[..., Application], name: str
+) -> None:
+    """Who fulfils a rule uses it, and is in it since then."""
+    nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+    service = register("platform-test", "--projects", "all")
+    bob = service.token("bob")
+    with pytest.raises(subprocess.CalledProcessError):
+        nano("projects", "open", name, "--allow", "any")  # nobody has written a limit
+    nano("projects", "open", name, "--allow", "@example.net", "--each-user", "2")
+    assert name not in service.projects(bob)
+    assert service.key(bob, name).status_code == 404
+
+    nano("projects", "open", name, "--allow", "bob@example.org")
+    assert service.projects(bob)[name]["role"] == "consumer"
+    assert list(places(stack, name).values()) == ["owner"], "he has only seen it"
+    assert service.key(bob, name).status_code == 200
+    assert sorted(places(stack, name).values()) == ["consumer", "owner"]
+    assert "bob@example.org\tconsumer\t0.00\t2" in nano("projects", "people", name)
+
+    nano("projects", "remove", name, "bob@example.org")
+    assert name not in service.projects(bob)
+    assert "0 people" in nano("projects", "close", name)
+    nano("projects", "open", name, "--allow", "any")
+    assert name not in service.projects(bob), "an owner had taken him out"
+    nano("projects", "role", name, "bob@example.org", "consumer")
+    assert "0 people" in nano("projects", "close", name)
+    assert name in service.projects(bob), "he was added by somebody"
 
 
 def test_its_own_project(

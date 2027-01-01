@@ -43,8 +43,9 @@ function at(doc: DocumentInfo, page: number | null | undefined): string {
   return page ? `${doc.url}?p=${page}` : doc.url;
 }
 
-export function DocumentCard({ api, base, id, project, collection, onRemoved }: {
-  api: string; base: string; id: number; project: string; collection: string; onRemoved: () => void;
+/** `team`: it is of the team, whose owners and editors all may do with it what its person does with one of their own. */
+export function DocumentCard({ api, base, id, project, collection, team = false, onRemoved }: {
+  api: string; base: string; id: number; project: string; collection: string; team?: boolean; onRemoved: () => void;
 }) {
   const { data: doc, error } = useLoad(() => documentInfo(api, base, id), String(id));
   const [removing, setRemoving] = useState(false);
@@ -55,13 +56,23 @@ export function DocumentCard({ api, base, id, project, collection, onRemoved }: 
   if (error) return <Notice tone="error">{error.message}</Notice>;
   if (!doc) return <p className="text-text-secondary">{t("Loading…")}</p>;
   const open = (page?: number | null) => navigate(at(doc, page));
+  const order = async (mode: "ai" | "rebuild", fields: Record<string, string>) => {
+    setProblem("");
+    try {
+      const made = await again(mode, { documents: String(doc.id), ...fields });
+      navigate(`${base}?lote=${made.id}`);
+    } catch (e) {
+      setProblem(e instanceof ApiError ? e.message : t("It could not be ordered."));
+    }
+  };
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="min-w-0 break-words text-lg font-semibold">{doc.title}</h1>
         <Badge tone={doc.doubts.length ? "warn" : "ok"}>{doc.doubts.length ? t("{0} doubts", doc.doubts.length) : t("no doubts")}</Badge>
       </div>
-      <p className="text-sm text-text-secondary">{doc.pages ? `${t("{0} pages", doc.pages)} · ` : ""}{doc.kind.toUpperCase()}</p>
+      <p className="text-sm text-text-secondary">{doc.pages ? `${t("{0} pages", doc.pages)} · ` : ""}{doc.kind.toUpperCase()}
+        {team ? ` · ${doc.by ? t("Of the team, uploaded by {0}", doc.by) : t("Of the team")}` : ""}</p>
       {doc.header ? (
         <p className="text-sm">
           {[authors(doc.header, 5), doc.header.year, doc.header.container].filter(Boolean).join(" · ")}
@@ -76,6 +87,8 @@ export function DocumentCard({ api, base, id, project, collection, onRemoved }: 
              className="rounded-full border border-border-medium px-3 py-1.5 text-sm hover:bg-surface-hover">{t("Review the conversion")}</a>
         ) : null}
         {doc.original ? <a href={doc.original} className="rounded-full border border-border-medium px-3 py-1.5 text-sm hover:bg-surface-hover">{t("Download the original")}</a> : null}
+        {/* Who converted it has it in their batch; the others of the team, here. */}
+        {team ? <Button onClick={() => void order("rebuild", { summary: "false", card: "false" })}>{t("Download with the corrections")}</Button> : null}
         {doc.summary || doc.card ? <Button onClick={() => setRedoing(true)}>{t("Make the summary again")}</Button> : null}
         <Button onClick={() => setToExpert("expert")}>{t("Add to an expert…")}</Button>
         {boot.features.notebooks ? <Button onClick={() => setToExpert("notebook")}>{t("Add to a notebook…")}</Button> : null}
@@ -129,14 +142,9 @@ export function DocumentCard({ api, base, id, project, collection, onRemoved }: 
       ) : null}
       {toExpert ? <ToExpert kind={toExpert} project={project} from={collection} documents={[doc.id]} onClose={() => setToExpert(null)} /> : null}
       <Confirm open={redoing} title={t("Make the summary again?")} action={t("Make again")} onCancel={() => setRedoing(false)}
-               onConfirm={async () => {
+               onConfirm={() => {
                  setRedoing(false);
-                 try {
-                   const made = await again("ai", { documents: String(doc.id), summary: "true", card: doc.card ? "true" : "false" });
-                   navigate(`${base}?lote=${made.id}`);
-                 } catch (e) {
-                   setProblem(e instanceof ApiError ? e.message : t("It could not be ordered."));
-                 }
+                 void order("ai", { summary: "true", card: doc.card ? "true" : "false" });
                }}>
         {t("The AI makes the summary{0} again from the text as it is now, with your corrections. What the model uses is charged, as in a batch.", doc.card ? t(" and the reading card") : "")}
       </Confirm>
@@ -150,7 +158,8 @@ export function DocumentCard({ api, base, id, project, collection, onRemoved }: 
                    setProblem(e instanceof ApiError ? e.message : t("It could not be deleted."));
                  }
                }}>
-        {t("Its original, its conversion and what the AI made are deleted. This cannot be undone.")}
+        {team ? t("Its original, its conversion and what the AI made are deleted, for the whole team. This cannot be undone.")
+          : t("Its original, its conversion and what the AI made are deleted. This cannot be undone.")}
       </Confirm>
     </div>
   );

@@ -65,13 +65,15 @@ class CollectionQuerySet(models.QuerySet):
 
 class Collection(models.Model):
     """A collection of documents of a project. Of a kind (docs/design/documents.md, 2.5): an expert, the
-    only one that is created today ("assistant" in the code); a notebook; or «My documents» of a person.
+    only one that is created today ("assistant" in the code); a notebook; «My documents» of a person; or those of the
+    team, of who manages a shared project.
     The rules of each kind are in access.py (RULES)."""
 
     class Kind(models.TextChoices):
         EXPERT = "expert", "Expert"
         NOTEBOOK = "notebook", "Notebook"
         MY_DOCUMENTS = "my_documents", "My documents"
+        TEAM_DOCUMENTS = "team_documents", "Documents of the team"
 
     class Template(models.TextChoices):
         STUDY = "study", later("Study documents")
@@ -183,6 +185,9 @@ class Collection(models.Model):
             # «My documents»: one for each person in each project (docs/design/documents.md, 2.5).
             models.UniqueConstraint(fields=["project_id", "created_by"], condition=models.Q(kind="my_documents"),
                                     name="one_my_documents_per_person"),
+            # Those of the team: one for each project.
+            models.UniqueConstraint(fields=["project_id"], condition=models.Q(kind="team_documents"),
+                                    name="one_team_documents_per_project"),
             models.UniqueConstraint(fields=["project_id"], condition=models.Q(is_default=True),
                                     name="one_default_expert_per_project"),
         ]
@@ -243,6 +248,8 @@ class Collection(models.Model):
     def get_absolute_url(self) -> str:
         if self.kind == self.Kind.MY_DOCUMENTS:
             return f"/p/{self.project.ref}/documents/"
+        if self.kind == self.Kind.TEAM_DOCUMENTS:
+            return f"/p/{self.project.ref}/documents/team/"
         if self.kind == self.Kind.NOTEBOOK:
             return f"/p/{self.project.ref}/notebooks/{self.slug}/"
         return f"/p/{self.project.ref}/experts/{self.slug}/"
@@ -258,6 +265,11 @@ class Collection(models.Model):
         return self.scope == Scope.PERSONAL
 
     @property
+    def is_processed(self) -> bool:
+        """What the processor of documents keeps, of a person or of the team: with its room and its days without use."""
+        return self.kind in PROCESSED
+
+    @property
     def has_documents(self) -> bool:
         """Whether it has something published to search in. Without it, it is only its instructions."""
         return self.documents.filter(current_version__isnull=False).exists()
@@ -268,6 +280,10 @@ class Collection(models.Model):
 
     def origins(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.embed_origins.splitlines() if o.strip()]
+
+
+# The kinds with the rules of the processor of documents (Collection.is_processed).
+PROCESSED = (Collection.Kind.MY_DOCUMENTS, Collection.Kind.TEAM_DOCUMENTS)
 
 
 class Document(models.Model):
@@ -287,8 +303,8 @@ class Document(models.Model):
                               help_text=later("Empty: out of the folders. The documents with the same folder are grouped "
                                               "and are selected together when asking."))
     # Official source (section 5.2): where it was imported from and when.
-    # The last time its person used it (opened it, downloaded it, used it in a batch): in «My documents», it
-    # goes DOCUMENTS_MY_DOCUMENTS_DAYS later (retention.py).
+    # The last time its person used it (opened it, downloaded it, used it in a batch), or any of the team: in
+    # «My documents» and in those of the team, it goes DOCUMENTS_MY_DOCUMENTS_DAYS later (retention.py).
     used_at = models.DateTimeField("last use", default=timezone.now)
     # The batch of the AI service «Documents» that brought it (the identifier of its job), in «My documents».
     batch = models.CharField("batch", max_length=40, blank=True, default="", db_default="")
@@ -319,7 +335,7 @@ class Document(models.Model):
     def touch(self) -> None:
         """Its person used it: in «My documents», its days start again (retention.py). At most once an hour."""
         now = timezone.now()
-        if self.collection.kind == Collection.Kind.MY_DOCUMENTS and now - self.used_at > timedelta(hours=1):
+        if self.collection.is_processed and now - self.used_at > timedelta(hours=1):
             Document.objects.filter(pk=self.pk).update(used_at=now)
             self.used_at = now
 

@@ -25,13 +25,21 @@ Markdown and text always work. The other formats [need a converter](experts.md#2
 | *Figures* | Leave them out, extract them as images, or also describe them. To describe them, the model of your platform has to see images |
 | *With AI* | A summary of each document. For articles, also a *reading card*: the question, the method, the data, the results and the limitations, with their pages |
 | *Formats* | Markdown and JSON, always. Also Word or LaTeX, if you want |
-| *Result* | If the ZIP has the originals, and if the documents are kept in *My documents* |
+| *Result* | If the ZIP has the originals, and if the documents are kept in the platform |
 
-**With personal data, clear *Keep in «My documents»***: then the documents are only in the ZIP.
+**With personal data, do not keep them in the platform**: then the documents are only in the ZIP.
 
 ## See the result
 
-Each document appears in *My documents* as soon as it ends: what it is about, its summary, and the text next to the original. **Only you see them**, and not the owners of the project.
+Each document appears in the list as soon as it ends: what it is about, its summary, and the text next to the original. Who sees it depends on [your role](manage-a-project.md#the-three-roles), and the page says it before you upload anything:
+
+| You are | Who sees what you upload here |
+|---|---|
+| Owner or editor of a shared project | *Of the team*: all its owners and editors, who can also correct it and delete it. The consumers do not see it |
+| Consumer | Only you |
+| In your personal project | Only you |
+
+*Only mine* has what you attach in your chat, which nobody else sees.
 
 **What is doubtful is marked**, for you to check it: scanned pages, formulas, and tables that do not add up. The summary can be wrong too.
 

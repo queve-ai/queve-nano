@@ -71,5 +71,10 @@
   "Use the dark theme": "Usar el tema oscuro",
   "The service does not define «{0}».": "El servicio no define «{0}».",
   "This page could not be opened: {0}": "No se ha podido abrir esta página: {0}",
-  "Keys and people": "Claves y personas"
+  "Keys and people": "Claves y personas",
+  "Of the team": "Del equipo",
+  "What the other owners and editors of the project have made. You can see it and download it.": "Lo que han hecho los demás propietarios y editores del proyecto. Lo puedes ver y descargar.",
+  "The others have not made anything yet.": "Los demás aún no han hecho nada.",
+  "What you make here is also seen by the other owners and editors of the project, in «Jobs».": "Lo que hagas aquí lo ven también los demás propietarios y editores del proyecto, en «Trabajos».",
+  "Ordered by": "Encargado por"
 }

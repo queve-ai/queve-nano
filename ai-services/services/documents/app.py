@@ -70,7 +70,8 @@ def viewer_data(page: str, who: Identity, collection: Collection | None = None) 
 
 
 def boot(*, who: Identity, collection: Collection | None = None, project=None, page: str = "assistant",
-         mode: str = "page") -> dict:
+         mode: str = "page", team: Collection | None = None) -> dict:
+    """`team`: the documents of the team, that the page of «My documents» shows with them to who manages a shared project."""
     project = collection.project if collection is not None else project
     base = collection.get_absolute_url() if collection is not None else f"/p/{project.ref}/experts/"
     data = assistant_data(collection, who if mode == "page" else None) if collection is not None else None
@@ -78,7 +79,7 @@ def boot(*, who: Identity, collection: Collection | None = None, project=None, p
         "mode": mode, "csrf": "", "base": base, "page": page,
         # The collection with its kind, which chooses the root of the app (docs/design/documents.md, 3.9),
         # and the same by its name of before, while the app and the tests move to it.
-        "collection": ({**data, "kind": collection.kind, **_mine(collection), **_notebook(collection, who)}
+        "collection": ({**data, "kind": collection.kind, **_mine(collection, team), **_notebook(collection, who)}
                        if data is not None else None),
         "assistant": data,
         "project": project_ref(project),
@@ -123,14 +124,16 @@ def _errors_config() -> dict | None:
     return _shell().get("browser_errors")
 
 
-def _mine(collection: Collection) -> dict:
-    """«My documents»: whether its project offers the AI service «Documents», to order batches there."""
+def _mine(collection: Collection, team: Collection | None = None) -> dict:
+    """«My documents»: whether its project offers the AI service «Documents», to order batches there, and where those of the
+    team are, if the person sees them."""
     if collection.kind != Collection.Kind.MY_DOCUMENTS:
         return {}
     from . import governance
 
     return {"batches": features.enabled("jobs_documents")
-            and governance.offers(collection.project, governance.DOCUMENTS)}
+            and governance.offers(collection.project, governance.DOCUMENTS),
+            **({"team": {"id": team.slug, "base": team.get_absolute_url()}} if team is not None else {})}
 
 
 def _notebook(collection: Collection, who: Identity) -> dict:

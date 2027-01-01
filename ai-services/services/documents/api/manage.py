@@ -21,7 +21,7 @@ from ..apitools import errors_json
 from queve_service import features
 
 from .. import changes, governance, ingest, storage, textproc
-from ..access import by_member, can_manage, managed_q, member_bytes, usable_ids
+from ..access import by_member, can_manage, managed_q, member_bytes, rules, usable_ids
 from ..forms import (CollectionForm, DocumentForm, ImportForm, NotebookForm, PasteForm, ReplaceForm, ReviewForm,
                      UploadForm, clean_folder)
 from ..models import Collection, DocumentVersion, Scope
@@ -294,8 +294,11 @@ def order_view(request, expert: str):
 @endpoint(POST="experts:write")
 def copy_view(request, expert: str):
     """Documents of another collection of the project that who calls manages (their «My documents», another
-    expert), copied with their conversion, without converting them again (docs/design/documents-service.md, 6)."""
+    expert), copied with their conversion, without converting them again (docs/design/documents-service.md, 6). Never to those
+    of the team: what somebody attached in their chat would be there as what was converted for all."""
     target = managed_expert(request, expert, change=True)
+    if rules(target).managers:
+        raise ApiError(403, t("The documents of the team only come from its batches."), "forbidden")
     require_service(target.project, service_of(target))
     data = body(request)
     check_keys(data, ("from", "documents"))

@@ -390,6 +390,8 @@ export interface components {
             };
             /** @description The batch that it came from, or empty. */
             batch?: string;
+            /** @description Only of a document of the team: the name of who uploaded it, or empty if it is not known. */
+            uploaded_by?: string;
             /** @description Its header and its references, if they were extracted. */
             bibliography?: {
                 header?: components["schemas"]["Work"];
@@ -507,7 +509,7 @@ export interface components {
              * @description The kind of collection: `expert` through `experts/`; through `collections/`, also the notebooks of the caller.
              * @enum {string}
              */
-            kind: "expert" | "notebook" | "my_documents";
+            kind: "expert" | "notebook" | "my_documents" | "team_documents";
             name: string;
             description: string;
             project: {
@@ -655,7 +657,7 @@ export interface components {
                 /** @description Why it failed or was skipped. */
                 reason: string | null;
                 reused: boolean;
-                /** @description Its number in «My documents». */
+                /** @description Its number in «My documents», or in those of the team. */
                 my_document: number | null;
             }[];
         };
@@ -1045,7 +1047,7 @@ export interface components {
             collection: {
                 id: string;
                 /** @enum {string} */
-                kind: "expert" | "notebook" | "my_documents";
+                kind: "expert" | "notebook" | "my_documents" | "team_documents";
                 name: string;
                 url: string;
             };

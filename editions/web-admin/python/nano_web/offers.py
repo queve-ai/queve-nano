@@ -21,6 +21,28 @@ OFFERS = {
 }
 
 
+# What the keys of the consumers can use by the API, with the types of the models of the gateway.
+MODELS = {
+    "chat": ("chat", "classification"),
+    "search": ("embedding", "rerank"),
+    "image": ("image",),
+    "speech": ("speech",),
+    "transcription": ("transcription",),
+    "music": ("music",),
+    "video": ("video",),
+}
+
+
+def chosen_models(names: Iterable[str]) -> tuple[str, ...]:
+    given = set(names)
+    return tuple(name for name in MODELS if name in given)
+
+
+def types(names: Iterable[str]) -> list[str]:
+    """What is written in a key: see `catalogue.py`, in the gateway."""
+    return [kind for name in chosen_models(names) for kind in MODELS[name]]
+
+
 def chosen(names: Iterable[str]) -> tuple[str, ...]:
     """Without the ones that do not exist, and always in the same order."""
     given = set(names)

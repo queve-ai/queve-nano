@@ -90,9 +90,9 @@ def test_the_rules_of_each_kind():
     assert mine.available and mine.feature == "document_processor" and mine.service is None and mine.private and not mine.shared
     assert not mine.public and not mine.project_experts and mine.auto_publish and not mine.indexed and not mine.chat
     assert set(RULES) == set(Kind.values)
-    assert access.kinds() == [Kind.EXPERT, Kind.NOTEBOOK, Kind.MY_DOCUMENTS]
+    assert access.kinds() == [Kind.EXPERT, Kind.NOTEBOOK, Kind.MY_DOCUMENTS, Kind.TEAM_DOCUMENTS]
     assert access.kinds(project_experts=True) == [Kind.EXPERT]
-    assert access.kinds(public=True) == [Kind.EXPERT] and access.kinds(chat=False) == [Kind.MY_DOCUMENTS]
+    assert access.kinds(public=True) == [Kind.EXPERT] and access.kinds(chat=False) == [Kind.MY_DOCUMENTS, Kind.TEAM_DOCUMENTS]
 
 
 def test_my_documents_need_the_processor(settings):
@@ -102,7 +102,7 @@ def test_my_documents_need_the_processor(settings):
 
 def test_the_notebooks_need_their_feature(settings):
     feature_off(settings, "notebooks")
-    assert not RULES[Kind.NOTEBOOK].available and access.kinds() == [Kind.EXPERT, Kind.MY_DOCUMENTS]
+    assert not RULES[Kind.NOTEBOOK].available and access.kinds() == [Kind.EXPERT, Kind.MY_DOCUMENTS, Kind.TEAM_DOCUMENTS]
 
 
 def test_every_collection_until_now_is_an_expert(world, collection):

@@ -65,8 +65,14 @@ def options_from(params: dict, analyses: list[analysis.Analysis]) -> dict:
             "originals": flag(params, "originals", True), "keep": flag(params, "keep", True)}
 
 
+def destination(caller, team: bool):
+    """Where what is ordered is kept, if there is already something there: in the documents of the team, or in «My documents»."""
+    kept = access.team_documents if team else access.my_documents
+    return kept(caller.person, caller.project, create=False)
+
+
 def known_documents(mine) -> dict[str, Document]:
-    """The documents already in «My documents», by the fingerprint of their original."""
+    """The documents already in «My documents» (or in those of the team), by the fingerprint of their original."""
     if mine is None:
         return {}
     found = {}
@@ -140,8 +146,8 @@ def _offered(caller) -> None:
     key), and the type is on."""
     if not caller.offers(governance.DOCUMENTS):
         reason = "" if caller.api else caller.project.refusal(governance.DOCUMENTS)
-        raise JobError(reason or (t("Your project does not offer the service «Documents» through the API.") if caller.api else
-                                  t("Your project does not offer the service «Documents».")), "service_not_allowed", 403)
+        raise JobError(reason or (t("You cannot use «Documents» in this project through the API. An owner can allow it.") if caller.api else
+                                  t("You cannot use «Documents» in this project. An owner can allow it.")), "service_not_allowed", 403)
     if not (features.enabled("jobs") and features.enabled("jobs_documents")):
         raise JobError(t("This type of job is not available in this service."), "unsupported_type", 404)
 
@@ -193,7 +199,9 @@ def _create(caller, files: list[tuple], params: dict, folder: Path, estimate_onl
                        "too_large", 413)
     analyses = [analysis.analyse(name, path) for name, path in items]
     opts = options_from(params, analyses)
-    mine = access.my_documents(caller.person, caller.project, create=False)
+    # What an owner or an editor converts in a shared project is of the team; what anybody attaches in their chat, never.
+    team = params.get("origin") != "chat" and access.of_the_team(caller.person, caller.project)
+    mine = destination(caller, team)
     known, seen, rows = known_documents(mine), {}, []
     for n, a in enumerate(analyses, start=1):
         row = {"n": n, **a.as_dict(), "reading": _reading(a, opts["reading"]), "status": "new"}
@@ -210,7 +218,7 @@ def _create(caller, files: list[tuple], params: dict, folder: Path, estimate_onl
         _only_pages(rows[0], str(params["pages"]))
     label = t(" (from the chat)") if params.get("origin") == "chat" else ""
     return _order(caller, rows, [path for _, path in items], opts, estimate_only=estimate_only,
-                  now=flag(params, "now", False), label=label, sources=sources)
+                  now=flag(params, "now", False), label=label, sources=sources, team=team)
 
 
 def _only_pages(row: dict, pages: str) -> None:
@@ -252,20 +260,24 @@ def again(caller, ids: list[int], params: dict, mode: str, *, estimate_only: boo
     _offered(caller)
     if mode not in AGAIN:
         raise JobError(t("What is repeated is «rebuild», «repeat» or «ai»."), "invalid_options")
-    mine = access.my_documents(caller.person, caller.project, create=False)
-    found = {d.pk: d for d in (mine.documents.filter(pk__in=ids, current_version__isnull=False)
-                               .select_related("current_version") if mine is not None else [])}
-    documents = [found[i] for i in dict.fromkeys(ids) if i in found]
+    found = {d.pk: (d, team) for team in (True, False) if (kept := destination(caller, team)) is not None
+             for d in kept.documents.filter(pk__in=ids, current_version__isnull=False).select_related("current_version")}
+    documents = [found[i][0] for i in dict.fromkeys(ids) if i in found]
+    # What comes out stays where they are: a batch is of the team or only of its person, never half and half.
+    teams = {team for _, team in found.values()}
+    if len(teams) > 1:
+        raise JobError(t("Some of those documents are of the team and others are only yours: order them separately."),
+                       "invalid_options")
     if not documents:
         raise JobError(t("None of those documents is in «My documents»."), "not_found", 404)
     if len(documents) > settings.JOBS_DOCUMENTS_MAX_FILES:
         raise JobError(t("They are {0} documents; the maximum is {1}.", len(documents), settings.JOBS_DOCUMENTS_MAX_FILES),
                        "too_many_files")
     with tempfile.TemporaryDirectory(prefix="documents-batch-") as folder:
-        return _again(caller, documents, params, mode, Path(folder), estimate_only)
+        return _again(caller, documents, params, mode, Path(folder), estimate_only, teams.pop())
 
 
-def _again(caller, documents: list, params: dict, mode: str, folder: Path, estimate_only: bool):
+def _again(caller, documents: list, params: dict, mode: str, folder: Path, estimate_only: bool, team: bool):
     rows, datas = [], []
     if mode == "repeat":
         for n, document in enumerate(documents, start=1):
@@ -288,16 +300,16 @@ def _again(caller, documents: list, params: dict, mode: str, folder: Path, estim
                          "sha256": version.original_sha256, "pages": version.pages, "problem": "",
                          "reading": "direct", "status": "reused", "my_document": document.pk})
             datas.append(b"")
-    return _order(caller, rows, datas, opts, estimate_only=estimate_only, label=t(AGAIN[mode]))
+    return _order(caller, rows, datas, opts, estimate_only=estimate_only, label=t(AGAIN[mode]), team=team)
 
 
 def _order(caller, rows: list[dict], datas: list, opts: dict, *, estimate_only: bool, label: str = "",
-           now: bool = False, sources: list | None = None):
+           now: bool = False, sources: list | None = None, team: bool = False):
     """The estimate of a batch and, if it is ordered, its job: its inputs, its first parts and, while it is prepared
     (before anything of it runs), what is already done (taken as it is, or already in «My documents»). One new
     document can be asked «now» (3.3): before the queue, at the interactive price, and never with the quota
-    exhausted."""
-    mine = access.my_documents(caller.person, caller.project, create=False)
+    exhausted. `team`: what it converts is of the team, which its job says (its params) for who keeps it and who shows it."""
+    mine = destination(caller, team)
     new = [r for r in rows if r["status"] == "new"]
     pages = sum(r["pages"] for r in new)
     if pages > settings.JOBS_DOCUMENTS_MAX_PAGES:
@@ -322,9 +334,11 @@ def _order(caller, rows: list[dict], datas: list, opts: dict, *, estimate_only: 
     if not new and not any(r["status"] == "reused" for r in rows):
         raise JobError(t("No document of the batch can be read."), "nothing_to_do")
     if opts["keep"] and not space["fits"]:
-        raise JobError(t("The batch does not fit in «My documents» ({0} of {1} MB used; it needs about {2} MB). Delete old "
-                         "documents or choose «Do not keep».", space['used_mb'], space['limit_mb'], space['needed_mb']),
-                       "limit_reached", 409)
+        room = space["used_mb"], space["limit_mb"], space["needed_mb"]
+        raise JobError(t("The batch does not fit in the documents of the team ({0} of {1} MB used; it needs about {2} MB). Delete "
+                         "old documents or choose «Do not keep».", *room) if team else
+                       t("The batch does not fit in «My documents» ({0} of {1} MB used; it needs about {2} MB). Delete old "
+                         "documents or choose «Do not keep».", *room), "limit_reached", 409)
     when = timezone.localtime()
     label = label or (t(" (now)") if now else "")
     inputs = {}
@@ -353,7 +367,7 @@ def _order(caller, rows: list[dict], datas: list, opts: dict, *, estimate_only: 
         return governance.jobs().create(
             caller, TYPE, title=(t("Batch of {0} document of {1}", len(rows), day(when)) if len(rows) == 1 else
                                  t("Batch of {0} documents of {1}", len(rows), day(when))) + label,
-            params={"options": opts, "documents": rows}, parts=specs, estimate=estimate_parts(rows, opts),
+            params={"options": opts, "documents": rows, "team": team}, parts=specs, estimate=estimate_parts(rows, opts),
             inputs=inputs, metadata={"batch": t("Batch of {0}", moment(when)), "date": f"{when:%Y-%m-%d}",
                                      "documents": {}}, now=now, models=models, prepare=prepare)
     except JobRefused as e:

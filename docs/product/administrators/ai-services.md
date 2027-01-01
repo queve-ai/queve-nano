@@ -220,7 +220,7 @@ The copy also has the `.env`, with the secret that opens the keys: protect it.
 | What | How long |
 |---|---|
 | The experts and the notebooks | Until somebody deletes them |
-| *My documents* | 30 days from the last use, and 200 MB for each person in each project |
+| The documents that are converted | 30 days from the last use, and 200 MB for each person in each project. The ones of the team of a project, 200 MB for all of them |
 | The results of the jobs, and their files | 7 days, and 5 GB for each person in each project |
 | The conversations of the chat of the projects, and their files | 90 days from the last use |
 

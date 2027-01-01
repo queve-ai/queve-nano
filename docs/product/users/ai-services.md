@@ -54,6 +54,7 @@ Some things take minutes or hours, such as a long recording, many documents or a
 
 They are in *Jobs*, at the top. Open one to see how it goes, download the result, or cancel it.
 
+- **In a shared project, the owners and the editors see the images, the audio, the videos and the batches of documents of each other**, in *Of the team*. They can download them, and only who ordered a job can delete it. They do not see what the consumers make, nor what anybody writes in a chat.
 - **Nobody tells you when it ends**: the platform does not send emails. Look in *Jobs*.
 - **The result is kept for 7 days.** Download it before.
 - *Cancel the job* stops it. What had already been asked of the models is paid.

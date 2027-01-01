@@ -84,6 +84,7 @@ ACCEPTS = {
     "aimage_edit": {"image"},
     "avideo_generation": {"video"},
 }
+REFUSAL = "The owners of this project do not let this key use the models of the type {}."
 # The engine does not receive the priority of these ones, so nobody gives way.
 NO_PRIORITY = {"rerank", "classification", "speech", "music", "image", "video"}
 
@@ -182,7 +183,8 @@ async def catalogue(request: Request) -> JSONResponse:
             key = await gateway.get("/api/v1/key")
             if key.status_code == UNAUTHORIZED:
                 return JSONResponse(key.json(), UNAUTHORIZED)
-            project = key.raise_for_status().json()["data"]["project"] or {}
+            described = key.raise_for_status().json()["data"]
+            project, types = described["project"] or {}, described.get("types")
             # LiteLLM decides which ones, with the aliases, and without the hidden ones.
             answer = (await gateway.get("/v1/models")).raise_for_status()
     except httpx.HTTPError:
@@ -199,7 +201,10 @@ async def catalogue(request: Request) -> JSONResponse:
         deployments = [item for item in everything if item["model_name"] == exact]
         if deployments := await usable(exact, deployments, project):
             found.append(describe(name, exact, deployments))
-    return JSONResponse({"data": found})
+    # The ones that the key cannot use are not for who has it.
+    return JSONResponse(
+        {"data": [m for m in found if types is None or (m["type"] or "chat") in types]}
+    )
 
 
 def type_of(info: Row) -> str | None:
@@ -207,7 +212,44 @@ def type_of(info: Row) -> str | None:
     return info.get("type") or TYPES.get(info.get("mode") or "")
 
 
+def kind_of(name: str) -> str | None:
+    """The type of a model, by the name that is asked. Nothing, if it does not exist."""
+    router = proxy_server.llm_router
+    if router is None:
+        return None
+    alias = (router.model_group_alias or {}).get(name)
+    exact = (alias["model"] if isinstance(alias, dict) else alias) or name
+    infos = [item.get("model_info") or {} for item in router.get_model_list(model_name=exact) or []]
+    return next((kind for kind in map(type_of, infos) if kind), "chat") if infos else None
+
+
+def names(data: Row) -> set[str]:
+    """The model of a request, and the ones that it asks for if that one fails."""
+    found = [data.get("model")]
+    for other in data.get("fallbacks") or []:
+        found += [other.get("model"), *other] if isinstance(other, dict) else [other]
+    return {name for name in found if isinstance(name, str)}
+
+
 class RightType(CustomLogger):
+    """A key can say the types of model that it can use: `types`, in its metadata. The Web admin
+    edition writes them in the ones of the consumers of a project, as its owners choose. LiteLLM can
+    limit a key to some models, but not to the ones of a type, which change with each machine."""
+
+    async def async_pre_call_hook(
+        self,
+        user_api_key_dict: Any,
+        cache: Any,  # noqa: ARG002
+        data: Row,
+        call_type: str,  # noqa: ARG002
+    ) -> Row:
+        types = (user_api_key_dict.metadata or {}).get("types")
+        if types is not None:
+            for name in names(data):
+                if (kind := kind_of(name)) and kind not in types:
+                    raise HTTPException(403, {"error": REFUSAL.format(kind)})
+        return data
+
     async def async_pre_call_deployment_hook(self, kwargs: Row, call_type: Any) -> Row:
         kind = type_of(kwargs.get("model_info") or {})
         accepted = ACCEPTS.get(getattr(call_type, "value", call_type))

@@ -73,6 +73,12 @@ MIGRATIONS = (
         PRIMARY KEY (project, person)
     );
     """,
+    """
+    -- What their keys can use: see `offers.py`. Who already had them keeps what they used.
+    ALTER TABLE consumers ADD models text[] NOT NULL DEFAULT '{}';
+    UPDATE consumers SET models =
+        '{chat,search,image,speech,transcription,music,video}' WHERE have_keys;
+    """,
 )
 
 PART = Part(

@@ -17,7 +17,7 @@ from .document import converted, formats_done, join_stretches, summarised
 from .order import again, create, flag, ids_of, remaining_of
 from .references import doi_done, references_ready, start_followup
 from .result import counts, own_batch, reason_of, table, write_zip, zip_name
-from .state import JobError, part_output, read_file, result_dir, state_of
+from .state import JobError, of_team, part_output, read_file, result_dir, state_of
 
 log = logging.getLogger("documents.batch")
 
@@ -83,9 +83,9 @@ class Documents(Bridge):
         return result
 
     def summary(self, job) -> dict:
-        """How many documents, ended, with doubts and failed, its folder in «My documents», and the batch of the DOI
-        that follows it or that it follows."""
-        return {"documents": counts(job), "folder": job.metadata.get("batch", ""), "followup": job.metadata.get("followup"),
+        """How many documents, ended, with doubts and failed, its folder in «My documents», the batch of the DOI
+        that follows it or that it follows, and whether what it converts is of the team."""
+        return {"documents": counts(job), "team": of_team(job), "folder": job.metadata.get("batch", ""), "followup": job.metadata.get("followup"),
                 "followup_of": job.params.get("options", {}).get("followup_of")}
 
     def partial(self, job):

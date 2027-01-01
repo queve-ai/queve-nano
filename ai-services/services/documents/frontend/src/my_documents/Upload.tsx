@@ -23,7 +23,8 @@ function what(row: EstimateRow): string {
 const STATUS: Record<string, string> = { new: t("new"), reused: t("already converted"), duplicate: t("duplicate"), skipped: t("it will be left out") };
 const READING: Record<string, string> = { full: t("full"), fast: t("quick"), direct: t("as it is") };
 
-export function Upload({ onOrdered }: { onOrdered: (batch: Batch) => void }) {
+/** `team`: what is uploaded is of the team, and it is said before choosing the files. */
+export function Upload({ team = false, onOrdered }: { team?: boolean; onOrdered: (batch: Batch) => void }) {
   const priced = useApp().boot.priced !== false;
   const [files, setFiles] = useState<File[]>([]);
   const [options, setOptions] = useState<Options>(DEFAULTS);
@@ -97,6 +98,9 @@ export function Upload({ onOrdered }: { onOrdered: (batch: Batch) => void }) {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-lg font-semibold">{t("Upload documents")}</h1>
+      {team ? (
+        <Notice tone="info">{t("What you upload here is of the team: every owner and editor of the project can see it, correct it and delete it. The consumers do not see it.")}</Notice>
+      ) : null}
       <div
         onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
@@ -174,7 +178,8 @@ export function Upload({ onOrdered }: { onOrdered: (batch: Batch) => void }) {
               </fieldset>
               <fieldset className="flex flex-col gap-1"><legend className="mb-1 font-medium">{t("Result")}</legend>
                 {box("originals", t("Include the originals in the ZIP"))}
-                {box("keep", t("Keep in «My documents» for 30 days (about {0} MB of your {1} MB)", found.space.needed_mb, found.space.limit_mb))}
+                {box("keep", team ? t("Keep in the documents of the team for 30 days (about {0} MB of their {1} MB)", found.space.needed_mb, found.space.limit_mb)
+                  : t("Keep in «My documents» for 30 days (about {0} MB of your {1} MB)", found.space.needed_mb, found.space.limit_mb))}
               </fieldset>
             </div>
           </Section>
@@ -184,7 +189,9 @@ export function Upload({ onOrdered }: { onOrdered: (batch: Batch) => void }) {
             {priced && shareOfRemaining(found.estimated_cost, found.remaining) ? `, ${shareOfRemaining(found.estimated_cost, found.remaining)}` : ""}
           </p>
           {options.keep && !found.space.fits ? (
-            <Notice tone="warn">{t("It does not fit in «My documents» ({0} of {1} MB used). Delete old documents, or clear «Keep».", found.space.used_mb, found.space.limit_mb)}</Notice>
+            <Notice tone="warn">{team
+              ? t("It does not fit in the documents of the team ({0} of {1} MB used). Delete old documents, or clear «Keep».", found.space.used_mb, found.space.limit_mb)
+              : t("It does not fit in «My documents» ({0} of {1} MB used). Delete old documents, or clear «Keep».", found.space.used_mb, found.space.limit_mb)}</Notice>
           ) : null}
           {found.documents.some((d) => d.reading === "fast" && d.status === "new") ? (
             <Notice tone="info">{t("The reading can be wrong in formulas and tables: what is doubtful will be marked in the result, for you to check it.")}</Notice>

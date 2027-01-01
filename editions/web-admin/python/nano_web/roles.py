@@ -34,6 +34,7 @@ class Place:
     email: str
     role: Role
     credit: float | None  # of each week. Without it, the one of the project for its consumers
+    by_rule: bool = False  # they joined an open project by themselves: see `opening.py`
 
     @property
     def manages(self) -> bool:
@@ -47,6 +48,7 @@ class Rules:
     credit: float | None = None
     have_keys: bool = False
     services: tuple[str, ...] = ()  # of the ones of `offers.py`
+    models: tuple[str, ...] = ()  # the ones of their keys, also of `offers.py`
     open: tuple[str, ...] = ()  # who joins by themselves. Only the administrator changes it
 
     def limit(self, place: Place) -> float | None:
@@ -64,7 +66,14 @@ def payer(project: str, person: str) -> str:
 
 
 def place(row: DictRow) -> Place:
-    return Place(row["project"], row["person"], row["email"], Role(row["role"]), row["credit"])
+    return Place(
+        row["project"],
+        row["person"],
+        row["email"],
+        Role(row["role"]),
+        row["credit"],
+        row["by_rule"],
+    )
 
 
 async def find(pool: Pool, project: str, person: str) -> Place | None:
@@ -118,23 +127,40 @@ async def rules(pool: Pool, project: str) -> Rules:
         row = await rows.fetchone()
     if not row:
         return Rules()
-    return Rules(row["credit"], row["have_keys"], tuple(row["services"]), tuple(row["open"]))
+    return Rules(
+        row["credit"],
+        row["have_keys"],
+        tuple(row["services"]),
+        tuple(row["models"]),
+        tuple(row["open"]),
+    )
 
 
-async def search(
-    pool: Pool, project: str, text: str, most: int, skip: int
+async def search(  # noqa: PLR0913
+    pool: Pool, project: str, text: str, most: int, skip: int, *, everybody: bool = False
 ) -> tuple[list[Place], int]:
-    """Those whose email has a text, and how many there are."""
+    """Those whose email has a text, and how many there are. Without who joined an open project by
+    themselves, unless it is for the administrator: its owners do not know who they are."""
     async with pool.connection() as connection:
         rows = await connection.execute(
             "SELECT *, count(*) OVER () AS total FROM places"
-            " WHERE project = %s AND strpos(email, %s) > 0"
+            " WHERE project = %s AND strpos(email, %s) > 0 AND (%s OR NOT by_rule)"
             " ORDER BY array_position(ARRAY['owner', 'editor', 'consumer'], role), email"
             " LIMIT %s OFFSET %s",
-            (project, text.lower(), most, skip),
+            (project, text.lower(), everybody, most, skip),
         )
         found = [row async for row in rows]
     return [place(row) for row in found], found[0]["total"] if found else 0
+
+
+async def joined(pool: Pool, project: str) -> int:
+    """How many people have joined it by themselves."""
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT count(*) AS people FROM places WHERE project = %s AND by_rule", (project,)
+        )
+        row = await rows.fetchone()
+    return int(row["people"]) if row else 0
 
 
 async def lock(connection: Connection, project: str) -> None:
@@ -204,10 +230,12 @@ async def leave_out(pool: Pool, project: str, person: str) -> None:
 async def set_rules(pool: Pool, project: str, new: Rules) -> None:
     async with pool.connection() as connection:
         await connection.execute(
-            "INSERT INTO consumers (project, credit, have_keys, services) VALUES (%s, %s, %s, %s)"
+            "INSERT INTO consumers (project, credit, have_keys, services, models)"
+            " VALUES (%s, %s, %s, %s, %s)"
             " ON CONFLICT (project) DO UPDATE SET credit = excluded.credit,"
-            " have_keys = excluded.have_keys, services = excluded.services",
-            (project, new.credit, new.have_keys, list(new.services)),
+            " have_keys = excluded.have_keys, services = excluded.services,"
+            " models = excluded.models",
+            (project, new.credit, new.have_keys, list(new.services), list(new.models)),
         )
 
 

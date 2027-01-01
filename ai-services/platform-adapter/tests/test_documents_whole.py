@@ -267,6 +267,7 @@ def test_a_batch_is_estimated_converted_and_summarised(place, eva):
     assert made.status_code == 201, made.text
     done = until(lambda: eva.api.get(f"{JOBS}/{made.json()['id']}").json(), lambda j: j["status"] in ("completed", "failed"))
     assert done["status"] == "completed", done["error"]
+    assert eva.browser.get(f"/frame/jobs/{done['id']}").json()["team"] is True
     chats = [key for path, key, _ in people.bodies if path == "/v1/chat/completions"]
     assert chats and all(people.who(key) == {"user_id": SUBJECT, "team_id": "humanities"} for key in chats)
 
@@ -284,6 +285,7 @@ def test_the_window_of_the_chat_reads_a_document_whole(eva):
     assert made.status_code == 201, made.text
     done = until(lambda: eva.api.get(f"{window}/batches/{made.json()['id']}").json(), lambda j: j["status"] in ("completed", "failed"))
     assert done["status"] == "completed" and done["document"], done
+    assert eva.browser.get(f"/frame/jobs/{made.json()['id']}").json()["team"] is False      # though she owns the project, it is only hers
     read = eva.api.get(f"{window}/docs/{done['document']}?budget=20000&images=0").json()
     assert read["name"].endswith(".md") and "texto leído con la lectura completa" in read["markdown"] and "Bases del premio" in read["markdown"], read
 

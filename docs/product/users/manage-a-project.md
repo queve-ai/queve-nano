@@ -32,7 +32,7 @@ sign in.
 
 The platform does not send emails: tell them the address.
 
-An administrator can also [open a project](../administrators/projects.md#let-people-join-by-themselves), for example to everybody with an email of your organization. They join by themselves, as consumers.
+An administrator can also [open a project](../administrators/projects.md#let-people-join-by-themselves), for example to everybody with an email of your organization. Each one joins by themselves, as a consumer, the first time that they use it. In *People* you see how many have joined, and not who they are; their spend is in the one of the project. To take somebody out, write their email: they will not be able to use it again.
 
 To change the role of somebody, press *Change* next to them.
 
@@ -48,20 +48,22 @@ Without limits, anybody can spend all that is left of the project, and then it s
 
 The limit counts all that the person spends in this project, with any key. The spend is counted after each answer, so a few requests can pass it.
 
-## Keys for the consumers
-
-The consumers cannot create keys, unless you turn it on in *For all the consumers*. It is useful, for example, in a programming course.
-
-If you turn it off, the keys that they had in this project are deleted at once.
-
 ## What the consumers can use
 
-If the platform has [AI services](ai-services.md), the consumers only use what somebody of the team has shared with the project: its experts and its notebooks. That is enough, for example, for the students of a course.
+Choose it in *For all the consumers*. There are two lists, and one does not depend on the other.
 
-To let them use more, turn it on in *For all the consumers*: the chat of the project, *Documents*, images, speech and the others. What is off, they neither see nor can use, also from a program.
+**AI services that they can use**, on their pages, if the platform has [them](ai-services.md). The experts and the notebooks that somebody of the team has shared with the project are always there, which is enough, for example, for the students of a course. The rest is off until you turn it on: the chat of the project, *Documents*, images, speech and the others.
 
-- It counts from that moment, also when you turn it off.
-- In their personal project they have all the services, with their own credits. If you close an expert during an exam, they still have that chat.
+**Models by the API**, for their programs, such as in a programming course:
+
+1. Turn on *They can create keys*.
+2. Choose what the keys can use: chat and text, search in documents, images, speech, transcription, music or video.
+
+With a key they can also use the services that you have allowed and that have an API. **With the chat by the API, anybody can make their own chat**, also if the one of the web is off.
+
+- What you choose counts at once, also for the keys that they already have. If you turn off *They can create keys*, those are deleted.
+- What is off, they neither see nor can use.
+- In their personal project they have everything, with their own credits. If you close an expert during an exam, they still have that chat.
 
 ## Remove somebody
 

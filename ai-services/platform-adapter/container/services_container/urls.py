@@ -31,6 +31,7 @@ urlpatterns = [
     path("frame/jobs/<str:job>/cancel", jobs.cancel),
     path("frame/jobs/<str:job>/go-on", jobs.go_on),
     path("frame/jobs/<str:job>/delete", jobs.delete),
+    path("frame/jobs/<str:job>/result", jobs.result),
     path("frame/jobs/<str:job>/images/<int:n>", jobs.image),
     # Where @queve/ui-kit asks it (contextToken.ts), as in queve.
     path("api/queve/v1/me/context-token", views.context_token),

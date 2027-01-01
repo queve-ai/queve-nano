@@ -278,10 +278,14 @@ async def own_projects(
     if not people.is_complete(settings, metadata):
         await people.welcome(gateway, settings, person)
     await people.accept(gateway, request.app.state.pool, person)
-    await opening.enter(settings, gateway, request.app.state.pool, person)
+    await opening.leave(settings, gateway, request.app.state.pool, person)
     teams, own_keys, mine = await projects_of(
         gateway, request.app.state.pool, person.id, service=caller.service
     )
+    if caller.service:
+        offered = await opening.offered(settings, request.app.state.pool, person)
+        found = await asyncio.gather(*(gateway.team(project) for project in offered))
+        teams, mine = [*teams, *(team for team in found if team)], {**mine, **offered}
     if caller.own_project and not spendable(caller, person.id, teams):
         await people.join(gateway, caller.application, person.id)
         log.info("Person %s: uses the application %s", person.id, caller.application)
@@ -352,6 +356,8 @@ async def give_key(request: Request) -> Response:
     settings, project = request.app.state.settings, request.path_params["project"]
     async with administer(settings) as gateway:
         previous = await find_keys(request, gateway, caller, person)
+        if project in await opening.offered(settings, request.app.state.pool, person):
+            await opening.join(gateway, request.app.state.pool, project, person)
         created = await keys.create(
             settings, person.id, project, caller.application, 1,
             # LiteLLM does not know who is in a shared one. It has been looked at above.

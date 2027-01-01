@@ -99,6 +99,9 @@ async def credit(request: Request) -> JSONResponse:
     # The one that is going to be exhausted first.
     remaining, limit, reset = min(left, key=lambda item: item[0], default=(None, None, None))
     data = {"label": key["key_alias"], "usage": key["spend"], "limit": limit}
+    # What it can use, if it is not all of its project: see catalogue.py.
+    if (types := (key["metadata"] or {}).get("types")) is not None:
+        data["types"] = types
     data["person"] = {"id": key["user_id"]} if key["user_id"] else None
     data["project"] = identity(project["team_info"], person) if project else None
     return JSONResponse({"data": {**data, "limit_remaining": remaining, "limit_reset": reset}})

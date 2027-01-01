@@ -6,7 +6,8 @@ documents a search may return are filtered here, before searching, never afterwa
 
 Each kind of collection has its rules, here and only here (RULES; docs/design/documents.md, 2.5): the experts;
 «My documents» of each person, with the processor of documents (FEATURE_DOCUMENT_PROCESSOR), which only their
-author uses and manages; and the notebooks, with FEATURE_NOTEBOOKS (docs/design/notebooks.md): a personal one, only
+author uses and manages; the documents of the team, one collection for each shared project, which only its owners and
+editors use and manage, while they are so (of_the_team); and the notebooks, with FEATURE_NOTEBOOKS (docs/design/notebooks.md): a personal one, only
 its author uses and manages it, as a member does their own experts; one of the project, which an owner shares, its
 members use and its owners manage, as an expert of the project.
 
@@ -45,6 +46,7 @@ class KindRules:
     auto_publish: bool       # each document is published when its conversion ends (the review, optional)
     indexed: bool            # its documents are indexed to search in them
     chat: bool               # it is asked
+    managers: bool = False   # of the project, and only its owners and editors read it and manage it: nobody else, not even the administration
 
     @property
     def available(self) -> bool:
@@ -60,6 +62,9 @@ RULES: dict[str, KindRules] = {
     # One for each person and project, created by itself at its first use (my_documents).
     Kind.MY_DOCUMENTS: KindRules(feature="document_processor", service=None, private=True, shared=False, public=False,
                                  project_experts=False, auto_publish=True, indexed=False, chat=False),
+    # One for each shared project, created by itself at its first use (team_documents).
+    Kind.TEAM_DOCUMENTS: KindRules(feature="document_processor", service=None, private=True, shared=False, public=False,
+                                   project_experts=False, auto_publish=True, indexed=False, chat=False, managers=True),
 }
 
 
@@ -102,6 +107,45 @@ class Identity:
                 self._projects &= {self.within}
         return self._projects
 
+    def team_ids(self) -> set[str]:
+        """Of those projects, the ones whose documents of the team the person reads. Only those that have any are asked about."""
+        found = Collection.objects.filter(kind__in=kinds(managers=True), project_id__in=self.project_ids())
+        return {pid for pid in found.values_list("project_id", flat=True).distinct() if of_the_team(self.user, pid)}
+
+
+def of_the_team(user, project) -> bool:
+    """Whether the person is now an owner or an editor of a shared project (both have the role `owner` here). By their role and
+    not by governance.can_manage, which is not of a key, and is of the administration."""
+    if not is_active_member(user, governance.as_project(project)):
+        return False
+    member = governance.member(user, project)
+    return member is not None and member.is_owner and not governance.as_project(project).personal
+
+
+def team_documents(user, project, *, create: bool = True) -> Collection | None:
+    """The documents of the team of a shared project, for one of its owners or editors. None for anybody else, and in a
+    personal project."""
+    return team_collection(project, create=create) if of_the_team(user, project) else None
+
+
+def team_collection(project, *, create: bool = True) -> Collection | None:
+    """The one collection of the team of a project, created at its first use. It is of nobody in particular (without an author),
+    so nothing of it goes with a person. Who may see it, its caller looks at it (team_documents)."""
+    from django.db import IntegrityError, transaction
+
+    if not RULES[Kind.TEAM_DOCUMENTS].available:
+        return None
+    theirs = {"project_id": governance.project_id(project), "kind": Kind.TEAM_DOCUMENTS}
+    found = Collection.objects.filter(**theirs).first()
+    if found is not None or not create:
+        return found
+    try:
+        with transaction.atomic(using=Collection.objects.db):
+            return Collection.objects.create(**theirs, scope=Scope.PROJECT, name=t("Documents of the team"),
+                                             model=settings.DOCUMENTS_DEFAULT_MODEL)
+    except IntegrityError:          # created meanwhile by another one of the team
+        return Collection.objects.get(**theirs)
+
 
 def my_documents(user, project, *, create: bool = True) -> Collection | None:
     """«My documents» of a person in a project: created at its first use, if the person is an active member and
@@ -130,6 +174,8 @@ def can_manage(user, collection: Collection) -> bool:
     owner stops being one, they keep using them but no longer manage them."""
     if not (user and user.is_authenticated) or not rules(collection).available:
         return False
+    if rules(collection).managers:
+        return of_the_team(user, collection.project)
     if rules(collection).private and rules(collection).service is None:
         # Created by itself for its person («My documents»): only they, while they are a member.
         return collection.created_by == user.username and is_active_member(user, collection.project)
@@ -173,7 +219,8 @@ def member_q(identity: Identity, prefix: str = "") -> Q:
     # What cannot be of the project («My documents») never goes to the project, whatever its scope says.
     return Q(**{f"{p}project_id__in": projects, f"{p}kind__in": kinds()}) & (
         Q(**{f"{p}scope": Scope.PROJECT, f"{p}kind__in": kinds(shared=True)})
-        | Q(**{f"{p}created_by": identity.user.username}))
+        | Q(**{f"{p}created_by": identity.user.username, f"{p}kind__in": kinds(managers=False)})
+        | Q(**{f"{p}kind__in": kinds(managers=True), f"{p}project_id__in": identity.team_ids()}))
 
 
 def is_member(identity: Identity, collection: Collection) -> bool:
@@ -181,6 +228,8 @@ def is_member(identity: Identity, collection: Collection) -> bool:
     inside their own limits): not as a visitor of what is public."""
     if identity.anonymous or collection.project_id not in identity.project_ids():
         return False
+    if rules(collection).managers:
+        return of_the_team(identity.user, collection.project)
     if collection.is_personal or not rules(collection).shared:
         return collection.created_by == identity.user.username
     return True
@@ -208,7 +257,7 @@ def readable_q(identity: Identity, prefix: str = "") -> Q:
     if not identity.anonymous:
         if identity.user.is_staff:
             # The administration reads everything but what is only of its author («My documents», a personal
-            # notebook): the notebooks of the project, as the experts of the project.
+            # notebook) or of the team: the notebooks of the project, as the experts of the project.
             q = (Q(**{f"{p}collection__kind__in": kinds(private=False)})
                  | Q(**{f"{p}collection__kind__in": kinds(shared=True), f"{p}collection__scope": Scope.PROJECT})
                  | member_q(identity, f"{p}collection__"))

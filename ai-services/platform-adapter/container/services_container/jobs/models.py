@@ -42,6 +42,7 @@ class Job(models.Model):
     type = models.CharField(max_length=60)
     project = models.CharField(max_length=10)
     subject = models.CharField(max_length=64)
+    team = models.BooleanField(default=False)           # the owners and the editors of its project see it too
     # How it was ordered: "key", by a program, whose key pays it (sealed here until it ends); "context", from a page.
     via = models.CharField(max_length=10)
     key = models.BinaryField(null=True)
@@ -63,7 +64,8 @@ class Job(models.Model):
     class Meta:
         ordering = ["-created_at", "-id"]
         indexes = [models.Index(fields=["subject", "project", "-created_at"], name="jobs_of_a_person"),
-                   models.Index(fields=["status"], name="jobs_by_status")]
+                   models.Index(fields=["status"], name="jobs_by_status"),
+                   models.Index(fields=["project", "-created_at"], name="jobs_of_a_team", condition=models.Q(team=True))]
         constraints = [models.UniqueConstraint(fields=["subject", "project", "type", "idempotency_key"], name="one_job_for_each_order")]
 
     @property

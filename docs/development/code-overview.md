@@ -14,7 +14,7 @@ installs, adapts or makes a fork of a smaller edition **has less code to maintai
 Some 148 lines more, in `editions/ai-services`
 
 📊 **[Web admin edition](#the-web-admin-edition)**
-Some 3,600 lines more, in `editions/web-admin`
+Some 3,900 lines more, in `editions/web-admin`
 
 🔌 **[Models API edition](#the-models-api-edition)**
 Some 4,700 lines, in `editions/models-api`
@@ -257,9 +257,9 @@ Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-
 | Personal quota, and blocking who leaves | 229 | 26 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
 | Page of projects and keys | 922 | 428 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 908 | 0 | It works the same, without the look of queve |
-| Owners who manage their project | 737 | 342 | An administrator adds and removes everybody, and changes their limits |
+| Owners who manage their project | 1000 | 342 | An administrator adds and removes everybody, and changes their limits |
 | Applications that spend for people | 817 | 513 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
-| **Total** | **3620** | **1309** | |
+| **Total** | **3883** | **1309** | |
 
 The design is the largest file of the project. The personal quota is also tested with the projects.
 

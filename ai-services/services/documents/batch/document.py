@@ -16,7 +16,7 @@ from .. import access, db, governance, ingest, processor, prompts, storage, text
 from ..models import Document, DocumentVersion
 from ..texts import t
 from .references import apply_bibliography, ask_doi, references_part, references_ready
-from .state import FORMATS, folder_of, name_in_job, original_name, read_file, result_dir, rows_of, state_of, write_file
+from .state import FORMATS, folder_of, name_in_job, of_team, original_name, read_file, result_dir, rows_of, state_of, write_file
 
 PAGE_BREAK = textproc.PAGE_BREAK
 
@@ -117,12 +117,16 @@ def formats_done(job, n: int, output: bytes) -> None:
 
 def keep(job, row: dict, state: dict, data: dict, md: str, figures: list[dict], doubts: list[dict], base: str,
          title: str) -> None:
-    """The document in «My documents»: its original, its conversion with its figures, published without an index;
+    """The document in «My documents», or in those of the team: its original, its conversion with its figures, published without an index;
     if it does not fit there, only in the ZIP, and the table says why."""
     person, project = governance.person_and_project(job)
-    collection = access.my_documents(person, project) if project is not None and person is not None else None
+    collection = None
+    if project is not None and person is not None:
+        # What was ordered for the team is of the team, whatever its person is now.
+        collection = access.team_collection(project) if of_team(job) else access.my_documents(person, project)
     if collection is None:
-        state["keep_error"] = t("«My documents» is not available.")
+        state["keep_error"] = (t("The documents of the team are not available.") if of_team(job) else
+                               t("«My documents» is not available."))
         return
     try:
         ingest.check_file(row["name"], row.get("size") or 0)       # before it is read whole
@@ -164,7 +168,8 @@ def reuse(job, row: dict) -> list[PartSpec]:
     document = Document.objects.filter(pk=row["my_document"]).select_related("current_version").first()
     version = document.current_version if document is not None else None
     if version is None:
-        state.update(status="failed", error=t("It is no longer in «My documents»."))
+        state.update(status="failed", error=t("It is no longer in the documents of the team.") if of_team(job) else
+                     t("It is no longer in «My documents»."))
         return []
     document.touch()
     folder = folder_of(row["n"], document.title)

@@ -4,7 +4,7 @@ import asyncio
 import logging
 import zlib
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -224,15 +224,18 @@ async def create_key(request: Request) -> Response:
         raise HTTPException(422)
     project = request.path_params["project"]
     settings, shared = request.app.state.settings, not project.startswith(people.PERSONAL)
+    limited: dict[str, list[str]] = {}
     if shared:
         # LiteLLM does not know who is in it.
         place = await roles.find(request.app.state.pool, project, person["id"])
         rules = await roles.rules(request.app.state.pool, project)
         if not place or not rules.can_have_keys(place.role):
             raise HTTPException(404)
+        if place.role is roles.Role.CONSUMER:
+            limited = {"types": offers.types(rules.models)}
     try:
         created = await keys.create(
-            settings, person["id"], project, name, int(days), as_administrator=shared
+            settings, person["id"], project, name, int(days), as_administrator=shared, **limited
         )
     except httpx2.HTTPStatusError as problem:
         raise rejection(problem) from problem
@@ -283,7 +286,8 @@ async def own_project(request: Request) -> session.Data:
 async def find_member(request: Request) -> roles.Place:
     project, member = request.path_params["project"], request.path_params["member"]
     found = await roles.find(request.app.state.pool, project, member)
-    if not found:
+    # Its owners do not know who has joined an open project by themselves.
+    if not found or found.by_rule:
         raise HTTPException(404)
     return found
 
@@ -329,7 +333,8 @@ async def show_members(request: Request, wrong: list[str] | None = None) -> Resp
         request, "members.html", project, status=422 if wrong else 200, wrong=wrong or [],
         found=page, search=search, rules=await roles.rules(pool, project),
         days=members.INVITATION_DAYS, roles=list(roles.Role),
-        offered=request.app.state.settings.offered,
+        offered=request.app.state.settings.offered, models=list(offers.MODELS),
+        joined=await roles.joined(pool, project), left_out="left_out" in request.query_params,
         invitations=await members.invitations(pool, project),
     )  # fmt: skip
 
@@ -351,9 +356,22 @@ async def set_consumers(request: Request) -> Response:
     person, form = await own_project(request), await request.form()
     services = offers.chosen(str(name) for name in form.getlist("services"))
     rules = roles.Rules(read_credit(form), form.get("have_keys") == "yes", services)
+    rules = replace(
+        rules, models=offers.chosen_models(str(name) for name in form.getlist("models"))
+    )
     state, project = request.app.state, request.path_params["project"]
     await members.set_rules(state.settings, state.pool, project, rules, person["id"])
     return to_members(request)
+
+
+async def leave_out(request: Request) -> Response:
+    signed_in(request)
+    person, form = await own_project(request), await request.form()
+    good, _ = members.split_emails(str(form.get("email", "")))
+    state, project = request.app.state, request.path_params["project"]
+    for email in good[:1]:
+        await members.leave_out(state.settings, state.pool, project, email, person["id"])
+    return RedirectResponse(f"{session.HOME}/projects/{project}/members?left_out=1", 303)
 
 
 async def cancel_invitation(request: Request) -> Response:
@@ -435,7 +453,7 @@ async def callback(request: Request) -> Response:
     async with administer(settings) as gateway:
         await people.welcome(gateway, settings, person)
         await people.accept(gateway, request.app.state.pool, person)
-        await opening.enter(settings, gateway, request.app.state.pool, person)
+        await opening.leave(settings, gateway, request.app.state.pool, person)
     return response
 
 
@@ -484,6 +502,7 @@ ROUTES = [
     Route(f"{PROJECT}/members", guarded(show_members)),
     Route(f"{PROJECT}/members", guarded(add_members), methods=["POST"]),
     Route(f"{PROJECT}/consumers", guarded(set_consumers), methods=["POST"]),
+    Route(f"{PROJECT}/left-out", guarded(leave_out), methods=["POST"]),
     Route(f"{PROJECT}/delete", guarded(ask_delete)),
     Route(f"{PROJECT}/delete", guarded(delete_project), methods=["POST"]),
     Route(f"{PROJECT}/cancel", guarded(cancel_invitation), methods=["POST"]),

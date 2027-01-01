@@ -50,9 +50,16 @@ export interface NotebookBoot {
   studio: boolean;
 }
 
+/** The documents of the team of a shared project: their collection in the API and the address of their pages. */
+export interface TeamBoot {
+  id: string;
+  base: string;
+}
+
 /** The collection of the page, with its kind. «My documents» says whether its project offers the AI service
- *  «Documents», to order batches there; a notebook, what is its own. */
-export type BootCollection = Assistant & { kind: CollectionKind; batches?: boolean; notebook?: NotebookBoot };
+ *  «Documents», to order batches there, and where those of the team are, only to an owner or an editor of a shared
+ *  project; a notebook, what is its own. */
+export type BootCollection = Assistant & { kind: CollectionKind; batches?: boolean; team?: TeamBoot; notebook?: NotebookBoot };
 
 export interface Viewer {
   anonymous: boolean;

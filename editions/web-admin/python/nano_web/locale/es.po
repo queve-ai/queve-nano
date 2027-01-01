@@ -333,9 +333,6 @@ msgstr "Vacío, cada uno puede gastar todo lo que queda del proyecto. A cualquie
 msgid "For all the consumers"
 msgstr "Para todos los consumidores"
 
-msgid "A key is for all the models of the project, also the ones of voice or images, whatever you choose below. If you take it away, the keys that they have are deleted."
-msgstr "Una clave vale para todos los modelos del proyecto, también los de voz o imágenes, marques lo que marques debajo. Si lo quitas, se borran las claves que tengan."
-
 msgid "Next"
 msgstr "Siguiente"
 
@@ -365,9 +362,6 @@ msgstr "Buscar"
 
 msgid "Search by email"
 msgstr "Buscar por correo"
-
-msgid "They can create keys, to use the models from their programs"
-msgstr "Pueden crear claves, para usar los modelos desde sus programas"
 
 msgid "Uses the project and creates keys."
 msgstr "Usa el proyecto y crea claves."
@@ -411,5 +405,40 @@ msgstr "Los servicios de ejemplo"
 msgid "They can always use the experts and the notebooks that are shared with the project. What you do not choose, they neither see nor can use. In their personal projects they have everything."
 msgstr "Siempre pueden usar los expertos y los cuadernos compartidos con el proyecto. Lo que no marques, ni lo ven ni lo pueden usar. En su proyecto personal lo tienen todo."
 
-msgid "This project is open: who fulfils one of these rules joins by themselves, as a consumer: %(rules)s. An administrator decides it. Whoever you remove does not come back."
-msgstr "Este proyecto está abierto: quien cumple una de estas reglas entra por sí mismo, como consumidor: %(rules)s. Lo decide un administrador. A quien quites no vuelve a entrar."
+msgid "This project is open"
+msgstr "Este proyecto está abierto"
+
+msgid "Who fulfils one of these rules can use it as a consumer, without being added: %(rules)s. An administrator decides it."
+msgstr "Quien cumple una de estas reglas lo puede usar como consumidor, sin que nadie le añada: %(rules)s. Lo decide un administrador."
+
+msgid "Their spend is in the one of the project. You do not see who they are."
+msgstr "Su gasto está en el del proyecto. No ves quiénes son."
+
+msgid "Whoever has that email cannot use the project."
+msgstr "Quien tenga ese correo no puede usar el proyecto."
+
+msgid "Take somebody out, by their email"
+msgstr "Quitar a alguien, por su correo"
+
+msgid "Take out"
+msgstr "Quitar"
+
+msgid "Models by the API, for their programs"
+msgstr "Modelos por API, para sus programas"
+
+msgid "They can create keys"
+msgstr "Pueden crear claves"
+
+msgid "With a key they use what you choose here, and the services that you allow above and have an API. With the chat by the API, anybody can make their own chat. If you take the keys away, the ones that they have are deleted."
+msgstr "Con una clave usan lo que marques aquí, y los servicios de arriba que les dejes y tengan API. Con el chat por API, cualquiera se puede hacer su propio chat. Si quitas las claves, se borran las que tengan."
+
+msgid "Chat and text"
+msgstr "Chat y texto"
+
+msgid "Search in documents"
+msgstr "Búsqueda en documentos"
+
+msgid "%(num)s person has joined."
+msgid_plural "%(num)s people have joined."
+msgstr[0] "Ha entrado %(num)s persona."
+msgstr[1] "Han entrado %(num)s personas."

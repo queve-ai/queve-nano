@@ -23,9 +23,9 @@ from .models import Collection, Document
 from .texts import later, t
 
 TAGS = {Collection.Kind.EXPERT: "queve-expert", Collection.Kind.NOTEBOOK: "queve-notebook",
-        Collection.Kind.MY_DOCUMENTS: "queve-my-documents"}
+        Collection.Kind.MY_DOCUMENTS: "queve-my-documents", Collection.Kind.TEAM_DOCUMENTS: "queve-my-documents"}
 NAMES = {Collection.Kind.EXPERT: later("Expert"), Collection.Kind.NOTEBOOK: later("Notebook"),
-         Collection.Kind.MY_DOCUMENTS: later("My documents")}
+         Collection.Kind.MY_DOCUMENTS: later("My documents"), Collection.Kind.TEAM_DOCUMENTS: later("Documents of the team")}
 
 
 def page(kind: str, title: str, attributes: dict, *, fallback: str = "", frame: bool = False,
@@ -74,7 +74,8 @@ def document(request, slug: str, doc: str, kind: str, **_):
 
 
 def mine(request, kind: str = Collection.Kind.MY_DOCUMENTS, **_):
-    """«My documents» of the person in the project: its component asks for it (GET projects/{p}/app)."""
+    """«My documents» of the person in the project: its component asks for it (GET projects/{p}/app). Those of the team, in the
+    same component: the page is the same for everybody, also for who will not see them."""
     return page(kind, t(NAMES[kind]), {})
 
 

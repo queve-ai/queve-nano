@@ -45,10 +45,18 @@ def ask(address, path):
     return connection
 
 
+def answer(connection) -> bytes:
+    """The headers and the body may come apart."""
+    found = b""
+    while not found.endswith(b"ok") and (more := connection.recv(1000)):
+        found += more
+    return found
+
+
 def test_an_idle_connection_does_not_hold_it(process):
     running, address = process
     idle = ask(address, "/")
-    assert idle.recv(1000).endswith(b"ok")
+    assert answer(idle).endswith(b"ok")
     began = time.monotonic()
     running.send_signal(signal.SIGTERM)
     assert running.wait(15) == 0 and time.monotonic() - began < 5
@@ -57,7 +65,7 @@ def test_an_idle_connection_does_not_hold_it(process):
 def test_what_is_being_answered_is_waited_for(process):
     running, address = process
     answers = []
-    asking = threading.Thread(target=lambda: answers.append(ask(address, "/slow").recv(1000)))
+    asking = threading.Thread(target=lambda: answers.append(answer(ask(address, "/slow"))))
     asking.start()
     time.sleep(0.5)
     running.send_signal(signal.SIGTERM)

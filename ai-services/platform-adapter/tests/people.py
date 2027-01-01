@@ -155,7 +155,7 @@ class People(Platform):
             return refuses(400, "invalid_request") if len(asked) > 1000 else httpx.Response(200, json={"deleted": [u for u in asked if u in self.gone]})
         if rest.endswith("/consumers"):
             found = next((p for p in self.projects if p["id"] == rest.partition("/")[0]), None)
-            return httpx.Response(200, json={"services": found.get("services", ["summary_now", "summary_page", "hello"])}) if found else refuses(404, "project_not_found")
+            return httpx.Response(200, json={"services": found.get("services", ["summary_now", "summary_page", "hello", "trial_jobs"])}) if found else refuses(404, "project_not_found")
         token = self.access.get(request.headers.get("X-Person-Token", ""))
         if not token or token["client"] != "adapter" or token["until"] < time.time() or not self.enabled:
             return refuses(401, "invalid_person")

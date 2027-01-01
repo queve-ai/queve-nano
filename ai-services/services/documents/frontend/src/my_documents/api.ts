@@ -18,13 +18,17 @@ export interface MyDocument {
   url: string;
   status: string;
   statusLabel: string;
+  /** The collection where it is: «My documents», or that of the team. */
+  collection: string;
+  /** Of the team: who uploaded it; empty, if it is not known. */
+  by: string;
 }
 
 export async function myDocuments(api: string, page: string): Promise<MyDocument[]> {
   const found = await managedDocuments(api);
   return found.data.map((d) => ({
     id: d.id, slug: d.slug, title: d.title, folder: d.folder, url: pathOf(d.url) || `${page}docs/${d.slug}`,
-    status: d.last?.status ?? "", statusLabel: d.last?.status_label ?? "",
+    status: d.last?.status ?? "", statusLabel: d.last?.status_label ?? "", collection: api.split("/").pop()!, by: d.uploaded_by ?? "",
   }));
 }
 
@@ -52,6 +56,8 @@ export interface DocumentInfo {
   references: Reference[];
   /** The review of its published version. */
   review: string;
+  /** Of the team: who uploaded it; empty, if it is not known. */
+  by: string;
 }
 
 export async function documentInfo(api: string, page: string, id: number): Promise<DocumentInfo> {
@@ -63,7 +69,7 @@ export async function documentInfo(api: string, page: string, id: number): Promi
     card: d.ai?.card ?? null, batch: d.batch ?? "",
     header: d.bibliography?.header && Object.keys(d.bibliography.header).length ? d.bibliography.header : null,
     references: d.bibliography?.references ?? [],
-    review: d.version ? `${page}manage/docs/${d.slug}/v/${d.version}/review` : "",
+    review: d.version ? `${page}manage/docs/${d.slug}/v/${d.version}/review` : "", by: d.uploaded_by ?? "",
   };
 }
 
@@ -99,6 +105,8 @@ export interface Batch {
   /** The batch of the DOI of the references of another one, or the one that follows this one. */
   followup_of?: string | null;
   followup?: string | null;
+  /** What it converts is of the team. */
+  team?: boolean;
 }
 
 export type BatchRow = Schemas["JobDocumentList"]["data"][number];
@@ -125,7 +133,7 @@ interface Job {
   results: string[];
   links?: { result: string };
   // What the type says of a batch (its summary): in `details`, the generic field of every job.
-  details: { documents: BatchCounts; folder: string; followup?: string | null; followup_of?: string | null };
+  details: { documents: BatchCounts; folder: string; followup?: string | null; followup_of?: string | null; team?: boolean };
 }
 
 const ACTIVE = ["splitting", "queued", "running", "merging"];
@@ -138,7 +146,7 @@ function batchOf(job: Job): Batch {
     estimated_cost: Number(job.estimated_cost), cost: Number(job.cost), folder: job.details.folder, documents: job.details.documents,
     zip: job.status === "completed" && job.results.includes("zip"), active: ACTIVE.includes(job.status), page: job.url,
     result: job.links?.result ?? `${API}/jobs/${job.id}/result`, followup_of: job.details.followup_of ?? null,
-    followup: job.details.followup ?? null,
+    followup: job.details.followup ?? null, team: job.details.team ?? false,
   };
 }
 

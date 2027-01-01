@@ -23,6 +23,12 @@ def state_of(job, n: int) -> dict:
     return job.metadata.setdefault("documents", {}).setdefault(str(n), {})
 
 
+def of_team(job) -> bool:
+    """Whether what it converts is of the team of its project, as it was decided when it was ordered (order.py). Of a batch of
+    before, no."""
+    return job.params.get("team") is True
+
+
 def result_dir(job) -> str:
     return "result"
 

@@ -1,7 +1,7 @@
 """Projects where people join by themselves, as consumers, because they fulfil a rule.
 
 The administrator writes the rules, which are the ones of the applications: see `access.py`. Nobody
-has to add thousands of people, nor they to wait: each one joins the first time that they come.
+has to add thousands of people, nor they to wait: each one joins the first time that they use it.
 """
 
 import logging
@@ -21,39 +21,61 @@ def fulfils(rules: list[str], person: people.Person, known: access.Known | None)
     return known is not None and access.by_data(rules, known)
 
 
-async def enter(settings: Settings, gateway: Gateway, pool: Pool, person: people.Person) -> None:
-    """Put a person who comes in the ones that are open for them, and take them out of the ones that
-    no longer are. Who was added by somebody stays."""
+async def learn(settings: Settings, rules: list[str], person: people.Person) -> access.Known | None:
+    """What Keycloak knows of a person, only if a rule needs it."""
+    if not access.claims(rules):
+        return None
+    async with people.open_reader(settings) as reader:
+        return access.Known(*await reader.data(person.id))
+
+
+async def offered(settings: Settings, pool: Pool, person: people.Person) -> dict[str, roles.Mine]:
+    """The open projects that a person can use, and where they are not yet. They join the first time
+    that they use one, and not before: its owners do not have to know who else uses the platform."""
     async with pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT project, open, places.person IS NOT NULL AS inside"
-            " FROM consumers LEFT JOIN places USING (project)"
-            " WHERE places.person = %(person)s AND by_rule"
-            " UNION ALL SELECT project, open, false FROM consumers WHERE open <> '{}'"
-            " AND NOT EXISTS (SELECT 1 FROM places"
+            "SELECT project, open, have_keys, services, (SELECT count(*) FROM places"
+            " WHERE places.project = consumers.project) AS people FROM consumers"
+            " WHERE open <> '{}' AND NOT EXISTS (SELECT 1 FROM places"
             " WHERE places.project = consumers.project AND places.person = %(person)s)"
             " AND NOT EXISTS (SELECT 1 FROM left_out"
             " WHERE left_out.project = consumers.project AND left_out.person = %(person)s)",
             {"person": person.id},
         )
         found = [row async for row in rows]
-    known = None
-    if any(access.claims(row["open"]) for row in found):
-        async with people.open_reader(settings) as reader:
-            known = access.Known(*await reader.data(person.id))
-    for row in found:
-        project, good = row["project"], fulfils(row["open"], person, known)
-        if row["inside"] and not good:
+    known = await learn(settings, [rule for row in found for rule in row["open"]], person)
+    return {
+        row["project"]: roles.Mine(
+            roles.Role.CONSUMER, row["have_keys"], row["people"], tuple(row["services"])
+        )
+        for row in found
+        if fulfils(row["open"], person, known)
+    }
+
+
+async def join(gateway: Gateway, pool: Pool, project: str, person: people.Person) -> None:
+    email = person.email.lower()
+    await roles.add(pool, project, person.id, email, roles.Role.CONSUMER, by_rule=True)
+    if place := await roles.find(pool, project, person.id):
+        await limits.apply(gateway, place)
+    log.info("Person %s: joined the open project %s", person.id, project)
+
+
+async def leave(settings: Settings, gateway: Gateway, pool: Pool, person: people.Person) -> None:
+    """Take a person out of the projects that they had joined, and that are no longer for them."""
+    async with pool.connection() as connection:
+        rows = await connection.execute(
+            "SELECT project, open FROM places JOIN consumers USING (project)"
+            " WHERE person = %s AND by_rule",
+            (person.id,),
+        )
+        found = [(row["project"], row["open"]) async for row in rows]
+    known = await learn(settings, [rule for _, rules in found for rule in rules], person)
+    for project, rules in found:
+        if not fulfils(rules, person, known):
             await roles.remove(pool, project, person.id)
             await members.end_keys(gateway, project, person.id)
             log.info("Person %s: no longer fulfils the rules of the project %s", person.id, project)
-        elif good and not row["inside"]:
-            await roles.add(
-                pool, project, person.id, person.email.lower(), roles.Role.CONSUMER, by_rule=True
-            )
-            if place := await roles.find(pool, project, person.id):
-                await limits.apply(gateway, place)
-            log.info("Person %s: joined the open project %s", person.id, project)
 
 
 async def set_rules(pool: Pool, project: str, rules: list[str]) -> None:
@@ -66,10 +88,10 @@ async def set_rules(pool: Pool, project: str, rules: list[str]) -> None:
 
 
 async def close(gateway: Gateway, pool: Pool, project: str) -> int:
-    """Who joined by themselves leaves, and who was added stays. Return how many leave."""
+    """Who joined by themselves leaves, and who was added stays. Return how many leave. Whom an
+    owner had taken out does not come back if it is open again."""
     await set_rules(pool, project, [])
     async with pool.connection() as connection:
-        await connection.execute("DELETE FROM left_out WHERE project = %s", (project,))
         rows = await connection.execute(
             "DELETE FROM places WHERE project = %s AND by_rule RETURNING person", (project,)
         )

@@ -309,29 +309,30 @@ def test_invitation(stack: Stack, keycloak: Keycloak, name: str, nano: Callable[
     assert {people[person] for person in people if person in joined} == {early}
 
 
-def test_a_project_that_people_join_by_themselves(
-    stack: Stack, nano: Callable[..., str], name: str
+def test_the_models_of_the_keys_of_the_consumers(
+    stack: Stack, public: httpx2.Client, nano: Callable[..., str], name: str
 ) -> None:
-    nano("projects", "create", name, "--name", "Rules", "--budget", "20",
-         "--owner", "alice@example.org")  # fmt: skip
+    nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+    nano("projects", "role", name, "bob@example.org", "consumer")
     path, origin = f"/portal/projects/{name}", {"Origin": stack.base_url}
-    nano("projects", "open", name, "--allow", "@example.net", "--each-user", "2")
-    with enter(stack, "bob") as bob:
-        assert bob.http.get(path).status_code == 404
+    with enter(stack, "alice") as alice, enter(stack, "bob") as bob:
 
-    nano("projects", "open", name, "--allow", "bob@example.org")
-    with enter(stack, "bob") as bob, enter(stack, "alice") as alice:
-        assert bob.http.get(path).status_code == 200
-        (person,) = (who for who, role in places(stack, name).items() if role == "consumer")
-        assert "bob@example.org\tconsumer\t0.00\t2" in nano("projects", "people", name)
-        remove = f"{path}/members/{person}/remove"
-        assert alice.http.post(remove, headers=origin).status_code == 303
-    with enter(stack, "bob") as bob:
-        assert bob.http.get(path).status_code == 404, "an owner had taken them out"
+        def let(*models: str) -> None:
+            chosen = {"have_keys": "yes", "models": list(models), "limit": ""}
+            alice.http.post(f"{path}/consumers", data=chosen, headers=origin)
 
-    nano("projects", "close", name)
-    nano("projects", "open", name, "--allow", "any")
-    with enter(stack, "bob") as bob:
-        assert bob.http.get(path).status_code == 200
-    assert "1 people" in nano("projects", "close", name)
-    assert list(places(stack, name).values()) == ["owner"]
+        let("speech")
+        page = bob.http.post(f"{path}/keys", data={"name": "mine", "days": "30"}, headers=origin)
+        key = page.text[page.text.index("sk-") :].partition("<")[0]
+        rejected = chat(public, key, "Hello")
+        assert rejected.status_code == 403
+        assert "do not let this key use the models of the type chat" in rejected.text
+        mine = {"Authorization": f"Bearer {key}"}
+        assert public.get("/api/queve/v1/models", headers=mine).json()["data"] == []
+
+        # It counts for the keys that they already have.
+        let("speech", "chat")
+        assert chat(public, key, "Hello").status_code == 200
+        assert public.get("/api/queve/v1/models", headers=mine).json()["data"]
+        let("speech")
+        assert chat(public, key, "Hello").status_code == 403

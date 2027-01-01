@@ -478,6 +478,7 @@ class Api:
         job = self._work.new(kind, who, asked.via, title=title[:300], status=Job.Status.QUEUED, now=type_ == calls.CALL, state={"metadata": metadata},
                              params={"path": f"/v1/{path}", "model": model, "requests": {"total": len(lines)}})
         job.service = asked.service
+        job.team = self._work.of_the_team(job, who)
         if asked.via == "context":
             self._work.payers.lasting(who.subject, who.project)
         base = self._work.store.of_job(job)

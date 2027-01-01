@@ -22,6 +22,8 @@ interface Project {
   id: string; uid: string; address: string | null; name: string; personal: boolean; limit: Limit | null; refusal: string; lacking: Record<string, string>;
   /** Of those in `lacking`, the ones that its owners do not let its consumers use: they are not shown. */
   withheld?: string[];
+  /** Whether the person is one of the owners or the editors of a shared project. */
+  manages?: boolean;
 }
 /** `service`, the one that its token is for; `offered`, which of those that it offers. */
 type Page = ServicePage & { offered: string };
@@ -143,7 +145,7 @@ export function App({ csrf, title }: { csrf: string; title: string }) {
     } else if (match(JOBS, at)) {
       // Those already ordered are seen though the project cannot pay any more.
       name = texts.jobs.title;
-      content = <JobsPage key={project.id} project={project.id} />;
+      content = <JobsPage key={project.id} project={project.id} manages={project.manages} />;
     } else if (job) {
       name = jobTitle || texts.jobs.one;
       content = <JobPage key={job} id={job} project={project.id} named={setJobTitle} leave={move} />;
@@ -156,6 +158,7 @@ export function App({ csrf, title }: { csrf: string; title: string }) {
     } else if (found) {
       name = found.page.title;
       content = <>
+        {project.manages && found.page.service === "media" && <p className="muted">{texts.jobs.teamSees}</p>}
         {found.waits && <p className="note" role="note"><Icon name="info" /><span>{found.waits}</span></p>}
         <ServiceComponent key={at} page={found.page} params={found.params!} navigate={navigate} csrf={csrf}
           head={{ project: { id: project.id, address: null, name: project.name } }} tokens={tokens} capabilities={state.capabilities} />

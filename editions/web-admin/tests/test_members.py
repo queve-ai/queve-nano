@@ -35,5 +35,12 @@ def test_what_the_consumers_can_use():
     assert offers.chosen(["video", "chat", "nothing", "chat"]) == ("chat", "video")
 
 
+def test_what_a_key_of_a_consumer_can_use():
+    assert offers.types(offers.chosen_models(["search", "chat", "nothing"])) == [
+        "chat", "classification", "embedding", "rerank",
+    ]  # fmt: skip
+    assert offers.types([]) == []
+
+
 def test_pages():
     assert [members.Page([], total, 1).last for total in (0, 50, 51)] == [1, 1, 2]

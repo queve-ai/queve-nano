@@ -19,6 +19,9 @@ interface Job {
   images?: number;
   /** It ended for something that is not its own, and can go on from where it was. */
   goes_on?: boolean;
+  /** Of another person of the team, whose name it is: it is seen and saved, not changed. */
+  theirs?: boolean;
+  by?: string;
 }
 
 const EVERY = 3000;
@@ -70,34 +73,37 @@ const Failed = ({ text, again }: { text: string; again: () => void }) => (
   <><p className="error" role="alert">{text}</p><button type="button" onClick={again}>{texts.retry}</button></>
 );
 
-export function JobsPage({ project }: { project: string }) {
-  const address = `/frame/jobs?project=${encodeURIComponent(project)}`;
-  const { data, failed, reload, refresh } = useLoad(() => getJSON<{ jobs: Job[]; has_more: boolean }>(address), project);
-  const [older, setOlder] = useState<{ jobs: Job[]; has_more: boolean }>();
+interface Page { jobs: Job[]; has_more: boolean; team: boolean }
+
+/** A list of jobs, the newest first. `team`: those of the others, only for the owners and the editors of a shared project. */
+function List({ project, team = false }: { project: string; team?: boolean }) {
+  const address = `/frame/jobs?project=${encodeURIComponent(project)}${team ? "&team=1" : ""}`;
+  const { data, failed, reload, refresh } = useLoad(() => getJSON<Page>(address), address);
+  const [older, setOlder] = useState<Page>();
   const [problem, setProblem] = useState("");
   useWhile(!!data?.jobs.some(isActive), refresh);
   const jobs = data ? [...data.jobs, ...(older?.jobs ?? []).filter((job) => !data.jobs.some((j) => j.id === job.id))] : [];
   async function more() {
     try {
-      const found = await getJSON<{ jobs: Job[]; has_more: boolean }>(`${address}&after=${jobs[jobs.length - 1].id}`);
-      setOlder({ jobs: [...(older?.jobs ?? []), ...found.jobs], has_more: found.has_more });
+      const found = await getJSON<Page>(`${address}&after=${jobs[jobs.length - 1].id}`);
+      setOlder({ ...found, jobs: [...(older?.jobs ?? []), ...found.jobs] });
       setProblem("");
     } catch (cause) {
       setProblem(errorText(cause));
     }
   }
+  if (team && !data?.team) return null;
   return (
     <>
-      <h1>{texts.jobs.title}</h1>
-      <p className="lead">{texts.jobs.lead}</p>
+      {team && <><h2>{texts.jobs.team}</h2><p className="muted">{texts.jobs.teamLead}</p></>}
       {!data ? failed ? <Failed text={failed} again={reload} /> : <p className="muted">{texts.loading}</p>
-        : jobs.length === 0 ? <p>{texts.jobs.none}</p> : (
+        : jobs.length === 0 ? <p>{team ? texts.jobs.teamNone : texts.jobs.none}</p> : (
           <ul className="service-buttons">
             {jobs.map((job) => (
               <li key={job.id}>
                 <a className="service-button" href={job.url}>
                   <strong>{job.title}</strong>
-                  <span className="tile-text">{job.type_label}. {when(job.created_at)}</span>
+                  <span className="tile-text">{job.type_label}. {job.by && <>{job.by}. </>}{when(job.created_at)}</span>
                   <span className="tile-note">{job.status_label}{isActive(job) && <> · {texts.jobs.percent(job.progress.percent)}</>}</span>
                 </a>
               </li>
@@ -106,6 +112,17 @@ export function JobsPage({ project }: { project: string }) {
         )}
       {problem && <p className="error" role="alert">{problem}</p>}
       {(older ?? data)?.has_more && <p><button type="button" onClick={() => void more()}>{texts.jobs.more}</button></p>}
+    </>
+  );
+}
+
+export function JobsPage({ project, manages = false }: { project: string; manages?: boolean }) {
+  return (
+    <>
+      <h1>{texts.jobs.title}</h1>
+      <p className="lead">{texts.jobs.lead}</p>
+      <List project={project} />
+      {manages && <List project={project} team />}
     </>
   );
 }
@@ -158,6 +175,7 @@ export function JobPage({ id, project, named, leave }: {
           <dt>{texts.jobs.type}</dt><dd>{job.type_label}</dd>
           <dt>{texts.jobs.status}</dt><dd aria-live="polite"><span className="badge">{job.status_label}</span>{job.error && <> · {job.error}</>}</dd>
           {isActive(job) && <><dt>{texts.jobs.progress}</dt><dd>{texts.jobs.percent(job.progress.percent)}</dd></>}
+          {job.by && <><dt>{texts.jobs.by}</dt><dd>{job.by}</dd></>}
           <dt>{texts.jobs.ordered}</dt><dd>{when(job.created_at)}</dd>
           {job.finished_at && <><dt>{texts.jobs.finished}</dt><dd>{when(job.finished_at)}</dd></>}
         </dl>
@@ -177,8 +195,8 @@ export function JobPage({ id, project, named, leave }: {
           <p>{texts.jobs.goOnHelp(when(job.expires_at!))}</p>
           <p><button type="button" disabled={busy} onClick={() => void change("go-on")}>{texts.jobs.goOn}</button></p>
         </>}
-        {!isActive(job) && <p><button type="button" className="danger" disabled={busy} onClick={() => void remove()}>{texts.jobs.delete}</button></p>}
-        {isActive(job) && <>
+        {!job.theirs && !isActive(job) && <p><button type="button" className="danger" disabled={busy} onClick={() => void remove()}>{texts.jobs.delete}</button></p>}
+        {!job.theirs && isActive(job) && <>
           <p>{texts.jobs.cancelHelp}</p>
           <button type="button" className="danger" disabled={busy} onClick={() => void change("cancel")}>{texts.jobs.cancel}</button>
         </>}

@@ -13,10 +13,10 @@ import zipfile
 from django.conf import settings
 from django.utils import timezone
 
-from .. import bibliography, governance, ingest, prompts
+from .. import access, bibliography, governance, ingest, prompts
 from ..governance import FINAL
 from ..texts import t
-from .state import TYPE, has_file, original_name, read_file, result_dir, rows_of, state_of, write_file
+from .state import TYPE, has_file, of_team, original_name, read_file, result_dir, rows_of, state_of, write_file
 
 STATUS_TEXT = {"done": "terminado", "converted": "convertido, sin lo de la IA", "failed": "ha fallado",
                "skipped": "no se ha leído", "duplicate": "repetido", "queued": "en cola", "not_done": "sin hacer"}
@@ -224,7 +224,7 @@ def readme(job, rows: list[dict]) -> str:
              + {"none": "no se han buscado.", "documents": "los de cada documento, en Crossref y OpenAlex.",
                 "all": "los de cada documento, en Crossref y OpenAlex; los de sus referencias llegan después, en otro "
                        "lote, «… (los DOI de las referencias)», con su aviso."}[opts.get("doi", "none")],
-             f"- Originales en el ZIP: {'sí' if opts['originals'] else 'no'}. Guardados en «Mis documentos»: "
+             f"- Originales en el ZIP: {'sí' if opts['originals'] else 'no'}. Guardados en {'los documentos del equipo' if of_team(job) else '«Mis documentos»'}: "
              f"{'sí' if opts['keep'] else 'no'}.",
              "", "## Modelos e instrucciones", "",
              f"- Conversión: docling-serve{readers(job)}. Resumen y ficha: el modelo "
@@ -270,9 +270,12 @@ def reason_of(error: str) -> str:
 
 
 def own_batch(caller, job_id: str):
-    """A batch of who calls (their project and their person), or None: never another person's."""
+    """A batch of who calls (their project and their person), or None: never another person's, nor one of the team when they no
+    longer manage the project."""
     job = governance.jobs().get(str(job_id)) if job_id else None
     if job is None or job.type != TYPE or (job.project, job.person) != (caller.project.id,
                                                                         governance.subject(caller.person)):
+        return None
+    if of_team(job) and not access.of_the_team(caller.person, caller.project):
         return None
     return job

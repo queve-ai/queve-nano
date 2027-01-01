@@ -103,7 +103,7 @@ describe("Mis documentos", () => {
     serve();
     window.history.replaceState(null, "", BASE);
     render(<App boot={boot(false)} />);
-    expect(await screen.findByText(/no ofrece el servicio «Documentos»/)).toBeInTheDocument();
+    expect(await screen.findByText(/No puedes subir lotes en este proyecto: un propietario puede permitirlo/)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Lotes" })).not.toBeInTheDocument();
   });
 
@@ -306,5 +306,98 @@ describe("Mis documentos", () => {
     expect(screen.queryByRole("heading", { name: "Lotes" })).not.toBeInTheDocument();
     await userEvent.click(accept);
     expect(posted).toHaveBeenCalledWith({ type: "queve-review-accepted", doc: 7 }, window.location.origin);
+  });
+});
+
+describe("los documentos del equipo", () => {
+  const TEAM = { id: "t1e2a3m4xx", base: `${BASE}team/` };
+  const TEAM_API = `/api/queve/v1/collections/${TEAM.id}`;
+  const theirs = (id: number, slug: string, title: string, by: string) => ({
+    ...doc(id, slug, title, "Lote del 30/11/2026 10:00"), url: `http://localhost${TEAM.base}docs/${slug}`, api: `${TEAM_API}/documents/${id}`, uploaded_by: by });
+
+  function teamBoot() {
+    const base = boot();
+    return { ...base, collection: { ...base.collection!, team: TEAM } };
+  }
+
+  function serveTeam() {
+    serve();
+    const rest = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.startsWith(`${TEAM_API}/documents/21`)) {
+        return json({ ...theirs(21, "actas", "Actas de 1950", "Luis"), doubts: [], ai: {}, batch: "job_9", html: "<p>Actas</p>", outline: [] });
+      }
+      if (url.startsWith(`${TEAM_API}/documents`)) {
+        return json({ data: [theirs(21, "actas", "Actas de 1950", "Luis"), theirs(22, "cartas", "Cartas", "")], folders: [] });
+      }
+      return rest(input, init);
+    });
+  }
+
+  it("lists them first, by who uploaded them, and then the ones of the person", async () => {
+    serveTeam();
+    window.history.replaceState(null, "", BASE);
+    render(<App boot={teamBoot()} />);
+    const team = (await screen.findByRole("heading", { level: 2, name: "Del equipo" })).closest("section")!;
+    const mine = screen.getByRole("heading", { level: 2, name: "Solo míos" }).closest("section")!;
+    expect(team.compareDocumentPosition(mine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await within(team).findByRole("link", { name: "Actas de 1950" })).toHaveAttribute("href", `${TEAM.base}docs/actas`);
+    expect(within(team).getByText("Lote del 30/11/2026 10:00 · Luis")).toBeInTheDocument();
+    expect(within(team).getByText("Lote del 30/11/2026 10:00")).toBeInTheDocument();       // nobody knows whose it is
+    expect(await within(mine).findByRole("link", { name: "Deep learning for X" })).toBeInTheDocument();
+    expect(within(team).queryByRole("link", { name: "Deep learning for X" })).not.toBeInTheDocument();
+    expect(screen.getByText(/lo que adjuntas en tu chat/)).toBeInTheDocument();
+  });
+
+  it("opens one that another person uploaded, to correct it, send it to an expert and delete it", async () => {
+    const api = await import("./api");
+    vi.mocked(api.again).mockResolvedValue({ ...BATCH, id: "job_8" });
+    serveTeam();
+    window.history.replaceState(null, "", `${TEAM.base}docs/actas`);
+    render(<App boot={teamBoot()} />);
+    const user = userEvent.setup();
+    expect(await screen.findByText(/Del equipo, lo subió Luis/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Revisar la conversión" })).toHaveAttribute("href", `${TEAM.base}manage/docs/actas/v/1/review`);
+    await user.click(screen.getByRole("button", { name: "Añadir a un experto…" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Añadir" }));
+    expect(await screen.findByText(/en «Redes», pendientes de revisión/)).toBeInTheDocument();
+    const copied = vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith("/experts/e1/documents/copy"))!;
+    expect(JSON.parse(String(copied[1]?.body))).toEqual({ from: TEAM.id, documents: [21] });
+    await user.keyboard("{Escape}");
+    await user.click(await screen.findByRole("button", { name: "Borrar" }));
+    await user.click(within(await screen.findByRole("dialog", { name: /Borrar «Actas de 1950»/ })).getByRole("button", { name: "Borrar" }));
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([url, init]) => url === `${TEAM_API}/documents/21` && init?.method === "DELETE")).toBe(true));
+  });
+
+  it("gives one with its corrections, in a batch", async () => {
+    const api = await import("./api");
+    vi.mocked(api.again).mockResolvedValue({ ...BATCH, id: "job_8" });
+    serveTeam();
+    window.history.replaceState(null, "", `${TEAM.base}docs/actas`);
+    render(<App boot={teamBoot()} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Descargar con las correcciones" }));
+    await waitFor(() => expect(window.location.search).toBe("?lote=job_8"));
+    expect(vi.mocked(api.again)).toHaveBeenLastCalledWith("rebuild", { documents: "21", summary: "false", card: "false" });
+  });
+
+  it("says who will see what is uploaded before choosing the files, and nothing where it is only theirs", async () => {
+    serveTeam();
+    window.history.replaceState(null, "", `${BASE}?subir`);
+    const page = render(<App boot={teamBoot()} />);
+    expect(await screen.findByText(/es del equipo: todos los propietarios y editores del proyecto lo pueden ver/)).toBeInTheDocument();
+    page.unmount();
+    render(<App boot={boot()} />);
+    expect(await screen.findByLabelText("Ficheros del lote")).toBeInTheDocument();
+    expect(screen.queryByText(/del equipo/)).not.toBeInTheDocument();
+  });
+
+  it("an address of the team does not say anything to a consumer", async () => {
+    serve();
+    window.history.replaceState(null, "", `${TEAM.base}docs/actas`);
+    render(<App boot={boot()} />);
+    expect(await screen.findByText("Ese documento no existe.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Del equipo" })).not.toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls.every(([url]) => !String(url).includes(TEAM.id))).toBe(true);
   });
 });

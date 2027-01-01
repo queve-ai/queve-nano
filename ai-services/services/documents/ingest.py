@@ -100,11 +100,14 @@ def _named(collection: Collection) -> str:
 
 def check_space(collection: Collection, size: int) -> None:
     """Room for `size` more bytes: in the expert, in the space of its author if it is a member's, and in
-    the project. «My documents», in the room of its person (DOCUMENTS_MY_DOCUMENTS_MB) and in the project."""
-    if collection.kind == Collection.Kind.MY_DOCUMENTS:
+    the project. «My documents», in the room of its person (DOCUMENTS_MY_DOCUMENTS_MB) and in the project; those of the
+    team, in one room as large for all of it."""
+    if collection.is_processed:
         mine = settings.DOCUMENTS_MY_DOCUMENTS_MB
         if storage.collection_bytes(collection) + size > mine * 1024 * 1024:
-            raise IngestError(t("«My documents» would exceed your space in this project, of {0} MB. Delete some document.",
+            raise IngestError(t("«My documents» would exceed your space in this project, of {0} MB. Delete some document.", mine)
+                              if collection.is_personal else
+                              t("The documents of the team would exceed their space in this project, of {0} MB. Delete some document.",
                                 mine), "limit_reached")
     elif storage.collection_bytes(collection) + size > settings.DOCUMENTS_MAX_COLLECTION_BYTES:
         raise IngestError(t("{0} would exceed the maximum of {1} MB. Remove some document.",

@@ -15,7 +15,7 @@ from .. import bibliography, governance
 from ..models import DocumentVersion, DoiLookup
 from ..texts import t
 from .result import table
-from .state import TYPE, read_file, result_dir, rows_of, state_of, write_file
+from .state import TYPE, of_team, read_file, result_dir, rows_of, state_of, write_file
 
 
 def references_part(n: int, input_path: str, pages: int) -> PartSpec:
@@ -164,6 +164,7 @@ def start_followup(source):
 
     jobs = governance.jobs()
     return jobs.create(jobs.caller(source), TYPE, title=t("{0} (the DOI of the references)", source.title),
-                       params={"options": {**source.params["options"], "followup_of": source.id}, "documents": rows},
+                       params={"options": {**source.params["options"], "followup_of": source.id}, "documents": rows,
+                               "team": of_team(source)},
                        cost=Decimal("0"), metadata={**{k: source.metadata.get(k) for k in ("batch", "date")},
                                                     "documents": states}, prepare=prepare)

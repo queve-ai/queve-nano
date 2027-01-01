@@ -339,8 +339,6 @@
   "You have to accept the terms to create the expert.": "Hay que aceptar las condiciones para crear el experto.",
   "Your experts and notebooks of this project would exceed the space of each member, of {0} MB. Remove some document.": "Tus expertos y cuadernos de este proyecto superarían el espacio de cada miembro, de {0} MB. Retira algún documento.",
   "Your instructions": "Tus instrucciones",
-  "Your project does not offer the service «Documents» through the API.": "Tu proyecto no ofrece el servicio «Documentos» por la API.",
-  "Your project does not offer the service «Documents».": "Tu proyecto no ofrece el servicio «Documentos».",
   "[figure]": "[figura]",
   "[formula]": "[fórmula]",
   "[image: {0}]": "[imagen: {0}]",
@@ -531,5 +529,14 @@
   "«{0}» is not a valid website: write only https://name.domain.": "«{0}» no es una web válida: escribe solo https://nombre.dominio.",
   "«{0}» is published (version {1}).": "«{0}» está publicado (versión {1}).",
   "«{0}» is too long to summarise whole at once. I can summarise its sections separately: {1}.": "«{0}» es demasiado largo para resumirlo entero de una vez. Puedo resumir sus secciones por separado: {1}.",
-  "«{0}» is true or false.": "«{0}» es true o false."
+  "«{0}» is true or false.": "«{0}» es true o false.",
+  "Documents of the team": "Documentos del equipo",
+  "It is no longer in the documents of the team.": "Ya no está en los documentos del equipo.",
+  "Some of those documents are of the team and others are only yours: order them separately.": "Algunos de esos documentos son del equipo y otros son solo tuyos: pídelos por separado.",
+  "The batch does not fit in the documents of the team ({0} of {1} MB used; it needs about {2} MB). Delete old documents or choose «Do not keep».": "El lote no cabe en los documentos del equipo ({0} de {1} MB usados; necesita unos {2} MB). Borra documentos antiguos o elige «No guardar».",
+  "The documents of the team are not available.": "Los documentos del equipo no están disponibles.",
+  "The documents of the team only come from its batches.": "Los documentos del equipo solo vienen de sus lotes.",
+  "The documents of the team would exceed their space in this project, of {0} MB. Delete some document.": "Los documentos del equipo superarían su espacio en este proyecto, de {0} MB. Borra algún documento.",
+  "You cannot use «Documents» in this project through the API. An owner can allow it.": "No puedes usar «Documentos» en este proyecto por la API: un propietario puede permitirlo.",
+  "You cannot use «Documents» in this project. An owner can allow it.": "No puedes usar «Documentos» en este proyecto: un propietario puede permitirlo."
 }

@@ -43,6 +43,10 @@ FORGOTTEN = timedelta(days=30)
 GOES_ON = ("quota_exceeded", "key_ended", "unavailable")
 
 
+# What a person makes for their team: see of_the_team.
+TEAM_SERVICES, TEAM_TYPES = ("media",), ("documents",)
+
+
 @dataclass(frozen=True)
 class Settings:
     requests: int = 4               # to the models, at once, for all the jobs
@@ -139,7 +143,17 @@ class Work:
                   subject=who.subject, via=via, **fields)
         if via == "key":
             job.key = self.sealed(who.key, job.id)
+        job.team = self.of_the_team(job, who)
         return job
+
+    @staticmethod
+    def of_the_team(job: Job, who) -> bool:
+        """Whether the owners and the editors of its project see it: what one of them makes in a page for the project (a picture, a voice, a
+        batch of documents), and not the inner work of an expert or a notebook, nor what a consumer orders. The documents say it themselves,
+        after looking at the role: what somebody attaches in their chat is converted by the same type of job, and is only theirs."""
+        if job.type in TEAM_TYPES:
+            return job.params.get("team") is True
+        return job.via == "context" and who.owner and not who.personal and job.service in TEAM_SERVICES
 
     def sealed(self, key: str, about: str) -> bytes:
         return self._box.seal(key.encode(), about)

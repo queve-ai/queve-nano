@@ -10,12 +10,14 @@ from urllib.parse import parse_qsl
 
 import httpx
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.http import HttpResponse, StreamingHttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from queve_common.texts import Texts
 from queve_service.errors import QueveError
 
 import adapter as adapters
+import sources
 
 from .. import platform, signin, texts
 from ..views import asked
@@ -66,39 +68,63 @@ def _mine(request, job: str) -> Job:
     return found
 
 
+def _manages(request, project: str) -> bool:
+    """Whether the person is now one of the owners or the editors of a shared project: what is of the team is seen while they are."""
+    return any(who.project == project and who.owner and not who.personal for who in platform.who_pays().projects(signin.person(request).username)[0])
+
+
+def _seen(request, job: str) -> Job:
+    """One of their own, or one of their team, which they see and save, and only who ordered it changes."""
+    found = Job.objects.filter(pk=job).first()
+    if found and (found.subject == signin.person(request).username or found.team and _manages(request, found.project)):
+        return found
+    return _mine(request, job)
+
+
 def _images(job: Job) -> list:
     """Where each of the images that it made is in its ZIP (calls.Hooks); none if its result is not one."""
     return job.state.get("images", []) if job.type in calls.TYPES and "zip" in job.results else []
 
 
-def _shown(job: Job) -> dict:
-    """A job as the frame shows it."""
+def _shown(job: Job, subject: str = "") -> dict:
+    """A job as the frame shows it to `subject`, who ordered it if nobody else is said."""
     type_ = platform.work().types.get(job.type)
     label = job.type if type_ is None else type_.told(type_.label) if type_.service else calls.label(job)
-    return {**platform.jobs_api().json(Asked("context"), job), "service": job.service, "type_label": label, "images": len(_images(job)), "goes_on": platform.work().goes_on(job),
+    found = platform.jobs_api().json(Asked("context"), job)
+    if subject and subject != job.subject:
+        who = get_user_model().objects.filter(username=job.subject).first()
+        # The signed link is only of its person, who may not be signed in.
+        found |= {"by": who.get_full_name() if who else "", "theirs": True, "links": {"result": f"/frame/jobs/{job.id}/result?"}}
+    return {**found, "service": job.service, "type_label": label, "images": len(_images(job)), "team": job.team,
+            "goes_on": not found.get("theirs") and platform.work().goes_on(job),
             "result_labels": {name: type_.told(text) for name, text in type_.result_labels.items()} if type_ else {}}
 
 
 @asked("GET")
 def mine(request):
-    """The jobs of the person, of one project (`project`) or of all."""
-    query = dict(parse_qsl(request.META["QUERY_STRING"]))
-    jobs = Job.objects.filter(subject=signin.person(request).username)
-    if query.get("project"):
-        jobs = jobs.filter(project=query["project"])
+    """The jobs of the person, of one project (`project`) or of all; or, with `team`, those of the others of their team in a project."""
+    query, subject = dict(parse_qsl(request.META["QUERY_STRING"])), signin.person(request).username
+    if query.get("team"):
+        if not _manages(request, query.get("project", "")):
+            return {"jobs": [], "has_more": False, "team": False}
+        jobs = Job.objects.filter(project=query["project"], team=True).exclude(subject=subject)
+    else:
+        jobs = Job.objects.filter(subject=subject)
+        if query.get("project"):
+            jobs = jobs.filter(project=query["project"])
     if query.get("after") and (anchor := jobs.filter(pk=query["after"]).first()):
         jobs = jobs.filter(created_at__lt=anchor.created_at)
     found = list(jobs[:31])
-    return {"jobs": [_shown(job) for job in found[:30]], "has_more": len(found) > 30}
+    return {"jobs": [_shown(job, subject) for job in found[:30]], "has_more": len(found) > 30, "team": bool(query.get("team"))}
 
 
 @asked("GET")
 def one(request, job: str):
     """`notice`: what its service says of how it came out."""
-    found = _mine(request, job)
+    found = _seen(request, job)
     type_ = platform.work().types.get(found.type)
     told = type_ and type_.service and type_.hooks and found.status == Job.Status.COMPLETED
-    return {**_shown(found), "notice": distribution.describe(found, "notice") or "" if told else ""}
+    return {**_shown(found, signin.person(request).username), "notice": distribution.describe(found, "notice") or "" if told else ""}
 
 
 @asked("POST")
@@ -123,13 +149,22 @@ def go_on(request, job: str):
 @asked("GET")
 def image(request, job: str, n: int):
     """One of the images that a job made, from 1 on, though its result is a ZIP of them all."""
-    found, store = _mine(request, job), platform.work().store
+    found, store = _seen(request, job), platform.work().store
     images = _images(found)
     if not 1 <= n <= len(images):
         raise QueveError(404, t("That job does not have that image."), "not_found")
     start, length, kind = images[n - 1]
     return given(store.answer(f"{store.of_job(found)}/{found.results['zip']}", f"bytes={start}-{start + length - 1}",
                               kind.replace("jpg", "jpeg"), t("image-{0}.{1}", n, kind.partition("/")[2]), part=True))
+
+
+@asked("GET")
+def result(request, job: str):
+    """What a job of the team made, for another person of it: with their session, and not with the link of who ordered it."""
+    found = _seen(request, job)
+    who = sources.Who(found.subject, found.project)
+    asked_ = httpx.Request("GET", f"http://adapter/?{request.META['QUERY_STRING']}", headers={k: v for k, v in request.headers.items() if k == "Range"})
+    return given(platform.jobs_api().result(asked_, Asked("context", who=who), found.id))
 
 
 @asked("POST")

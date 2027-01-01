@@ -10,7 +10,7 @@ from contextvars import ContextVar
 from django.conf import settings
 from django.utils import timezone
 
-from queve_service import features
+from queve_service import QueveError, features
 
 from .. import access, forms_json, governance, search, service, storage, textproc
 from ..models import Collection, Document, DocumentVersion, Visibility
@@ -142,8 +142,8 @@ def expert_json(collection: Collection, *, manage: bool, form=None, others: int 
             "author": collection.author.display_name if collection.author else "",
             "space": {"used_mb": megabytes(storage.collection_bytes(collection)),
                       "project_mb": megabytes(storage.project_bytes(project)),
-                      # «My documents»: the room of its person in the project.
-                      "limit_mb": settings.DOCUMENTS_MY_DOCUMENTS_MB if collection.kind == Collection.Kind.MY_DOCUMENTS
+                      # «My documents»: the room of its person in the project; those of the team, that of all of it.
+                      "limit_mb": settings.DOCUMENTS_MY_DOCUMENTS_MB if collection.is_processed
                       else project.storage_mb,
                       "max_file_mb": settings.DOCUMENTS_MAX_FILE_BYTES // (1024 * 1024)},
             "can_add": governance.offers(project, access.rules(collection).service or governance.EXPERTS)
@@ -210,6 +210,20 @@ def document_json(document: Document, *, manage: bool) -> dict:
         body |= {"visibility": document.visibility or None, "effective_visibility": document.effective_visibility,
                  "position": document.position, "last": version_json(document, last)}
     return body
+
+
+def uploaders(collection: Collection, documents: list[Document]) -> dict[int, dict]:
+    """Who brought each document of the team, by its number: `uploaded_by`, their name, or "" if it is not known. Of another
+    collection, nothing."""
+    if not access.rules(collection).managers:
+        return {}
+    first = dict(DocumentVersion.objects.filter(document__in=documents, number=1).values_list("document_id", "created_by"))
+    subjects = {who for who in first.values() if who}
+    try:
+        people = governance.people(subjects) if subjects else {}
+    except QueveError:
+        people = {}
+    return {d.pk: {"uploaded_by": people[who].display_name if (who := first.get(d.pk, "")) in people else ""} for d in documents}
 
 
 def content_json(document: Document) -> dict:
