@@ -34,6 +34,20 @@ Each project SHALL lead to its AI services, and what is used there SHALL be paid
 - **WHEN** a consumer who cannot have keys opens them
 - **THEN** they can use the services, and never see a key
 
+### Requirement: What the consumers use
+
+A consumer SHALL only use the experts and the notebooks that are shared with the project, and the services that an owner of it chooses for its consumers. The rest MUST NOT be shown to them, and MUST be rejected also by its address and by the API.
+
+#### Scenario: Nothing chosen
+
+- **WHEN** the owners of a project have not chosen anything
+- **THEN** its consumers use its shared experts and notebooks, and neither the chat nor any other service
+
+#### Scenario: An owner changes it
+
+- **WHEN** an owner stops allowing a service
+- **THEN** its consumers cannot use it from that moment
+
 #### Scenario: Who creates
 
 - **WHEN** a consumer tries to create or change an expert, a notebook, a skill or an MCP server of the project

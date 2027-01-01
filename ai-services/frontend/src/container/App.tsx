@@ -20,6 +20,8 @@ interface Limit { limit: number; limit_remaining: number | null; limit_reset: st
 /** `refusal`: why it cannot be used here; `lacking`, why some of the services cannot be used in it, by their `id`. */
 interface Project {
   id: string; uid: string; address: string | null; name: string; personal: boolean; limit: Limit | null; refusal: string; lacking: Record<string, string>;
+  /** Of those in `lacking`, the ones that its owners do not let its consumers use: they are not shown. */
+  withheld?: string[];
 }
 /** `service`, the one that its token is for; `offered`, which of those that it offers. */
 type Page = ServicePage & { offered: string };
@@ -357,7 +359,7 @@ function Services({ services, project }: { services: Service[]; project: Project
     <>
       <h1>{texts.services.title}</h1>
       <ul className="service-buttons">
-        {services.map((service) => {
+        {services.filter((service) => !project.withheld?.includes(service.id)).map((service) => {
           const page = service.pages.find((p) => match(p.path, addressOf(p, project.id)) && !addressOf(p, project.id).includes(":"));
           const lacking = project.lacking[service.id] ?? "";
           const href = page ? addressOf(page, project.id) : (service.own ?? "").replace(":project", project.id);

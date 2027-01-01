@@ -306,6 +306,7 @@ services:
   web:
     environment:
       PLATFORM_SERVICE_SERVICES: '{"name": "services", "url": "${SERVICES_URL}"}'
+      SERVICES_OFFERED: ${SERVICES_OFFERED:-}
 
   identity:
     environment:

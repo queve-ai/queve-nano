@@ -3,5 +3,6 @@
 - [x] The module of the installer, with each group as an option
 - [x] The databases of the platform, the sign-in and the keys
 - [x] The tab in each project, and the links back
+- [x] What the consumers of a project can use
 - [x] The copies of their volumes
 - [x] The documentation of users, administrators and developers

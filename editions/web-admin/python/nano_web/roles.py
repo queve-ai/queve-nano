@@ -46,6 +46,7 @@ class Rules:
 
     credit: float | None = None
     have_keys: bool = False
+    services: tuple[str, ...] = ()  # of the ones of `offers.py`
 
     def limit(self, place: Place) -> float | None:
         if place.credit is None and place.role is Role.CONSUMER:
@@ -90,12 +91,13 @@ class Mine:
     role: Role
     can_have_keys: bool
     people: int
+    services: tuple[str, ...] | None = None  # None: all of them
 
 
 async def mine(pool: Pool, person: str) -> dict[str, Mine]:
     async with pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT project, role, have_keys, (SELECT count(*) FROM places AS others"
+            "SELECT project, role, have_keys, services, (SELECT count(*) FROM places AS others"
             " WHERE others.project = places.project) AS people"
             " FROM places LEFT JOIN consumers USING (project) WHERE person = %s",
             (person,),
@@ -104,7 +106,8 @@ async def mine(pool: Pool, person: str) -> dict[str, Mine]:
         async for row in rows:
             role, have_keys = Role(row["role"]), bool(row["have_keys"])
             able = Rules(have_keys=have_keys).can_have_keys(role)
-            found[row["project"]] = Mine(role, able, row["people"])
+            limited = tuple(row["services"] or ()) if role is Role.CONSUMER else None
+            found[row["project"]] = Mine(role, able, row["people"], limited)
         return found
 
 
@@ -112,7 +115,9 @@ async def rules(pool: Pool, project: str) -> Rules:
     async with pool.connection() as connection:
         rows = await connection.execute("SELECT * FROM consumers WHERE project = %s", (project,))
         row = await rows.fetchone()
-    return Rules(row["credit"], row["have_keys"]) if row else Rules()
+    if not row:
+        return Rules()
+    return Rules(row["credit"], row["have_keys"], tuple(row["services"]))
 
 
 async def search(
@@ -178,9 +183,10 @@ async def remove(pool: Pool, project: str, person: str) -> None:
 async def set_rules(pool: Pool, project: str, new: Rules) -> None:
     async with pool.connection() as connection:
         await connection.execute(
-            "INSERT INTO consumers VALUES (%s, %s, %s) ON CONFLICT (project) DO UPDATE"
-            " SET credit = excluded.credit, have_keys = excluded.have_keys",
-            (project, new.credit, new.have_keys),
+            "INSERT INTO consumers (project, credit, have_keys, services) VALUES (%s, %s, %s, %s)"
+            " ON CONFLICT (project) DO UPDATE SET credit = excluded.credit,"
+            " have_keys = excluded.have_keys, services = excluded.services",
+            (project, new.credit, new.have_keys, list(new.services)),
         )
 
 

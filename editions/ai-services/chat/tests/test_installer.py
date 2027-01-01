@@ -459,6 +459,7 @@ def test_the_ai_services_are_optional(tmp_path):
     assert values["SERVICES_CHOSEN"] == "media"
     assert values["SERVICES_EXECUTORS"] == "http://services-media:8000"
     assert values["SERVICES_TOOLS"] == ""
+    assert values["SERVICES_OFFERED"] == ""  # no model makes images, nor the others
     assert values["SERVICES_ADDRESS"] == "https://services.example.org"
     assert values["SERVICES_PUBLISHED"] == "127.0.0.1:"  # the port of the platform is enough
     assert values["SERVICES_UPSTREAM"] == "services:8000"

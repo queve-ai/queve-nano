@@ -189,7 +189,8 @@ A domain also allows the ones below it. What a user writes can leave the platfor
 
 | | Owner and editor | Consumer |
 |---|---|---|
-| Use the services of the project | ✅ | ✅ |
+| Use the experts and the notebooks that are shared with the project | ✅ | ✅ |
+| Use the other services of the project | ✅ | Only the ones that an owner chooses, in *People* |
 | Create and change experts, notebooks, skills and MCP servers | ✅ | ❌ |
 
 - **Everybody does all of it in their personal project.**

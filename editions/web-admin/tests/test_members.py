@@ -1,4 +1,4 @@
-from nano_web import members, roles
+from nano_web import members, offers, roles
 from nano_web.roles import Role
 
 
@@ -24,6 +24,15 @@ def test_the_limit_of_each_one():
     assert not rules.can_have_keys(Role.CONSUMER)
     assert rules.can_have_keys(Role.EDITOR)
     assert roles.Rules(have_keys=True).can_have_keys(Role.CONSUMER)
+
+
+def test_what_the_consumers_can_use():
+    """What is shared with the project, always. The rest, only if an owner chooses it."""
+    assert offers.allowed([]) == ["experts", "notebooks"]
+    assert offers.allowed(["video", "chat", "nothing"]) == [
+        "experts", "notebooks", "chat", "skills", "connectors", "web-search", "video",
+    ]  # fmt: skip
+    assert offers.chosen(["video", "chat", "nothing", "chat"]) == ("chat", "video")
 
 
 def test_pages():

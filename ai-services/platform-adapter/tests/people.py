@@ -137,8 +137,10 @@ class People(Platform):
     @staticmethod
     def shown(project: dict, subject: str, *but: str) -> dict:
         role = "owner" if project["members"][:1] == (subject,) else "consumer"
-        return {name: value for name, value in {**project, "role": role}.items()
-                if name != "members" and not name.startswith(but)}
+        said = {**project, "role": role}
+        if role == "owner" or but:          # an owner uses all of it, and a key does not say what
+            said.pop("services", None)
+        return {name: value for name, value in said.items() if name != "members" and not name.startswith(but)}
 
     def on_applications(self, request: httpx.Request, rest: str) -> httpx.Response:
         def refuses(status: int, kind: str) -> httpx.Response:
@@ -151,6 +153,9 @@ class People(Platform):
             assert request.method == "POST" and "X-Person-Token" not in request.headers
             asked = json.loads(request.content)["uids"]
             return refuses(400, "invalid_request") if len(asked) > 1000 else httpx.Response(200, json={"deleted": [u for u in asked if u in self.gone]})
+        if rest.endswith("/consumers"):
+            found = next((p for p in self.projects if p["id"] == rest.partition("/")[0]), None)
+            return httpx.Response(200, json={"services": found.get("services", ["summary_now", "summary_page", "hello"])}) if found else refuses(404, "project_not_found")
         token = self.access.get(request.headers.get("X-Person-Token", ""))
         if not token or token["client"] != "adapter" or token["until"] < time.time() or not self.enabled:
             return refuses(401, "invalid_person")

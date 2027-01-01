@@ -55,6 +55,10 @@ class Who:
     ref: str = ""
     uid: str = ""
     models: frozenset[str] | None = None
+    # What the person may use of the services, by the names of their manifests (None: all). The owners of a project choose it for its
+    # consumers, whom a key only names: what they may use is asked apart (Payers.for_consumers).
+    consumer: bool = False
+    offered: frozenset[str] | None = None
     limit: dict | None = None
     # What pays the models of this person; "" is the key of the adapter.
     key: str = field(default="", repr=False)
@@ -123,7 +127,9 @@ def in_nano(subject: str, found: dict) -> Who:
                project_name=t(PERSONAL) if personal else found.get("name") or ref, personal=personal, owner=personal or _manages(found),
                # «With sensitive data»: its rule is only about the machines that others lend, not about the providers.
                confidential=bool(found.get("trusted_nodes")), ref=ref, uid=found["uid"],
-               models=None if models is None else frozenset(models), limit=_limit(found))
+               models=None if models is None else frozenset(models), limit=_limit(found),
+               consumer=not personal and found.get("role") == "consumer",
+               offered=None if personal or found.get("services") is None else frozenset(found["services"]))
 
 
 def _limit(found: dict) -> dict | None:

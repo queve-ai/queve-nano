@@ -380,3 +380,33 @@ msgstr "Límite semanal de esta persona (créditos)"
 
 msgid "You see what each person spends, not what they ask or generate."
 msgstr "Ves lo que gasta cada persona, no lo que pregunta ni lo que genera."
+
+msgid "AI services that they can use"
+msgstr "Servicios IA que pueden usar"
+
+msgid "The chat of the project"
+msgstr "El chat del proyecto"
+
+msgid "Documents"
+msgstr "Documentos"
+
+msgid "Images"
+msgstr "Imágenes"
+
+msgid "Speech"
+msgstr "Locución"
+
+msgid "Transcription"
+msgstr "Transcripción"
+
+msgid "Music"
+msgstr "Música"
+
+msgid "Video"
+msgstr "Vídeo"
+
+msgid "The example services"
+msgstr "Los servicios de ejemplo"
+
+msgid "They can always use the experts and the notebooks that are shared with the project. What you do not choose, they neither see nor can use. In their personal projects they have everything."
+msgstr "Siempre pueden usar los expertos y los cuadernos compartidos con el proyecto. Lo que no marques, ni lo ven ni lo pueden usar. En su proyecto personal lo tienen todo."

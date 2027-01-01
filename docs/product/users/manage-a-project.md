@@ -52,6 +52,15 @@ The consumers cannot create keys, unless you turn it on in *For all the consumer
 
 If you turn it off, the keys that they had in this project are deleted at once.
 
+## What the consumers can use
+
+If the platform has [AI services](ai-services.md), the consumers only use what somebody of the team has shared with the project: its experts and its notebooks. That is enough, for example, for the students of a course.
+
+To let them use more, turn it on in *For all the consumers*: the chat of the project, *Documents*, images, speech and the others. What is off, they neither see nor can use, also from a program.
+
+- It counts from that moment, also when you turn it off.
+- In their personal project they have all the services, with their own credits. If you close an expert during an exam, they still have that chat.
+
 ## Remove somebody
 
 Press *Change* next to them, and remove them. Their keys of the project are deleted at once, and

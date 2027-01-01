@@ -40,7 +40,7 @@ import json
 import logging
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
@@ -248,6 +248,9 @@ class Payers(Protocol):
     def renewed(self, subject: str, project: str, key: str) -> str:
         """Another key instead of one that the platform has refused with a 401; "" if there is none."""
 
+    def for_consumers(self, who: sources.Who) -> frozenset[str] | None:
+        """What the consumers of a project may use of the services, as its owners have chosen it; None: all."""
+
 
 class Extension(Protocol):
     """An optional part of the contract."""
@@ -350,17 +353,29 @@ class Adapter:
         """Why each thing that a service offers cannot be used in a project: it does not allow the model of one of its uses. Said
         before asking it. Where the person may choose the model (`model_needs`), any other that the project allows may do: the
         service offers those that fit. What it can do without (`optional_uses`) does not count, unless it is OF_THE_PLACE."""
-        found: dict[str, str] = {}
+        found = {name: t("In the project «{0}» only its owners and its editors use this. Ask one of them to let you.", who.project_name)
+                 for name in self.config.offers.get(service, {}) if self.withheld(name, who)}
         if who.models is None:
             return found
         for offered, said in self.config.offers.get(service, {}).items():
             choices = said.get("model_needs", ()) if who.models else ()
             asked = [use for use in said.get("uses", ()) if use not in choices and (use in OF_THE_PLACE or use not in said.get("optional_uses", ()))]
             lacking = sorted({model for use in asked if (serve := serving(use, self.config.models)) and not serve & who.models for model in serve})
-            if lacking:
+            if lacking and offered not in found:
                 found[offered] = (t("The project «{0}» does not allow the use of {1}, and this service needs it.",
                                     who.project_name, ', '.join(f'«{m}»' for m in lacking)))
         return found
+
+    @staticmethod
+    def withheld(offered: str, who: sources.Who) -> bool:
+        """Whether the owners of the project have not let its consumers use something, and the person is one of them."""
+        return who.offered is not None and offered not in who.offered
+
+    def with_a_key(self, service: str, who: sources.Who) -> sources.Who:
+        """The person of a key. It says that they are a consumer, and not what those may use, which may change while the key lasts."""
+        if who.consumer and who.offered is None and self.payers is not None:
+            who = replace(who, offered=self.payers.for_consumers(who))
+        return who if who.offered is None else self.usable_in(service, who)
 
     def lacks_model(self, service: str, who: sources.Who) -> QueveError | None:
         """The refusal of a service of which nothing can be used in a project."""
@@ -373,6 +388,11 @@ class Adapter:
         if lacking := self.lacks_model(service, usable(who)):
             raise lacking
         return who
+
+    def asked_by_another(self, service: str, who: sources.Who) -> sources.Who:
+        """The person for whom another service asks. What they may use was looked at in that one: a shared notebook is read aloud also
+        where its consumers do not have the speech."""
+        return self.usable_in(service, replace(who, offered=None))
 
     def page_token(self, subject: str, project: str, service: str) -> tuple[str, float]:
         """The token of context with which the page of a service calls it, on behalf of a person who signed in, and when it
@@ -417,11 +437,11 @@ class Adapter:
             via, who = "link", self.usable_in(service, person)
         elif self.payers and PEER.match(body.get("request", {}).get("path", "")) and (claims := self.vault.claims(credential, TOKEN)):
             # What another service of this process asks for the person that it answers; never at an address that is published.
-            via, who = "context", self.usable_in(service, self.payers.who(claims["subject"], claims["project"]))
+            via, who = "context", self.asked_by_another(service, self.payers.who(claims["subject"], claims["project"]))
         elif body.get("access") is not None or (headers.get("authorization") and not (credential and body.get("keys"))):
             raise bad_token(t("That token is not valid: this platform only takes the key of a person."))
         elif credential:
-            via, who = "key", usable(self.source.who(credential))
+            via, who = "key", self.with_a_key(service, usable(self.source.who(credential)))
         self._allowed(body.get("scope"), via, who)
         return via, who
 

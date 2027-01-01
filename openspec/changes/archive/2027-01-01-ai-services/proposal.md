@@ -12,6 +12,7 @@ The edition *AI services* can install experts, notebooks, batches of documents, 
 - **They do not depend on queve-nano.** They need an API compatible with the one of OpenAI. Here they are joined to the accounts, the projects, the keys and the databases of the platform, from `editions/ai-services/services/`.
 - **Each project of the portal has the tab *AI services***, and the services have links back to the portal.
 - Users sign in once. Whoever cannot have keys in a project can also use its services.
+- The consumers of a project use its shared experts and notebooks. The rest, only if an owner allows it.
 - `./queve-nano backup` and `upgrade` also copy the files of the services.
 
 ## Decisions

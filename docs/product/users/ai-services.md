@@ -40,12 +40,13 @@ It depends on [your role](manage-a-project.md#the-three-roles):
 
 | | Owner and editor | Consumer |
 |---|---|---|
-| Use the experts and the notebooks of the project, the chat and the other services | ✅ | ✅ |
+| Use the experts and the notebooks that are shared with the project | ✅ | ✅ |
+| Use the chat and the other services | ✅ | Only [what an owner allows](manage-a-project.md#what-the-consumers-can-use) |
 | Create experts, notebooks, skills and MCP servers | ✅ | ❌ |
 
 **In your personal project you can do everything.** A consumer who wants a notebook can create it there.
 
-You do not need permission to create keys: a consumer who cannot have them uses the services in the same way.
+You do not need permission to create keys: a consumer who cannot have them can also use the services.
 
 ## What takes time: the jobs
 

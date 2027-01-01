@@ -70,6 +70,16 @@
 <p class="help">{{ _("Empty, each one can spend all that is left of the project. You can give another limit to one of them.") }}</p>
 <label><input type="checkbox" name="have_keys" value="yes"{% if rules.have_keys %} checked{% endif %}> {{ _("They can create keys, to use the models from their programs") }}</label>
 <p class="help">{{ _("If you take it away, the keys that they have are deleted.") }}</p>
+{% if offered %}
+{% set titles = {"chat": _("The chat of the project"), "documents": _("Documents"), "image": _("Images"), "speech": _("Speech"), "transcription": _("Transcription"), "music": _("Music"), "video": _("Video"), "examples": _("The example services")} %}
+<fieldset class="roles">
+<legend>{{ _("AI services that they can use") }}</legend>
+{% for name in offered %}
+<label><input type="checkbox" name="services" value="{{ name }}"{% if name in rules.services %} checked{% endif %}> {{ titles[name] }}</label>
+{% endfor %}
+<p class="help">{{ _("They can always use the experts and the notebooks that are shared with the project. What you do not choose, they neither see nor can use. In their personal projects they have everything.") }}</p>
+</fieldset>
+{% endif %}
 <button>{{ _("Save") }}</button>
 </form>
 <h2>{{ _("Delete the project") }}</h2>

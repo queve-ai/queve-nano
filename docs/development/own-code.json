@@ -187,7 +187,8 @@
       "editions/web-admin/python/nano_web/projects.py",
       "editions/web-admin/python/nano_web/roles.py",
       "editions/web-admin/python/nano_web/templates/member.html",
-      "editions/web-admin/python/nano_web/templates/members.html"
+      "editions/web-admin/python/nano_web/templates/members.html",
+      "editions/web-admin/python/nano_web/offers.py"
     ],
     "tests": [
       "editions/web-admin/tests/test_members.py",

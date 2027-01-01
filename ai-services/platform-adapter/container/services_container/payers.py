@@ -85,6 +85,9 @@ def unpaid(message: str) -> QueveError:
 class KeysThatStay:
     """Of those whose keys are the same whether the person is here or not: a job is paid as what they ask themselves."""
 
+    def for_consumers(self, who: sources.Who) -> frozenset[str] | None:
+        return None
+
     def for_work(self, subject: str, project: str, dead: str = "") -> sources.Who:
         try:
             found = self.who(subject, project)              # ty: ignore[unresolved-attribute] - of the class that has it
@@ -329,6 +332,9 @@ class Applications(GivesNoKeys, WithKeycloak):
         from .models import PersonKey
 
         return PersonKey.objects.filter(subject=subject, project=project).exclude(expires=None)
+
+    def for_consumers(self, who: sources.Who) -> frozenset[str] | None:
+        return frozenset(self._ask("GET", f"/{quote(who.ref, safe='')}/consumers").json()["services"])
 
     def _in(self, subject: str, project: str, dead: str = "", least: timedelta = RENEW) -> sources.Who:
         """The person in one of their projects, by its identifier or its name in an address. Never in another one instead: somebody

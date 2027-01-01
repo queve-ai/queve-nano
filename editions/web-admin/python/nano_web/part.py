@@ -60,6 +60,8 @@ MIGRATIONS = (
         CHECK (role IN ('owner', 'editor', 'consumer'));
     UPDATE invitations SET role = 'owner' WHERE owner;
     """,
+    # The AI services that they can use, besides what is published for them: see `offers.py`.
+    "ALTER TABLE consumers ADD services text[] NOT NULL DEFAULT '{}';",
 )
 
 PART = Part(

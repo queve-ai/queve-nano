@@ -8,6 +8,7 @@ import json
 import re
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import httpx
@@ -129,6 +130,31 @@ def test_what_a_process_with_several_services_gives_in_each_project(tmp_path):
     assert not platform.refusals("summary", who("other")) and platform.lacks_model("summary", who())
     with pytest.raises(QueveError, match="no permite usar «voice»"):
         platform.usable_in("media", who("llm"))
+    platform.close()
+
+
+def test_what_the_owners_let_the_consumers_use(tmp_path):
+    """The rest is refused before looking at the models. What a service asks another one for a person was already allowed in it."""
+    offers = {"documents": {"experts": {"uses": []}, "documents": {"uses": []}}, "media": {"speech": {"uses": ["tts"]}}}
+    environ = settings(tmp_path)
+    config, client = adapter.load(environ, here=offers), adapter.client_of_the_platform()
+    platform = adapter.Adapter(config, adapter.source_of(environ, config, client), client)
+    who = sources.Who("eva", "0000000001", project_name="Lenguas", consumer=True, offered=frozenset({"experts"}))
+    assert set(platform.refusals("documents", who)) == {"documents"} and platform.usable_in("documents", who) == who
+    assert "documents" not in platform.project(who)["effective"]["api"] and "experts" in platform.project(who)["effective"]["api"]
+    with pytest.raises(QueveError, match="solo sus propietarios"):
+        platform.usable_in("media", who)
+    assert platform.asked_by_another("media", who)
+
+    class Chosen:
+        def for_consumers(self, _):
+            return frozenset({"experts"})
+    platform.payers = Chosen()
+    by_key = replace(who, offered=None)
+    with pytest.raises(QueveError, match="solo sus propietarios"):
+        platform.with_a_key("media", by_key)
+    assert platform.with_a_key("documents", by_key).offered == {"experts"}
+    assert platform.with_a_key("media", replace(by_key, consumer=False)).offered is None
     platform.close()
 
 

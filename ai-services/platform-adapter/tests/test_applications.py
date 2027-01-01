@@ -69,7 +69,7 @@ def test_the_projects_come_with_the_person_and_one_pays(people, eva):
     assert not state["gives_keys"] and [p["name"] for p in state["projects"]] == ["Humanidades", "Proyecto personal"]
     assert state["projects"][0] == {
         "id": HUMANITIES, "uid": "uid-of-humanities", "address": "humanities", "name": "Humanidades", "personal": False,
-        "refusal": "", "lacking": {},
+        "refusal": "", "lacking": {}, "withheld": [],
         "limit": {"limit": 1000.0, "limit_remaining": 250.5, "limit_reset": "2026-12-29T00:00:00+00:00"}}
     assert state["projects"][1]["personal"] and state["projects"][1]["limit"] is None
     assert not people.changes                                                   # a key is asked only when it is used
@@ -124,6 +124,21 @@ def test_a_project_with_sensitive_data(people, eva):
     people.projects[0]["trusted_nodes"] = True
     assert "confidencial" in eva.state()["projects"][0]["refusal"]              # it is said, not hidden
     assert eva.page_token(HUMANITIES).json()["error"]["code"] == "confidential_project" and not people.changes
+
+
+def test_a_consumer_only_uses_what_the_owners_have_chosen(people, eva):
+    """Neither by its page nor by its address nor by the API, and from that moment. An owner uses all of it."""
+    project = people.projects[0]
+    token = eva.page_token(HUMANITIES).json()["token"]
+    project["services"] = []
+    assert summary(eva, token).status_code == 200 and eva.state()["projects"][0]["withheld"] == []       # Eva is its owner
+
+    project["members"] = ("another", *project["members"])
+    said = eva.state()["projects"][0]
+    assert sorted(said["withheld"]) == ["summary_now", "summary_page"] and "solo sus propietarios" in said["lacking"]["summary_page"]
+    assert eva.page_token(HUMANITIES).status_code == summary(eva, token).status_code == 403
+    project["services"] = ["summary_page"]
+    assert summary(eva, token).status_code == 200 and eva.state()["projects"][0]["withheld"] == ["summary_now"]
 
 
 @pytest.mark.parametrize("models, status", [(None, 200), (["llm", "another"], 200), (["another"], 200), ([], 403)])

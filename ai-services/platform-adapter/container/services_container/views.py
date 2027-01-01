@@ -131,7 +131,9 @@ def _project(who) -> dict:
         refusal = e.message
     lacking = {name: why for app in settings.HOSTED_SERVICES for name, why in platform.adapter().refusals(app, who).items()}
     return {"id": who.project, "uid": who.uid, "address": who.address, "name": who.project_name or who.project, "personal": who.personal,
-            "limit": who.limit, "refusal": refusal, "lacking": lacking}
+            "limit": who.limit, "refusal": refusal, "lacking": lacking,
+            # Not shown: its owners have not let its consumers use them.
+            "withheld": [name for name in lacking if adapters.Adapter.withheld(name, who)]}
 
 
 @asked("GET")

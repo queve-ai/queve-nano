@@ -185,6 +185,7 @@ CALCULATED = (
     "CHAT_HASH",
     "SERVICES_CHOSEN",
     "SERVICES_EXECUTORS",
+    "SERVICES_OFFERED",
     "SERVICES_TOOLS",
     "SERVICES_ADDRESS",
     "SERVICES_PUBLISHED",
@@ -509,10 +510,34 @@ def services(options: dict[str, str]) -> dict[str, str]:
         "SERVICES_UPSTREAM": (
             "services-entry:8080" if options["SERVICES_CHAT"] == "yes" else "services:8000"
         ),
+        "SERVICES_OFFERED": offered(options),
         "SERVICES_BATCHES_URL": (
             "http://batches:8000/v1" if options.get("BATCHES") == "yes" else ""
         ),
     }
+
+
+def offered(options: dict[str, str]) -> str:
+    """What the owners of a project can let its consumers use: what there is, with a model."""
+    models = {pair.partition("=")[0] for pair in options.get("SERVICES_MODELS", "").split(",")}
+    media = {"image": "image", "speech": "tts", "transcription": "stt", "music": "music"}
+    found = [
+        *(
+            name
+            for name in ("chat", "documents")
+            if options.get(f"SERVICES_{name.upper()}") == "yes"
+        ),
+        *(
+            name
+            for name, use in media.items()
+            if use in models and options["SERVICES_MEDIA"] == "yes"
+        ),
+    ]
+    if options.get("SERVICES_MEDIA") == "yes" and any(use.startswith("video-") for use in models):
+        found.append("video")
+    if options.get("SERVICES_EXAMPLES") == "yes":
+        found.append("examples")
+    return ",".join(found)
 
 
 def described(options: dict[str, str], found: list[Module]) -> str:

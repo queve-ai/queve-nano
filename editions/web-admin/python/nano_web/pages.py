@@ -20,7 +20,7 @@ from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from nano_web import keys, languages, members, people, roles, session
+from nano_web import keys, languages, members, offers, people, roles, session
 from nano_web.applications import unique
 
 log = logging.getLogger("nano.pages")
@@ -329,6 +329,7 @@ async def show_members(request: Request, wrong: list[str] | None = None) -> Resp
         request, "members.html", project, status=422 if wrong else 200, wrong=wrong or [],
         found=page, search=search, rules=await roles.rules(pool, project),
         days=members.INVITATION_DAYS, roles=list(roles.Role),
+        offered=request.app.state.settings.offered,
         invitations=await members.invitations(pool, project),
     )  # fmt: skip
 
@@ -348,7 +349,8 @@ async def set_consumers(request: Request) -> Response:
     """What is for all the consumers."""
     signed_in(request)
     person, form = await own_project(request), await request.form()
-    rules = roles.Rules(read_credit(form), form.get("have_keys") == "yes")
+    services = offers.chosen(str(name) for name in form.getlist("services"))
+    rules = roles.Rules(read_credit(form), form.get("have_keys") == "yes", services)
     state, project = request.app.state, request.path_params["project"]
     await members.set_rules(state.settings, state.pool, project, rules, person["id"])
     return to_members(request)

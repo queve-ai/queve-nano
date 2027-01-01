@@ -25,7 +25,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from nano_web import access, keys, limits, people, roles
+from nano_web import access, keys, limits, offers, people, roles
 from nano_web.settings import Settings
 
 log = logging.getLogger("nano.applications")
@@ -199,8 +199,10 @@ async def own_limit(gateway: Gateway, info: Row, person: str) -> Row | None:
     return await limits.read(gateway, project, person)
 
 
-async def describe(gateway: Gateway, info: Row, person: str, role: roles.Role | None) -> Row:
-    project = info["team_id"]
+async def describe(
+    gateway: Gateway, info: Row, person: str, place: roles.Mine | None, *, service: bool
+) -> Row:
+    project, role = info["team_id"], place.role if place else None
     metadata, models = info["metadata"] or {}, None
     personal = project == people.PERSONAL + person
     role = roles.Role.OWNER if personal else role
@@ -208,6 +210,8 @@ async def describe(gateway: Gateway, info: Row, person: str, role: roles.Role | 
         # With the names of the groups of models changed by the ones of their models.
         answer = await gateway.get("/v1/models", team_id=project)
         models = [model["id"] for model in answer["data"]]
+    # Only the services of this platform know what it is.
+    limited = place.services if service and place else None
     return {
         "id": project,
         "uid": unique(info),
@@ -220,6 +224,7 @@ async def describe(gateway: Gateway, info: Row, person: str, role: roles.Role | 
         "trusted_nodes": bool(metadata.get("trusted_nodes")),
         "models": models,
         **limit(info, await own_limit(gateway, info, person)),
+        **({} if limited is None else {"services": offers.allowed(limited)}),
     }
 
 
@@ -289,9 +294,10 @@ async def show_projects(request: Request) -> Response:
         teams, _, mine = await own_projects(request, gateway, caller, person)
         found = await asyncio.gather(
             *(
-                describe(gateway, team, person.id, place.role if place else None)
+                describe(
+                    gateway, team, person.id, mine.get(team["team_id"]), service=caller.service
+                )
                 for team in teams
-                for place in [mine.get(team["team_id"])]
             )
         )
     async with request.app.state.pool.connection() as connection:
@@ -301,6 +307,16 @@ async def show_projects(request: Request) -> Response:
                 (caller.application, project["uid"], project["id"]),
             )
     return JSONResponse({"projects": found})
+
+
+async def show_consumers(request: Request) -> Response:
+    """What the consumers of a project can use, for who comes with a key and not with their
+    sign-in. Only for the services of this platform."""
+    caller = await identify(request)
+    if not caller.service:
+        raise ApplicationError(404, "not_found", "It does not exist.")
+    rules = await roles.rules(request.app.state.pool, request.path_params["project"])
+    return JSONResponse({"services": offers.allowed(rules.services)})
 
 
 async def find_keys(
@@ -450,6 +466,7 @@ ROUTES = [
     Route("/applications/projects", answering(show_projects)),
     Route("/applications/projects/check", answering(check_projects), methods=["POST"]),
     Route("/applications/people/check", answering(check_people), methods=["POST"]),
+    Route("/applications/projects/{project}/consumers", answering(show_consumers)),
     Route("/applications/projects/{project}/key", answering(give_key), methods=["PUT"]),
     Route("/applications/projects/{project}/key", answering(end_key), methods=["DELETE"]),
 ]
