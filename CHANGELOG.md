@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.13.0](https://github.com/queve-ai/queve-nano/compare/v0.12.0...v0.13.0) (2027-01-02)
+
+
+### Features
+
+* each one sees their own credit, and the errors say whose limit is spent ([eddce37](https://github.com/queve-ai/queve-nano/commit/eddce3714bc20ab0e72b9debad06687cae1de4ee))
+* keys of a project, that its owners manage ([eddce37](https://github.com/queve-ai/queve-nano/commit/eddce3714bc20ab0e72b9debad06687cae1de4ee))
+* optional AI services in each project: experts, notebooks, documents, chat, images, sound and video ([eddce37](https://github.com/queve-ai/queve-nano/commit/eddce3714bc20ab0e72b9debad06687cae1de4ee))
+* projects that people join by themselves, and their owners see who has joined ([eddce37](https://github.com/queve-ai/queve-nano/commit/eddce3714bc20ab0e72b9debad06687cae1de4ee))
+* Responses and Messages, for the agents that write code ([eddce37](https://github.com/queve-ai/queve-nano/commit/eddce3714bc20ab0e72b9debad06687cae1de4ee))
+* the owners choose what the consumers of a project can use, also with their keys ([eddce37](https://github.com/queve-ai/queve-nano/commit/eddce3714bc20ab0e72b9debad06687cae1de4ee))
+* the project of an application is as any other, with owners, and is created with it ([eddce37](https://github.com/queve-ai/queve-nano/commit/eddce3714bc20ab0e72b9debad06687cae1de4ee))
+
+
+### Bug fixes
+
+* a project with tens of thousands of people and keys is as quick as a small one ([eddce37](https://github.com/queve-ai/queve-nano/commit/eddce3714bc20ab0e72b9debad06687cae1de4ee))
+* the credit that is left is right at once, also just after it runs out ([eddce37](https://github.com/queve-ai/queve-nano/commit/eddce3714bc20ab0e72b9debad06687cae1de4ee))
+* who asks a model whose machine is off reads that, and not an error of the gateway ([eddce37](https://github.com/queve-ai/queve-nano/commit/eddce3714bc20ab0e72b9debad06687cae1de4ee))
+
 ## [0.12.0](https://github.com/queve-ai/queve-nano/compare/v0.11.0...v0.12.0) (2026-12-31)
 
 
