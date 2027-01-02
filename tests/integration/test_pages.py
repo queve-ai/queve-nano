@@ -392,5 +392,8 @@ def test_a_key_of_the_project(
         for each in token:
             denied = bob.http.post(f"{path}/keys/{each}", headers=origin)
             assert denied.status_code == 403
-            assert alice.http.post(f"{path}/keys/{each}", headers=origin).status_code == 303
+        # Another owner also revokes what she created.
+        nano("projects", "role", name, "bob@example.org", "owner")
+        for who, each in zip((bob, alice), token, strict=True):
+            assert who.http.post(f"{path}/keys/{each}", headers=origin).status_code == 303
         assert chat(public, secret, "Hello").status_code == 401
