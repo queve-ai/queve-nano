@@ -108,9 +108,10 @@ browser() {  # the whole way of a person, in Chromium (playwright install chromi
 }
 
 worker() {  # the executors of the jobs; the real tools of the watermarks are only in their image
+  # Its tests import one another, which the mode of the repository (pyproject.toml) does not let them.
   cd worker && "${run[@]}" --with-requirements requirements.txt --with-requirements "$root/packages/queve-common/requirements-marking.txt" \
     --with-requirements "$root/packages/queve-common/requirements-watermark.txt" "${pytest[@]}" tests -n 4 \
-    --ignore tests/test_watermark_tools.py
+    --ignore tests/test_watermark_tools.py --import-mode=prepend
 }
 
 gpu() {  # the executors that ask the engines, and the conversion of documents

@@ -74,6 +74,12 @@ async function exchange(node: HTMLElement, params: URLSearchParams): Promise<{ t
   return { token: data.access_token, until: Date.now() + data.expires_in * 1000, query: new URLSearchParams(pending.query) };
 }
 
+/** The attributes of the component that the address gives. Never one that runs code (`onfocus`…) or changes how it looks: anybody
+ * can write a link. */
+export function attributesOf(query: URLSearchParams): [string, string][] {
+  return [...query].filter(([name]) => !["project", "element", "style"].includes(name.toLowerCase()) && !/^on/i.test(name));
+}
+
 /** Mounts in `node` the component of the address with its context. The script of the page defines the elements. */
 export async function startShell(node: HTMLElement): Promise<void> {
   const params = new URLSearchParams(window.location.search);
@@ -91,9 +97,7 @@ export async function startShell(node: HTMLElement): Promise<void> {
     const tag = query.get("element") || node.dataset.element || "";
     if (!customElements.get(tag)) throw new Error(t("There is no component «{0}» on this page.", tag));
     const element = document.createElement(tag) as QueveElement;
-    query.forEach((value, name) => {
-      if (name !== "project" && name !== "element") element.setAttribute(name, value);
-    });
+    attributesOf(query).forEach(([name, value]) => element.setAttribute(name, value));
     const context: QueveContext = {
       project: { id: project }, theme: apply(initialTheme(window.location.search, false)), language: document.documentElement.lang || "en",
       apiBase: API_BASE, getToken, navigate: (url) => window.location.assign(url),
