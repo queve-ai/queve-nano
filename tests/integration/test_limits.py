@@ -9,6 +9,7 @@ from .conftest import MODEL, Stack, chat
 # The price of one token of the test model is at least 1e-6: a few requests exceed it.
 SMALL_BUDGET = 0.00005
 # LiteLLM writes the spend to PostgreSQL in batches.
+REDIS_AGAIN_SECONDS = 65  # its REDIS_CIRCUIT_BREAKER_RECOVERY_TIMEOUT is 60
 SPEND_WRITE_SECONDS = 15
 
 
@@ -92,6 +93,7 @@ def test_budgets_hold_without_redis(
         for _ in range(5):
             assert chat(public, available, "Hello").status_code == 200
     finally:
+        last = time.monotonic()
         stack.compose("start", "--wait", "redis")
 
     # The spend is counted again after some seconds, and the limits act.
@@ -100,3 +102,5 @@ def test_budgets_hold_without_redis(
     while chat(public, new, "Hello").status_code == 200:
         assert time.monotonic() < deadline
         time.sleep(1)
+    # LiteLLM does not use Redis again until then, and the next tests need the spend of the moment.
+    time.sleep(max(0, last + REDIS_AGAIN_SECONDS - time.monotonic()))
