@@ -89,4 +89,5 @@ async def read(gateway: Gateway, project: str, person: str) -> Row | None:
     if answer.status_code in UNKNOWN:
         return None
     found: Row = answer.raise_for_status().json()
-    return {**(found.get("litellm_budget_table") or {}), "spend": found["spend"] or 0}
+    spend = await gateway.spent("person", options["end_user_id"], found["spend"])
+    return {**(found.get("litellm_budget_table") or {}), "spend": spend}

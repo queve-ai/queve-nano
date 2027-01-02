@@ -161,6 +161,11 @@ be exhausted first, what is left of it and when it is renewed. The answer SHALL 
 - **WHEN** somebody asks with a key whose project does not exist
 - **THEN** the answer is 401, and not that the gateway is busy
 
+#### Scenario: Just after spending it
+
+- **WHEN** a request is refused because a limit is exhausted, and somebody asks for the credit that is left
+- **THEN** it is zero, in the API, in what the applications read and in the page of the project
+
 ### Requirement: Start page
 
 Every edition SHALL have a public page, in `/start`, that says which edition it is, what a user can do with it and whom to ask, and that lets them see what a key is for: if it works, its

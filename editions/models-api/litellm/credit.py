@@ -6,6 +6,7 @@ models. Only about the key of who calls, so nobody sees another one.
 """
 
 import hashlib
+import hmac
 import os
 import re
 from datetime import UTC, datetime
@@ -13,13 +14,20 @@ from typing import Any
 
 import httpx
 import litellm
-from fastapi import Request
+from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from litellm.integrations.custom_logger import CustomLogger
-from litellm.proxy.proxy_server import app
+from litellm.proxy.auth.auth_checks import (
+    end_user_counter,
+    key_counter,
+    team_counter,
+    team_member_counter,
+)
+from litellm.proxy.proxy_server import app, get_current_spend
 
 GATEWAY = "http://127.0.0.1:4000"  # this same process
-NOT_FOUND = 404
+UNAUTHORIZED, NOT_FOUND = 401, 404
+COUNTERS = {"project": team_counter, "person": end_user_counter}
 # The one of some hours, which a key or a project can have besides the one of the week.
 WINDOW = re.compile(r"\b(?P<whose>Key|Team) over (?P<window>\w+) budget")
 # How LiteLLM says whose budget is over, with its identifier and its figures, and what is read. The
@@ -30,6 +38,22 @@ WHOSE = (
     ("Team=", "The credits of the project are spent"),
     ("Key=", "The limit of this key is spent"),
 )
+
+
+async def spent(counter: str, known: float | None) -> float:
+    """LiteLLM writes what is spent in the database after some time, and stops with this counter."""
+    return max(await get_current_spend(counter, known or 0), known or 0)
+
+
+@app.get("/api/v1/spent")
+async def spent_now(request: Request, of: str, name: str, known: float = 0) -> JSONResponse:
+    """Of a project, or of a person in it (`project:person`). Only for the administrator."""
+    given = request.headers.get("authorization", "").removeprefix("Bearer ").encode()
+    if not hmac.compare_digest(given, os.environ["LITELLM_MASTER_KEY"].encode()):
+        raise HTTPException(UNAUTHORIZED, "Only for the administrator")
+    if of not in COUNTERS:
+        raise HTTPException(NOT_FOUND, "`of` is project or person")
+    return JSONResponse({"spend": await spent(COUNTERS[of](name), known)})
 
 
 def limits(
@@ -92,6 +116,7 @@ async def credit(request: Request) -> JSONResponse:
             if valid:
                 key, project, person = answer.raise_for_status().json()["info"], {}, None
                 valid = not key["blocked"] and not ended(key)
+                key["spend"] = await spent(key_counter(stored), key["spend"])
             if valid and key["team_id"]:
                 answer = await gateway.get("/team/info", params={"team_id": key["team_id"]})
                 # LiteLLM lets an administrator create a key of a project that does not exist.
@@ -101,6 +126,18 @@ async def credit(request: Request) -> JSONResponse:
                     options = {"end_user_id": f"{key['team_id']}:{key['user_id']}"}
                     answer = await gateway.get("/customer/info", params=options)
                     person = answer.json() if answer.is_success else None
+                    team, user = key["team_id"], key["user_id"]
+                    project["team_info"]["spend"] = await spent(
+                        team_counter(team), project["team_info"]["spend"]
+                    )
+                    if person:
+                        person["spend"] = await spent(
+                            end_user_counter(f"{team}:{user}"), person["spend"]
+                        )
+                    for member in project["team_memberships"]:
+                        if user and member["user_id"] == user:
+                            counter = team_member_counter(user, team)
+                            member["spend"] = await spent(counter, member["spend"])
             if not valid:
                 error = {"message": "This key is not valid.", "type": "invalid_request_error"}
                 return JSONResponse({"error": error}, 401)

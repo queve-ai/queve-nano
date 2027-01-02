@@ -211,6 +211,8 @@ async def describe(
     metadata, models = info["metadata"] or {}, None
     personal = project == people.PERSONAL + person
     role = roles.Role.OWNER if personal else role
+    if personal:  # the others already come with it
+        info = {**info, "spend": await gateway.spent("project", project, info["spend"])}
     if info["models"] and "all-proxy-models" not in info["models"]:
         # With the names of the groups of models changed by the ones of their models.
         answer = await gateway.get("/v1/models", team_id=project)

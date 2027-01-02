@@ -35,7 +35,7 @@ def test_the_credit_that_is_left(public: httpx2.Client, admin: httpx2.Client) ->
     assert credit(public, free)["limit_remaining"] is None
 
     assert chat(public, own, "Hello").status_code == 200
-    deadline = time.monotonic() + 45
+    deadline = time.monotonic() + 5  # the database has it much later
     while not credit(public, own)["usage"]:
         assert time.monotonic() < deadline
         time.sleep(1)
