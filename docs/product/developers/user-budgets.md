@@ -225,7 +225,7 @@ It is the trial of [First steps](../administrators/first-steps.md), that only li
 <!-- x-release-please-start-version -->
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.13.0 sh -s -- --deployment trial --edition web-admin
+curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.13.1 sh -s -- --deployment trial --edition web-admin
 cd queve-nano && . ./.env
 ```
 
