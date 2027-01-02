@@ -8,8 +8,9 @@ from .conftest import MODEL, Stack, chat
 
 # The price of one token of the test model is at least 1e-6: a few requests exceed it.
 SMALL_BUDGET = 0.00005
+# Its REDIS_CIRCUIT_BREAKER_RECOVERY_TIMEOUT (compose.yaml) is 10, and the first attempt can fail.
+REDIS_AGAIN_SECONDS = 25
 # LiteLLM writes the spend to PostgreSQL in batches.
-REDIS_AGAIN_SECONDS = 65  # its REDIS_CIRCUIT_BREAKER_RECOVERY_TIMEOUT is 60
 SPEND_WRITE_SECONDS = 15
 
 

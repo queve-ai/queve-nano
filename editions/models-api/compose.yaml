@@ -81,6 +81,9 @@ services:
       NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN}
       NANO_SERVICE_TOKEN: ${NANO_SERVICE_TOKEN}
       REDIS_HOST: redis
+      # After Redis fails, LiteLLM does not ask it for this long, and the limits of the people do not
+      # count meanwhile. By default, a minute, and another one if the first attempt fails.
+      REDIS_CIRCUIT_BREAKER_RECOVERY_TIMEOUT: "10"
       REDIS_PORT: "6379"
     configs:
       - source: litellm
