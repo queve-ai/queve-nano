@@ -233,7 +233,7 @@ in credits. What nobody has declared MUST be `null`, and never a *no*. It MUST N
 
 ### Requirement: Addresses that say what is of OpenAI
 
-The entry point SHALL have in `/api/openai/v1` what OpenAI also has, with its format, and in `/api/queve/v1` what it does not. Each one SHALL only have its own paths, and there SHALL NOT be others for the models.
+The entry point SHALL have in `/api/openai/v1` what OpenAI also has, with its format, and in `/api/queve/v1` what it does not. Each one SHALL only have its own paths. There SHALL NOT be others for the models, except the one of Anthropic for the agents that write code.
 
 #### Scenario: Library of OpenAI
 
@@ -243,6 +243,21 @@ The entry point SHALL have in `/api/openai/v1` what OpenAI also has, with its fo
 #### Scenario: Path of the other part
 
 - **WHEN** a program asks for `/api/openai/v1/rerank`, that OpenAI does not have
+- **THEN** the answer is that it does not exist
+
+### Requirement: Agents that write code
+
+The entry point SHALL also take the chat models in the format of Responses, of OpenAI, in `/api/openai/v1/responses`, and in that of Messages, of Anthropic, in `/api/anthropic/v1/messages`, with the same keys, limits and types of model. It MUST NOT keep the
+answers, nor have any other address of them.
+
+#### Scenario: An agent that speaks Messages
+
+- **WHEN** a program uses the library of Anthropic with the address `/api/anthropic` and a key of the platform
+- **THEN** the model answers in that format, and the spend is of the key
+
+#### Scenario: A former answer
+
+- **WHEN** a program asks for a former answer by its identifier
 - **THEN** the answer is that it does not exist
 
 ### Requirement: Order what a search finds

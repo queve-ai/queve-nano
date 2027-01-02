@@ -43,6 +43,16 @@
 	# `openai` has what OpenAI also has, with its format, and `queve` what it does not. Only the paths
 	# that use a model: others of LiteLLM administer it or store content (memory, conversations, traces).
 	@openai path_regexp ^/api/openai/v1/(chat/completions|completions|embeddings|decisions|audio/(transcriptions|speech)|images/(generations|edits)|models(/.*)?)$
+	# For the agents that write code: LiteLLM turns them into requests of chat. Only asking, because its
+	# answers are not kept.
+	@responses {
+		method POST
+		path /api/openai/v1/responses
+	}
+	@anthropic {
+		method POST
+		path /api/anthropic/v1/messages /api/anthropic/v1/messages/count_tokens
+	}
 	@queve path /api/queve/v1/rerank /api/queve/v1/systemone
 	@about path /api/queve/v1/key /api/queve/v1/models
 	# Only a small file: a long recording goes in a batch.
@@ -58,6 +68,14 @@
 	}
 	handle @openai {
 		uri strip_prefix /api/openai
+		import gateway
+	}
+	handle @responses {
+		uri strip_prefix /api/openai
+		import gateway
+	}
+	handle @anthropic {
+		uri strip_prefix /api/anthropic
 		import gateway
 	}
 	handle @queve {
@@ -105,7 +123,7 @@
 
 	# The rest of the gateway is private.
 	@private {
-		path /v1 /v1/* /api/v1 /api/v1/* /api/openai /api/openai/* /api/queve /api/queve/*
+		path /v1 /v1/* /api/v1 /api/v1/* /api/openai /api/openai/* /api/anthropic /api/anthropic/* /api/queve /api/queve/*
 		# Of an edition with people, below.
 		not path /api/queve/v1/applications/*
 	}

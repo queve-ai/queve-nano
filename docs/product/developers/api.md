@@ -47,7 +47,16 @@ And these ones do not need any model:
 | [See what is left of the budget](#budget) | `/api/queve/v1/key` |
 | [Send many requests that can wait](batches.md) | `/api/openai/v1/files` and `/api/openai/v1/batches` |
 
-**The rest of the API of OpenAI is not here**, and answers 404: for example Responses, Conversations, Assistants, Realtime, Moderations, Vector stores and Fine-tuning.
+**An agent that writes code may not use the chat of OpenAI.** These addresses take the same models, with the same budget:
+
+| The agent speaks | Base address |
+|---|---|
+| Responses, of OpenAI | `/api/openai/v1`, as always |
+| Messages, of Anthropic | `/api/anthropic`, with your key as the one of Anthropic |
+
+Nothing is kept: send all the conversation each time. `previous_response_id` and asking for a former answer do not work.
+
+**The rest of the API of OpenAI is not here**, and answers 404: for example Conversations, Assistants, Realtime, Moderations, Vector stores and Fine-tuning.
 
 ## Models
 

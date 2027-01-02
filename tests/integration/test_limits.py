@@ -35,6 +35,7 @@ def first_rejection(
         response = chat(client, keys[served % len(keys)], "Hello", model)
         if response.status_code != 200:
             return served, response
+        time.sleep(0.1)  # it is counted after the answer
     pytest.fail("No request was rejected")
 
 

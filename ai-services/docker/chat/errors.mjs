@@ -1,6 +1,6 @@
 // What the platform refuses, in its own words (Dockerfile). LibreChat v0.8.9 says first that the model could not answer, with the number of
-// the error, and then the reason, with the number again. Of a limit that has run out (422) and of a model without a machine (503), the
-// reason is already written for the person: only it is shown.
+// the error, and then the reason, with the number again. Of a limit that has run out (422), of a model without a machine (503) and of a chat
+// that is no longer offered (403 and 404), the reason is already written for the person: only it is shown.
 // The build fails if the code of LibreChat has changed shape.
 import { readdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -15,7 +15,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => 
   const source = readFileSync(file, "utf8");
   const next = source.replace(pattern, (_, before, status, call, headline, message) => {
     found += 1;
-    return `${before}let said=${message},ours=(${status}==422||${status}==503)&&/^\\d{3} ./.test(said??\`\`);`
+    return `${before}let said=${message},ours=[403,404,422,503].includes(Number(${status}))&&/^\\d{3} ./.test(said??\`\`);`
       + `${call}headline:ours?said.slice(4):${headline},detail:ours?void 0:said,`;
   });
   if (next === source) continue;

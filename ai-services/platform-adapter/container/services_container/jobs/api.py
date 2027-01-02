@@ -171,6 +171,15 @@ class Api:
             raise not_found(job_id)
         return job
 
+    def _seen(self, asked: Asked, job_id: str) -> Job:
+        """One of their own, or one of their team, which its owners and its editors see and save, as in the pages. Only who ordered it changes it."""
+        who = asked.who
+        if who is not None and who.owner and not who.personal:
+            theirs = Job.objects.filter(pk=job_id, project=who.project, team=True, **({"service": asked.service} if asked.service else {})).first()
+            if theirs is not None:
+                return theirs
+        return self._job(asked, job_id)
+
     def _own(self, asked: Asked, job_id: str) -> Job:
         """A job of the service that asks: what is inside it is not for its person."""
         if not asked.process:
@@ -201,7 +210,7 @@ class Api:
         return self._adapter.link({"service": job.service, "project": job.project, "subject": job.subject}, f"{JOBS}/{job.id}/result", until)
 
     def get(self, request, asked: Asked, job_id: str) -> httpx.Response:
-        return adapters.answer(self.json(asked, self._job(asked, job_id)), 0)
+        return adapters.answer(self.json(asked, self._seen(asked, job_id)), 0)
 
     def those(self, request, asked: Asked) -> httpx.Response:
         query = parse_qs(request.url.query.decode())
@@ -239,7 +248,7 @@ class Api:
         return adapters.answer(self.json(asked, job), 0)
 
     def result(self, request, asked: Asked, job_id: str) -> httpx.Response:
-        job, query = self._job(asked, job_id), parse_qs(request.url.query.decode())
+        job, query = self._seen(asked, job_id), parse_qs(request.url.query.decode())
         if job.status == Job.Status.EXPIRED:
             raise QueveError(410, t("The result has expired and has been deleted."), "result_expired")
         base = self._work.store.of_job(job)

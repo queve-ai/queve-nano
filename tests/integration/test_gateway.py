@@ -71,6 +71,42 @@ def test_the_addresses_say_what_is_of_openai(public: httpx2.Client, key: dict[st
         assert ask(path) == 404, path
 
 
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        ("/api/openai/v1/responses", {"input": "Hello"}),
+        (
+            "/api/anthropic/v1/messages",
+            {"max_tokens": 50, "messages": [{"role": "user", "content": "Hello"}]},
+        ),
+    ],
+)
+def test_the_agents_that_write_code(
+    public: httpx2.Client, admin: httpx2.Client, path: str, body: dict[str, Any]
+) -> None:
+    """They do not speak the chat of OpenAI. The same models, keys and limits."""
+    key = admin.post("/key/generate", json={"max_budget": 1}).raise_for_status().json()["key"]
+    for headers in ({"Authorization": f"Bearer {key}"}, {"x-api-key": key}):
+        answer = public.post(path, json={"model": MODEL, **body}, headers=headers)
+        assert answer.status_code == 200, answer.text
+        assert "output" in answer.json() or answer.json()["type"] == "message"
+    headers = {"Authorization": f"Bearer {key}"}
+    assert public.get("/api/openai/v1/responses/resp_1", headers=headers).status_code == 404
+    assert public.get(path, headers=headers).status_code == 404
+    assert public.post(path, json={"model": MODEL, **body}).status_code == 401
+    chats = {"metadata": {"types": ["embedding"]}}
+    other = admin.post("/key/generate", json=chats).raise_for_status().json()["key"]
+    headers = {"Authorization": f"Bearer {other}"}
+    answer = public.post(path, json={"model": MODEL, **body}, headers=headers)
+    assert answer.status_code == 403, answer.text
+    spent = {"max_budget": 1e-12, "spend": 1}
+    other = admin.post("/key/generate", json=spent).raise_for_status().json()["key"]
+    answer = public.post(
+        path, json={"model": MODEL, **body}, headers={"Authorization": f"Bearer {other}"}
+    )
+    assert answer.status_code == 422, answer.text
+
+
 def test_the_start_page(public: httpx2.Client) -> None:
     """It says what the edition has. The rest is in the browser, with the API."""
     answer = public.get("/start")

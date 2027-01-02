@@ -1,5 +1,6 @@
 import time
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 import httpx2
@@ -14,6 +15,13 @@ def credit(client: httpx2.Client, key: str) -> dict[str, Any]:
     assert answer.status_code == 200, answer.text
     data: dict[str, Any] = answer.json()["data"]
     return data
+
+
+def wait_until(done: Callable[[], bool], seconds: float) -> None:
+    deadline = time.monotonic() + seconds
+    while not done():
+        assert time.monotonic() < deadline
+        time.sleep(0.5)
 
 
 def test_the_credit_that_is_left(public: httpx2.Client, admin: httpx2.Client) -> None:
@@ -35,10 +43,9 @@ def test_the_credit_that_is_left(public: httpx2.Client, admin: httpx2.Client) ->
     assert credit(public, free)["limit_remaining"] is None
 
     assert chat(public, own, "Hello").status_code == 200
-    deadline = time.monotonic() + 5  # the database has it much later
-    while not credit(public, own)["usage"]:
-        assert time.monotonic() < deadline
-        time.sleep(1)
+    # What is left, at once. What a key without a limit has spent, when the database has it.
+    wait_until(lambda: credit(public, own)["limit_remaining"] < 2, 5)
+    wait_until(lambda: credit(public, own)["usage"] > 0, 45)
     found = credit(public, own)
     assert found["limit_remaining"] == pytest.approx(2 - found["usage"])
 

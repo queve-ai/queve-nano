@@ -11,6 +11,7 @@
 - [x] Keys of a project, that its owners manage
 - [x] Experts that answer only with their instructions, if it is turned on
 - [x] Scanned pages, read by a model that sees images, and PDF with letters without a name
+- [x] Responses and Messages, for the agents that write code
 - [x] Clear messages: whose limit is spent, what an editor cannot open, and batches of a type that is not allowed
 - [x] The project of an application, as any other
 - [x] Projects that people join by themselves

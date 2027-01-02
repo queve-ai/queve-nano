@@ -1,5 +1,20 @@
 ## ADDED Requirements
 
+### Requirement: Agents that write code
+
+The entry point SHALL also take the chat models in the format of Responses, of OpenAI, in `/api/openai/v1/responses`, and in that of Messages, of Anthropic, in `/api/anthropic/v1/messages`, with the same keys, limits and types of model. It MUST NOT keep the
+answers, nor have any other address of them.
+
+#### Scenario: An agent that speaks Messages
+
+- **WHEN** a program uses the library of Anthropic with the address `/api/anthropic` and a key of the platform
+- **THEN** the model answers in that format, and the spend is of the key
+
+#### Scenario: A former answer
+
+- **WHEN** a program asks for a former answer by its identifier
+- **THEN** the answer is that it does not exist
+
 ### Requirement: What is read when there is no credit
 
 When a request is refused because a budget is exhausted, the answer SHALL say whose it is (the person in the project, the project or the key) and where it is seen when it is renewed. It MUST NOT have internal identifiers.
@@ -64,3 +79,17 @@ be exhausted first, what is left of it and when it is renewed. The answer SHALL 
 
 - **WHEN** a request is refused because a limit is exhausted, and somebody asks for the credit that is left
 - **THEN** it is zero, in the API, in what the applications read and in the page of the project
+
+### Requirement: Addresses that say what is of OpenAI
+
+The entry point SHALL have in `/api/openai/v1` what OpenAI also has, with its format, and in `/api/queve/v1` what it does not. Each one SHALL only have its own paths. There SHALL NOT be others for the models, except the one of Anthropic for the agents that write code.
+
+#### Scenario: Library of OpenAI
+
+- **WHEN** a program uses the library of OpenAI with the first address and a key
+- **THEN** it works without other changes
+
+#### Scenario: Path of the other part
+
+- **WHEN** a program asks for `/api/openai/v1/rerank`, that OpenAI does not have
+- **THEN** the answer is that it does not exist

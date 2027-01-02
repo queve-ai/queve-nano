@@ -272,6 +272,27 @@ def test_a_batch_is_estimated_converted_and_summarised(place, eva):
     assert chats and all(people.who(key) == {"user_id": SUBJECT, "team_id": "humanities"} for key in chats)
 
 
+def test_the_team_reads_its_jobs_by_the_api_too(place, eva):
+    """As in the pages: a consumer does not see them, and only who ordered one changes it."""
+    people, url = place
+    made = eva.api.post(JOBS, data={"type": "documents"}, files=[("file", ("notas.md", RULES.encode(), "text/markdown"))]).json()
+    until(lambda: eva.api.get(f"{JOBS}/{made['id']}").json(), lambda j: j["status"] == "completed")
+    project = next(p for p in people.projects if p["id"] == "humanities")
+    before = project["members"]
+    try:
+        other = Person(people, url, OTHER)
+        assert other.api.get(f"{JOBS}/{made['id']}").status_code == 404
+        other.close()
+        project["members"] = (OTHER, SUBJECT)
+        other = Person(people, url, OTHER)
+        assert other.api.get(f"{JOBS}/{made['id']}").json()["status"] == "completed"
+        assert other.api.get(f"{JOBS}/{made['id']}/result").status_code == 200
+        assert other.api.post(f"{JOBS}/{made['id']}/cancel").status_code == 404
+        other.close()
+    finally:
+        project["members"] = before
+
+
 def test_the_window_of_the_chat_reads_a_document_whole(eva):
     """What the script of the chat asks (services/chat/frontend/src/chat_attach/), until the text that it attaches."""
     id_ = next(p["id"] for p in eva.browser.state()["projects"] if p["name"] == "Humanidades")
