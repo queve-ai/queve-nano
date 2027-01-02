@@ -9,7 +9,7 @@ from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
 import httpx2
-from nano.gateway import Gateway
+from nano.gateway import Gateway, Row
 
 log = logging.getLogger(__name__)
 
@@ -99,6 +99,28 @@ def chosen_models(names: Iterable[str]) -> tuple[str, ...]:
 def types(names: Iterable[str]) -> list[str]:
     """What is written in a key: see `catalogue.py`, in the gateway."""
     return [kind for name in chosen_models(names) for kind in MODELS[name]]
+
+
+async def write_types(gateway: Gateway, project: str, models: Iterable[str]) -> None:
+    """What the keys of the consumers can use from now on. Once for all of them: see `credit.py`, in
+    the gateway."""
+    team, chosen = await gateway.team(project), types(models)
+    metadata = (team or {}).get("metadata") or {}
+    if team and metadata.get("consumer_types") != chosen:
+        metadata = {**metadata, "consumer_types": chosen}
+        await gateway.post("/team/update", {"team_id": project, "metadata": metadata})
+
+
+async def mark(gateway: Gateway, keys: list[Row], *, consumer: bool) -> None:
+    """Whether they are of a consumer. Not the ones of the applications, which never give them to
+    the person."""
+    for key in keys:
+        before = key["metadata"] or {}
+        metadata = {name: value for name, value in before.items() if name != "consumer"}
+        if consumer:
+            metadata["consumer"] = True
+        if metadata != before and not before.get("application"):
+            await gateway.post("/key/update", {"key": key["token"], "metadata": metadata})
 
 
 def chosen(names: Iterable[str]) -> tuple[str, ...]:

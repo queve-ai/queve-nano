@@ -10,6 +10,7 @@ import pytest
 
 from .browser import Chat
 from .conftest import ROOT, Keycloak
+from .test_applications import OUTSIDE, Application
 from .test_pages import enter
 from .test_production import certificate
 from .test_release import IMAGE, Release, free_port, run
@@ -159,6 +160,7 @@ def test_upgrade(tmp_path: Path) -> None:  # noqa: PLR0915
         deployment.compose("exec", "-T", "web", "nano", "examples")
         with_data(deployment)
         key = member_key(deployment)
+        application, its_key = with_an_application(deployment)
         assert version(deployment) == previous
 
         engine = deployment.compose("ps", "--quiet", "llama-cpp")
@@ -197,6 +199,7 @@ def test_upgrade(tmp_path: Path) -> None:  # noqa: PLR0915
 
         check(deployment)
         keeps_their_place(deployment, key)
+        the_application_goes_on(deployment, application, its_key)
 
         # And back, with the copy that the upgrade made: the files of that release are other ones.
         (copy,) = (tmp_path / "backups").iterdir()
@@ -239,6 +242,45 @@ def member_key(deployment: Release) -> str:
     found = re.search(r'id="secret">([^<]+)<', page.raise_for_status().text)
     assert found
     return found[1].strip()
+
+
+def with_an_application(deployment: Release) -> tuple[Application, str]:
+    """With its own project, as an administrator registers it in the release. Bob uses it."""
+
+    def nano(*args: str, **options: str) -> str:
+        variables = [word for name, value in options.items() for word in ("-e", f"{name}={value}")]
+        return deployment.compose("exec", "-T", *variables, "web", "nano", *args)
+
+    limits = ("--each-user", "3", "--budget", "50", "--allow", "@example.org")
+    application = Application(deployment, nano, "notes", "--own-project", *limits, "--from", "any")
+    return application, the_key_of_bob(deployment, application)
+
+
+def the_key_of_bob(deployment: Release, application: Application) -> str:
+    token = {"X-Person-Token": application.token("bob")}
+    with deployment.client() as client:
+        client.auth = (application.name, application.secret)
+        answer = client.put(f"{OUTSIDE}/projects/notes/key", headers=token).raise_for_status()
+    return str(answer.json()["key"])
+
+
+def the_application_goes_on(deployment: Release, application: Application, key: str) -> None:
+    """Its project is now as the others: its people stay, and it can have an owner."""
+    token = {"X-Person-Token": application.token("bob")}
+    body = {"model": deployment.model, "messages": [{"role": "user", "content": "Hello"}]}
+    with deployment.client() as client:
+        credential = (application.name, application.secret)
+        answer = client.get(f"{OUTSIDE}/projects", headers=token, auth=credential)
+        (found,) = answer.raise_for_status().json()["projects"]
+        assert (found["id"], found["role"], found["limit"]) == ("notes", "consumer", 3)
+        for secret in (key, the_key_of_bob(deployment, application)):
+            headers = {"Authorization": f"Bearer {secret}"}
+            assert client.post(ANSWERS, headers=headers, json=body).status_code == 200
+    application.nano("projects", "role", "notes", "alice@example.org", "owner")
+    with enter(deployment, "alice") as alice:
+        page = alice.http.get("/portal/projects/notes/members")
+        assert page.status_code == 200
+        assert "bob@example.org" in page.text
 
 
 def keeps_their_place(deployment: Release, key: str) -> None:

@@ -59,8 +59,8 @@ async def authenticate(request: Request) -> tuple[str, str]:
 
 
 async def identify(request: Request) -> tuple[str, str, list[str] | None]:
-    """Also the types of model that the key can use, if somebody has chosen them: they are in its
-    metadata, and the gateway looks at them in each request. See litellm/catalogue.py."""
+    """Also the types of model that the key can use, if somebody has chosen them. The gateway looks
+    at them in each request: see litellm/catalogue.py."""
     kind, _, key = request.headers.get("Authorization", "").partition(" ")
     if kind.lower() != "bearer" or not key:
         raise HTTPException(401, "A key is needed: `Authorization: Bearer sk-...`")
@@ -72,7 +72,13 @@ async def identify(request: Request) -> tuple[str, str, list[str] | None]:
     if answer.status_code != 200:  # noqa: PLR2004
         raise HTTPException(503 if answer.is_server_error else 403, "This key cannot be used.")
     info = answer.json()["info"]
-    person, types = info.get("user_id"), (info.get("metadata") or {}).get("types")
+    person, metadata = info.get("user_id"), info.get("metadata") or {}
+    types = metadata.get("types")
+    if metadata.get("consumer"):  # they are in the project
+        answer = await gateway.get("/api/v1/key", headers={"Authorization": f"Bearer {key}"})
+        if answer.status_code != 200:  # noqa: PLR2004
+            raise HTTPException(503, "The gateway is busy. Try again later.")
+        types = answer.json()["data"]["types"]
     if person and person != NOBODY:
         return key, f"person:{person}", types
     return key, f"key:{hashlib.sha256(key.encode()).hexdigest()}", types

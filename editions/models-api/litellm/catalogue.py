@@ -15,10 +15,12 @@ from typing import Any
 import httpx
 import litellm
 from availability import everything, watch  # the file next to this one: see PYTHONPATH
+from credit import types_of
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from litellm.integrations.custom_logger import CustomLogger
 from litellm.proxy import proxy_server
+from litellm.proxy.auth.auth_checks import get_team_object
 
 GATEWAY = "http://127.0.0.1:4000"  # this same process
 UNAUTHORIZED = 401
@@ -299,9 +301,9 @@ async def availability(request: Request) -> JSONResponse:
 
 
 class RightType(CustomLogger):
-    """A key can say the types of model that it can use: `types`, in its metadata. The Web admin
-    edition writes them in the ones of the consumers of a project, as its owners choose. LiteLLM can
-    limit a key to some models, but not to the ones of a type, which change with each machine."""
+    """A key can be only for some types of model, and the ones of the consumers of a project are for
+    the ones that its owners choose: see `types_of`. LiteLLM can limit a key to some models, but not
+    to the ones of a type, which change with each machine."""
 
     async def async_pre_call_hook(
         self,
@@ -310,7 +312,16 @@ class RightType(CustomLogger):
         data: Row,
         call_type: str,  # noqa: ARG002
     ) -> Row:
-        types = (user_api_key_dict.metadata or {}).get("types")
+        own, project = user_api_key_dict.metadata or {}, None
+        if own.get("consumer"):
+            # What LiteLLM remembers with the key can be of a minute ago, and this is not.
+            team = await get_team_object(
+                user_api_key_dict.team_id,
+                proxy_server.prisma_client,
+                proxy_server.user_api_key_cache,
+            )
+            project = team.metadata
+        types = types_of(own, project)
         headers = (data.get("proxy_server_request") or {}).get("headers") or {}
         if types is not None and not of_a_service(headers):
             for name in names(data):

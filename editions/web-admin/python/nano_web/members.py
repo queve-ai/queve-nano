@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 
 from nano.database import Pool
-from nano.gateway import Gateway, administer
+from nano.gateway import Gateway, Row, administer
 from psycopg import sql
 
 from nano_web import limits, offers, people, roles
@@ -129,6 +129,10 @@ async def cancel(pool: Pool, project: str, email: str, owner: str) -> None:
     log.info("Person %s: cancelled the invitation of %s to %s", owner, email, project)
 
 
+async def keys_in(gateway: Gateway, place: roles.Place) -> list[Row]:
+    return [key for key in await gateway.keys(place.person) if key["team_id"] == place.project]
+
+
 async def end_keys(gateway: Gateway, project: str, person: str) -> None:
     found = [key["token"] for key in await gateway.keys(person) if key["team_id"] == project]
     if found:
@@ -141,18 +145,6 @@ async def end_keys_of(gateway: Gateway, project: str, people: set[str]) -> None:
     found = [key["token"] for key in keys if key["user_id"] in people]
     for start in range(0, len(found), PAGE):
         await gateway.post("/key/delete", {"keys": found[start : start + PAGE]})
-
-
-async def write_types(
-    gateway: Gateway, project: str, people: set[str], types: list[str] | None
-) -> None:
-    """What the keys of these people can use from now on: all, without `types`. Not the ones of
-    the applications, that never give them to the person."""
-    for key in await gateway.project_keys(project) if people else []:
-        metadata = key["metadata"] or {}
-        if key["user_id"] in people and not metadata.get("application"):
-            metadata = {**metadata, "types": types}
-            await gateway.post("/key/update", {"key": key["token"], "metadata": metadata})
 
 
 async def change(  # noqa: PLR0913, PLR0917
@@ -171,9 +163,10 @@ async def change(  # noqa: PLR0913, PLR0917
         if not rules.can_have_keys(role):
             await end_keys(gateway, before.project, before.person)
         elif role is Role.CONSUMER:
-            await write_types(gateway, before.project, {before.person}, offers.types(rules.models))
+            await offers.write_types(gateway, before.project, rules.models)
+            await offers.mark(gateway, await keys_in(gateway, before), consumer=True)
         elif before.role is Role.CONSUMER:
-            await write_types(gateway, before.project, {before.person}, None)
+            await offers.mark(gateway, await keys_in(gateway, before), consumer=False)
     log.info(
         "Person %s: %s in %s: %s, limit %s", owner, before.person, before.project, role, credit
     )
@@ -192,9 +185,7 @@ async def set_rules(
         if before.have_keys and not new.have_keys:
             await end_keys_of(gateway, project, await roles.consumers(pool, project))
         elif new.have_keys and before.models != new.models:
-            await write_types(
-                gateway, project, await roles.consumers(pool, project), offers.types(new.models)
-            )
+            await offers.write_types(gateway, project, new.models)
     log.info("Person %s: consumers of %s: %s", owner, project, new)
 
 

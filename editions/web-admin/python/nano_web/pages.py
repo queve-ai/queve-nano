@@ -258,7 +258,9 @@ async def create_key(request: Request) -> Response:
         if not place or not rules.can_have_keys(place.role):
             raise HTTPException(404)
         if place.role is roles.Role.CONSUMER:
-            limited = {"types": offers.types(rules.models)}
+            async with administer(settings) as gateway:
+                await offers.write_types(gateway, project, rules.models)
+            limited = {"consumer": True}
     try:
         created = await keys.create(
             settings, person["id"], project, name, int(days), as_administrator=shared, **limited

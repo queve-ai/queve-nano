@@ -17,6 +17,7 @@ import litellm
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from litellm.integrations.custom_logger import CustomLogger
+from litellm.proxy import proxy_server
 from litellm.proxy.auth.auth_checks import (
     end_user_counter,
     key_counter,
@@ -27,6 +28,10 @@ from litellm.proxy.proxy_server import app, get_current_spend
 
 GATEWAY = "http://127.0.0.1:4000"  # this same process
 UNAUTHORIZED, NOT_FOUND = 401, 404
+NOBODY = ["", "default_user_id"]  # the last one is what LiteLLM writes from its own page
+SHOWN = {
+    "token", "key_name", "key_alias", "spend", "expires", "blocked", "max_budget", "metadata",
+}  # fmt: skip
 COUNTERS = {"project": team_counter, "person": end_user_counter}
 # The one of some hours, which a key or a project can have besides the one of the week.
 # It has two texts for it: `Key over 5h budget` and `Key=…:5h Current cost`.
@@ -49,15 +54,44 @@ async def spent(counter: str, known: float | None) -> float:
     return max(await get_current_spend(counter, known or 0), known or 0)
 
 
-@app.get("/api/v1/spent")
-async def spent_now(request: Request, of: str, name: str, known: float = 0) -> JSONResponse:
-    """Of a project, or of a person in it (`project:person`). Only for the administrator."""
+def only_the_administrator(request: Request) -> None:
     given = request.headers.get("authorization", "").removeprefix("Bearer ").encode()
     if not hmac.compare_digest(given, os.environ["LITELLM_MASTER_KEY"].encode()):
         raise HTTPException(UNAUTHORIZED, "Only for the administrator")
+
+
+@app.get("/api/v1/spent")
+async def spent_now(request: Request, of: str, name: str, known: float = 0) -> JSONResponse:
+    """Of a project, or of a person in it (`project:person`). Only for the administrator."""
+    only_the_administrator(request)
     if of not in COUNTERS:
         raise HTTPException(NOT_FOUND, "`of` is project or person")
     return JSONResponse({"spend": await spent(COUNTERS[of](name), known)})
+
+
+@app.get("/api/v1/keys-of-nobody")
+async def keys_of_nobody(request: Request, project: str) -> JSONResponse:
+    """The ones of a project that are of no person. `/key/list` cannot look for them, and in a
+    project with thousands of people it takes seconds to read the keys of all."""
+    only_the_administrator(request)
+    if proxy_server.prisma_client is None:
+        raise HTTPException(503, "There is no database")
+    found = await proxy_server.prisma_client.db.litellm_verificationtoken.find_many(
+        where={"team_id": project, "OR": [{"user_id": None}, {"user_id": {"in": NOBODY}}]}
+    )
+    return JSONResponse({"keys": [row.model_dump(mode="json", include=SHOWN) for row in found]})
+
+
+def types_of(key: dict[str, Any] | None, project: dict[str, Any] | None) -> list[str] | None:
+    """The types of model that a key can use, by its metadata and the one of its project. None: all.
+
+    `types` is only for that key. The ones of the consumers of a project say `consumer`, and what
+    they can use is once in the project, because there can be thousands of them. The Web admin
+    edition writes both."""
+    key = key or {}
+    if key.get("consumer"):
+        return list((project or {}).get("consumer_types") or [])
+    return key.get("types")
 
 
 def limits(
@@ -122,7 +156,9 @@ async def credit(request: Request) -> JSONResponse:
                 valid = not key["blocked"] and not ended(key)
                 key["spend"] = await spent(key_counter(stored), key["spend"])
             if valid and key["team_id"]:
-                answer = await gateway.get("/team/info", params={"team_id": key["team_id"]})
+                # It also gives the keys of the project, which can be thousands, and none is needed.
+                options = {"team_id": key["team_id"], "key_limit": "1"}
+                answer = await gateway.get("/team/info", params=options)
                 # LiteLLM lets an administrator create a key of a project that does not exist.
                 valid = answer.status_code != NOT_FOUND
                 if valid:
@@ -157,7 +193,8 @@ async def credit(request: Request) -> JSONResponse:
     remaining, limit, reset, whose = min(left, key=lambda item: item[0], default=nothing)
     data = {"label": key["key_alias"], "usage": key["spend"], "limit": limit}
     # What it can use, if it is not all of its project: see catalogue.py.
-    if (types := (key["metadata"] or {}).get("types")) is not None:
+    of_project = project["team_info"]["metadata"] if project else None
+    if (types := types_of(key["metadata"], of_project)) is not None:
         data["types"] = types
     data["person"] = {"id": key["user_id"]} if key["user_id"] else None
     data["project"] = identity(project["team_info"], person) if project else None

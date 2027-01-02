@@ -86,6 +86,11 @@ MIGRATIONS = (
     -- The application with which a project was created. It has no AI services.
     ALTER TABLE consumers ADD application text;
     """,
+    """
+    -- Whether their keys say that they are of consumers: see `mark_all` in `moving.py`.
+    ALTER TABLE consumers ADD marked boolean NOT NULL DEFAULT true;
+    UPDATE consumers SET marked = false WHERE have_keys;
+    """,
 )
 
 PART = Part(

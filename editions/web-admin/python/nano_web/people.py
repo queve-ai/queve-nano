@@ -256,6 +256,7 @@ async def check(settings: Settings, pool: Pool) -> None:
         people = await read_people(settings)
         async with administer(settings) as gateway:
             await moving.move_all(gateway, pool)
+            await moving.mark_all(gateway, pool)
             users = {user["user_id"]: user["metadata"] or {} for user in await gateway.users()}
             for name in users.keys() | people.keys():
                 metadata = users.get(name, {})

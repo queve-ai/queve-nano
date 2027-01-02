@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from nano.database import Pool
 from nano.gateway import PAGE, Gateway, Row
 
-from nano_web import access, limits, roles
+from nano_web import access, limits, offers, roles
 
 log = logging.getLogger("nano.moving")
 
@@ -132,3 +132,19 @@ async def move_all(gateway: Gateway, pool: Pool) -> None:
                 await move_application(gateway, pool, project, application)
             else:
                 await move(gateway, pool, project)
+
+
+async def mark_all(gateway: Gateway, pool: Pool) -> None:
+    """The keys from before 0.13, when nobody chose what they could use. Once in each project."""
+    async with pool.connection() as connection:
+        rows = await connection.execute("SELECT project FROM consumers WHERE NOT marked")
+        pending = [row["project"] async for row in rows]
+    for project in pending:
+        await offers.write_types(gateway, project, (await roles.rules(pool, project)).models)
+        theirs = await roles.consumers(pool, project)
+        keys = await gateway.project_keys(project) if theirs else []
+        await offers.mark(gateway, [key for key in keys if key["user_id"] in theirs], consumer=True)
+        async with pool.connection() as connection:
+            await connection.execute(
+                "UPDATE consumers SET marked = true WHERE project = %s", (project,)
+            )

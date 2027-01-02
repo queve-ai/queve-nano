@@ -1,5 +1,6 @@
 """The own pages, used by one person."""
 
+import hashlib
 import re
 import time
 from collections.abc import Callable
@@ -8,7 +9,7 @@ import httpx2
 
 from .browser import Browser
 from .conftest import MODEL, Keycloak, Stack, chat
-from .test_projects import places
+from .test_projects import places, query
 
 
 def enter(stack: Stack, username: str) -> Browser:
@@ -317,7 +318,7 @@ def test_invitation(stack: Stack, keycloak: Keycloak, name: str, nano: Callable[
 
 
 def test_the_models_of_the_keys_of_the_consumers(
-    stack: Stack, public: httpx2.Client, nano: Callable[..., str], name: str
+    stack: Stack, admin: httpx2.Client, public: httpx2.Client, nano: Callable[..., str], name: str
 ) -> None:
     nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
     nano("projects", "role", name, "bob@example.org", "consumer")
@@ -342,6 +343,17 @@ def test_the_models_of_the_keys_of_the_consumers(
         assert chat(public, key, "Hello").status_code == 200
         assert public.get("/api/queve/v1/models", headers=mine).json()["data"]
         let("speech")
+        assert chat(public, key, "Hello").status_code == 403
+
+        # Once in the project, and not in each key. The ones from before 0.13 do not say whose they
+        # are until the first check of the people.
+        token = hashlib.sha256(key.encode()).hexdigest()
+        info = admin.get("/key/info", params={"key": token}).json()["info"]
+        assert info["metadata"]["consumer"]
+        admin.post("/key/update", json={"key": token, "metadata": {"name": "mine"}})
+        query(stack, f"UPDATE consumers SET marked = false WHERE project = '{name}'")  # noqa: S608
+        assert chat(public, key, "Hello").status_code == 200
+        nano("people", "check")
         assert chat(public, key, "Hello").status_code == 403
 
         # What a service asks for the person is not limited, and only the services can say it.

@@ -19,7 +19,6 @@ from nano_web.settings import Settings
 PERIODS = (30, 180, 365)  # days
 NAME = 60  # characters at most
 WEEK = "7d"
-NOBODY = {None, "", "default_user_id"}  # the last one is what LiteLLM writes from its own page
 
 
 @dataclass(frozen=True)
@@ -84,9 +83,8 @@ async def of_project(gateway: Gateway, project: str) -> list[Key]:
     with which a service of the platform asks for its people."""
     found = [
         describe(key)
-        for key in await gateway.project_keys(project)
-        if key["user_id"] in NOBODY
-        and not {"service", "chat", "application"} & (key["metadata"] or {}).keys()
+        for key in await gateway.keys_of_nobody(project)
+        if not {"service", "chat", "application"} & (key["metadata"] or {}).keys()
     ]
     return sorted(found, key=lambda key: key.name.lower())
 
