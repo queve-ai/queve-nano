@@ -14,10 +14,10 @@ installs, adapts or makes a fork of a smaller edition **has less code to maintai
 Some 148 lines more, in `editions/ai-services`
 
 📊 **[Web admin edition](#the-web-admin-edition)**
-Some 3,900 lines more, in `editions/web-admin`
+Some 4,100 lines more, in `editions/web-admin`
 
 🔌 **[Models API edition](#the-models-api-edition)**
-Some 4,700 lines, in `editions/models-api`
+Some 5,000 lines, in `editions/models-api`
 
 </div>
 
@@ -55,9 +55,9 @@ has no reason here, or if a number is old.
 | Feature | Code | Tests | Without it |
 |---|---|---|---|
 | The base: database, options and start | 269 | 71 | You have the chat, the gateway and the sign-in, configured by hand, and nothing of what follows |
-| The credit of a key | 78 | 73 | Whoever only has a key does not know how much is left, until a request is rejected |
+| The credit of a key | 159 | 73 | Whoever only has a key does not know how much is left, until a request is rejected |
 | Whose the spend is | 76 | 72 | Each person has a limit for each thing that they use, and can spend the sum |
-| What each model is for | 331 | 112 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
+| What each model is for | 331 | 145 | Users and applications only see the names of the models, and have to ask what each one can do and costs |
 | The change of the gateway | 38 | 100 | Some requests are lost in each upgrade, more if there are many users |
 | The models of another platform | 351 | 157 | An administrator looks for the address, the type and the prices of each model, and writes them by hand. And again when they change |
 | The start page | 144 | 10 | Whoever only has a key opens the address and finds an error, without knowing if it is the right one or whom to ask |
@@ -72,7 +72,7 @@ has no reason here, or if a number is old.
 | Metrics of the nodes and the batches | 48 | 0 | You write each node, with the key of its engine, in Prometheus, and do not see how much work waits |
 | Dashboards | 0 | 49 | You ask Prometheus for each number. Without own code: Grafana, its configuration and a file |
 | Alerts | 0 | 39 | You know that something has failed when people complain. Without own code: Grafana, two small services and a file |
-| **Total** | **4933** | **3389** | |
+| **Total** | **5014** | **3422** | |
 
 The batches and the nodes are almost all of it. The gateway, the budgets, the engines, the dashboards and the alerts have almost none, because they are only configured. The metrics are
 also tested with the nodes.
@@ -98,9 +98,12 @@ Two scripts prepare the components at the start:
 Where: [`editions/models-api/litellm`](https://github.com/queve-ai/queve-nano/tree/main/editions/models-api/litellm).
 
 - **What it does.** `GET /api/queve/v1/key`, which says how much is left to a key, in the format of OpenRouter. It takes the limit
-  that is going to be exhausted first, of the key, the person or the project.
+  that is going to be exhausted first, of the key, the person or the project. It also says what is spent now, and writes
+  whose limit has ended in the error of a request.
 - **What exists.** **LiteLLM** answers `/key/info`, but it does not say what is left in the project. `/team/info` says it,
   and also shows the keys and the spend of the others. OpenAI has nothing for a key without administration rights.
+  What LiteLLM stores lacks the last minute, and it rejects requests with another counter. Its error has the internal
+  name of the limit.
 - **Remove it when** LiteLLM says what is left to a key.
 
 ### What each model is for
@@ -255,11 +258,11 @@ Where: [`editions/models-api/nodes/python/nano_nodes`](https://github.com/queve-
 |---|---|---|---|
 | The sign-in, joined to the platform | 7 | 0 | The chat cannot reach the sign-in, because it only accepts HTTPS. The rest of the sign-in is the configuration of Keycloak |
 | Personal quota, and blocking who leaves | 229 | 26 | You create the budget of each person by hand. Whoever is disabled in Keycloak goes on using their keys |
-| Page of projects and keys | 922 | 428 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
+| Page of projects and keys | 1172 | 574 | An administrator creates and delivers each key. The interface of LiteLLM only lets in 5 people with single sign-on without a licence |
 | The design of that page | 908 | 0 | It works the same, without the look of queve |
 | Owners who manage their project | 1000 | 342 | An administrator adds and removes everybody, and changes their limits |
 | Applications that spend for people | 817 | 661 | Each user creates a key and pastes it in the application, or the application has one for everybody and nobody knows who spends |
-| **Total** | **3883** | **1457** | |
+| **Total** | **4133** | **1603** | |
 
 The design is the largest file of the project. The personal quota is also tested with the projects.
 
@@ -286,7 +289,8 @@ Where: [`editions/web-admin/python/nano_web`](https://github.com/queve-ai/queve-
 
 Where: [`editions/web-admin/python/nano_web`](https://github.com/queve-ai/queve-nano/tree/main/editions/web-admin/python/nano_web).
 
-- **What it does.** Each person sees their projects, and creates and revokes their keys, in their language.
+- **What it does.** Each person sees their projects, and creates and revokes their keys, in their language. The owners
+  also manage the keys of the project, for the programs that work by themselves.
 - **What exists.** The interface of **LiteLLM**, whose single sign-on only lets in 5 people without a commercial
   licence. See [the console of the projects](#the-console-of-the-projects). The sign-in is a redirection
   and one request to Keycloak: **Authlib** or **oauth2-proxy** would be one more component to update for that.
@@ -304,7 +308,7 @@ Where: [`editions/web-admin/python/nano_web`](https://github.com/queve-ai/queve-
   people to itself. It reads the members of a team as a whole: with 50,000 it takes 28 seconds. In **Keycloak**, an owner would have to see everybody, and could not add whoever has never
   signed in.
 - **Remove it when** LiteLLM has roles in its teams without a licence, and teams of thousands of people.
-- `moving.py` is only for the upgrade from the versions before 0.12.
+- `moving.py` is only for the upgrade from the versions before 0.13.
 
 ### Applications that spend for people
 
