@@ -58,6 +58,8 @@ export interface DocumentInfo {
   review: string;
   /** Of the team: who uploaded it; empty, if it is not known. */
   by: string;
+  /** And who corrected its conversion the last, or empty. */
+  correctedBy: string;
 }
 
 export async function documentInfo(api: string, page: string, id: number): Promise<DocumentInfo> {
@@ -69,7 +71,7 @@ export async function documentInfo(api: string, page: string, id: number): Promi
     card: d.ai?.card ?? null, batch: d.batch ?? "",
     header: d.bibliography?.header && Object.keys(d.bibliography.header).length ? d.bibliography.header : null,
     references: d.bibliography?.references ?? [],
-    review: d.version ? `${page}manage/docs/${d.slug}/v/${d.version}/review` : "", by: d.uploaded_by ?? "",
+    review: d.version ? `${page}manage/docs/${d.slug}/v/${d.version}/review` : "", by: d.uploaded_by ?? "", correctedBy: d.corrected_by ?? "",
   };
 }
 

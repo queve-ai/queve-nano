@@ -19,7 +19,7 @@
   "Content generated with artificial intelligence ({0}) in {1}.": "Contenido generado con inteligencia artificial ({0}) en {1}.",
   "Deferred": "En diferido",
   "Describe the image that you want. For many, upload a file with one instruction per line.": "Describe la imagen que quieres. Para muchas, sube un fichero con una instrucción por línea.",
-  "Describe the scene and you will get a clip of about 5 seconds, without sound or with the narration and the music that you ask for. It takes time: each clip uses a whole GPU for many minutes.": "Describe la escena y recibirás un clip de unos 5 segundos, sin sonido o con la narración y la música que pidas. Tarda: cada clip ocupa una GPU entera durante muchos minutos.",
+  "Describe the scene and you will get a clip of a few seconds, without sound or with the narration and the music that you ask for. It takes time: each clip uses a whole GPU for many minutes.": "Describe la escena y recibirás un clip de unos segundos, sin sonido o con la narración y la música que pidas. Tarda: cada clip ocupa una GPU entera durante muchos minutos.",
   "Describe the style (genre, mood, instruments, rhythm) and, if you want, write lyrics; without lyrics it is instrumental.": "Describe el estilo (género, ánimo, instrumentos, ritmo) y, si quieres, escribe una letra; sin letra es instrumental.",
   "Description of the video": "Descripción del vídeo",
   "Dora (female)": "Dora (femenina)",

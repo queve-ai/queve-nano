@@ -2291,6 +2291,7 @@ components:
                 properties: {valor: {type: string}, pagina: {type: ["integer", "null"]}}
         batch: {type: string, description: "The batch that it came from, or empty."}
         uploaded_by: {type: string, description: "Only of a document of the team: the name of who uploaded it, or empty if it is not known."}
+        corrected_by: {type: string, description: "Only of a document of the team: the name of who corrected its conversion the last, or empty."}
         bibliography:
           type: object
           description: "Its header and its references, if they were extracted."

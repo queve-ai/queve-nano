@@ -29,7 +29,10 @@ GATEWAY = "http://127.0.0.1:4000"  # this same process
 UNAUTHORIZED, NOT_FOUND = 401, 404
 COUNTERS = {"project": team_counter, "person": end_user_counter}
 # The one of some hours, which a key or a project can have besides the one of the week.
-WINDOW = re.compile(r"\b(?P<whose>Key|Team) over (?P<window>\w+) budget")
+# It has two texts for it: `Key over 5h budget` and `Key=…:5h Current cost`.
+WINDOW = re.compile(
+    r"\b(?P<whose>Key|Team)(?:=\S*:| over )(?P<window>\d+(?:mo|[smhdw])) (?:budget|Current)"
+)
 # How LiteLLM says whose budget is over, with its identifier and its figures, and what is read. The
 # adapter of the AI services reads these ones too.
 WHOSE = (

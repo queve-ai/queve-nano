@@ -36,7 +36,7 @@ KINDS = {
                       "help": later("Upload an audio or a video (up to 6 hours). You will get the text, the subtitles (SRT and VTT) "
                                     "and a JSON with the time marks.")},
     "video": {"service": "video", "job": "video_montage", "feature": "jobs_video", "title": later("Video"), "api": False,
-              "help": later("Describe the scene and you will get a clip of about 5 seconds, without sound or with the narration and the "
+              "help": later("Describe the scene and you will get a clip of a few seconds, without sound or with the narration and the "
                             "music that you ask for. It takes time: each clip uses a whole GPU for many minutes."),
               "notice": later("Sexual, violent or offensive content cannot be asked for, nor impersonating or discrediting real people. "
                               "Before making it, a model reviews the request. The video carries the mark «Made with AI» and, if you publish it, "

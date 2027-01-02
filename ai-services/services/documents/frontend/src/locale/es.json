@@ -699,5 +699,8 @@
   "If one still applies to somebody, such as who began before the new one, say that it is in force: the expert tells them apart. What is repealed is never used in the answers.": "Si alguna se sigue aplicando a alguien, como a quien empezó antes de la nueva, di que está vigente: el experto las distingue. Lo derogado no se usa nunca en las respuestas.",
   "It has no documents yet. Upload the first one, and it will answer about them and cite them. To answer only with its instructions, turn it on in its settings.": "Aún no tiene documentos. Sube el primero, y responderá sobre ellos y los citará. Si quieres que responda solo con sus instrucciones, actívalo en sus ajustes.",
   "Write your question": "Escribe tu pregunta",
-  "You cannot create experts in this project: its owners and its editors create them.": "No puedes crear expertos en este proyecto: los crean sus propietarios y sus editores."
+  "You cannot create experts in this project: its owners and its editors create them.": "No puedes crear expertos en este proyecto: los crean sus propietarios y sus editores.",
+  "An AI answers, as who made this expert has told it to, and without documents to cite. It can be wrong.": "Responde una IA, como le ha indicado quien hizo este experto y sin documentos que citar. Puede equivocarse.",
+  "The last correction, by {0}": "La última corrección, de {0}",
+  "{0} uploaded it.": "Lo subió {0}."
 }

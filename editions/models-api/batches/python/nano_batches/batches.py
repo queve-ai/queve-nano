@@ -265,7 +265,11 @@ async def download_file(request: Request) -> Response:
 BATCH = """
     SELECT b.*,
         count(*) FILTER (WHERE r.ok) AS completed,
-        count(*) FILTER (WHERE NOT r.ok) AS failed
+        count(*) FILTER (WHERE NOT r.ok) AS failed,
+        -- What Worker.end writes of the ones that were not tried.
+        count(*) FILTER (WHERE CASE WHEN NOT r.ok
+            THEN starts_with(r.result::json #>> '{error,code}', 'batch_') ELSE false END)
+            AS not_done
     FROM batches b LEFT JOIN requests r ON r.batch_id = b.id AND r.ok IS NOT NULL
 """
 
@@ -303,7 +307,9 @@ def batch_object(row: Row) -> Row:
             "failed": row["failed"],
         },
         "metadata": row["metadata"],
-        # OpenAI does not have it.
+        # OpenAI does not have these. The ones that were not tried, because it was cancelled or its
+        # time ended: as in OpenAI, they are in `failed` too.
+        "not_done": row["not_done"],
         "paused": paused,
     }
 

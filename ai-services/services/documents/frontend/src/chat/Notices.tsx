@@ -6,7 +6,8 @@ import { collectionOf } from "../app/boot";
 import { useApp } from "../app/context";
 import { t } from "../texts";
 
-export function aiNotice(norms: boolean, notebook = false, yours = true): string {
+export function aiNotice(norms: boolean, notebook = false, yours = true, alone = false): string {
+  if (alone) return t("An AI answers, as who made this expert has told it to, and without documents to cite. It can be wrong.");
   if (notebook) return t("An AI answers, using only {0}, and cites where each answer comes from. It can be wrong: check the citations.", yours ? t("your sources") : t("the sources of the notebook"));
   const base = t("An AI answers, using only these documents, and cites where each answer comes from. It can be wrong: check the citations.");
   return norms ? t("{0} The official text of the regulation always prevails.", base) : base;
@@ -33,7 +34,7 @@ export function Notices({ scopeLabel, onClearScope }: Props) {
           </button>
         </p>
       ) : null}
-      <p>{aiNotice(collection.norms, collection.kind === "notebook", !collection.notebook?.shared || viewer.manage)}</p>
+      <p>{aiNotice(collection.norms, collection.kind === "notebook", !collection.notebook?.shared || viewer.manage, !collection.hasDocuments && collection.answers)}</p>
       {viewer.anonymous ? <p>{t("Without an account: only the public documents, with a limit of questions.")}</p> : null}
     </div>
   );

@@ -230,6 +230,7 @@ def test_an_editor_corrects_downloads_sends_and_deletes_what_another_converted(c
     assert listed[0]["url"].endswith(f"/p/{world.project.slug}/documents/team/docs/{theirs.slug}")
     fixed = client.patch(f"{team}/documents/{theirs.pk}/versions/1", json.dumps({"markdown": "# Apuntes\n\nCorregido.\n"}),
                          content_type="application/json")
+    assert client.get(f"{team}/documents").json()["data"][0]["corrected_by"] == double().people[editor.username]["name"]
     assert fixed.status_code == 200 and client.post(f"{team}/documents/{theirs.pk}/versions/1/publish").status_code == 200
     assert b"".join(client.get(f"{team}/documents/{theirs.pk}/original").streaming_content) == NOTES.encode()
     # With the corrections, in a batch of their own.

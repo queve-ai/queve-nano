@@ -81,6 +81,19 @@ export interface paths {
     "/experts/{expert}/search": {
         post: operations["searchExpert"];
     };
+    "/experts/{expert}/repeals": {
+        get: operations["listExpertRepeals"];
+        post: operations["decideExpertRepeal"];
+    };
+    "/experts/{expert}/conversations": {
+        get: operations["listExpertConversations"];
+        delete: operations["deleteExpertConversations"];
+    };
+    "/experts/{expert}/conversations/{key}": {
+        get: operations["getExpertConversation"];
+        put: operations["saveExpertConversation"];
+        delete: operations["deleteExpertConversation"];
+    };
     "/experts/{expert}/ask": {
         post: operations["askExpert"];
     };
@@ -392,6 +405,8 @@ export interface components {
             batch?: string;
             /** @description Only of a document of the team: the name of who uploaded it, or empty if it is not known. */
             uploaded_by?: string;
+            /** @description Only of a document of the team: the name of who corrected its conversion the last, or empty. */
+            corrected_by?: string;
             /** @description Its header and its references, if they were extracted. */
             bibliography?: {
                 header?: components["schemas"]["Work"];
@@ -737,6 +752,10 @@ export interface components {
             /** @description Only of those sources; null, of all. */
             documents?: number[] | null;
         };
+        NormRef: {
+            id: number;
+            title: string;
+        };
         Note: {
             id: number;
             title: string;
@@ -974,6 +993,16 @@ export interface components {
             experts?: components["schemas"]["ExpertsScope"];
             /** @default false */
             stream?: boolean;
+        };
+        RepealList: {
+            /** @constant */
+            object: "list";
+            data: {
+                document: components["schemas"]["NormRef"];
+                by: components["schemas"]["NormRef"];
+                /** @description The sentence that says it. */
+                quote: string;
+            }[];
         };
         SearchResult: {
             query: string;
@@ -1489,6 +1518,82 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SearchResult"];
                 };
+            };
+        };
+    };
+    listExpertRepeals: {
+        responses: {
+            200: {
+                content: {
+                    "application/json": components["schemas"]["RepealList"];
+                };
+            };
+        };
+    };
+    decideExpertRepeal: {
+        requestBody: {
+            content: {
+                "application/json": {
+                    document: number;
+                    by: number;
+                    repealed: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                content: {
+                    "application/json": components["schemas"]["RepealList"];
+                };
+            };
+        };
+    };
+    listExpertConversations: {
+        responses: {
+            200: {
+                content: {
+                    "application/json": components["schemas"]["ConversationList"];
+                };
+            };
+        };
+    };
+    deleteExpertConversations: {
+        responses: {
+            204: {
+            };
+        };
+    };
+    getExpertConversation: {
+        responses: {
+            200: {
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+        };
+    };
+    saveExpertConversation: {
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationWrite"];
+            };
+        };
+        responses: {
+            200: {
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+            201: {
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+        };
+    };
+    deleteExpertConversation: {
+        responses: {
+            204: {
             };
         };
     };

@@ -72,7 +72,8 @@ export function DocumentCard({ api, base, id, project, collection, team = false,
         <Badge tone={doc.doubts.length ? "warn" : "ok"}>{doc.doubts.length ? t("{0} doubts", doc.doubts.length) : t("no doubts")}</Badge>
       </div>
       <p className="text-sm text-text-secondary">{doc.pages ? `${t("{0} pages", doc.pages)} · ` : ""}{doc.kind.toUpperCase()}
-        {team ? ` · ${doc.by ? t("Of the team, uploaded by {0}", doc.by) : t("Of the team")}` : ""}</p>
+        {team ? ` · ${doc.by ? t("Of the team, uploaded by {0}", doc.by) : t("Of the team")}` : ""}
+        {doc.correctedBy ? ` · ${t("The last correction, by {0}", doc.correctedBy)}` : ""}</p>
       {doc.header ? (
         <p className="text-sm">
           {[authors(doc.header, 5), doc.header.year, doc.header.container].filter(Boolean).join(" · ")}
@@ -158,6 +159,7 @@ export function DocumentCard({ api, base, id, project, collection, team = false,
                    setProblem(e instanceof ApiError ? e.message : t("It could not be deleted."));
                  }
                }}>
+        {team && doc.by ? `${t("{0} uploaded it.", doc.by)} ` : ""}
         {team ? t("Its original, its conversion and what the AI made are deleted, for the whole team. This cannot be undone.")
           : t("Its original, its conversion and what the AI made are deleted. This cannot be undone.")}
       </Confirm>

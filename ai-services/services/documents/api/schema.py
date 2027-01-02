@@ -217,17 +217,22 @@ def repeal_json(one) -> dict:
 
 
 def uploaders(collection: Collection, documents: list[Document]) -> dict[int, dict]:
-    """Who brought each document of the team, by its number: `uploaded_by`, their name, or "" if it is not known. Of another
-    collection, nothing."""
+    """Who brought each document of the team, by its number: `uploaded_by`, their name, or "" if it is not known; and who corrected it the
+    last, `corrected_by`. Of another collection, nothing."""
     if not access.rules(collection).managers:
         return {}
     first = dict(DocumentVersion.objects.filter(document__in=documents, number=1).values_list("document_id", "created_by"))
-    subjects = {who for who in first.values() if who}
+    corrected = dict(DocumentVersion.objects.filter(document__in=documents, corrected_at__isnull=False).order_by("corrected_at")
+                     .values_list("document_id", "corrected_by"))
+    subjects = {who for who in [*first.values(), *corrected.values()] if who}
     try:
         people = governance.people(subjects) if subjects else {}
     except QueveError:
         people = {}
-    return {d.pk: {"uploaded_by": people[who].display_name if (who := first.get(d.pk, "")) in people else ""} for d in documents}
+    def name(who: str) -> str:
+        return people[who].display_name if who in people else ""
+
+    return {d.pk: {"uploaded_by": name(first.get(d.pk, "")), "corrected_by": name(corrected.get(d.pk, ""))} for d in documents}
 
 
 def content_json(document: Document) -> dict:
