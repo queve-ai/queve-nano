@@ -1,0 +1,633 @@
+# The calls back that queve makes to a service (docs/design/software-architecture.md, 2.18; the plan, docs/backlog/
+# service-sdk.md): its events, the deletion of a project, an inactive person, its periodic tasks, its checks, its
+# probes, what it adds to the pages of the Governance, the hooks of its types of job and, with a capability, its served
+# models. Every one under /internal/<service>/v1/hooks/, in the process that runs the service, declared by its
+# manifest (queve-manifest-v1.schema.json): queve never calls a hook that the manifest does not declare.
+# The receiver of the SDK serves them (packages/queve-service-sdk, queve_service/hooks.py) and the Governance calls
+# them (portal/projects/service_calls.py); portal/tests/test_service_contract.py checks its schemas and examples, and that
+# the paths are those of the receiver. Its version is that of the contract (x-queve-contract): the «v1» of the path is
+# the name of its first form, as in queve-internal-v1.yaml.
+openapi: 3.1.0
+info:
+  title: Calls back from queve to a service
+  version: "1.2"
+  summary: What the Governance and the Distribution ask of a service.
+  description: |
+    They are served by the process that hosts the service (the Python SDK receives them and calls what the service
+    declares). The Governance and the Distribution only know these generic calls and which services to make them to,
+    by their manifests; nothing of what each one does.
+
+    - **Credential:** each call carries that of the process that hosts the service (`X-Queve-Service-Token`: each
+      process has its own, which only it and queve know), and those of the events are also signed
+      (`X-Queve-Signature`: `t=<seconds>,v1=<HMAC-SHA256 of «<seconds>.<body>»>`, which expires after 300 s) with
+      **another key**, that of the events of that process (`QUEVE_SERVICES_EVENTS_KEY`), which never travels: who sees
+      the credential in a header cannot sign an event.
+    - **Idempotency:** each call carries `X-Queve-Delivery`, the same in each retry; the service must be able to
+      receive it twice without effect.
+    - **Retries:** an answer that is not 2xx, or none within the time limit of the operation (`x-queve-timeout`, in
+      seconds), is a failure that queve retries later (the events, the deletion, the inactive person, the hooks of the
+      jobs) or records (the periodic tasks, the checks). A failure of one service does not affect the others.
+    - **Errors:** with the form of the public API (`error.message`, `error.type`, `error.code`).
+    - **People and projects:** the person is always `subject` (their subject in queve) and the project, `project` (its
+      identifier), as in `queve-internal-v1.yaml`.
+
+    **The API between services** (it is not of queve, but follows the same rules): what a service offers to the others
+    is at `/internal/<service>/v1/api/<path>` of the process that hosts it, next to these calls. Each request carries
+    the credential of the process (`X-Queve-Service-Token`, which the service checks) and the service that calls
+    (`X-Queve-Service`), and, on behalf of a person, their delegated token (`Authorization: Bearer …`), which the
+    service turns into the context of that person with `POST /internal/v1/context`, like a request of their own. The
+    errors, with the form of the public API. Who uses it declares it in `uses` of its `[[service]]`
+    (`service:<service>`). The SDK gives it with `service.peer(...)` and `service.peer_route(...)`
+    (`queve_service/peers.py`).
+x-queve-contract: "1.2"
+servers:
+  - url: /internal/{service}/v1/hooks
+    variables:
+      service: {default: hello, description: "The name of the service (its folder in services/)."}
+security:
+  - processCredential: []
+
+paths:
+  /events:
+    post:
+      operationId: deliverEvent
+      summary: An event that the service consumes
+      description: |
+        One of those of `[[consumer]]` of its manifest, with the form of `envelope` and the data of its event in
+        `queve-events-v1.yaml` (or of the `[[event]]` of the service that emits it). It is delivered as soon as the
+        transaction that emits it is committed and retried until it answers 2xx. **Every service also receives the
+        events that make it forget what the process keeps** (the `x-queve-invalidated-by` of the public API and of the
+        internal one), whether it consumes them or not: the receiver forgets what is kept of its project and its
+        person, in all the processes of the service (the table of the forgotten events, in its database), and only
+        calls the service if it consumes them. No service consumes an event only so that its cache does not fall
+        behind.
+      x-queve-timeout: 10
+      parameters:
+        - $ref: "#/components/parameters/Delivery"
+        - {name: X-Queve-Signature, in: header, required: true, schema: {type: string, pattern: "^t=[0-9]+,v1=[0-9a-f]{64}$"}}
+        - {name: X-Queve-Event, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Event"}
+            example: {id: "6a0c7e0e-1d1b-4d0e-9a51-2f6f0c1b9d10", type: project.deleting, project: "0000000042",
+                      data: {slug: "0000000042"}, created_at: "2026-12-12T10:00:00+00:00"}
+      responses:
+        "200": {$ref: "#/components/responses/Ok"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "500": {$ref: "#/components/responses/Failed"}
+
+  /remaining:
+    post:
+      operationId: remainingOfProject
+      summary: What is left of the project in the service
+      description: |
+        With `hooks = ["remaining"]`: after confirming the deletion (`POST /internal/v1/deletion`), the final check of
+        the Governance before taking the project as deleted. What the service still has of the project (rows and
+        files); 0 is nothing.
+      x-queve-timeout: 30
+      parameters:
+        - $ref: "#/components/parameters/Delivery"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project]
+              properties:
+                project: {type: string}
+            example: {project: "0000000042"}
+      responses:
+        "200":
+          description: What is left.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [remaining]
+                properties:
+                  remaining: {type: integer, minimum: 0}
+              example: {remaining: 0}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "500": {$ref: "#/components/responses/Failed"}
+
+  /inactive-person:
+    post:
+      operationId: inactivePerson
+      summary: What is personal of a person who does not use queve
+      description: >-
+        With `hooks = ["inactive-person"]`: what is only of that person (not of a project), deleted. The Governance
+        does not go on with them until all the services that declare it answer 200.
+      x-queve-timeout: 60
+      parameters:
+        - $ref: "#/components/parameters/Delivery"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject]
+              properties:
+                subject: {type: string, description: "Their subject."}
+            example: {subject: "f3c1…"}
+      responses:
+        "200":
+          description: What was deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted: {type: integer, minimum: 0}
+              example: {deleted: 3}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "500": {$ref: "#/components/responses/Failed"}
+
+  /periodic/{name}:
+    post:
+      operationId: runPeriodic
+      summary: A periodic task of the service, now
+      description: >-
+        One of `[[periodic]]` of its manifest, every few minutes, with those of queve (portal-worker). A failure is
+        recorded (`ok: false`) and does not stop the others.
+      x-queve-timeout: 300
+      parameters:
+        - $ref: "#/components/parameters/Delivery"
+        - {name: name, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: How it went.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: {type: boolean}
+                  result: {description: "What it returned, if it can be written in JSON."}
+                  error: {type: string}
+              example: {ok: true, result: 2}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /checks:
+    post:
+      operationId: checks
+      summary: Its checks of the state and its signals of the result
+      description: |
+        Those of `[[check]]` of its manifest (each one opens an incident of its service if it is not right) and the
+        signals of the result (what answers «right» but is not what was expected, in words), every few minutes.
+      x-queve-timeout: 30
+      parameters:
+        - $ref: "#/components/parameters/Delivery"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [now]
+              properties:
+                now: {type: string, format: date-time}
+                names: {type: array, items: {type: string}, description: "Only those; without it, all."}
+            example: {now: "2026-12-12T10:00:00+00:00"}
+      responses:
+        "200":
+          description: The state of each one.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checks, signals]
+                properties:
+                  checks:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, status, text]
+                      properties:
+                        name: {type: string}
+                        status: {type: integer, enum: [0, 1, 2], description: "0 right, 1 warning, 2 failure."}
+                        text: {type: string}
+                  signals: {type: array, items: {type: string}}
+              example:
+                checks: [{name: documents-ingest, status: 0, text: ""}]
+                signals: []
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "500": {$ref: "#/components/responses/Failed"}
+
+  /probe:
+    post:
+      operationId: probe
+      summary: What the service prepares in the project of the probes
+      description: >-
+        With `hooks = ["probe"]`: what its probe needs (an expert with a document…), made once and kept, and what the
+        probe has to know of it.
+      x-queve-timeout: 120
+      parameters:
+        - $ref: "#/components/parameters/Delivery"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project, subject]
+              properties:
+                project: {type: string}
+                subject: {type: string, description: "The person of the probes."}
+            example: {project: "0000000099", subject: "probe"}
+      responses:
+        "200":
+          description: What the probe has to know.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [given]
+                properties:
+                  given: {type: object}
+              example: {given: {expert: "k2j9…"}}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "500": {$ref: "#/components/responses/Failed"}
+
+  /contributions:
+    post:
+      operationId: contributions
+      summary: What the service adds to a page of the Governance
+      description: >-
+        One of the points of `contributions` of its manifest. The points are open (a name, not a closed list): the
+        Governance asks for those that its pages show, today the buttons of «AI services» of a project
+        (`service-buttons`), the cards of the Customization (`custom-cards`, with who sees it and whether they manage
+        it) and what the chat of the project carries (`chat-extras`). The development guide says, for each point, what
+        each element of `items` is; a button names its page (`page`: the `name` of its `[[page]]`) and queve puts its
+        address in the project. If it does not answer in time, the page is shown without its part.
+      x-queve-timeout: 5
+      parameters:
+        - $ref: "#/components/parameters/Delivery"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [point, project]
+              properties:
+                point: {type: string, pattern: "^[a-z][a-z0-9-]*$"}
+                project: {type: string}
+                subject: {type: string, description: "Who sees the page."}
+                manage: {type: boolean}
+            example: {point: service-buttons, project: "0000000042"}
+      responses:
+        "200":
+          description: What it adds.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {type: object}, description: "What belongs to that point, with the form that it says."}
+              example: {items: [{id: hello, title: Greetings, page: hello_page, note: "At once"}]}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  /jobs/{type}/{hook}:
+    post:
+      operationId: jobHook
+      summary: A hook of a job of a type of the service
+      description: |
+        The Distribution runs the jobs of the types of `[[job_type]]` of the service and calls it at each moment of
+        their life: when splitting it (`on_split`), when a part ends (`on_part_done`), when merging it (`on_merge`),
+        when finishing it (`finish`), to describe it (`describe`: its notice, its summary, what is partial and its
+        preview, those that `aspects` asks for), to make its result lighter (`thin_result`) and to know whether a
+        project offers it (`offered`). What a new job would cost is not a hook: it is the parts that `create` answers
+        with `estimate_only`, which queve puts at their prices (a single way to estimate). Only those that the type
+        has of its own; the Distribution resolves the others by its pattern (`pattern`).
+
+        **The answer is a value** (`JobHookAnswer`): what the hook returns in its field (`parts`, `describe`, `thin`,
+        `offered`) and what changes of the job (`params`, `state`, `results`; without them, as it was). Never a cost:
+        the Distribution works out what each part reserves and is charged. The service reads and writes the outputs of
+        the parts and the files of the job through the public API, in pieces: also the output of a split or of a
+        merge, which its part names (`part.output`). A hook never carries the bytes of a file: its body is always
+        JSON.
+      x-queve-timeout: 120
+      parameters:
+        - $ref: "#/components/parameters/Delivery"
+        - {name: type, in: path, required: true, schema: {type: string}}
+        - name: hook
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [on_split, on_part_done, on_merge, finish, describe, thin_result, offered]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/JobHookCall"}
+            example: {job: {id: "job_3k2", type: greetings, project: "0000000042", subject: "f3c1…", status: running,
+                            params: {names: [Ana]}, state: {}, results: {}}, part: {id: 17, kind: batch.run,
+                            status: completed}}
+      responses:
+        "200":
+          description: >-
+            What the hook answers and what changes of the job (the Distribution saves it); a rejection of the request
+            of the job, in `refused` (like the creation of a job of a type).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/JobHookAnswer"}
+              examples:
+                merged:
+                  value: {results: {txt: result/greetings.txt, json: result/greetings.json}, params: {greeted: 2}}
+                split:
+                  value: {parts: [{kind: batch.run, resource: llm-chat, input_path: "input/0.jsonl", units: 900}],
+                          state: {batches: 1}}
+                described:
+                  value: {describe: {notice: "Greetings to 2 people: ready."}}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "500": {$ref: "#/components/responses/Failed"}
+
+  /jobs/{type}/create:
+    post:
+      operationId: jobCreate
+      summary: A new job of the type, asked for through the API of the jobs
+      description: >-
+        `POST /api/queve/v1/jobs` with a type of the service: queve checks who calls and their quota and passes it the
+        request, with its files **as references** (`files`): each uploaded file is stored once in queve, in pieces, as
+        a file of queve (`file-…`), and the service receives its reference, never its bytes; it reads them through the
+        internal API (`GET /internal/v1/files/{file}/content`; the SDK, `QueveFile.open()` and `local()`) and creates
+        the job with the reference (`inputs` of `POST /api/queve/v1/jobs` with `{"file_id": …}`), which queve links in
+        the job without the bytes going through the service again. The service answers the job that it creates
+        (through the public API, without a cost: queve works it out from its parts), or why not (`refused`, the error
+        of the API that queve returns as it is). With `estimate_only` it creates nothing: it answers the parts that it
+        would create (`parts`, or `split`), and queve answers the estimate with its price, like that of any job.
+      x-queve-timeout: 120
+      parameters:
+        - $ref: "#/components/parameters/Delivery"
+        - {name: type, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, context, fields]
+              properties:
+                type: {type: string}
+                context:
+                  type: object
+                  description: "The context of the caller (that of `POST /internal/v1/context`), with their delegated token."
+                fields: {type: object}
+                estimate_only: {type: boolean}
+                files:
+                  type: array
+                  description: >-
+                    The files of the request, in their order: the field of the form in which they arrived (`field`;
+                    several with the same one, a batch of documents) and the reference to the file of queve, with its
+                    name, its size, its type and its SHA-256.
+                  items: {$ref: "#/components/schemas/FileReference"}
+            example: {type: transcription, context: {via: key}, fields: {language: es},
+                      files: [{field: file, id: file-6b1c0e2a9f3d4e5a6b7c8d9e, name: lecture.mp3, size: 52428800,
+                               content_type: audio/mpeg, sha256: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"}]}
+      responses:
+        "200":
+          description: The job, the parts that it would create (`estimate_only`) or the rejection.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job: {type: string, description: "The id of the job created."}
+                  parts: {type: array, items: {$ref: "#/components/schemas/PartSpec"}}
+                  split: {$ref: "#/components/schemas/PartSpec"}
+                  refused:
+                    type: object
+                    required: [status, error]
+                    properties:
+                      status: {type: integer}
+                      error: {$ref: "#/components/schemas/Error/properties/error"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /served-models:
+    post:
+      operationId: servedModels
+      summary: The models that the service serves to a project
+      description: >-
+        Capability `served-models@1`: those of the prefixes of `[[served_models]]` that a project has and, with
+        `subject`, those that this person can ask for with a key of the project (for `/v1/models`). With `model`, only
+        whether it serves that one (for the names that it does not list one by one). The door sends the request of
+        each model, once it has decided, straight to the route of its `[[served_models]]` (`POST
+        <route>/chat/completions`, by default `/internal/<service>/v1/openai`), with a context token of who makes it
+        for that service (`Authorization: Bearer …`), without going through the Governance: the route takes its
+        context like any other.
+      x-queve-timeout: 5
+      parameters:
+        - $ref: "#/components/parameters/Delivery"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project]
+              properties:
+                project: {type: string}
+                subject: {type: string}
+                model: {type: string}
+            example: {project: "0000000042", subject: "f3c1…"}
+      responses:
+        "200":
+          description: Its models, or whether it serves the one asked for.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  models: {type: array, items: {type: string}}
+                  serves: {type: boolean}
+              example: {models: [expert-k2j9]}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+components:
+  securitySchemes:
+    processCredential:
+      type: apiKey
+      in: header
+      name: X-Queve-Service-Token
+      description: The credential of the process that hosts the service, the same one that it calls `/internal/v1/` with.
+
+  parameters:
+    Delivery:
+      name: X-Queve-Delivery
+      in: header
+      required: true
+      description: The identifier of the call, the same in each retry.
+      schema: {type: string}
+
+  responses:
+    Ok:
+      description: Received.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ok]
+            properties:
+              ok: {const: true}
+    Forbidden:
+      description: Without the credential of the process or with a signature that is not valid (`forbidden`).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NotFound:
+      description: The service does not declare that (`not_found`).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Failed:
+      description: It failed (`failed`); queve retries it later.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+
+  schemas:
+    FileReference:
+      type: object
+      required: [field, id, name, size, content_type, sha256]
+      description: A file of queve that is given by its reference (docs/backlog/large-files.md, 4.1).
+      properties:
+        field: {type: string, description: "The field of the form in which it arrived."}
+        id: {type: string, pattern: "^file-", description: "Its identifier."}
+        name: {type: string}
+        size: {type: integer, description: "In bytes."}
+        content_type: {type: string}
+        sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [message, type, code]
+          properties:
+            message: {type: string}
+            type: {type: string}
+            code: {type: ["string", "null"]}
+
+    Event:
+      type: object
+      description: "The delivery of an event: `envelope` of queve-events-v1.yaml."
+      required: [id, type, project, data, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string}
+        project: {type: ["string", "null"]}
+        data: {type: object}
+        created_at: {type: string, format: date-time}
+
+    JobHookCall:
+      type: object
+      required: [job]
+      properties:
+        job:
+          type: object
+          required: [id, type, project, subject, status, params, state, results]
+          properties:
+            id: {type: string}
+            type: {type: string}
+            project: {type: string}
+            subject: {type: string}
+            status: {type: string}
+            params: {type: object}
+            state: {type: object}
+            results: {type: object}
+            timed_out: {type: boolean, description: "Whether queve cut it at its time limit (what was not done, cancelled): the merge says it."}
+        part:
+          type: object
+          required: [id, kind, status]
+          properties:
+            id: {type: integer}
+            kind: {type: string}
+            status: {type: string}
+        project: {type: string, description: "With `offered`: the project asked about."}
+        aspects:
+          type: array
+          items: {type: string, enum: [notice, summary, partial, preview]}
+          description: "With `describe`: what is asked of it."
+
+    PartSpec:
+      type: object
+      description: "A part that the service creates: the same as `JobPartSpec` of the public API."
+      required: [kind, resource]
+      properties:
+        kind: {type: string, description: "What it runs: `<type>.<step>` or one of the platform (`batch.run`)."}
+        resource: {type: string, description: "The alias of its model, or `cpu`."}
+        params: {type: object}
+        input_path: {type: string, description: "A file of the job, its input."}
+        units: {$ref: "#/components/schemas/Units"}
+
+    Units:
+      description: >-
+        What the part measures, in the units of the prices of its resource: by concept, those of `[[job_type.cost]]`
+        (`{"input_tokens": 900, "output_tokens": 200}`), each one reserved at its price; or a number, the shortcut, at
+        the highest price of the resource. What is charged is what the part measured.
+      oneOf:
+        - {type: number, minimum: 0}
+        - type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            input_tokens: {type: number, minimum: 0}
+            output_tokens: {type: number, minimum: 0}
+            seconds: {type: number, minimum: 0}
+            characters: {type: number, minimum: 0}
+            images: {type: number, minimum: 0}
+            pages: {type: number, minimum: 0}
+
+    JobHookAnswer:
+      type: object
+      description: >-
+        What a hook returns, in the field of its hook, and what changes of the job. A field that does not come changes
+        nothing.
+      additionalProperties: false
+      properties:
+        parts:
+          type: array
+          items: {$ref: "#/components/schemas/PartSpec"}
+          description: >-
+            `on_split` and `on_part_done`: the new parts that run; `finish`: the last one (the merging one), or none.
+            They reserve what they measure, like the first ones: if they do not fit in the quota of the person
+            (`quota_exceeded`) or the job would go over its cap (`job_cost_cap`: `max_cost` of its type, or 50
+            credits), they are not queued and the job fails, with what it has done so far and that code in
+            `error_code`.
+        describe:
+          type: object
+          description: "`describe`: what `aspects` asks for."
+          additionalProperties: false
+          properties:
+            notice: {type: string, description: "The notice when it ends well, if it says more than the usual one."}
+            summary: {type: object, description: "What the API also says in `details` of the job."}
+            partial: {type: ["object", "null"], required: [path, name], properties: {path: {type: string}, name: {type: string}}, description: "What is done so far: a file of the job and its name."}
+            preview: {type: object, description: "What the page of the finished job plays."}
+        thin:
+          type: object
+          description: "`thin_result`: the lighter results (without what can be made again)."
+        offered: {type: boolean, description: "`offered`: whether the project offers it to its members."}
+        params: {type: object, description: "The parameters of the job, as they end up."}
+        state: {type: object, description: "Its state between hooks, as it ends up."}
+        results:
+          type: object
+          additionalProperties: {type: string}
+          description: "Its result: format -> file of the job (`result/…`)."
+        refused:
+          type: object
+          required: [status, error]
+          properties:
+            status: {type: integer}
+            error: {$ref: "#/components/schemas/Error/properties/error"}

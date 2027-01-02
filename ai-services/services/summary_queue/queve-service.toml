@@ -1,0 +1,43 @@
+# The manifest of «Summarize by API, with a queue», level 2 of the tutorial (docs/service-tutorial/2-queue.md): what it adds to
+# queve, which queve reads without importing the service (portal/config/manifests.py). In the format of the contract of
+# the services (config/api/queve-manifest-v1.schema.json).
+manifest = 1
+contract = "1.0"
+
+# The service in the catalog of queve: the owner of a project offers it to its members in «Management», here only by API
+# (it has no page: web = false).
+[[service]]
+id = "summary_queue"
+name = "Summarize by API, with a queue"
+group = "Tutorial"
+order = 1020
+web = false
+api = true
+note = "A program sends a text and gets its summary: at once or, if it is long, in the queue."
+# What it asks of the public APIs of queve: the model of the chat. Its tests may ask the double of queve only this.
+uses = ["chat"]
+
+# Its type of job (service.py, LongSummary): a long text, in the queue. Ordered by the public API of queve (POST
+# /api/queve/v1/jobs with its name); its code registers its hooks (hooks = true): `order`, which orders it, and
+# `on_merge`, which joins its result. Its part is of batch.run (requests to a model, which the workers already run),
+# charged at the deferred price of its model by what the model measured (the paths of [[job_type.cost]], in its usage).
+[[job_type]]
+name = "summary_queue"
+service = "summary_queue"
+pattern = "single"
+hooks = true
+label = "Summary of a long text"
+with_files = true
+# Its result, as the person reads it: later("Summary").
+result_labels = { txt = "Summary" }
+
+[[job_type.cost]]
+part = "batch.run"
+model = "resource"
+input_tokens = "usage.input_tokens"
+output_tokens = "usage.output_tokens"
+
+# Its route in the proxy (scripts/proxy-config.py): its API, to the services host, where it runs.
+[[route]]
+name = "api"
+paths = ["/api/queve/v1/summary_queue"]

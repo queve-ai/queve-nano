@@ -10,6 +10,7 @@ from typing import Any
 
 import httpx
 import litellm
+from availability import installed, watch  # the file next to this one: see PYTHONPATH
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from litellm.integrations.custom_logger import CustomLogger
@@ -23,6 +24,10 @@ WRONG = (
     litellm.PermissionDeniedError,
     litellm.NotFoundError,
 )
+OUT = (litellm.InternalServerError, litellm.APIConnectionError, litellm.ServiceUnavailableError)
+# What the clients of LiteLLM say if nobody takes the connection.
+GONE = ("Connection error", "Cannot connect to host")
+SPENT = ("budget", "limit_reset")  # what another platform says, of before credit.py and with it
 PAUSED = "Model is blocked"  # what LiteLLM says of a model whose machines are paused
 Row = dict[str, Any]
 
@@ -82,11 +87,13 @@ class Connections(CustomLogger):
 
         LiteLLM says that it is, and it does not let that answer be changed in all its addresses.
         """
+        watch.start()
         router, model = proxy_server.llm_router, data.get("model")
         if router and isinstance(model, str):
             team = getattr(user_api_key_dict, "team_id", None)
             found = router.registry().deployments(model_name=model, team_id=team) or []
-            if found and router.health().all_blocked(found):
+            away = (known := installed(model)) and not watch.available(known)
+            if (found and router.health().all_blocked(found)) or away:
                 message = f"{PAUSED}: the machines that have it are off or paused now."
                 error = {"error": f"{message} Try again later"}
                 raise HTTPException(503, error, {"Retry-After": "5"})
@@ -119,15 +126,23 @@ class Connections(CustomLogger):
         traceback_str: str | None = None,  # noqa: ARG002
     ) -> HTTPException | None:
         """The other platform rejects the key of the connection, and not the one of the user, who
-        would look for a fault in theirs.
+        would look for a fault in theirs. And an engine that has just stopped is not a fault of the
+        gateway, whose error would say where it is.
         """
         router = proxy_server.llm_router
+        if isinstance(original_exception, OUT) and any(
+            text in str(original_exception) for text in GONE
+        ):
+            message = f"{PAUSED}: the machine that has it does not answer. Try again later"
+            vars(original_exception).update(status_code=503, message=message)
+            return HTTPException(503, {"error": message}, {"Retry-After": "5"})
         # The budget of the user has its own exception, which can also have a provider.
         rejected = (
             getattr(original_exception, "llm_provider", "")
             and not isinstance(original_exception, litellm.BudgetExceededError)
             and (
-                isinstance(original_exception, WRONG) or "budget" in str(original_exception).lower()
+                isinstance(original_exception, WRONG)
+                or any(word in str(original_exception).lower() for word in SPENT)
             )
         )
         model = request_data.get("model")

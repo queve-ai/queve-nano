@@ -1,0 +1,6 @@
+# Only for making a copy (docs/design/platform-adapter.md, 6.9): what goes out of these containers is the data itself, and Docker keeps
+# in its log what a container writes. Without this, the whole copy is written a second time, readable, on the disk of Docker.
+services:
+  services: {logging: &none {driver: none}}
+  mongodb: {logging: *none}
+  librechat: {logging: *none}

@@ -26,7 +26,7 @@ class NoDatabase(Worker):
 def options(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("DATABASE_URL", "LITELLM_MASTER_KEY", "NANO_CLIENT_SECRET", "BASE_URL"):
         monkeypatch.setenv(name, "x")
-    for name in ("NANO_ENCRYPTION_KEY", "NANO_BATCH_TOKEN"):
+    for name in ("NANO_ENCRYPTION_KEY", "NANO_BATCH_TOKEN", "NANO_SERVICE_TOKEN"):
         monkeypatch.setenv(name, "x")
 
 

@@ -177,6 +177,41 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest tests/unit editions
 
+  ai-services:
+    name: AI services (${{ matrix.part }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: pages
+            groups: web
+          - part: adapter
+            groups: adapter
+          - part: browser
+            groups: browser postgres
+          - part: services
+            groups: sdk documents media chat agentplugins hello summary_now summary_page summary_queue
+          - part: executors
+            groups: common worker gpu
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+      - run: sudo apt-get update && sudo apt-get install --yes ffmpeg pandoc
+        if: matrix.part != 'pages'
+      - run: uvx playwright@1.63.0 install --with-deps chromium-headless-shell
+        if: matrix.part == 'browser'
+      - run: python3 ai-services/scripts/check_texts.py
+        if: matrix.part == 'pages'
+      - run: ai-services/scripts/test.sh ${{ matrix.groups }}
+
   integration:
     name: Integration tests (${{ matrix.part }})
     needs: changes
@@ -264,23 +299,26 @@ jobs:
         run: uv run pytest "tests/integration/$FILE"
 
   image:
-    name: Image
+    name: Image ${{ matrix.target }} (${{ matrix.runner }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [queve-nano, services, services-documents, services-media, services-chat]
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Build for every platform
-        run: docker buildx build --platform linux/amd64,linux/arm64 .
+      - env:
+          TARGET: ${{ matrix.target }}
+        run: docker buildx bake --file docker-bake.hcl "$TARGET"
       - name: Run it
-        run: |
-          docker buildx build --load --tag nano:ci .
-          docker run --rm nano:ci --version
+        if: matrix.target == 'queve-nano'
+        run: docker run --rm queveai/queve-nano:dev --version
 
   # The only check required by the branch rules.
   ci-ok:
@@ -296,6 +334,7 @@ jobs:
       - markdown
       - openspec
       - unit
+      - ai-services
       - integration
       - release
       - image

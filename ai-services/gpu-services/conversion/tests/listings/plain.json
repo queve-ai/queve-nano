@@ -1,0 +1,304 @@
+{
+ "md_content": "## Tema 3. Contar bigramas\n\nEsta función devuelve los pares de palabras seguidas de una frase.\n\n```\ndef bigramas(tokens): pares = [] for i in range(len(tokens) - 1): izquierda = tokens[i] derecha = tokens[i + 1] return pares\n```\n\n```\npares.append((izquierda, derecha)) Listado 1. La función bigramas. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar.\n```\n\nLa segunda función los cuenta en todo el corpus:\n\n```\ndef contar(corpus, normalizar=True): \"\"\"Cuenta los bigramas de un corpus.\"\"\" total = {} for frase in corpus: for tok in bigramas(frase): if tok not in total: total[tok] = 0\n```\n\nPAGINA\n\ntotal[tok] += 1 if normalizar: suma = sum(total.values()) for tok in total: total[tok] /= suma return total\n\nListado 2. La función contar, partida entre dos páginas.\n\nPor último, las dos versiones, una al lado de la otra:\n\ndef bigramas(tokens): pares = [] for i in range(len(tokens) - 1): izquierda = tokens[i] derecha = tokens[i + 1] pares.append((izquierda, derecha)) return pares def rapido(tokens): siguientes = tokens[1:] return list( zip(tokens, siguientes) )\n\nListado 3. A la izquierda, la lenta.",
+ "json_content": {
+  "pages": {
+   "1": {
+    "size": {
+     "width": 595.0,
+     "height": 842.0
+    },
+    "image": null,
+    "page_no": 1
+   },
+   "2": {
+    "size": {
+     "width": 595.0,
+     "height": 842.0
+    },
+    "image": null,
+    "page_no": 2
+   }
+  },
+  "texts": [
+   {
+    "self_ref": "#/texts/0",
+    "label": "section_header",
+    "content_layer": "body",
+    "text": "Tema 3. Contar bigramas",
+    "prov": [
+     {
+      "page_no": 1,
+      "bbox": {
+       "l": 72.0,
+       "t": 791.488,
+       "r": 263.16800000000006,
+       "b": 776.688,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       23
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/1",
+    "label": "text",
+    "content_layer": "body",
+    "text": "Esta función devuelve los pares de palabras seguidas de una frase.",
+    "prov": [
+     {
+      "page_no": 1,
+      "bbox": {
+       "l": 72.0,
+       "t": 757.898,
+       "r": 402.17599999999993,
+       "b": 747.723,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       66
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/2",
+    "label": "code",
+    "content_layer": "body",
+    "text": "def bigramas(tokens): pares = [] for i in range(len(tokens) - 1): izquierda = tokens[i] derecha = tokens[i + 1] return pares",
+    "prov": [
+     {
+      "page_no": 1,
+      "bbox": {
+       "l": 90.0,
+       "t": 730.058,
+       "r": 284.40000000000003,
+       "b": 646.7375103338633,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       124
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/3",
+    "label": "code",
+    "content_layer": "body",
+    "text": "pares.append((izquierda, derecha)) Listado 1. La función bigramas. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar. Un bigrama es un par de palabras que aparecen seguidas en el texto, y su recuento sirve para estimar.",
+    "prov": [
+     {
+      "page_no": 1,
+      "bbox": {
+       "l": 72.0,
+       "t": 664.058,
+       "r": 529.4399999999997,
+       "b": 290.93000000000006,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       2106
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/4",
+    "label": "text",
+    "content_layer": "body",
+    "text": "La segunda función los cuenta en todo el corpus:",
+    "prov": [
+     {
+      "page_no": 1,
+      "bbox": {
+       "l": 72.0,
+       "t": 177.89800000000002,
+       "r": 311.7010000000001,
+       "b": 167.72299999999996,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       48
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/5",
+    "label": "code",
+    "content_layer": "body",
+    "text": "def contar(corpus, normalizar=True): \"\"\"Cuenta los bigramas de un corpus.\"\"\" total = {} for frase in corpus: for tok in bigramas(frase): if tok not in total: total[tok] = 0",
+    "prov": [
+     {
+      "page_no": 1,
+      "bbox": {
+       "l": 90.0,
+       "t": 155.058,
+       "r": 322.1999999999999,
+       "b": 82.73751033386327,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       172
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/6",
+    "label": "text",
+    "content_layer": "body",
+    "text": "total[tok] += 1 if normalizar: suma = sum(total.values()) for tok in total: total[tok] /= suma return total",
+    "prov": [
+     {
+      "page_no": 2,
+      "bbox": {
+       "l": 111.60000000000002,
+       "t": 785.058,
+       "r": 273.6000000000001,
+       "b": 723.7375103338633,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       107
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/7",
+    "label": "text",
+    "content_layer": "body",
+    "text": "Listado 2. La función contar, partida entre dos páginas.",
+    "prov": [
+     {
+      "page_no": 2,
+      "bbox": {
+       "l": 72.0,
+       "t": 712.462,
+       "r": 291.62700000000007,
+       "b": 704.137,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       56
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/8",
+    "label": "text",
+    "content_layer": "body",
+    "text": "Por último, las dos versiones, una al lado de la otra:",
+    "prov": [
+     {
+      "page_no": 2,
+      "bbox": {
+       "l": 72.0,
+       "t": 671.898,
+       "r": 324.50500000000005,
+       "b": 661.723,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       54
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/9",
+    "label": "text",
+    "content_layer": "body",
+    "text": "def bigramas(tokens): pares = [] for i in range(len(tokens) - 1): izquierda = tokens[i] derecha = tokens[i + 1] pares.append((izquierda, derecha)) return pares def rapido(tokens): siguientes = tokens[1:] return list( zip(tokens, siguientes) )",
+    "prov": [
+     {
+      "page_no": 2,
+      "bbox": {
+       "l": 90.0,
+       "t": 637.934,
+       "r": 470.19999999999965,
+       "b": 556.0180635930047,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       242
+      ]
+     }
+    ]
+   },
+   {
+    "self_ref": "#/texts/10",
+    "label": "text",
+    "content_layer": "body",
+    "text": "Listado 3. A la izquierda, la lenta.",
+    "prov": [
+     {
+      "page_no": 2,
+      "bbox": {
+       "l": 72.0,
+       "t": 530.462,
+       "r": 204.56999999999996,
+       "b": 522.137,
+       "coord_origin": "BOTTOMLEFT"
+      },
+      "charspan": [
+       0,
+       36
+      ]
+     }
+    ]
+   }
+  ],
+  "body": {
+   "children": [
+    {
+     "$ref": "#/texts/0"
+    },
+    {
+     "$ref": "#/texts/1"
+    },
+    {
+     "$ref": "#/texts/2"
+    },
+    {
+     "$ref": "#/texts/3"
+    },
+    {
+     "$ref": "#/texts/4"
+    },
+    {
+     "$ref": "#/texts/5"
+    },
+    {
+     "$ref": "#/texts/6"
+    },
+    {
+     "$ref": "#/texts/7"
+    },
+    {
+     "$ref": "#/texts/8"
+    },
+    {
+     "$ref": "#/texts/9"
+    },
+    {
+     "$ref": "#/texts/10"
+    }
+   ]
+  }
+ }
+}

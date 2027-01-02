@@ -1,0 +1,49 @@
+# The route of «Summarize by API, with a queue» in the API of queve (/api/queve/v1), as OpenAPI 3.1, which queve adds to its own
+# (config/api/queve-v1.yaml) when the service is installed.
+paths:
+  /summary_queue:
+    post:
+      tags: [me]
+      operationId: summarizeQueue
+      security: [{apiKey: []}, {contextToken: []}]
+      summary: The summary of a text, at once
+      description: |
+        A model summarizes the text in a short paragraph. An active member of a project that offers the service asks
+        for it, with their API key (or their context token), and what is asked of the model is charged to their quota
+        of the project, at the price of the model, as in the chat. A longer text is sent to the queue: `POST /jobs`
+        with `"type": "summary_queue"` and its `text`, which is followed like any job.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: {type: string, maxLength: 6000, description: The text to summarize}
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SummaryQueue"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/BudgetExceeded"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503":
+          description: The model does not answer now (`unavailable`)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+components:
+  schemas:
+    SummaryQueue:
+      type: object
+      required: [summary, characters]
+      properties:
+        summary: {type: string, description: The summary}
+        characters: {type: integer, description: The characters of the summarized text}

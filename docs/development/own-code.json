@@ -47,6 +47,13 @@
       "tests/integration/test_real_browser.py"
     ]
   },
+  "The AI services, joined to the platform": {
+    "code": [
+      "editions/ai-services/services/create-database.sh",
+      "editions/ai-services/services/download.py"
+    ],
+    "tests": []
+  },
   "The sign-in, joined to the platform": {
     "code": [
       "editions/web-admin/tls/create-certificate.sh"
@@ -71,6 +78,7 @@
   },
   "What each model is for": {
     "code": [
+      "editions/models-api/litellm/availability.py",
       "editions/models-api/litellm/catalogue.py"
     ],
     "tests": [
@@ -180,13 +188,17 @@
       "editions/web-admin/python/nano_web/projects.py",
       "editions/web-admin/python/nano_web/roles.py",
       "editions/web-admin/python/nano_web/templates/member.html",
-      "editions/web-admin/python/nano_web/templates/members.html"
+      "editions/web-admin/python/nano_web/templates/members.html",
+      "editions/web-admin/python/nano_web/offers.py",
+      "editions/web-admin/python/nano_web/opening.py"
     ],
     "tests": [
+      "editions/web-admin/tests/test_offers.py",
       "editions/web-admin/tests/test_members.py",
       "editions/web-admin/tests/test_moving.py",
       "editions/web-admin/tests/test_projects.py",
-      "tests/integration/test_projects.py"
+      "tests/integration/test_projects.py",
+      "editions/web-admin/tests/test_opening.py"
     ]
   },
   "Applications that spend for people": {
@@ -197,7 +209,8 @@
     ],
     "tests": [
       "tests/integration/test_applications.py",
-      "editions/web-admin/tests/test_access.py"
+      "editions/web-admin/tests/test_access.py",
+      "editions/web-admin/tests/test_limits.py"
     ]
   },
   "Nodes with the engine of their owner": {

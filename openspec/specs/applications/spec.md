@@ -114,35 +114,50 @@ Unless the administrator says that an application is trusted, each person SHALL 
 - **WHEN** an administrator changes the address of a trusted application, without saying if it is trusted
 - **THEN** it goes on being trusted
 
-### Requirement: Applications with their own project
+### Requirement: An application with a project for it
 
-An administrator SHALL be able to register an application that spends its own project, with a limit for each user and another one for all of them together. Each user SHALL join it when they use the application
-for the first time. The users SHALL NOT be asked to accept it, and only that application SHALL be able to spend in the project.
+An administrator SHALL be able to register an application and create at the same time a project for it, with its owners, a limit for each consumer and another one for all of them together. It SHALL be a project as any
+other, which its owners manage. An application that is registered for a project SHALL be able to spend in it for all its people, also for the consumers who cannot have keys.
 
-#### Scenario: First time with its own project
+#### Scenario: An owner adds somebody
 
-- **WHEN** somebody who has never used the application signs in to it
-- **THEN** they are not asked anything, and the application only receives its own project, with what is left to that user
+- **WHEN** an owner of the project adds a consumer who has never used the application, and they sign in to it
+- **THEN** they are not asked anything, and the application receives the project, with what is left to them
+
+#### Scenario: The models of the application
+
+- **WHEN** an owner of the project chooses some models
+- **THEN** the application can only use those ones there, and without choosing any, all of them
+
+#### Scenario: AI services
+
+- **WHEN** somebody opens the AI services
+- **THEN** the project that was created with an application is not among theirs
+
+#### Scenario: Somebody who is not in the project
+
+- **WHEN** a person who is not in the project, and it is not open to them, signs in to the application
+- **THEN** the application does not receive the project
 
 #### Scenario: Somebody spends a lot
 
 - **WHEN** a user reaches their limit
 - **THEN** their next request is rejected, and the other users go on
 
-#### Scenario: The limits change
+#### Scenario: The owner gives more
 
-- **WHEN** an administrator repeats the registration with another limit for each user
-- **THEN** it is also the one of who was already using the application, and the limit for all of them stays as it was
+- **WHEN** an owner changes the limit of all the consumers
+- **THEN** it counts at once, also for who had spent all of it
 
-#### Scenario: Something else
+#### Scenario: An application that is not for that project
 
-- **WHEN** a user, or another application, tries to spend in that project
-- **THEN** they cannot see it, nor create keys in it
+- **WHEN** an application for all the projects of each user asks for the ones of a consumer who cannot have keys there
+- **THEN** it does not receive that project
 
-#### Scenario: It goes on to spend what is of the users
+#### Scenario: From a version in which it was different
 
-- **WHEN** an administrator changes the application to spend in the projects of each user, without saying that it is trusted
-- **THEN** each user is asked to accept it
+- **WHEN** the platform is upgraded
+- **THEN** who used the application goes on, with their limit and what they had spent, and an administrator says who owns its project
 
 ### Requirement: Who can use an application
 
@@ -171,7 +186,7 @@ rules everybody SHALL be able to use it. The platform SHALL keep only the data t
 
 ### Requirement: Role of the person for an application
 
-An application SHALL know which role the person has in each project that it receives. It MUST NOT receive a project where the person is a consumer who cannot have keys.
+An application SHALL know which role the person has in each project that it receives. It MUST NOT receive a project where the person is a consumer who cannot have keys, unless an administrator has registered it for that project.
 
 #### Scenario: A consumer without keys
 

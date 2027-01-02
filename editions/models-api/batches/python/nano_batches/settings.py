@@ -9,6 +9,7 @@ from nano.settings import number
 
 @dataclass(frozen=True)
 class Settings(settings.Settings):
+    service_token: str = field(default_factory=lambda: os.environ["NANO_SERVICE_TOKEN"])
     batch_token: str = field(default_factory=lambda: os.environ["NANO_BATCH_TOKEN"])
     batch_pause_hours: str = field(default_factory=lambda: os.environ.get("BATCH_PAUSE_HOURS", ""))
     metrics_url: str = "http://prometheus:9090"

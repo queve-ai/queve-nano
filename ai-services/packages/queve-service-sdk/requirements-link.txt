@@ -1,0 +1,7 @@
+# What the listener of the tunnel needs (queve_service.link; docs/design/service-link.md), apart from requirements.txt:
+# only a service that opens a tunnel installs it (python -m queve_service.link, and the tests). The same versions
+# as the link of queve (service-link/requirements.txt; portal/tests/test_service_sdk.py compares them).
+aiohttp==3.14.5
+h2==4.4.1
+hpack==4.2.0
+hyperframe==6.1.0

@@ -47,7 +47,16 @@ And these ones do not need any model:
 | [See what is left of the budget](#budget) | `/api/queve/v1/key` |
 | [Send many requests that can wait](batches.md) | `/api/openai/v1/files` and `/api/openai/v1/batches` |
 
-**The rest of the API of OpenAI is not here**, and answers 404: for example Responses, Conversations, Assistants, Realtime, Moderations, Vector stores and Fine-tuning.
+**An agent that writes code may not use the chat of OpenAI.** These addresses take the same models, with the same budget:
+
+| The agent speaks | Base address |
+|---|---|
+| Responses, of OpenAI | `/api/openai/v1`, as always |
+| Messages, of Anthropic | `/api/anthropic`, with your key as the one of Anthropic |
+
+Nothing is kept: send all the conversation each time. `previous_response_id` and asking for a former answer do not work.
+
+**The rest of the API of OpenAI is not here**, and answers 404: for example Conversations, Assistants, Realtime, Moderations, Vector stores and Fine-tuning.
 
 ## Models
 
@@ -74,7 +83,8 @@ curl https://ai.example.org/api/queve/v1/models -H "Authorization: Bearer $KEY"
         {"for": "output", "credits": 0.6, "per": 1000000, "unit": "token"}
       ],
       "service_classes": {"flex": 0.5, "batch": 0.25},
-      "only_batches": false
+      "only_batches": false,
+      "available": true
     }
   ]
 }
@@ -92,6 +102,7 @@ curl https://ai.example.org/api/queve/v1/models -H "Authorization: Bearer $KEY"
 | `pricing` | The credits that it costs, `per` how many units. `cached_input` is the text that the engine had already read, if it has another price. It is empty if nobody has written a price |
 | `service_classes` | The part of the price of each [service class](#service-classes). `flex` is 1 if the model does not give way, and `null` if it is only for [batches](batches.md) |
 | `only_batches` | If it can only be used in [batches](batches.md) |
+| `available` | If some machine can answer with it now. With `false`, a request is answered with an error 503, and a [batch](batches.md) waits until there is one |
 
 - If the model runs on several machines, it is what all of the ones that your project can use have, and the highest price.
 - It says what the model is, and not if it works now: it is also there while its machines are turned off.
@@ -99,7 +110,7 @@ curl https://ai.example.org/api/queve/v1/models -H "Authorization: Bearer $KEY"
 
 Some names are of a **use**, such as `llm-chat`, and not of an exact model. Prefer them: when the administrator changes the model behind, your program goes on without changes.
 
-`/api/openai/v1/models` gives only the names, as OpenAI.
+`/api/openai/v1/models` gives only the names, as OpenAI. Both have only what your key can use.
 
 ## Chat
 
@@ -260,6 +271,7 @@ curl https://ai.example.org/api/queve/v1/key -H "Authorization: Bearer $KEY"
     "limit": 20,
     "limit_remaining": 12.25,
     "limit_reset": "2027-01-04T00:00:00Z",
+    "limit_of": "person",
     "person": {"id": "9a3f7c52-1f0e-4c0b-9d57-0c1f3d0a4e11"},
     "project": {
       "id": "physics-lab",
@@ -274,12 +286,12 @@ curl https://ai.example.org/api/queve/v1/key -H "Authorization: Bearer $KEY"
 ```
 
 A request spends from the key, from what you can use in the project, and from the project. `limit`, `limit_remaining` and
-`limit_reset` are of the one that is going to be exhausted first, and `null` if there is none. `usage` is only of the key, so
+`limit_reset` are of the one that is going to be exhausted first, and `null` if there is none. `limit_of` says whose it is: `key`, `person` (what you can use in the project) or `project`. `usage` is only of the key, so
 `limit` is not the sum of both. The spend takes some seconds to appear, so there is no
 use in asking more often. An error 503 means that the platform is busy: try later.
 
 The format is the one of
-[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date, and `person` and `project`,
+[OpenRouter](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key), except `limit_reset`, which is a date, and `limit_of`, `person` and `project`,
 which it does not have. `role` is the one of the person of the key in the project: `owner`, `editor`, `consumer`, or `null` if it has none. `uid` is another one if a project is deleted and created again with the same name.
 
 ## Service classes
@@ -301,6 +313,7 @@ For what can wait hours, [a batch](batches.md) costs less.
 |---|---|---|
 | 400, `This model is of the type` | The model is not for this address: for example, one of transcription in the chat | Use the address that the message says, or a model of the right type |
 | 401 | The key is missing, wrong or expired | Check the key |
-| 422, type `budget_exceeded` | The budget of the key or of its project is exhausted | Wait until [it is renewed](#budget); trying again does not help |
+| 403, `of the type` | The owners of the project have not allowed this key that type of model. It does not appear in the lists either | Ask one of them |
+| 422, type `budget_exceeded` | The message says what is spent: your limit in the project, the credits of the project or the limit of the key | Wait until [it is renewed](#budget); trying again does not help |
 | 503, `Model is blocked` | The machines that have this model are paused or off now | Use another model, or try again after the seconds in `Retry-After` |
 | 429 | Too many requests or tokens per minute | Try again after the seconds in `Retry-After` |

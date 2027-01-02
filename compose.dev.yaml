@@ -7,7 +7,11 @@ x-own: &own
 services:
   batches: *own
   nodes: *own
-  web: *own
+  web:
+    <<: *own
+    environment:
+      # A service of the platform, for the tests: see tests/integration/test_applications.py.
+      PLATFORM_SERVICE_TEST: '{"name": "platform-test", "url": "http://127.0.0.1:9"}'
 
   # A small model on CPU, that is downloaded on the first start.
   litellm:

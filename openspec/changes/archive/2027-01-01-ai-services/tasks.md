@@ -1,0 +1,19 @@
+- [x] Bring the services, their SDK, their adapter and their tests
+- [x] The texts in English, with a catalogue in Spanish
+- [x] The module of the installer, with each group as an option
+- [x] The databases of the platform, the sign-in and the keys
+- [x] The tab in each project, and the links back
+- [x] What the consumers of a project can use
+- [x] The quizzes, to import them in Moodle
+- [x] The models that the keys of the consumers can use
+- [x] What a team makes, seen by its owners and editors
+- [x] How each service is, by the models that answer now
+- [x] Keys of a project, that its owners manage
+- [x] Experts that answer only with their instructions, if it is turned on
+- [x] Scanned pages, read by a model that sees images, and PDF with letters without a name
+- [x] Responses and Messages, for the agents that write code
+- [x] Clear messages: whose limit is spent, what an editor cannot open, and batches of a type that is not allowed
+- [x] The project of an application, as any other
+- [x] Projects that people join by themselves
+- [x] The copies of their volumes
+- [x] The documentation of users, administrators and developers

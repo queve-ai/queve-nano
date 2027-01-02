@@ -1,0 +1,155 @@
+# The routes of the services of media in the API of queve (/api/queve/v1), as OpenAPI 3.1: its tag and its paths, which
+# queve adds to its own (config/api/queve-v1.yaml) when it publishes it, while the service is on (portal/web/api_docs.py).
+# The references #/components/… are those of queve.
+tags:
+  - name: media
+    description: "The page of each media service of a project (images, speech, transcription, video and music): its form, what is done at once and what is sent to be done when there is room (with the context token of who uses it, or with an API key)."
+    # Where its section goes in the viewer of the API: after that of queve with this name (portal/web/openapi.py, merge).
+    x-queve-after: files
+
+paths:
+  /media/{kind}:
+    x-queve-feature: media
+    parameters:
+      - {name: kind, in: path, required: true, schema: {type: string, enum: [images, speech, transcription, video, music]}}
+    get:
+      tags: [media]
+      operationId: getMediaService
+      summary: The form of a media service and what can be done with it now
+      description: |
+        What its page shows in the project: its fields (those of the web, `fields`), what one unit (an image, a
+        character) costs at once and its maximum, and why it cannot be done now (`now`, null if the service does
+        nothing at once), and whether it can be sent to be done when there is room (`later`). In images and speech,
+        `call` says the call to the model that the page makes: `POST /api/openai{path}` with `Prefer: respond-async,
+        wait={wait}`, which answers in some seconds if there is room and, if not, with its job (guide of the API,
+        6.1). With the context token, what the project offers on the web counts; with a key, what it offers by API.
+        What the project does not offer is «not found».
+      security: [{apiKey: []}, {contextToken: []}]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kind, title, help, notice, job_type, batch, call, now, waits, later, deferred_price, remaining, fields]
+                properties:
+                  kind: {type: string}
+                  title: {type: string}
+                  help: {type: string}
+                  notice: {type: string}
+                  job_type: {type: string, description: "The type of the job that it creates (`GET jobs/estimate?type=`)."}
+                  batch:
+                    type: [object, "null"]
+                    description: "Many images for later: the batch that the page creates (`POST /api/openai/v1/batches`). Null in the others."
+                    required: [endpoint, model]
+                    properties: {endpoint: {type: string}, model: {type: string}}
+                  call:
+                    type: [object, "null"]
+                    description: Null if the service is not a call to a model, or without the deferred jobs.
+                    required: [path, model, max, wait]
+                    properties:
+                      path: {type: string}
+                      model: {type: string}
+                      max: {type: integer, description: "What fits in one call (images or characters)."}
+                      wait: {type: integer, description: The seconds that the page waits.}
+                  now:
+                    type: [object, "null"]
+                    required: [unit_cost, max, refusal]
+                    properties:
+                      unit_cost: {type: number, description: Credits of each unit at once.}
+                      max: {type: integer, description: The most units that are done at once.}
+                      refusal: {type: string, description: "Why it cannot be done now (the limit of 5 hours); empty if it can."}
+                  waits: {type: string, description: "Images and speech: how long what does not fit in one call (many images or a long text) may take, if the platform does it when it has room; empty if it does not say."}
+                  later: {type: boolean}
+                  deferred_price: {type: string, description: "What it costs when there is room, in words: «half the price»."}
+                  remaining: {type: [number, "null"], description: What you have left this week; null without a limit.}
+                  fields: {type: array, items: {$ref: "#/components/schemas/FormField"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+    post:
+      tags: [media]
+      operationId: makeMedia
+      summary: Do it at once or send it to be done when there is room
+      description: |
+        A `multipart/form-data` form with the fields of `GET` and `mode`: `now` (images and speech, at once through
+        the gateway: what was made, with a link that lasts one hour) or `later` (a deferred job, like `POST jobs`).
+        The errors of each field, in `fields.form`.
+      security: [{apiKey: []}, {contextToken: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: {type: string, enum: [now, later]}
+                file: {type: string, format: binary}
+                file_id: {type: string, description: "A file of yours of `/api/openai/v1/files`, instead of `file`."}
+                visible_label: {type: string, description: "Images and speech: with `on`, «AI» in a corner of the image or a spoken notice at the start of the audio. Without it, nothing."}
+              additionalProperties: true
+      responses:
+        "200":
+          description: Done at once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, keep_minutes]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, url]
+                      properties:
+                        kind: {type: string, enum: [image, audio]}
+                        url: {type: string, description: "`GET media/result/{token}`; with the context token, signed (`?access=`)."}
+                  keep_minutes: {type: integer}
+        "201":
+          description: Job created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: "#/components/schemas/Job"}
+                  - type: object
+                    required: [message]
+                    properties:
+                      message: {type: string}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/BudgetExceeded"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "503":
+          description: The service is very busy now (`service_busy`)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+
+  /media/result/{token}:
+    x-queve-feature: media
+    parameters:
+      - {name: token, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [media]
+      operationId: getMediaResult
+      summary: What was made at once, while it lasts (one hour), only for who made it
+      security: [{apiKey: []}, {contextToken: []}]
+      parameters:
+        - {name: download, in: query, schema: {type: string}, description: "With any value, to save it."}
+      responses:
+        "200":
+          description: The file
+          content:
+            image/png: {schema: {type: string, format: binary}}
+            audio/mpeg: {schema: {type: string, format: binary}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "429": {$ref: "#/components/responses/RateLimited"}

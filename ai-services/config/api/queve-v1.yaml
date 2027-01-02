@@ -1,0 +1,3280 @@
+# The part of the API of queve that the services read, and the adapter answers on another platform (platform-adapter/): its paths and its
+# shapes. The tests compare with it what the adapter and the services answer, and scripts/openapi-types.mjs makes the types of the pages.
+openapi: 3.1.0
+info:
+  title: What the services read of their platform
+  version: '1.0'
+security:
+- managementToken: []
+- session: []
+paths:
+  /me/projects:
+    get:
+      tags:
+      - me
+      operationId: listMyProjects
+      x-queve-max-age: 60
+      x-queve-invalidated-by:
+      - member.added
+      - member.activated
+      - member.suspended
+      - member.role-changed
+      - member.removed
+      - person.deleted
+      - project.approved
+      - project.changed
+      - project.closed
+      - project.reopened
+      - project.deleting
+      - offer.changed
+      security:
+      - apiKey: []
+      - contextToken: []
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - project
+                      - role
+                      properties:
+                        project:
+                          type: object
+                          required:
+                          - id
+                          - name
+                          - address
+                          - status
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            address:
+                              type: string
+                            status:
+                              type: string
+                              enum:
+                              - active
+                              - closed
+                        role:
+                          type: string
+                          enum:
+                          - owner
+                          - member
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /me/frame:
+    get:
+      tags:
+      - me
+      operationId: getFrame
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Frame'
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /me/context-token:
+    post:
+      tags:
+      - me
+      operationId: createContextToken
+      security:
+      - session: []
+      - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                project:
+                  type: string
+                grant:
+                  type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextToken'
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+  /jobs:
+    x-queve-feature: jobs
+    get:
+      tags:
+      - jobs
+      operationId: listJobs
+      security:
+      - apiKey: []
+      - contextToken: []
+      - processCredential: []
+      parameters:
+      - name: id
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+        style: form
+        explode: true
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: type
+        in: query
+        schema:
+          type: string
+      - name: after
+        in: query
+        schema:
+          type: string
+      - name: team
+        in: query
+        description: With `true`, instead of one's own, those of the others of the team in the project. Only for its owners and its editors.
+        schema:
+          type: boolean
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobList'
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+      - jobs
+      operationId: createJob
+      security:
+      - apiKey: []
+      - contextToken: []
+      - apiKey: []
+        processCredential: []
+      - contextToken: []
+        processCredential: []
+      - processCredential: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          maxLength: 255
+      - $ref: '#/components/parameters/deadline'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - $ref: '#/components/schemas/JobCreate'
+              - $ref: '#/components/schemas/JobServiceCreate'
+          multipart/form-data:
+            schema:
+              oneOf:
+              - $ref: '#/components/schemas/JobCreateForm'
+              - type: object
+                required:
+                - job
+                properties:
+                  job:
+                    type: string
+                additionalProperties:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Job'
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                    webhook:
+                      type: object
+                      required:
+                      - url
+                      - secret
+                      properties:
+                        url:
+                          type: string
+                        secret:
+                          type: string
+          description: Done
+        '200':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/DocumentsEstimate'
+                - $ref: '#/components/schemas/ConversionEstimate'
+                - $ref: '#/components/schemas/JobEstimate'
+                - $ref: '#/components/schemas/Job'
+          description: Done
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+  /jobs/{job_id}/start:
+    x-queve-feature: jobs
+    parameters:
+    - $ref: '#/components/parameters/job'
+    post:
+      tags:
+      - jobs
+      operationId: startJob
+      security:
+      - processCredential: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobServiceStart'
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - job
+              properties:
+                job:
+                  type: string
+              additionalProperties:
+                type: string
+                format: binary
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+  /jobs/{job_id}/discard:
+    x-queve-feature: jobs
+    parameters:
+    - $ref: '#/components/parameters/job'
+    post:
+      tags:
+      - jobs
+      operationId: discardJob
+      security:
+      - processCredential: []
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /jobs/{job_id}/parts:
+    x-queve-feature: jobs
+    parameters:
+    - $ref: '#/components/parameters/job'
+    get:
+      tags:
+      - jobs
+      operationId: listJobParts
+      security:
+      - processCredential: []
+      parameters:
+      - name: kind
+        in: query
+        schema:
+          type: string
+      - name: done
+        in: query
+        schema:
+          type: string
+          enum:
+          - 'true'
+          - '1'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JobPart'
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /jobs/{job_id}/files:
+    x-queve-feature: jobs
+    parameters:
+    - $ref: '#/components/parameters/job'
+    get:
+      tags:
+      - jobs
+      operationId: listJobFiles
+      security:
+      - processCredential: []
+      parameters:
+      - name: folder
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: string
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /jobs/{job_id}/files/{name}:
+    x-queve-feature: jobs
+    parameters:
+    - $ref: '#/components/parameters/job'
+    - name: name
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      tags:
+      - jobs
+      operationId: getJobFile
+      security:
+      - processCredential: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Done
+        '206':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '416':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+    put:
+      tags:
+      - jobs
+      operationId: putJobFile
+      security:
+      - processCredential: []
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /jobs/estimate:
+    x-queve-feature: jobs
+    get:
+      tags:
+      - jobs
+      operationId: estimateJob
+      security:
+      - apiKey: []
+      - contextToken: []
+      parameters:
+      - name: type
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: quantity
+        in: query
+        schema:
+          type: number
+          minimum: 0
+      - name: model
+        in: query
+        schema:
+          type: string
+      - name: amount
+        in: query
+        schema:
+          type: number
+          minimum: 0
+      - name: narration
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+      - name: music
+        in: query
+        schema:
+          type: string
+          enum:
+          - '0'
+          - '1'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - type
+                - estimated_cost
+                - cost_text
+                - share
+                - estimated_end
+                - end
+                - late
+                - notice
+                properties:
+                  type:
+                    type: string
+                  estimated_cost:
+                    oneOf:
+                    - $ref: '#/components/schemas/Amount'
+                    - type: 'null'
+                  cost_text:
+                    type:
+                    - string
+                    - 'null'
+                  share:
+                    type: string
+                  estimated_end:
+                    type:
+                    - integer
+                    - 'null'
+                  end:
+                    type: string
+                  late:
+                    type: boolean
+                  notice:
+                    type: string
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /jobs/{job_id}:
+    x-queve-feature: jobs
+    parameters:
+    - $ref: '#/components/parameters/job'
+    get:
+      tags:
+      - jobs
+      operationId: getJob
+      security:
+      - apiKey: []
+      - contextToken: []
+      - processCredential: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /jobs/{job_id}/cancel:
+    x-queve-feature: jobs
+    parameters:
+    - $ref: '#/components/parameters/job'
+    post:
+      tags:
+      - jobs
+      operationId: cancelJob
+      security:
+      - apiKey: []
+      - contextToken: []
+      - processCredential: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /jobs/{job_id}/result:
+    x-queve-feature: jobs
+    parameters:
+    - $ref: '#/components/parameters/job'
+    get:
+      tags:
+      - jobs
+      operationId: getJobResult
+      security:
+      - apiKey: []
+      - contextToken: []
+      - processCredential: []
+      parameters:
+      - name: format
+        in: query
+        schema:
+          type: string
+      - name: partial
+        in: query
+        schema:
+          type: string
+          enum:
+          - 'true'
+          - '1'
+      responses:
+        '200':
+          content:
+            text/plain:
+              schema:
+                type: string
+                format: binary
+            application/x-subrip:
+              schema:
+                type: string
+                format: binary
+            text/vtt:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                type: object
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+            audio/ogg:
+              schema:
+                type: string
+                format: binary
+            audio/wav:
+              schema:
+                type: string
+                format: binary
+            application/zip:
+              schema:
+                type: string
+                format: binary
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Done
+        '206':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Done
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '410':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '416':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+  /jobs/{job_id}/response:
+    x-queve-feature: jobs
+    parameters:
+    - $ref: '#/components/parameters/job'
+    get:
+      tags:
+      - jobs
+      operationId: getDeferredResponse
+      security:
+      - apiKey: []
+      - contextToken: []
+      - processCredential: []
+      responses:
+        '200':
+          headers:
+            Queve-Job:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Done
+        '206':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: Done
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '410':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+        '416':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+  /shell:
+    get:
+      tags:
+      - me
+      operationId: getShell
+      security:
+      - session: []
+      - managementToken: []
+      - processCredential: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - pages
+                - notices
+                - browser_errors
+                - report_url
+                properties:
+                  notices:
+                    type: array
+                    items:
+                      type: string
+                  report_url:
+                    type:
+                    - string
+                    - 'null'
+                  browser_errors:
+                    type:
+                    - object
+                    - 'null'
+                  pages:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - service
+                      - path
+                      - title
+                      - element
+                      - script
+                      - styles
+                      properties:
+                        service:
+                          type: string
+                        path:
+                          type: string
+                        title:
+                          type: string
+                        element:
+                          type: string
+                        script:
+                          type: string
+                        styles:
+                          type: array
+                          items:
+                            type: string
+                        tab:
+                          type: string
+                        attributes:
+                          type: object
+                          additionalProperties:
+                            type: string
+                        frame:
+                          type: string
+                          enum:
+                          - bar
+                        help:
+                          type: string
+                        development:
+                          type: boolean
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /admin/tokens:
+    get:
+      tags:
+      - admin
+      operationId: listManagementTokens
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: query
+        schema:
+          type: string
+          enum:
+          - admin
+          - project
+      - name: alive
+        in: query
+        schema:
+          type: string
+          enum:
+          - '1'
+      - name: q
+        in: query
+        schema:
+          type: string
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - tokens
+                - has_more
+                - next_cursor
+                - scopes
+                properties:
+                  tokens:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ManagementToken'
+                  has_more:
+                    type: boolean
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                  scopes:
+                    type: object
+                    additionalProperties:
+                      type: string
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    post:
+      tags:
+      - admin
+      operationId: createManagementToken
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - name
+              - scopes
+              - expires
+              properties:
+                name:
+                  type: string
+                  maxLength: 200
+                scopes:
+                  type: array
+                  items:
+                    type: string
+                origin:
+                  type: string
+                  maxLength: 40
+                own_origin_only:
+                  type: boolean
+                  default: true
+                expires:
+                  type: string
+                  format: date
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - token
+                - item
+                - example
+                properties:
+                  token:
+                    type: string
+                  item:
+                    $ref: '#/components/schemas/ManagementToken'
+                  example:
+                    type: string
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /projects:
+    get:
+      tags:
+      - projects
+      operationId: listProjects
+      x-queve-max-age: 60
+      x-queve-invalidated-by:
+      - project.approved
+      - project.changed
+      - project.closed
+      - project.reopened
+      - project.deleting
+      - offer.changed
+      security:
+      - managementToken: []
+      - session: []
+      - processCredential: []
+      parameters:
+      - name: id
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+          maxItems: 500
+        style: form
+        explode: true
+      - name: in_force
+        in: query
+        schema:
+          type: string
+          enum:
+          - '1'
+          - 'true'
+      - name: status
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - requested
+            - active
+            - closed
+            - deleted
+        style: form
+        explode: true
+      - name: origin
+        in: query
+        schema:
+          type: string
+      - name: external_id
+        in: query
+        schema:
+          type: string
+      - name: owner
+        in: query
+        schema:
+          type: string
+          format: email
+      - name: personal
+        in: query
+        schema:
+          type: string
+          enum:
+          - '0'
+          - '1'
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: unclassified
+        in: query
+        schema:
+          type: string
+          enum:
+          - '1'
+      - name: include
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - unused
+            - total
+        style: form
+        explode: true
+      - name: tag
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+        style: form
+        explode: true
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 100
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectList'
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    post:
+      tags:
+      - projects
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreate'
+      responses:
+        '201':
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /projects/{project}:
+    parameters:
+    - $ref: '#/components/parameters/project'
+    get:
+      tags:
+      - projects
+      operationId: getProject
+      x-queve-max-age: 60
+      x-queve-invalidated-by:
+      - project.approved
+      - project.changed
+      - project.closed
+      - project.reopened
+      - project.deleting
+      - offer.changed
+      security:
+      - managementToken: []
+      - session: []
+      - contextToken: []
+      - processCredential: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/Project'
+                - $ref: '#/components/schemas/ProjectForMember'
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    patch:
+      tags:
+      - projects
+      operationId: updateProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectPatch'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      tags:
+      - projects
+      operationId: deleteProject
+      parameters:
+      - name: Queve-Confirm
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Refused
+  /projects/{project}/members:
+    parameters:
+    - $ref: '#/components/parameters/project'
+    get:
+      tags:
+      - members
+      operationId: listMembers
+      x-queve-max-age: 60
+      x-queve-invalidated-by:
+      - member.added
+      - member.activated
+      - member.suspended
+      - member.role-changed
+      - member.removed
+      - person.deleted
+      - project.deleting
+      security:
+      - managementToken: []
+      - session: []
+      - processCredential: []
+      parameters:
+      - name: role
+        in: query
+        schema:
+          type: string
+          enum:
+          - owner
+          - member
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - pending
+          - active
+          - suspended
+      - name: source
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: id
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 100
+      - $ref: '#/components/parameters/cursor'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberList'
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    post:
+      tags:
+      - members
+      operationId: addMembers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembersAdd'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembersAdded'
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    put:
+      tags:
+      - members
+      operationId: syncMembers
+      parameters:
+      - name: dry_run
+        in: query
+        schema:
+          type: boolean
+          default: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembersSync'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResult'
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /people:
+    get:
+      tags:
+      - people
+      operationId: listPeople
+      x-queve-max-age: 60
+      x-queve-invalidated-by:
+      - member.added
+      - member.activated
+      - member.removed
+      - person.deleted
+      security:
+      - managementToken: []
+      - session: []
+      - processCredential: []
+      parameters:
+      - name: subject
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+          maxItems: 500
+        style: form
+        explode: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Person'
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /people/{subject}/notices:
+    parameters:
+    - name: subject
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      tags:
+      - people
+      operationId: noticePerson
+      security:
+      - processCredential: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - message
+              properties:
+                message:
+                  type: string
+                  maxLength: 300
+      responses:
+        '201':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+    contextToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    enrolmentCredential:
+      type: http
+      scheme: bearer
+    managementToken:
+      type: http
+      scheme: bearer
+    processCredential:
+      type: apiKey
+      in: header
+      name: X-Queve-Service-Token
+    session:
+      type: apiKey
+      in: cookie
+      name: portal_session
+  schemas:
+    Amount:
+      type: string
+      pattern: ^[0-9]+\.[0-9]{2}$
+    AmountOrNull:
+      type:
+      - string
+      - 'null'
+      pattern: ^[0-9]+\.[0-9]{2}$
+    Conditions:
+      allOf:
+      - $ref: '#/components/schemas/ConditionsPatch'
+      required:
+      - services
+      - member_creation
+      - api
+      - api_models
+      - models
+      - quota_week
+      - quota_5h
+      - priority
+      - storage_mb
+      - api_rpm
+      - api_tpm
+    ConditionsPatch:
+      type: object
+      properties:
+        services:
+          type: array
+          items:
+            type: string
+        member_creation:
+          type: array
+          items:
+            type: string
+        api:
+          type: array
+          items:
+            type: string
+        api_models:
+          type: array
+          items:
+            type: string
+        models:
+          type: array
+          items:
+            type: string
+        quota_week:
+          $ref: '#/components/schemas/Credits'
+        quota_5h:
+          $ref: '#/components/schemas/Credits'
+        renews:
+          type: object
+          properties:
+            weekday:
+              type: integer
+              minimum: 0
+              maximum: 6
+            time:
+              type:
+              - string
+              - 'null'
+              pattern: ^[0-9]{2}:[0-9]{2}$
+        priority:
+          type: string
+          enum:
+          - high
+          - medium
+          - low
+        storage_mb:
+          type:
+          - integer
+          - 'null'
+        api_rpm:
+          type:
+          - integer
+          - 'null'
+        api_tpm:
+          type:
+          - integer
+          - 'null'
+    ContextToken:
+      type: object
+      required:
+      - token
+      - token_type
+      - expires_in
+      - expires_at
+      properties:
+        token:
+          type: string
+        token_type:
+          type: string
+          enum:
+          - Bearer
+        expires_in:
+          type: integer
+        expires_at:
+          type: string
+          format: date-time
+    ConversionEstimate:
+      type: object
+      required:
+      - type
+      - pages
+      - reading
+      - figures
+      - estimated_cost
+      properties:
+        type:
+          const: conversion
+        pages:
+          type: integer
+        reading:
+          type: string
+          enum:
+          - fast
+          - full
+        figures:
+          type: string
+          enum:
+          - none
+          - describe
+        estimated_cost:
+          $ref: '#/components/schemas/Amount'
+    Credits:
+      type:
+      - string
+      - 'null'
+      pattern: ^[0-9]+(\.[0-9]{1,2})?$
+    DocumentsEstimate:
+      type: object
+      required:
+      - object
+      - files
+      - new
+      - pages
+      - estimated_cost
+      - estimated_cost_now
+      - documents
+      properties:
+        object:
+          const: documents.estimate
+        files:
+          type: integer
+        new:
+          type: integer
+        pages:
+          type: integer
+        pages_full:
+          type: integer
+        options:
+          type: object
+          additionalProperties: true
+        references_available:
+          type: boolean
+        estimated_cost:
+          $ref: '#/components/schemas/Amount'
+        estimated_cost_now:
+          $ref: '#/components/schemas/AmountOrNull'
+        space:
+          type: object
+          required:
+          - used_mb
+          - needed_mb
+          - limit_mb
+          - fits
+          properties:
+            used_mb:
+              type: number
+            needed_mb:
+              type: number
+            limit_mb:
+              type: number
+            fits:
+              type: boolean
+        documents:
+          type: array
+          items:
+            type: object
+        remaining:
+          type:
+          - number
+          - 'null'
+    Effective:
+      type: object
+      required:
+      - services
+      - api
+      - members_create
+      - chat_models
+      - refusals
+      - creation_refusals
+      properties:
+        services:
+          type: array
+          items:
+            type: string
+        api:
+          type: array
+          items:
+            type: string
+        members_create:
+          type: array
+          items:
+            type: string
+        chat_models:
+          type: array
+          items:
+            type: string
+        refusals:
+          type: object
+          additionalProperties:
+            type: string
+        creation_refusals:
+          type: object
+          additionalProperties:
+            type: string
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - message
+          - type
+          - code
+          properties:
+            message:
+              type: string
+            type:
+              type: string
+            param:
+              type:
+              - string
+              - 'null'
+            code:
+              type:
+              - string
+              - 'null'
+            fields:
+              type: object
+              additionalProperties:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
+            rejected:
+              type: array
+              items:
+                $ref: '#/components/schemas/Rejected'
+            project:
+              $ref: '#/components/schemas/Project'
+            reasons:
+              type: array
+              items:
+                type: string
+            projects:
+              type: array
+              items:
+                type: object
+                required:
+                - id
+                - name
+                - old
+                - new
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  old:
+                    type: string
+                  new:
+                    type: string
+            request_id:
+              type: string
+    FormField:
+      type: object
+      required:
+      - name
+      - type
+      - label
+      - help
+      - required
+      - disabled
+      - value
+      - choices
+      - maxLength
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+          - text
+          - textarea
+          - select
+          - radio
+          - checkbox
+          - datetime
+          - date
+          - url
+          - number
+          - file
+          - password
+        label:
+          type: string
+        help:
+          type: string
+        required:
+          type: boolean
+        disabled:
+          type: boolean
+        value:
+          type:
+          - string
+          - number
+          - boolean
+        choices:
+          type:
+          - array
+          - 'null'
+          items:
+            type: array
+            items:
+              type: string
+            minItems: 2
+            maxItems: 2
+        maxLength:
+          type:
+          - integer
+          - 'null'
+        attrs:
+          type: object
+          properties:
+            rows:
+              type: integer
+            min:
+              type: integer
+            max:
+              type: integer
+            accept:
+              type: string
+    Frame:
+      type: object
+      required:
+      - service
+      - person
+      - menu
+      - notices
+      - messages
+      properties:
+        service:
+          type: object
+          required:
+          - name
+          - tagline
+          - release
+          properties:
+            name:
+              type: string
+            tagline:
+              type: string
+            release:
+              type:
+              - string
+              - 'null'
+        person:
+          type: object
+          required:
+          - name
+          - initials
+          - staff
+          - reader
+          - logout
+          properties:
+            name:
+              type: string
+            initials:
+              type: string
+            staff:
+              type: boolean
+            reader:
+              type: boolean
+            logout:
+              type: string
+              con el token CSRF.: null
+        menu:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrameLink'
+        notices:
+          type: array
+          items:
+            type: string
+        incidents:
+          type:
+          - object
+          - 'null'
+          required:
+          - report
+          - mine
+          - tray
+          properties:
+            report:
+              type:
+              - string
+              - 'null'
+            mine:
+              type:
+              - string
+              - 'null'
+            tray:
+              type:
+              - string
+              - 'null'
+        messages:
+          type: array
+          items:
+            type: object
+            required:
+            - kind
+            - text
+            properties:
+              kind:
+                type: string
+                enum:
+                - success
+                - info
+                - warning
+                - error
+              text:
+                type: string
+    FrameLink:
+      type: object
+      required:
+      - url
+      - label
+      - badge
+      - badge_label
+      properties:
+        url:
+          type: string
+        label:
+          type: string
+        icon:
+          type: string
+        id:
+          type: string
+        badge:
+          type: integer
+          nada).: null
+        badge_label:
+          type: string
+    Job:
+      type: object
+      required:
+      - id
+      - object
+      - type
+      - status
+      - project
+      - created_at
+      - started_at
+      - finished_at
+      - estimated_end
+      - priority
+      - expires_at
+      - progress
+      - estimated_cost
+      - cost
+      - params
+      - results
+      - error
+      - details
+      properties:
+        id:
+          type: string
+        object:
+          const: job
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+          enum:
+          - splitting
+          - queued
+          - running
+          - merging
+          - completed
+          - failed
+          - cancelling
+          - cancelled
+          - expired
+        status_label:
+          type: string
+        url:
+          type: string
+        links:
+          type: object
+          properties:
+            result:
+              type: string
+        project:
+          type: string
+        created_at:
+          type: integer
+        started_at:
+          type:
+          - integer
+          - 'null'
+        finished_at:
+          type:
+          - integer
+          - 'null'
+        estimated_end:
+          type:
+          - integer
+          - 'null'
+        deadline:
+          type:
+          - integer
+          - 'null'
+        deadline_at_risk:
+          type: boolean
+        priority:
+          type: string
+          enum:
+          - high
+          - medium
+          - low
+          - very_low
+        expires_at:
+          type:
+          - integer
+          - 'null'
+        progress:
+          type: object
+          required:
+          - parts_total
+          - parts_done
+          - percent
+          properties:
+            parts_total:
+              type: integer
+            parts_done:
+              type: integer
+            percent:
+              type: integer
+              minimum: 0
+              maximum: 100
+        estimated_cost:
+          $ref: '#/components/schemas/Amount'
+        cost:
+          $ref: '#/components/schemas/Amount'
+        params:
+          type: object
+        results:
+          type: array
+          items:
+            type: string
+        error:
+          type:
+          - string
+          - 'null'
+        error_code:
+          type:
+          - string
+          - 'null'
+        local_data:
+          $ref: '#/components/schemas/JobLocalData'
+        details:
+          type: object
+        subject:
+          type:
+          - string
+          - 'null'
+        via:
+          type: string
+          enum:
+          - key
+          - context
+        metadata:
+          type: object
+    JobCreate:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+        params:
+          type: object
+        webhook:
+          type: string
+          maxLength: 500
+        deadline:
+          type:
+          - string
+          - integer
+        file_id:
+          oneOf:
+          - type: string
+          - type: array
+            items:
+              type: string
+        language:
+          type: string
+        text:
+          type: string
+        voice:
+          type: string
+        visible_label:
+          type:
+          - boolean
+          - string
+          default: false
+        format:
+          type: string
+        prompt:
+          type: string
+        model:
+          type: string
+        narration:
+          type: string
+        music:
+          type:
+          - boolean
+          - string
+        music_style:
+          type: string
+        image_consent:
+          type:
+          - boolean
+          - string
+        style:
+          type: string
+        lyrics:
+          type: string
+        seconds:
+          type:
+          - integer
+          - string
+        seed:
+          type:
+          - integer
+          - string
+          - 'null'
+        estimate_only:
+          type:
+          - boolean
+          - string
+        documents:
+          type: string
+        batch:
+          type: string
+        mode:
+          type: string
+          enum:
+          - rebuild
+          - repeat
+          - ai
+        reading:
+          type: string
+          enum:
+          - auto
+          - full
+          - fast
+        figures:
+          type: string
+          enum:
+          - none
+          - extract
+          - describe
+        pages:
+          type: string
+        elements:
+          type:
+          - boolean
+          - string
+        summary:
+          type:
+          - boolean
+          - string
+        card:
+          type:
+          - boolean
+          - string
+        references:
+          type:
+          - boolean
+          - string
+        doi:
+          type: string
+          enum:
+          - none
+          - documents
+          - all
+        formats:
+          type:
+          - string
+          - array
+          items:
+            type: string
+            enum:
+            - docx
+            - tex
+        keep:
+          type:
+          - boolean
+          - string
+        originals:
+          type:
+          - boolean
+          - string
+        now:
+          type:
+          - boolean
+          - string
+    JobCreateForm:
+      allOf:
+      - $ref: '#/components/schemas/JobCreate'
+      - type: object
+        properties:
+          file:
+            type: array
+            items:
+              type: string
+              format: binary
+          image:
+            type: string
+            format: binary
+    JobEstimate:
+      type: object
+      required:
+      - object
+      - type
+      - estimated_cost
+      - estimated_end
+      - parts
+      additionalProperties: false
+      properties:
+        object:
+          type: string
+          const: job.estimate
+        type:
+          type: string
+        estimated_cost:
+          type:
+          - string
+          - 'null'
+        estimated_end:
+          type:
+          - integer
+          - 'null'
+        parts:
+          type: integer
+    JobList:
+      type: object
+      required:
+      - object
+      - data
+      - has_more
+      - first_id
+      - last_id
+      properties:
+        object:
+          const: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Job'
+        has_more:
+          type: boolean
+        first_id:
+          type:
+          - string
+          - 'null'
+        last_id:
+          type:
+          - string
+          - 'null'
+    JobLocalData:
+      type:
+      - object
+      - 'null'
+      required:
+      - runner
+      - output
+      - results
+      - files
+      properties:
+        runner:
+          type: string
+        output:
+          type:
+          - string
+          - 'null'
+        results:
+          type: array
+          items:
+            type: string
+        files:
+          type: array
+          items:
+            type: object
+            required:
+            - ref
+            - sha256
+            properties:
+              ref:
+                type: string
+              sha256:
+                type:
+                - string
+                - 'null'
+    JobPart:
+      type: object
+      required:
+      - id
+      - seq
+      - kind
+      - resource
+      - status
+      - params
+      - units
+      - input
+      - output
+      - usage
+      - error
+      properties:
+        id:
+          type: string
+        seq:
+          type: integer
+        kind:
+          type: string
+        resource:
+          type: string
+        status:
+          type: string
+        params:
+          type: object
+        units:
+          type: number
+        input:
+          type: string
+        output:
+          type: string
+        usage:
+          type: object
+        error:
+          type: string
+    JobPartSpec:
+      type: object
+      required:
+      - kind
+      - resource
+      properties:
+        kind:
+          type: string
+        resource:
+          type: string
+        params:
+          type: object
+        input:
+          type: object
+        input_path:
+          type: string
+        units:
+          oneOf:
+          - type: number
+            minimum: 0
+          - type: object
+            additionalProperties: false
+            minProperties: 1
+            properties:
+              input_tokens:
+                type: number
+                minimum: 0
+              output_tokens:
+                type: number
+                minimum: 0
+              seconds:
+                type: number
+                minimum: 0
+              characters:
+                type: number
+                minimum: 0
+              images:
+                type: number
+                minimum: 0
+              pages:
+                type: number
+                minimum: 0
+    JobServiceCreate:
+      type: object
+      required:
+      - type
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        params:
+          type: object
+        metadata:
+          type: object
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobPartSpec'
+        split:
+          $ref: '#/components/schemas/JobPartSpec'
+        estimate:
+          type: array
+          items:
+            type: object
+            required:
+            - resource
+            properties:
+              kind:
+                type: string
+              resource:
+                type: string
+              units: {}
+              params:
+                type: object
+        inputs:
+          type: object
+        hold:
+          type: boolean
+        immediate:
+          type: boolean
+        now:
+          type: boolean
+        allow_very_low:
+          type: boolean
+          default: true
+        models:
+          type: array
+          items:
+            type: string
+        on_behalf:
+          type: object
+          required:
+          - project
+          - subject
+          additionalProperties: false
+          properties:
+            project:
+              type: string
+            subject:
+              type: string
+    JobServiceStart:
+      type: object
+      properties:
+        params:
+          type: object
+        metadata:
+          type: object
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobPartSpec'
+    Join:
+      allOf:
+      - $ref: '#/components/schemas/JoinPatch'
+      required:
+      - open
+      - auto
+    JoinPatch:
+      type: object
+      properties:
+        open:
+          type: boolean
+        auto:
+          type: boolean
+    ManagementToken:
+      type: object
+      required:
+      - id
+      - name
+      - kind
+      - project
+      - origin
+      - own_origin_only
+      - scopes
+      - hint
+      - created_at
+      - created_by
+      - expires_at
+      - last_used_at
+      - last_used_ip
+      - revoked_at
+      - valid
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+          - admin
+          - project
+        project:
+          type:
+          - object
+          - 'null'
+          required:
+          - id
+          - name
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        origin:
+          type: string
+        own_origin_only:
+          type: boolean
+        scopes:
+          type: array
+          items:
+            type: string
+        hint:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          type:
+          - string
+          - 'null'
+        expires_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        last_used_ip:
+          type:
+          - string
+          - 'null'
+        revoked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        valid:
+          type: boolean
+    Member:
+      type: object
+      required:
+      - id
+      - email
+      - name
+      - role
+      - status
+      - source
+      - active_keys
+      - limit_week
+      - limit_5h
+      - created_at
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        subject:
+          type:
+          - string
+          - 'null'
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+          - owner
+          - member
+        status:
+          type: string
+          enum:
+          - pending
+          - active
+          - suspended
+        limit_week:
+          $ref: '#/components/schemas/Credits'
+        limit_5h:
+          $ref: '#/components/schemas/Credits'
+        source:
+          type: string
+        active_keys:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    MemberList:
+      type: object
+      required:
+      - data
+      - has_more
+      - next_cursor
+      properties:
+        object:
+          const: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+    MembersAdd:
+      type: object
+      required:
+      - emails
+      additionalProperties: false
+      properties:
+        emails:
+          type: array
+          items:
+            type: string
+        role:
+          type: string
+          enum:
+          - owner
+          - member
+          default: member
+        notify:
+          type: boolean
+          default: true
+    MembersAdded:
+      type: object
+      required:
+      - added
+      - existing
+      - rejected
+      - pending
+      properties:
+        added:
+          type: array
+          items:
+            type: string
+        pending:
+          type: array
+          items:
+            type: string
+        existing:
+          type: array
+          items:
+            type: string
+        rejected:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rejected'
+    MembersSync:
+      type: object
+      required:
+      - members
+      additionalProperties: false
+      properties:
+        members:
+          type: array
+          maxItems: 2000
+          items:
+            type: string
+        owners:
+          type: array
+          items:
+            type: string
+        notify:
+          type: boolean
+          default: true
+    Offer:
+      allOf:
+      - $ref: '#/components/schemas/OfferPatch'
+      required:
+      - services
+      - member_creation
+      - api
+      - api_models
+      - models
+    OfferPatch:
+      type: object
+      properties:
+        services:
+          type: array
+          items:
+            type: string
+        member_creation:
+          type: array
+          items:
+            type: string
+        api:
+          type: array
+          items:
+            type: string
+        api_models:
+          type: array
+          items:
+            type: string
+        models:
+          type: array
+          items:
+            type: string
+    Person:
+      type: object
+      required:
+      - subject
+      - name
+      - email
+      - is_staff
+      - is_active
+      properties:
+        subject:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        is_staff:
+          type: boolean
+        is_active:
+          type: boolean
+    Project:
+      type: object
+      required:
+      - id
+      - url
+      - name
+      - summary
+      - status
+      - in_force
+      - is_deleting
+      - conditions
+      - offer
+      - sharing
+      - join
+      - effective
+      - members
+      - sync
+      - created_at
+      - personal
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+        name:
+          type: string
+        summary:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+          - requested
+          - active
+          - closed
+          - deleted
+        personal:
+          type: boolean
+        address:
+          type:
+          - string
+          - 'null'
+        ends_on:
+          type:
+          - string
+          - 'null'
+          format: date
+        in_force:
+          type: boolean
+        is_deleting:
+          type: boolean
+        origin:
+          type: string
+        external_id:
+          type: string
+        conditions:
+          $ref: '#/components/schemas/Conditions'
+        offer:
+          $ref: '#/components/schemas/Offer'
+        sharing:
+          $ref: '#/components/schemas/Sharing'
+        join:
+          $ref: '#/components/schemas/Join'
+        effective:
+          $ref: '#/components/schemas/Effective'
+        tags:
+          $ref: '#/components/schemas/Tags'
+        members:
+          type: object
+          required:
+          - active
+          - pending
+          - owners
+          properties:
+            active:
+              type: integer
+            pending:
+              type: integer
+            owners:
+              type: array
+              items:
+                type: string
+        sync:
+          type: object
+          required:
+          - state
+          properties:
+            state:
+              type: string
+              enum:
+              - pending
+              - ok
+              - error
+            error:
+              type: string
+        created_at:
+          type: string
+          format: date-time
+        closed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        deleted_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        unused:
+          type: array
+          items:
+            type: string
+    ProjectCreate:
+      type: object
+      required:
+      - name
+      - summary
+      - owners
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        summary:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+        ends_on:
+          type:
+          - string
+          - 'null'
+          format: date
+        external_id:
+          type: string
+          maxLength: 200
+        owners:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: email
+        members:
+          type: array
+          items:
+            type: string
+            format: email
+        conditions:
+          $ref: '#/components/schemas/ConditionsPatch'
+        tags:
+          $ref: '#/components/schemas/Tags'
+        notify:
+          type: boolean
+          default: true
+    ProjectForMember:
+      type: object
+      required:
+      - id
+      - url
+      - name
+      - summary
+      - description
+      - status
+      - personal
+      - address
+      - ends_on
+      - in_force
+      - is_deleting
+      - effective
+      - created_at
+      - closed_at
+      - deleted_at
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+        name:
+          type: string
+        summary:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+          - requested
+          - active
+          - closed
+          - deleted
+        personal:
+          type: boolean
+        address:
+          type:
+          - string
+          - 'null'
+        ends_on:
+          type:
+          - string
+          - 'null'
+          format: date
+        in_force:
+          type: boolean
+        is_deleting:
+          type: boolean
+        effective:
+          $ref: '#/components/schemas/Effective'
+        created_at:
+          type: string
+          format: date-time
+        closed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        deleted_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    ProjectHead:
+      type: object
+      required:
+      - project
+      - role
+      - tabs
+      properties:
+        project:
+          type: object
+          required:
+          - id
+          - name
+          - summary
+          - address
+          - status
+          - status_label
+          - color
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            summary:
+              type: string
+            address:
+              type:
+              - string
+              - 'null'
+              si lo tiene.: null
+            status:
+              type: string
+              enum:
+              - requested
+              - active
+              - closed
+              - deleted
+            status_label:
+              type: string
+            color:
+              type: string
+        role:
+          type: string
+        tabs:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrameLink'
+    ProjectList:
+      type: object
+      required:
+      - data
+      - has_more
+      - next_cursor
+      properties:
+        object:
+          const: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        total:
+          type: integer
+    ProjectPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        summary:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+        ends_on:
+          type:
+          - string
+          - 'null'
+          format: date
+        conditions:
+          $ref: '#/components/schemas/ConditionsPatch'
+        offer:
+          $ref: '#/components/schemas/OfferPatch'
+        sharing:
+          $ref: '#/components/schemas/SharingPatch'
+        join:
+          $ref: '#/components/schemas/JoinPatch'
+        tags:
+          $ref: '#/components/schemas/Tags'
+    Rejected:
+      type: object
+      required:
+      - email
+      - reason
+      properties:
+        email:
+          type: string
+        reason:
+          type: string
+          enum:
+          - invalid_email
+          - domain_not_allowed
+    Sharing:
+      allOf:
+      - $ref: '#/components/schemas/SharingPatch'
+      required:
+      - margin
+      - member_limit_week
+      - member_limit_5h
+    SharingPatch:
+      type: object
+      properties:
+        margin:
+          $ref: '#/components/schemas/Credits'
+        member_limit_week:
+          $ref: '#/components/schemas/Credits'
+        member_limit_5h:
+          $ref: '#/components/schemas/Credits'
+    SyncResult:
+      type: object
+      required:
+      - added
+      - removed
+      - role_changed
+      - unchanged
+      - rejected
+      - kept
+      - dry_run
+      properties:
+        added:
+          type: array
+          items:
+            type: string
+        removed:
+          type: array
+          items:
+            type: string
+        role_changed:
+          type: array
+          items:
+            type: object
+            required:
+            - email
+            - role
+            properties:
+              email:
+                type: string
+              role:
+                type: string
+                enum:
+                - owner
+                - member
+        unchanged:
+          type: integer
+        rejected:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rejected'
+        kept:
+          type: array
+          items:
+            type: object
+            required:
+            - email
+            - reason
+            properties:
+              email:
+                type: string
+              reason:
+                const: last_owner
+        dry_run:
+          type: boolean
+    Tags:
+      type: object
+      additionalProperties:
+        type: string
+  responses:
+    BadRequest:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Refused
+    BudgetExceeded:
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Refused
+    Conflict:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Refused
+    Forbidden:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Refused
+    NotFound:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Refused
+    RateLimited:
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Refused
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Refused
+  parameters:
+    cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+    deadline:
+      name: Queve-Deadline
+      in: header
+      schema:
+        type: string
+    describe:
+      name: describe
+      in: query
+      schema:
+        type: string
+        enum:
+        - 'true'
+        - '1'
+    job:
+      name: job_id
+      in: path
+      required: true
+      schema:
+        type: string
+    limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 50
+    project:
+      name: project
+      in: path
+      required: true
+      schema:
+        type: string

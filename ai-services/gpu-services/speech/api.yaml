@@ -1,0 +1,194 @@
+# The contract of the API of the GPU service «speech» (docs/design/speech-and-images.md, 3): the subset of the API of
+# OpenAI that queve uses of Speaches (its transcription and its speech), and what queve needs to run it (its health,
+# its models and their download). Its clients: the gateway (the aliases stt and tts, from the chat and the API), its
+# executor (transcription.run, speech.run: executor/steps.py) and scripts/up.sh (the download of SPEECH_MODELS), with
+# the key of the model servers. Its tests check it against the simulated engine, Speaches on the CPU
+# (scripts/gpu-service-dev.sh contract gpu-services/speech, and the layer unit), and against the real one on a GPU
+# (--host …). What Speaches answers where OpenAI says nothing (403 without the key, 404 for a model that it has not
+# downloaded), as it answers it: the version 0.8.3 of its image.
+openapi: 3.1.0
+info:
+  title: speech, the transcription and the speech of Speaches
+  version: "1"
+security: [{key: []}]
+paths:
+  /health:
+    get:
+      summary: Whether it answers (with the key, as every route of Speaches)
+      responses:
+        "200":
+          description: It answers; its body is the text OK
+        "403":
+          description: Without the key, or another one
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Detail"}
+  /v1/models:
+    get:
+      summary: The models that it has downloaded, and their voices
+      responses:
+        "200":
+          description: Its models
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Models"}
+        "403":
+          description: Without the key, or another one
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Detail"}
+  /v1/models/{owner}/{name}:
+    post:
+      summary: Downloads a model of Hugging Face by its name (scripts/up.sh, SPEECH_MODELS); again, it does nothing
+      parameters:
+        - {name: owner, in: path, required: true, schema: {type: string}}
+        - {name: name, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Downloaded (now or before); its body, a sentence that says so
+        "201":
+          description: Downloaded
+        "403":
+          description: Without the key, or another one
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Detail"}
+        "404":
+          description: There is no such model
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Detail"}
+  /v1/audio/transcriptions:
+    post:
+      summary: Transcribes an audio (a piece of up to JOBS_TRANSCRIPTION_PART_SECONDS, in the deferred mode)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, model]
+              properties:
+                file: {type: string, format: binary, description: "The audio (FLAC in the deferred mode)"}
+                model: {type: string, description: "Its model as Speaches names it (STT_MODEL)"}
+                language: {type: string, description: "Its language (ISO 639-1); without it, it detects it"}
+                response_format: {enum: [json, text, srt, vtt, verbose_json]}
+                "timestamp_granularities[]": {enum: [segment, word]}
+      responses:
+        "200":
+          description: Its text; with verbose_json, also its language, its duration and its segments
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Transcription"}
+        "403":
+          description: Without the key, or another one
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Detail"}
+        "404":
+          description: A model that it has not downloaded
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Detail"}
+        "415":
+          description: A file that is not an audio that it can decode (the executor does not retry it)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Detail"}
+        "422":
+          description: Without the file or the model (the executor does not retry it)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Detail"}
+  /v1/audio/speech:
+    post:
+      summary: Says a text with a voice (a group of paragraphs, in the deferred mode)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, input, voice]
+              properties:
+                model: {type: string, description: "Its model as Speaches names it (TTS_MODEL)"}
+                input: {type: string}
+                voice: {type: string, description: "One of the voices of the model (JOBS_TTS_DEFAULT_VOICE: ef_dora)"}
+                response_format: {enum: [mp3, flac, wav, pcm, opus, aac]}
+                speed: {type: number}
+      responses:
+        "200":
+          description: The audio, in its format (audio/flac in the deferred mode)
+          content:
+            audio/flac:
+              schema: {type: string, format: binary}
+            audio/mpeg:
+              schema: {type: string, format: binary}
+            audio/wav:
+              schema: {type: string, format: binary}
+        "403":
+          description: Without the key, or another one
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Detail"}
+        "404":
+          description: A model that it has not downloaded (the executor does not retry it)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Detail"}
+        "422":
+          description: A voice that the model does not have, or a body that is not valid (the executor does not retry it)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Detail"}
+components:
+  securitySchemes:
+    key: {type: http, scheme: bearer}
+  schemas:
+    Detail:
+      description: The error of Speaches (FastAPI); detail, a sentence or the list of what is not valid
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          anyOf:
+            - {type: string}
+            - {type: array}
+    Models:
+      type: object
+      required: [object, data]
+      properties:
+        object: {const: list}
+        data:
+          type: array
+          items:
+            type: object
+            required: [id, object]
+            properties:
+              id: {type: string, minLength: 1}
+              object: {const: model}
+              task: {enum: [automatic-speech-recognition, text-to-speech]}
+              voices:
+                type: array
+                items:
+                  type: object
+                  required: [id]
+                  properties:
+                    id: {type: string}
+                    language: {type: string}
+    Transcription:
+      type: object
+      required: [text]
+      properties:
+        text: {type: string}
+        language: {type: string}
+        duration: {type: number}
+        segments:
+          type: array
+          items:
+            type: object
+            required: [start, end, text]
+            properties:
+              start: {type: number}
+              end: {type: number}
+              text: {type: string}

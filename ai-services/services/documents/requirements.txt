@@ -1,0 +1,4 @@
+# What the documents need besides the SDK, as in the image of the portal (portal/requirements.txt): the Markdown of the
+# conversions (textproc.py) and the pages of a PDF (ranges.py, locate.py).
+markdown-it-py==4.2.0
+pypdfium2==5.15.2

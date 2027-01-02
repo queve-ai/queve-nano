@@ -60,6 +60,7 @@ A file can have 50,000 requests and 100 MB, unless the administrator has changed
 ## While it runs
 
 - **It can stay some hours without progress**, because it gives way to the users who are waiting for an answer.
+- **If you cancel it, or its time ends, `not_done` says how many requests were not tried.** `request_counts.failed` has them too, as in OpenAI, which does not have this field.
 - **If it cannot go on for now, `paused` says why**, in `reason`, and when it tries again, in `until`. If not, it is `null`. OpenAI does not have this field:
 
     | `reason` | What happens |

@@ -281,6 +281,7 @@ def test_cancel(new_client: Callable[..., openai.OpenAI], model: str) -> None:
     assert output
     assert len(output) + len(errors) == 12
     assert {entry["error"]["code"] for entry in errors.values()} == {"batch_cancelled"}
+    assert batch.to_dict()["not_done"] == len(errors)
 
 
 def test_deadline_and_expired_content(

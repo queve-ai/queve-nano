@@ -6,8 +6,10 @@ each sign-in of the chat, and periodically by the worker. The account of `nano` 
 can only read people.
 """
 
+import argparse
 import asyncio
 import logging
+import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -28,6 +30,7 @@ log = logging.getLogger("nano.people")
 
 LOCK = 3  # one check at a time
 RECENT = 600  # seconds since somebody arrived
+IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 PERSONAL = "personal-"  # the start of the identifiers of the personal projects
 # What the members of a project can do with its keys, and only with their own.
 PERMISSIONS = ["/key/generate", "/key/delete", "/key/info", "/key/list"]
@@ -177,6 +180,20 @@ async def join(gateway: Gateway, project: str, person: str) -> None:
     await gateway.post("/team/member_add", {"team_id": project, "member": member}, allow=allow)
 
 
+def identifier(text: str) -> str:
+    if not IDENTIFIER.fullmatch(text) or text.startswith(PERSONAL):
+        message = "use lower case letters, digits and hyphens (63 at most), without personal-"
+        raise argparse.ArgumentTypeError(message)
+    return text
+
+
+def budget(text: str) -> float:
+    amount = float(text)
+    if not 0 < amount < float("inf"):
+        raise ValueError
+    return amount
+
+
 async def accept(gateway: Gateway, pool: Pool, person: Person) -> None:
     """Put a person who has signed in in the projects to which they are invited."""
     email = person.email.lower()
@@ -239,6 +256,7 @@ async def check(settings: Settings, pool: Pool) -> None:
         people = await read_people(settings)
         async with administer(settings) as gateway:
             await moving.move_all(gateway, pool)
+            await moving.mark_all(gateway, pool)
             users = {user["user_id"]: user["metadata"] or {} for user in await gateway.users()}
             for name in users.keys() | people.keys():
                 metadata = users.get(name, {})

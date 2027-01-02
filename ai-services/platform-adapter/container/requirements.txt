@@ -1,0 +1,7 @@
+# What the container of the services adds to those of a service deployed apart (packages/queve-service-sdk/requirements-deployed.txt),
+# with the versions of the portal (portal/tests/test_service_sdk.py). The sign-in with Keycloak, as in the portal:
+mozilla-django-oidc==5.0.2
+# The static files of the pages.
+whitenoise==6.12.0
+# The configuration of LibreChat (chat_setup.py).
+PyYAML==6.0.3

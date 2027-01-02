@@ -42,6 +42,9 @@ If you doubt, start with a smaller one: [changing it later](configuration.md#cha
 All of them also have the [nodes](nodes.md), to use the GPUs of other machines, and the monitoring: dashboards, [alerts](alerts.md) and
 search in the [logs](logs.md). [The services](services.md) says what each service is for.
 
+In the AI services edition you can also install [experts, notebooks, a chat for each project and others](ai-services.md). They are optional,
+and are not in the numbers of the table.
+
 ## Choose it
 
 The script asks when installing, and `--edition` also chooses it: see [Install](install.md). To change it later, or to

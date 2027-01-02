@@ -1,0 +1,10 @@
+{
+  "A model writes a greeting for whoever you say. It is the service of example of queve.": "Un modelo escribe un saludo para quien le digas. Es el servicio de ejemplo de queve.",
+  "Error {0}": "Error {0}",
+  "Greet": "Saludar",
+  "Greeting for «{0}» kept.": "Saludo para «{0}» guardado.",
+  "Greetings": "Saludos",
+  "The server cannot be reached: check the connection.": "No se ha podido conectar con el servidor: revisa la conexión.",
+  "There are no greetings yet.": "Todavía no hay saludos.",
+  "Whom do I greet?": "¿A quién saludo?"
+}

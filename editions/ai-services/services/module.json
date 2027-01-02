@@ -1,0 +1,126 @@
+{
+  "order": 8,
+  "edition": "ai-services",
+  "any": [
+    "SERVICES_CHAT",
+    "SERVICES_DOCUMENTS",
+    "SERVICES_MEDIA",
+    "SERVICES_EXAMPLES"
+  ],
+  "options": {
+    "SERVICES_CHAT": {
+      "help": "AI service: a chat for each project, with its skills and its MCP servers",
+      "values": [
+        "yes",
+        "no"
+      ],
+      "default": "no"
+    },
+    "SERVICES_DOCUMENTS": {
+      "help": "AI service: experts that answer from documents, notebooks to study them, and many documents at once",
+      "values": [
+        "yes",
+        "no"
+      ],
+      "default": "no"
+    },
+    "SERVICES_FILES": {
+      "help": "with SERVICES_DOCUMENTS, also PDF, Word, PowerPoint, Excel and HTML; the converters take some 10 GB of disk and up to 10 GB of memory",
+      "values": [
+        "yes",
+        "no"
+      ],
+      "default": "no"
+    },
+    "SERVICES_MEDIA": {
+      "help": "AI service: images, speech, transcription, music and video, the ones that have a model",
+      "values": [
+        "yes",
+        "no"
+      ],
+      "default": "no"
+    },
+    "SERVICES_EXAMPLES": {
+      "help": "AI services of example, the ones of the tutorial to write another one",
+      "values": [
+        "yes",
+        "no"
+      ],
+      "default": "no"
+    },
+    "SERVICES_URL": {
+      "help": "address of the AI services, with a name or a port of their own, such as https://services.example.org"
+    },
+    "SERVICES_MODELS": {
+      "help": "model of each use of the AI services, such as chat=qwen,embedding=bge-m3,rerank=reranker,image=flux; chat is needed; without them, the one of the engine, to talk"
+    },
+    "SERVICES_VOICES": {
+      "help": "voices of the model of speech, with their names, such as vivian=Vivian,ryan=Ryan"
+    },
+    "SERVICES_MCP_DOMAINS": {
+      "help": "domains where the MCP servers of the projects can be, separated by commas; without them, there are none"
+    },
+    "SERVICES_CONTEXTS": {
+      "help": "tokens of context of the models of the chat, such as qwen:32768,gemma:8192, to know how much of a document fits"
+    },
+    "SERVICES_VISION": {
+      "help": "models that see images, separated by commas, to describe figures and to attach images in the chat"
+    },
+    "SERVICES_REASONING": {
+      "help": "models that reason, separated by commas: they are asked not to when it would only make the answer late"
+    },
+    "SERVICES_MODEL_OPTIONS": {
+      "help": "what the requests of a model need besides, such as the steps of an image, in JSON"
+    },
+    "SERVICES_CONVERSATION_DAYS": {
+      "help": "days that a conversation with the chat of a project, an expert or a notebook is kept without using it",
+      "default": "90"
+    },
+    "SERVICES_LANGUAGE": {
+      "help": "language of what the AI services write out of a page, such as the titles of the jobs and the welcome of the chat; each user chooses the one of the pages",
+      "values": [
+        "en",
+        "es"
+      ],
+      "default": "en"
+    }
+  },
+  "profiles": {
+    "SERVICES_CHAT": "services-chat",
+    "SERVICES_FILES": "services-files",
+    "SERVICES_DOCUMENTS": "services-documents",
+    "SERVICES_MEDIA": "services-media"
+  },
+  "lists": {
+    "SERVICES_CHOSEN": {
+      "SERVICES_CHAT": "chat,agentplugins",
+      "SERVICES_DOCUMENTS": "documents",
+      "SERVICES_MEDIA": "media",
+      "SERVICES_EXAMPLES": "hello,summary_now,summary_page,summary_queue"
+    },
+    "SERVICES_EXECUTORS": {
+      "SERVICES_DOCUMENTS": "http://services-documents:8000",
+      "SERVICES_MEDIA": "http://services-media:8000"
+    },
+    "SERVICES_TOOLS": {
+      "SERVICES_FILES": "docling=http://docling:5001,pdf-render=http://pdf-render:3000"
+    }
+  },
+  "secrets": {
+    "SERVICES_SECRET": "",
+    "SERVICES_CLIENT_SECRET": "",
+    "SERVICES_DB_PASSWORD": "",
+    "SERVICES_CHAT_CREDS_KEY": "",
+    "SERVICES_CHAT_CREDS_IV": "",
+    "SERVICES_CHAT_JWT_SECRET": "",
+    "SERVICES_CHAT_JWT_REFRESH_SECRET": "",
+    "SERVICES_CHAT_OIDC_SECRET": "",
+    "SERVICES_CHAT_SESSION_SECRET": "",
+    "SERVICES_CHAT_KEY": ""
+  },
+  "volumes": {
+    "services:/data": "",
+    "librechat:/app/uploads": "SERVICES_CHAT",
+    "librechat:/app/client/public/images": "SERVICES_CHAT"
+  }
+}

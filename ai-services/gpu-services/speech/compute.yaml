@@ -1,0 +1,78 @@
+# The part of the catalog of compute of the GPU service «speech» (portal/config/compute/ joins it to
+# config/compute/catalog.yaml, which names it in `modules`; its fields, as there): its two aliases of the gateway, stt
+# and tts (public: the chat, the API and the jobs of transcription and speech), with their prices of reserve, their
+# admission queues and their parts; their servers, the same Speaches; its kind of server; and where it runs. The modes
+# of its aliases are those of the gateway (audio_transcription, audio_speech): it adds none. The classrooms, which also
+# run it, are in the catalog of the platform until their profiles are composed from the GPU services (step G8).
+
+# The exact models that its resources point to (model; docs/backlog/model-naming.md, step N1): each by the name of the
+# repository of its weights without the organisation, in lower case, without the format (MN2), with its variants,
+# the formats of the weights that its servers run (MN1). The seed: the database adds and changes them
+# (jobs/serving/naming.py), and the loader joins both.
+# In cpu, Speaches serves a smaller one (STT_MODEL of env/cpu.env): the name is that of production.
+models:
+  whisper-large-v3-turbo:
+    family: stt
+    description: "Speech to text (transcription)"
+    source: openai/whisper-large-v3-turbo
+    price: {name: "Speech to text (STT)", per: 60}
+    prices: {input_cost_per_second: 0.01}
+    variants: {ct2: {}}
+  kokoro-82m:
+    family: tts
+    description: "Text to speech (voice)"
+    source: hexgrad/Kokoro-82M
+    price: {name: "Text to speech (TTS)", per: 1000}
+    prices: {input_cost_per_character: 0.0001}
+    variants: {onnx: {}}
+
+resources:
+  stt:
+    model: whisper-large-v3-turbo
+    mode: audio_transcription
+    family: stt
+    gateway: openai
+    served_name: {variable: STT_MODEL}
+    queue: {slots: {variable: ADMISSION_SLOTS_STT, default: 2}}
+    portal_down: false
+    part_seconds: 120
+
+  tts:
+    model: kokoro-82m
+    mode: audio_speech
+    family: tts
+    gateway: openai
+    served_name: {variable: TTS_MODEL}
+    queue: {slots: {variable: ADMISSION_SLOTS_TTS, default: 2}}
+    portal_down: true
+    part_seconds: 60
+
+servers:
+  # Speaches serves the transcription and the speech: one Compose service, two servers of the catalog.
+  stt:
+    resource: stt
+    kind: speaches
+    url: {variable: SPEECH_URL, default: "http://speech-marking:8000/v1"}
+    day: 1
+    night: 2
+    busy: 1
+  tts:
+    resource: tts
+    kind: speaches
+    url: {variable: SPEECH_URL, default: "http://speech-marking:8000/v1"}
+    day: 1
+    night: 2
+    busy: 1
+
+server_kinds:
+  # Without metrics of load: the interactive requests of the last minutes in the ledger of usage (activity), and it
+  # answers GET <url>/models once it has its models (models).
+  speaches: {activity: true, models: true}
+
+# The Compose service of each machine that the servers reach: its marking proxy, in front of the engine
+# (docs/design/content-marking.md, 2.1; its compose.yaml, included there).
+hosts:
+  example:
+    speech-marking: {servers: [stt, tts], port: 8005}
+  cpu:
+    speech-marking: {servers: [stt, tts]}

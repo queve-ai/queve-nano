@@ -25,7 +25,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from nano_web import access, keys, limits, people, roles
+from nano_web import access, keys, limits, offers, opening, people, roles
 from nano_web.settings import Settings
 
 log = logging.getLogger("nano.applications")
@@ -53,7 +53,7 @@ class ApplicationError(Exception):
 class Caller:
     application: str
     projects: list[str]
-    own_project: bool  # and nothing else: its credits are not of the people
+    service: bool  # of this platform: also for who cannot have keys
     rules: list[str]  # who can use it
     claims: Row  # of the token of the person, from Keycloak
 
@@ -108,9 +108,17 @@ async def check_credential(request: Request, source: str) -> Caller:
     except (binascii.Error, UnicodeDecodeError) as problem:
         raise wrong from problem
     # Keycloak has other clients, such as the one of the chat.
+    services = request.app.state.settings.services
     async with request.app.state.pool.connection() as connection:
+        if name in services:
+            await connection.execute(
+                "INSERT INTO applications (name, url, projects) VALUES (%s, %s, %s)"
+                " ON CONFLICT (name) DO UPDATE SET url = excluded.url"
+                " WHERE applications.url <> excluded.url",
+                (name, services[name], [ALL]),
+            )
         rows = await connection.execute(
-            "SELECT projects, own_project, rules, sources FROM applications WHERE name = %s",
+            "SELECT projects, rules, sources FROM applications WHERE name = %s",
             (name,),
         )
         row = await rows.fetchone()
@@ -129,9 +137,9 @@ async def check_credential(request: Request, source: str) -> Caller:
         )
     if answer.status_code == HTTPStatus.UNAUTHORIZED:
         raise wrong
-    return Caller(
-        name, row["projects"], row["own_project"], row["rules"], answer.raise_for_status().json()
-    )
+    claims = answer.raise_for_status().json()
+    service = name in services
+    return Caller(name, row["projects"], service, row["rules"], claims)
 
 
 async def find_person(request: Request) -> tuple[Caller, people.Person]:
@@ -162,8 +170,9 @@ def unique(info: Row) -> str:
 
 
 def limit(info: Row, own: Row | None) -> Row:
-    """The one that is going to be exhausted first, of the project or of the person in it."""
-    items = [info, own] if own else [info]
+    """The one that is going to be exhausted first, of the project or of the person in it. And the
+    one of the person, if they have it: they look at theirs."""
+    items = [{**info, "of": "project"}, *([{**own, "of": "person"}] if own else [])]
     left = [
         (max(0, item["max_budget"] - (item["spend"] or 0)), item)
         for item in items
@@ -175,67 +184,73 @@ def limit(info: Row, own: Row | None) -> Row:
         "limit": item.get("max_budget"),
         "limit_remaining": remaining,
         "limit_reset": item.get("budget_reset_at"),
+        "limit_of": item.get("of"),
+        "person_limit": next(
+            (
+                {
+                    "limit": each["max_budget"],
+                    "limit_remaining": rest,
+                    "limit_reset": each.get("budget_reset_at"),
+                }
+                for rest, each in left
+                if each["of"] == "person"
+            ),
+            None,
+        ),
     }
 
 
 async def own_limit(gateway: Gateway, info: Row, person: str) -> Row | None:
-    """The projects of the applications have their people in LiteLLM, and the shared ones not."""
-    project = info["team_id"]
-    if (info["metadata"] or {}).get("application"):
-        found = await gateway.get("/team/info", team_id=project)
-        for member in found["team_memberships"]:
-            if member["user_id"] == person:
-                return {**(member.get("litellm_budget_table") or {}), "spend": member["spend"]}
-        return None
-    return await limits.read(gateway, project, person)
+    return await limits.read(gateway, info["team_id"], person)
 
 
-async def describe(gateway: Gateway, info: Row, person: str, role: roles.Role | None) -> Row:
-    project = info["team_id"]
+async def describe(
+    gateway: Gateway, info: Row, person: str, place: roles.Mine | None, *, service: bool
+) -> Row:
+    project, role = info["team_id"], place.role if place else None
     metadata, models = info["metadata"] or {}, None
     personal = project == people.PERSONAL + person
     role = roles.Role.OWNER if personal else role
+    if personal:  # the others already come with it
+        info = {**info, "spend": await gateway.spent("project", project, info["spend"])}
     if info["models"] and "all-proxy-models" not in info["models"]:
         # With the names of the groups of models changed by the ones of their models.
         answer = await gateway.get("/v1/models", team_id=project)
         models = [model["id"] for model in answer["data"]]
+    # Only the services of this platform know what it is.
+    limited = place.services if service and place else None
     return {
         "id": project,
         "uid": unique(info),
         "name": info["team_alias"] or project,
         "personal": personal,
-        # Nobody has one in the project of an application.
         "role": role,
         # For the applications that were made before the roles. Remove it in 0.13.
         "owner": role is roles.Role.OWNER,
         "trusted_nodes": bool(metadata.get("trusted_nodes")),
         "models": models,
         **limit(info, await own_limit(gateway, info, person)),
+        **({} if limited is None else {"services": offers.allowed(limited)}),
     }
 
 
 async def projects_of(
-    gateway: Gateway, pool: Pool, person: str
+    gateway: Gateway, pool: Pool, person: str, caller: Caller
 ) -> tuple[list[Row], list[Row], dict[str, roles.Mine]]:
-    """Their projects and their keys. What a consumer cannot spend with a key is not theirs."""
+    """Their projects and their keys. Where a consumer cannot have keys, only the services of this
+    platform spend for them, and an application that the administrator has registered for that
+    project: they keep the key, and the person never sees it."""
     mine = {
         project: found
         for project, found in (await roles.mine(pool, person)).items()
-        if found.can_have_keys
+        if (found.can_have_keys or caller.service or project in caller.projects)
+        and not (caller.service and found.application)
     }
     info, shared = await asyncio.gather(
         gateway.info(person), asyncio.gather(*(gateway.team(project) for project in mine))
     )
     # In LiteLLM there are still the people of before of the shared ones.
-    others = [
-        team
-        for team in info["teams"]
-        if team["team_id"] == people.PERSONAL + person
-        or (
-            (team["metadata"] or {}).get("application")
-            and any(member["user_id"] == person for member in team["members_with_roles"])
-        )
-    ]
+    others = [team for team in info["teams"] if team["team_id"] == people.PERSONAL + person]
     return [*others, *(team for team in shared if team)], info["keys"], mine
 
 
@@ -243,13 +258,7 @@ def spendable(caller: Caller, person: str, teams: list[Row]) -> list[Row]:
     """The projects of the person where the application can spend."""
     personal = {people.PERSONAL + person} if PERSONAL in caller.projects else set()
     allowed = {*caller.projects} | personal
-    return [
-        team
-        for team in teams
-        if (ALL in allowed or team["team_id"] in allowed)
-        # The credits of another application are only for it.
-        and (team["metadata"] or {}).get("application") in {None, caller.application}
-    ]
+    return [team for team in teams if ALL in allowed or team["team_id"] in allowed]
 
 
 async def own_projects(
@@ -263,11 +272,16 @@ async def own_projects(
     if not people.is_complete(settings, metadata):
         await people.welcome(gateway, settings, person)
     await people.accept(gateway, request.app.state.pool, person)
-    teams, own_keys, mine = await projects_of(gateway, request.app.state.pool, person.id)
-    if caller.own_project and not spendable(caller, person.id, teams):
-        await people.join(gateway, caller.application, person.id)
-        log.info("Person %s: uses the application %s", person.id, caller.application)
-        teams, own_keys, mine = await projects_of(gateway, request.app.state.pool, person.id)
+    await opening.leave(settings, gateway, request.app.state.pool, person)
+    teams, own_keys, mine = await projects_of(gateway, request.app.state.pool, person.id, caller)
+    offered = await opening.offered(
+        settings, request.app.state.pool, person, service=caller.service
+    )
+    if not caller.service:  # the ones that are for it
+        offered = {name: place for name, place in offered.items() if name in caller.projects}
+    if offered:
+        found = await asyncio.gather(*(gateway.team(project) for project in offered))
+        teams, mine = [*teams, *(team for team in found if team)], {**mine, **offered}
     return spendable(caller, person.id, teams), own_keys, mine
 
 
@@ -277,9 +291,10 @@ async def show_projects(request: Request) -> Response:
         teams, _, mine = await own_projects(request, gateway, caller, person)
         found = await asyncio.gather(
             *(
-                describe(gateway, team, person.id, place.role if place else None)
+                describe(
+                    gateway, team, person.id, mine.get(team["team_id"]), service=caller.service
+                )
                 for team in teams
-                for place in [mine.get(team["team_id"])]
             )
         )
     async with request.app.state.pool.connection() as connection:
@@ -289,6 +304,16 @@ async def show_projects(request: Request) -> Response:
                 (caller.application, project["uid"], project["id"]),
             )
     return JSONResponse({"projects": found})
+
+
+async def show_consumers(request: Request) -> Response:
+    """What the consumers of a project can use, for who comes with a key and not with their
+    sign-in. Only for the services of this platform."""
+    caller = await identify(request)
+    if not caller.service:
+        raise ApplicationError(404, "not_found", "It does not exist.")
+    rules = await roles.rules(request.app.state.pool, request.path_params["project"])
+    return JSONResponse({"services": offers.allowed(rules.services)})
 
 
 async def find_keys(
@@ -323,6 +348,10 @@ async def give_key(request: Request) -> Response:
     settings, project = request.app.state.settings, request.path_params["project"]
     async with administer(settings) as gateway:
         previous = await find_keys(request, gateway, caller, person)
+        if project in await opening.offered(
+            settings, request.app.state.pool, person, service=caller.service
+        ):
+            await opening.join(gateway, request.app.state.pool, project, person)
         created = await keys.create(
             settings, person.id, project, caller.application, 1,
             # LiteLLM does not know who is in a shared one. It has been looked at above.
@@ -382,7 +411,7 @@ async def check_people(request: Request) -> Response:
                 return {"id": name, "active": False, "allowed": False, "projects": []}
             if not await access.allowed(reader, caller.rules, person):
                 return {"id": name, "active": True, "allowed": False, "projects": []}
-            all_of_them, _, _ = await projects_of(gateway, request.app.state.pool, name)
+            all_of_them, _, _ = await projects_of(gateway, request.app.state.pool, name, caller)
             teams = spendable(caller, name, all_of_them)
             found = [{"id": team["team_id"], "uid": unique(team)} for team in teams]
             return {"id": name, "active": True, "allowed": True, "projects": found}
@@ -436,6 +465,7 @@ ROUTES = [
     Route("/applications/projects", answering(show_projects)),
     Route("/applications/projects/check", answering(check_projects), methods=["POST"]),
     Route("/applications/people/check", answering(check_people), methods=["POST"]),
+    Route("/applications/projects/{project}/consumers", answering(show_consumers)),
     Route("/applications/projects/{project}/key", answering(give_key), methods=["PUT"]),
     Route("/applications/projects/{project}/key", answering(end_key), methods=["DELETE"]),
 ]

@@ -1,0 +1,78 @@
+name: Images
+
+# The images of docker-bake.hcl, for each architecture in a machine of its own: some compile programs.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
+      also:
+        description: Another tag, such as latest
+        type: string
+        default: ""
+    secrets:
+      DOCKERHUB_USERNAME:
+        required: true
+      DOCKERHUB_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        target: [queve-nano, services, services-documents, services-media, services-chat]
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - env:
+          TAG: ${{ inputs.tag }}-${{ matrix.arch }}
+          RELEASE: ${{ inputs.tag }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+          REVISION: ${{ inputs.ref }}
+          TARGET: ${{ matrix.target }}
+        run: docker buildx bake --file docker-bake.hcl --push "$TARGET"
+
+  # Nobody gets the new version of an image until all of them are ready.
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - env:
+          TAG: ${{ inputs.tag }}
+          ALSO: ${{ inputs.also }}
+        run: |
+          for image in queve-nano queve-nano-services{,-documents,-media,-chat}; do
+            for tag in "$TAG" $ALSO; do
+              docker buildx imagetools create --tag "queveai/$image:$tag" "queveai/$image:$TAG"-{amd64,arm64}
+            done
+          done

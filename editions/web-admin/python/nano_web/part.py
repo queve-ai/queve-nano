@@ -60,6 +60,37 @@ MIGRATIONS = (
         CHECK (role IN ('owner', 'editor', 'consumer'));
     UPDATE invitations SET role = 'owner' WHERE owner;
     """,
+    # The AI services that they can use, besides what is published for them: see `offers.py`.
+    "ALTER TABLE consumers ADD services text[] NOT NULL DEFAULT '{}';",
+    """
+    -- Who can join a project by themselves, as consumers: see `opening.py`.
+    ALTER TABLE consumers ADD open text[] NOT NULL DEFAULT '{}';
+    ALTER TABLE places ADD by_rule boolean NOT NULL DEFAULT false;
+    -- Whom an owner took out of an open project. They do not join again by themselves.
+    CREATE TABLE left_out (
+        project text NOT NULL,
+        person text NOT NULL,
+        PRIMARY KEY (project, person)
+    );
+    """,
+    """
+    -- What their keys can use: see `offers.py`. Who already had them keeps what they used.
+    ALTER TABLE consumers ADD models text[] NOT NULL DEFAULT '{}';
+    UPDATE consumers SET models =
+        '{chat,search,image,speech,transcription,music,video}' WHERE have_keys;
+    """,
+    """
+    -- The project of an application is as any other. Nobody was asked to accept those ones.
+    UPDATE applications SET trusted = true WHERE own_project;
+    ALTER TABLE applications DROP own_project;
+    -- The application with which a project was created. It has no AI services.
+    ALTER TABLE consumers ADD application text;
+    """,
+    """
+    -- Whether their keys say that they are of consumers: see `mark_all` in `moving.py`.
+    ALTER TABLE consumers ADD marked boolean NOT NULL DEFAULT true;
+    UPDATE consumers SET marked = false WHERE have_keys;
+    """,
 )
 
 PART = Part(

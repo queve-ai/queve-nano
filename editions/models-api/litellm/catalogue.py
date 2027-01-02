@@ -7,17 +7,21 @@ It also rejects a request for a model of another type, before the engine receive
 answers 404, and LiteLLM takes it as a fault of the machine: nobody has the model for some seconds.
 """
 
+import hmac
 import os
+import time
 from typing import Any
 
 import httpx
 import litellm
+from availability import everything, watch  # the file next to this one: see PYTHONPATH
+from credit import itself, types_of
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from litellm.integrations.custom_logger import CustomLogger
 from litellm.proxy import proxy_server
+from litellm.proxy.auth.auth_checks import get_team_object
 
-GATEWAY = "http://127.0.0.1:4000"  # this same process
 UNAUTHORIZED = 401
 Row = dict[str, Any]
 MILLION = 1_000_000
@@ -84,6 +88,7 @@ ACCEPTS = {
     "aimage_edit": {"image"},
     "avideo_generation": {"video"},
 }
+REFUSAL = "The owners of this project do not let this key use the models of the type {}."
 # The engine does not receive the priority of these ones, so nobody gives way.
 NO_PRIORITY = {"rerank", "classification", "speech", "music", "image", "video"}
 
@@ -140,6 +145,7 @@ def describe(name: str, exact: str, deployments: list[Row]) -> Row:
         "reasoning": common(infos, "supports_reasoning"),
         "tools": common(infos, "supports_function_calling"),
         "only_batches": only_batches,
+        "available": watch.available(deployments),
         "pricing": [
             {"for": side, "credits": round(cost * units, 9), "per": units, "unit": unit}
             for price, cost in costs.items()
@@ -175,14 +181,16 @@ async def usable(name: str, deployments: list[Row], project: Row) -> list[Row]:
 
 @proxy_server.app.get("/api/v1/models")
 async def catalogue(request: Request) -> JSONResponse:
+    watch.start()
     headers = {"Authorization": request.headers.get("authorization", "")}
     try:
-        async with httpx.AsyncClient(base_url=GATEWAY, headers=headers, timeout=30) as gateway:
+        async with itself(headers) as gateway:
             # The one of credit.py, which also says if the key is valid.
             key = await gateway.get("/api/v1/key")
             if key.status_code == UNAUTHORIZED:
                 return JSONResponse(key.json(), UNAUTHORIZED)
-            project = key.raise_for_status().json()["data"]["project"] or {}
+            described = key.raise_for_status().json()["data"]
+            project, types = described["project"] or {}, described.get("types")
             # LiteLLM decides which ones, with the aliases, and without the hidden ones.
             answer = (await gateway.get("/v1/models")).raise_for_status()
     except httpx.HTTPError:
@@ -199,7 +207,33 @@ async def catalogue(request: Request) -> JSONResponse:
         deployments = [item for item in everything if item["model_name"] == exact]
         if deployments := await usable(exact, deployments, project):
             found.append(describe(name, exact, deployments))
-    return JSONResponse({"data": found})
+    if of_a_service(request.headers):
+        types = None
+    # The ones that the key cannot use are not for who has it.
+    return JSONResponse(
+        {"data": [m for m in found if types is None or (m["type"] or "chat") in types]}
+    )
+
+
+@proxy_server.app.get("/api/v1/openai/models")
+async def names_of_openai(request: Request) -> JSONResponse:
+    """The list of OpenAI, as LiteLLM writes it, without the ones that the key cannot use: see
+    `RightType`. The programs offer there whatever they read."""
+    headers = {"Authorization": request.headers.get("authorization", "")}
+    try:
+        async with itself(headers) as gateway:
+            answer = await gateway.get("/v1/models", params=request.query_params)
+            found = answer.json()
+            if answer.is_success and not of_a_service(request.headers):
+                # The master key, for one, has nothing here: it can use them all.
+                key = await gateway.get("/api/v1/key")
+                types = key.json()["data"].get("types") if key.is_success else None
+                if types is not None:
+                    found["data"] = [m for m in found["data"] if kind_of(m["id"]) in types]
+    except (httpx.HTTPError, ValueError):
+        error = {"message": "The gateway is busy. Try again later.", "type": "server_error"}
+        return JSONResponse({"error": error}, 503, {"Retry-After": "5"})
+    return JSONResponse(found, answer.status_code)
 
 
 def type_of(info: Row) -> str | None:
@@ -207,7 +241,93 @@ def type_of(info: Row) -> str | None:
     return info.get("type") or TYPES.get(info.get("mode") or "")
 
 
+def kind_of(name: str) -> str | None:
+    """The type of a model, by the name that is asked. Nothing, if it does not exist."""
+    router = proxy_server.llm_router
+    if router is None:
+        return None
+    alias = (router.model_group_alias or {}).get(name)
+    exact = (alias["model"] if isinstance(alias, dict) else alias) or name
+    infos = [item.get("model_info") or {} for item in router.get_model_list(model_name=exact) or []]
+    return next((kind for kind in map(type_of, infos) if kind), "chat") if infos else None
+
+
+def names(data: Row) -> set[str]:
+    """The model of a request, and the ones that it asks for if that one fails."""
+    found = [data.get("model")]
+    for other in data.get("fallbacks") or []:
+        found += [other.get("model"), *other] if isinstance(other, dict) else [other]
+    return {name for name in found if isinstance(name, str)}
+
+
+def of_a_service(headers: Any) -> bool:
+    """A service of the platform asks for a person, such as an expert for its answer. What the
+    person can use there, the service looks at it; the types are for what they ask themselves."""
+    token = str(headers.get("x-nano-service", ""))
+    return hmac.compare_digest(token.encode(), os.environ["NANO_SERVICE_TOKEN"].encode())
+
+
+def asked_by_the_platform(request: Request) -> bool:
+    given = request.headers.get("authorization", "").removeprefix("Bearer ").encode()
+    return of_a_service(request.headers) or hmac.compare_digest(
+        given, os.environ["LITELLM_MASTER_KEY"].encode()
+    )
+
+
+@proxy_server.app.get("/api/v1/availability")
+async def availability(request: Request) -> JSONResponse:
+    """All the models, with their aliases. `seconds`: how long each one has had nobody."""
+    if not asked_by_the_platform(request):
+        raise HTTPException(UNAUTHORIZED, "Only for the platform")
+    if watch.task is None:
+        await watch.look()
+        watch.start()
+    router = proxy_server.llm_router
+    by_name: dict[str, list[Row]] = {}
+    for item in everything():
+        by_name.setdefault(item["model_name"], []).append(item)
+    for name, alias in ((router.model_group_alias if router else None) or {}).items():
+        exact = alias["model"] if isinstance(alias, dict) else alias
+        if exact in by_name:
+            by_name[name] = by_name[exact]
+    found = []
+    for name, deployments in by_name.items():
+        well = watch.available(deployments)
+        began = watch.since.get(deployments[0]["model_name"])
+        seconds = None if well else round(time.time() - began) if began else 0
+        found.append({"id": name, "type": kind_of(name), "available": well, "seconds": seconds})
+    return JSONResponse({"data": found})
+
+
 class RightType(CustomLogger):
+    """A key can be only for some types of model, and the ones of the consumers of a project are for
+    the ones that its owners choose: see `types_of`. LiteLLM can limit a key to some models, but not
+    to the ones of a type, which change with each machine."""
+
+    async def async_pre_call_hook(
+        self,
+        user_api_key_dict: Any,
+        cache: Any,  # noqa: ARG002
+        data: Row,
+        call_type: str,  # noqa: ARG002
+    ) -> Row:
+        own, project = user_api_key_dict.metadata or {}, None
+        if own.get("consumer"):
+            # What LiteLLM remembers with the key can be of a minute ago, and this is not.
+            team = await get_team_object(
+                user_api_key_dict.team_id,
+                proxy_server.prisma_client,
+                proxy_server.user_api_key_cache,
+            )
+            project = team.metadata
+        types = types_of(own, project)
+        headers = (data.get("proxy_server_request") or {}).get("headers") or {}
+        if types is not None and not of_a_service(headers):
+            for name in names(data):
+                if (kind := kind_of(name)) and kind not in types:
+                    raise HTTPException(403, {"error": REFUSAL.format(kind)})
+        return data
+
     async def async_pre_call_deployment_hook(self, kwargs: Row, call_type: Any) -> Row:
         kind = type_of(kwargs.get("model_info") or {})
         accepted = ACCEPTS.get(getattr(call_type, "value", call_type))

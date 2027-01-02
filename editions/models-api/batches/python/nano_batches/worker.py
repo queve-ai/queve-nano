@@ -52,6 +52,7 @@ class Batch:
     model: str
     endpoint: str
     key: str
+    of_a_service: bool = False
     waiting: deque[Row] = field(default_factory=deque)
     running: set[int] = field(default_factory=set)
 
@@ -225,8 +226,9 @@ class Worker:
     async def refresh(self) -> None:
         """The batches that can send requests now."""
         rows = await self.execute(
-            "SELECT id, model, endpoint, key FROM batches WHERE status = 'in_progress'"
-            " AND expires_at > now() AND (paused_until IS NULL OR paused_until <= now())"
+            "SELECT id, model, endpoint, key, of_a_service FROM batches"
+            " WHERE status = 'in_progress' AND expires_at > now()"
+            " AND (paused_until IS NULL OR paused_until <= now())"
             " ORDER BY created_at"
         )
         found = {row["id"] for row in rows}
@@ -238,7 +240,9 @@ class Worker:
         for row in rows:
             if row["id"] not in self.batches:
                 key = decrypt(self.settings.encryption_key, bytes(row["key"]))
-                self.batches[row["id"]] = Batch(row["id"], row["model"], row["endpoint"], key)
+                self.batches[row["id"]] = Batch(
+                    row["id"], row["model"], row["endpoint"], key, row["of_a_service"]
+                )
         self.active = found
 
     async def finish(self) -> None:
@@ -389,6 +393,7 @@ class Worker:
             "x-nano-batch": self.settings.batch_token,
             # As the entry point does: the budget of the chat is not for the keys.
             "x-litellm-customer-id": "api",
+            **({"x-nano-service": self.settings.service_token} if batch.of_a_service else {}),
         }
 
     async def renew(self, batch: Batch) -> str:

@@ -1,0 +1,6 @@
+# Runtime dependencies of the worker agent, pinned.
+httpx==0.28.1
+# The key and the request of certificate of the engines proxy of a node (agent/session.py).
+cryptography==51.0.0
+# The errors to GlitchTip (docs/design/error-monitoring.md, 4.4): the SDK of Sentry 2.x.
+sentry-sdk==2.77.0

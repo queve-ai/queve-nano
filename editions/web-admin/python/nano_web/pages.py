@@ -4,7 +4,7 @@ import asyncio
 import logging
 import zlib
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -20,7 +20,8 @@ from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from nano_web import keys, languages, members, people, roles, session
+from nano_web import keys, languages, members, offers, opening, people, roles, session
+from nano_web.applications import unique
 
 log = logging.getLogger("nano.pages")
 
@@ -54,6 +55,7 @@ Handler = Callable[[Request], Awaitable[Response]]
 @dataclass(frozen=True)
 class Project:
     id: str
+    uid: str  # another one if it is deleted and created again
     name: str
     role: roles.Role | None  # nobody chooses it in the personal one
     can_have_keys: bool
@@ -62,6 +64,7 @@ class Project:
     spend: float
     budget: float | None
     renewal: datetime | None
+    application: str | None = None  # the one with which it was created
 
     @property
     def personal(self) -> bool:
@@ -94,6 +97,7 @@ def describe(team: Row, info: dict[str, list[Row]], mine: roles.Mine | None) -> 
     name, renewal = team["team_id"], team["budget_reset_at"]
     return Project(
         id=name,
+        uid=unique(team),
         name=team["team_alias"] or name,
         role=mine.role if mine else None,
         can_have_keys=mine.can_have_keys if mine else True,
@@ -105,6 +109,7 @@ def describe(team: Row, info: dict[str, list[Row]], mine: roles.Mine | None) -> 
         spend=team["spend"] or 0,
         budget=team["max_budget"],
         renewal=datetime.fromisoformat(renewal) if renewal else None,
+        application=mine.application if mine else None,
     )
 
 
@@ -144,6 +149,7 @@ def render(request: Request, template: str, status: int = 200, **values: Any) ->
         day=lambda value: languages.day(value, language),
         date=lambda value: languages.date(value, language),
         chat=bool(settings.chat_secret),
+        services=settings.services.get("services"),
         path=request.url.path,
         status=status,
         **values,
@@ -154,7 +160,8 @@ def render(request: Request, template: str, status: int = 200, **values: Any) ->
 
 def show_problem(request: Request, problem: Exception) -> Response:
     status = problem.status_code if isinstance(problem, HTTPException) else 500
-    return render(request, "problem.html", status)
+    reason = problem.detail if isinstance(problem, HTTPException) else ""
+    return render(request, "problem.html", status, only_owners=reason == ONLY_OWNERS)
 
 
 def from_here(request: Request) -> bool:
@@ -185,14 +192,18 @@ async def show(
         return session.start(request)
     async with administer(request.app.state.settings) as gateway:
         projects, info = await read_projects(gateway, request.app.state.pool, person["id"])
-    chosen = next((item for item in projects if item.id == project), None)
+        # The AI services know it by its uid.
+        chosen = next((item for item in projects if project in (item.id, item.uid)), None)
+        its = await keys.of_project(gateway, chosen.id) if chosen and chosen.owner else []
     if project and not chosen:
         # The same whether it does not exist or it belongs to others.
         raise HTTPException(404)
     return render(
         request, template, status, person=person, projects=projects, project=chosen,
         personal=next((item for item in projects if item.personal), None),
-        keys=keys.read(info, project) if project else [], **values,
+        keys=keys.read(info, chosen.id, request.app.state.settings.services) if chosen else [],
+        its_keys=its,
+        **values,
     )  # fmt: skip
 
 
@@ -210,6 +221,27 @@ async def show_project(request: Request) -> Response:
     return await show(request, "project.html", request.path_params["project"], **values)
 
 
+async def create_project_key(request: Request) -> Response:
+    """Of nobody: a program of the project goes on when who created it leaves."""
+    signed_in(request)
+    person, form = await own_project(request), await request.form()
+    name, days = str(form.get("name", "")).strip(), str(form.get("days", ""))
+    if not 0 < len(name) <= keys.NAME or days not in map(str, keys.PERIODS):
+        raise HTTPException(422)
+    project, settings = request.path_params["project"], request.app.state.settings
+    created = await keys.create(
+        settings, None, project, name, int(days), limit=read_credit(form), by=person["email"]
+    )
+    log.info("Person %s: key of the project %s created", person["id"], project)
+    values: dict[str, Any] = {
+        "created": name,
+        "secret": created["key"],
+        "periods": keys.PERIODS,
+        "name_size": keys.NAME,
+    }
+    return await show(request, "project.html", project, base_url=settings.base_url, **values)
+
+
 async def create_key(request: Request) -> Response:
     person = signed_in(request)
     form = await request.form()
@@ -218,15 +250,20 @@ async def create_key(request: Request) -> Response:
         raise HTTPException(422)
     project = request.path_params["project"]
     settings, shared = request.app.state.settings, not project.startswith(people.PERSONAL)
+    limited: dict[str, Any] = {}
     if shared:
         # LiteLLM does not know who is in it.
         place = await roles.find(request.app.state.pool, project, person["id"])
         rules = await roles.rules(request.app.state.pool, project)
         if not place or not rules.can_have_keys(place.role):
             raise HTTPException(404)
+        if place.role is roles.Role.CONSUMER:
+            async with administer(settings) as gateway:
+                await offers.write_types(gateway, project, rules.models)
+            limited = {"consumer": True}
     try:
         created = await keys.create(
-            settings, person["id"], project, name, int(days), as_administrator=shared
+            settings, person["id"], project, name, int(days), as_administrator=shared, **limited
         )
     except httpx2.HTTPStatusError as problem:
         raise rejection(problem) from problem
@@ -250,15 +287,22 @@ async def ask_revoke(request: Request) -> Response:
 async def revoke_key(request: Request) -> Response:
     person = signed_in(request)
     project, token = request.path_params["project"], request.path_params["key"]
-    async with administer(request.app.state.settings) as gateway:
+    settings = request.app.state.settings
+    async with administer(settings) as gateway:
         info = await gateway.info(person["id"])
-        # Not the one of their chat.
-        if token not in {key.token for key in keys.read(info, project)}:
-            raise HTTPException(404)
+        # Not the ones that the platform uses for them.
+        theirs = {key.token for key in keys.read(info, project, settings.services)}
+        if token not in theirs:
+            await own_project(request)
+            if token not in {key.token for key in await keys.of_project(gateway, project)}:
+                raise HTTPException(404)
         # It is theirs, also if they are no longer in the project.
         await gateway.post("/key/delete", {"keys": [token]})
     log.info("Person %s: key revoked in the project %s", person["id"], project)
     return RedirectResponse(f"{session.HOME}/projects/{project}", 303)
+
+
+ONLY_OWNERS = "only owners"  # what it says, in the page of the problem
 
 
 async def own_project(request: Request) -> session.Data:
@@ -268,8 +312,10 @@ async def own_project(request: Request) -> session.Data:
         raise HTTPException(403)
     project = request.path_params["project"]
     place = await roles.find(request.app.state.pool, project, person["id"])
-    if not place or not place.manages:
+    if not place:
         raise HTTPException(404)
+    if not place.manages:  # they know that the project exists
+        raise HTTPException(403, ONLY_OWNERS)
     return person
 
 
@@ -318,10 +364,17 @@ async def show_members(request: Request, wrong: list[str] | None = None) -> Resp
         page = await members.read(
             gateway, pool, project, search, int(number) if number and number.isdecimal() else 1
         )
+        types = await offers.read_types(gateway)
+        models = await offers.read_models(gateway, project)
     return await show(
         request, "members.html", project, status=422 if wrong else 200, wrong=wrong or [],
         found=page, search=search, rules=await roles.rules(pool, project),
         days=members.INVITATION_DAYS, roles=list(roles.Role),
+        offered=request.app.state.settings.offered, models=list(offers.MODELS),
+        of_application=models,
+        of_services=offers.states(offers.SERVED_BY, types),
+        of_models=offers.states(offers.MODELS, types),
+        joined=await roles.joined(pool, project), left_out="left_out" in request.query_params,
         invitations=await members.invitations(pool, project),
     )  # fmt: skip
 
@@ -341,10 +394,31 @@ async def set_consumers(request: Request) -> Response:
     """What is for all the consumers."""
     signed_in(request)
     person, form = await own_project(request), await request.form()
-    rules = roles.Rules(read_credit(form), form.get("have_keys") == "yes")
+    services = offers.chosen(str(name) for name in form.getlist("services"))
+    rules = roles.Rules(read_credit(form), form.get("have_keys") == "yes", services)
+    rules = replace(
+        rules, models=offers.chosen_models(str(name) for name in form.getlist("models"))
+    )
     state, project = request.app.state, request.path_params["project"]
+    before = await roles.rules(state.pool, project)
+    if before.application:
+        rules = replace(rules, services=(), have_keys=before.have_keys, models=before.models)
+        async with administer(state.settings) as gateway:
+            known = {name for name, _ in await offers.read_models(gateway, project)}
+            chosen = [name for name in map(str, form.getlist("uses")) if name in known]
+            await gateway.post("/team/update", {"team_id": project, "models": chosen})
     await members.set_rules(state.settings, state.pool, project, rules, person["id"])
     return to_members(request)
+
+
+async def leave_out(request: Request) -> Response:
+    signed_in(request)
+    person, form = await own_project(request), await request.form()
+    good, _ = members.split_emails(str(form.get("email", "")))
+    state, project = request.app.state, request.path_params["project"]
+    for email in good[:1]:
+        await members.leave_out(state.settings, state.pool, project, email, person["id"])
+    return RedirectResponse(f"{session.HOME}/projects/{project}/members?left_out=1", 303)
 
 
 async def cancel_invitation(request: Request) -> Response:
@@ -419,13 +493,14 @@ async def callback(request: Request) -> Response:
         person, response = await session.finish(request)
     except session.SignInError as problem:
         log.warning("Sign-in rejected: %s", problem)
-        return render(request, "problem.html", 400)
+        return render(request, "problem.html", 400, only_owners=False)
     if not people.allowed(person, settings.email_domains):
         log.warning("Person %s: their email is not of an allowed domain", person.id)
-        return render(request, "problem.html", 403)
+        return render(request, "problem.html", 403, only_owners=False)
     async with administer(settings) as gateway:
         await people.welcome(gateway, settings, person)
         await people.accept(gateway, request.app.state.pool, person)
+        await opening.leave(settings, gateway, request.app.state.pool, person)
     return response
 
 
@@ -474,6 +549,7 @@ ROUTES = [
     Route(f"{PROJECT}/members", guarded(show_members)),
     Route(f"{PROJECT}/members", guarded(add_members), methods=["POST"]),
     Route(f"{PROJECT}/consumers", guarded(set_consumers), methods=["POST"]),
+    Route(f"{PROJECT}/left-out", guarded(leave_out), methods=["POST"]),
     Route(f"{PROJECT}/delete", guarded(ask_delete)),
     Route(f"{PROJECT}/delete", guarded(delete_project), methods=["POST"]),
     Route(f"{PROJECT}/cancel", guarded(cancel_invitation), methods=["POST"]),
@@ -481,6 +557,7 @@ ROUTES = [
     Route(f"{PROJECT}/members/{{member}}", guarded(change_member), methods=["POST"]),
     Route(f"{PROJECT}/members/{{member}}/remove", guarded(remove_member), methods=["POST"]),
     Route(f"{PROJECT}/keys", guarded(create_key), methods=["POST"]),
+    Route(f"{PROJECT}/project-keys", guarded(create_project_key), methods=["POST"]),
     Route(f"{PROJECT}/keys/{{key}}", guarded(ask_revoke)),
     Route(f"{PROJECT}/keys/{{key}}", guarded(revoke_key), methods=["POST"]),
     Route(session.HOME, guarded(home)),

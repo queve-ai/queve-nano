@@ -1,0 +1,8 @@
+# What a service deployed apart from queve needs (queve_service.deployed; docs/design/platform-adapter.md, 5): that of
+# requirements.txt without the tests, and its server. The versions of the portal (portal/tests/test_service_sdk.py).
+Django==5.2.20
+cryptography==51.0.0
+httpx==0.28.1
+gunicorn==26.2.0
+# Their database, when it is PostgreSQL (SERVICE_DATABASE_URL).
+psycopg[binary]==3.3.8

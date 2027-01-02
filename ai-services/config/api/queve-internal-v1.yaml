@@ -1,0 +1,799 @@
+# The internal API of the Governance for the processes that run services: the minimum that has no public
+# equivalent (docs/design/software-architecture.md, 2.18; the plan, docs/backlog/service-sdk.md). Everything else a
+# service does through the public API (config/api/queve-v1.yaml, /api/openai/v1), on behalf of the person with the
+# delegated token that /context gives, or on its own with the credential of its process.
+#
+# Served by portal-internal under /internal/v1/, never through the proxy (portal/web/internal_services.py); the SDK of the
+# services is its client (packages/queve-service-sdk, queve_service). portal/tests/test_service_contract.py checks
+# that its paths are the routes of the portal and that its schemas and examples agree.
+#
+# One version: that of the contract (x-queve-contract, info.version), for the four documents of config/api/. The «v1»
+# of the paths (this API, the calls back and the events) is that of their first form: none of them changes alone; a new
+# version of the contract changes the four. Its models by default are /default-models, apart from /internal/v1/models,
+# the models of a key for the door (portal/web/internal.py), which is not of this contract.
+openapi: 3.1.0
+info:
+  title: Internal API of queve for the services
+  version: "1.2"
+  summary: What only the platform can give to a service and makes no sense in public.
+  description: |
+    It is used by the processes that host services (the host of the services, or the own container of a service),
+    never by people or their programs. Eight operations: who calls in a request that reached the service and the token
+    to act on their behalf (`context`), the default model of each use, for what it asks for without a person
+    (`default-models`), the data keys of its encrypted columns (`data-keys`), the events that it emits (`events`), the
+    answer to the deletion of a project (`deletion`), the federated identities (`identities`, capability
+    `federated-identity@1`), the audit entries that are not a request to the public API (`audit`) and the content of a
+    file of queve that it received by its reference (`files`).
+
+    - **The credential is of the process** (`X-Queve-Service-Token`), not of the service: the Governance knows which
+      services each process hosts (those of the manifests that it installed in it). Each call says on behalf of which
+      service it goes (`X-Queve-Service`), and one that claims to be of a service that this process does not host is
+      rejected (403 `service_not_hosted`).
+    - **The cache is bounded by the contract.** Each answer that can be kept says so with `Cache-Control: private,
+      max-age=N`, and `N` is never over the maximum of its operation (`x-queve-max-age`). The process forgets earlier
+      what it keeps of a project or a person when it receives the events that change it (`x-queve-invalidated-by`),
+      which queve delivers to every service even if it does not consume them; the one that receives it records it in
+      the database of the service, and its other processes forget it too before using what they keep. So a withdrawn
+      permission or a deleted project stop being valid at most that time later.
+    - **The errors** have the form of those of the public API (`error.message`, `error.type`, `error.code`). An error
+      of the original request (a key that is not valid, a missing permission) is not an error of this call: `context`
+      answers 200 with `refusal`, which the process returns as it is.
+    - **Compatibility:** in a minor version of the contract (`x-queve-contract`) things are only added (an operation,
+      an optional field, a value of an enumeration that the client ignores if it does not know it); removing or
+      changing something is another major version, with a period in which both live together.
+x-queve-contract: "1.2"
+servers:
+  - url: /internal/v1
+security:
+  - processCredential: []
+
+paths:
+  /context:
+    post:
+      operationId: context
+      summary: Who calls in a request that reached the service, and the token to act on their behalf
+      description: |
+        One call per request, when starting to serve it. The process sends what the request brings to identify itself
+        (its `Authorization` header, its origin, its signed link and the address of the caller; **never the session of
+        the web**: the proxy removes the `Cookie` header from the routes of a service, and the page of a service calls
+        its API with the context token of the person) and what the route asks for (the project of its address, the
+        permission of a management token and whether it accepts API keys). The Governance checks it as in its own
+        routes (the token, its permission, the network, the limit per minute of the keys) and answers who it is, the
+        project, what they can do in it, how they arrived, the audit data and, with `delegate`, a **delegated token**:
+        a context token (RS256, the keys of `/.well-known/jwks.json`) of that person in that project, with which the
+        service uses the public API on their behalf through the internal network (`portal-internal`), without the
+        proxy or the door. The token gives no more than what the person can do, is only valid in that project and
+        expires (`expires_at`, at most `CONTEXT_TOKEN_SECONDS`, 300 s).
+
+        With nothing that identifies the caller, `via` is `anonymous` and only with the capability
+        `anonymous-access@1` does it carry their fingerprint (`visitor`) and their project (that of what the route
+        finds, like that of a public expert), which they see as a visitor (`seen_as: visitor`, without permissions).
+        **Who is not a member of the project** (nobody, or a person who sees it as a visitor), with that capability
+        and `delegate`, gets the **token of the public use** of the project (active): a visitor token marked `pub`,
+        only for the models, which the door charges to the share of the quota of the project for its public use;
+        neither the public API nor another service takes it as a person.
+
+        **A rejection of the original request is not an error of this call:** the 200 brings `refusal` (its status,
+        its headers and its error) instead of the context, and the process returns it as it is. For example, a key
+        that is not valid: `{"refusal": {"status": 401, "headers": {"WWW-Authenticate": "Bearer"}, "error": {…}}}`.
+      x-queve-max-age: 60
+      x-queve-invalidated-by: [member.added, member.activated, member.suspended, member.role-changed, member.removed,
+                               offer.changed, project.approved, project.closed, project.reopened, project.deleting,
+                               person.deleted]
+      parameters:
+        - $ref: "#/components/parameters/Service"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ContextRequest"}
+            example:
+              request:
+                method: POST
+                path: /api/queve/v1/projects/0000000042/hello
+                headers: {authorization: "Bearer eyJ…", x-forwarded-for: "10.0.0.7"}
+              project: "0000000042"
+              keys: true
+              delegate: true
+      responses:
+        "200":
+          description: Who calls, or why they cannot (`refusal`, the answer to the original request).
+          headers:
+            Cache-Control: {$ref: "#/components/headers/CacheControl"}
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Context"
+                  - $ref: "#/components/schemas/Refused"
+              examples:
+                member:
+                  value:
+                    via: key
+                    person: {subject: "f3c1…", name: "Ana Lee", email: "ana@example.org", is_staff: false,
+                             is_active: true}
+                    project: {id: "0000000042", url: "/p/physics/", address: physics, name: "Physics I",
+                              status: active, personal: false, in_force: true, is_deleting: false, ends_on: null,
+                              storage_mb: null, effective: {services: [hello], api: [hello], members_create: [],
+                                                            chat_models: [llm-chat], refusals: {},
+                                                            creation_refusals: {}}}
+                    role: member
+                    seen_as: null
+                    permissions: {view: true, manage: false, create: []}
+                    scopes: []
+                    models: {chat: llm-chat, embedding: embedding}
+                    audit: {via: key}
+                    token: {value: "eyJ…", expires_at: "2026-12-12T10:05:00Z"}
+                refused:
+                  value:
+                    refusal:
+                      status: 401
+                      headers: {WWW-Authenticate: Bearer}
+                      error: {message: "That key is not valid.", type: invalid_request_error, code: invalid_api_key}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "403": {$ref: "#/components/responses/NotHosted"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+  /default-models:
+    get:
+      operationId: defaultModels
+      summary: The default model of each use, and the optional parts of the contract that the platform has
+      description: |
+        The same as `models` of the context, for what the service asks for without a request of a person (a hook, a
+        periodic task): the SDK does not take them from the last context or from a table of its own. And, of each
+        model that reasons, how it is asked not to reason and in which types of request (`reasoning`). They change
+        with the compute catalog, on deployment.
+
+        And **the optional parts of the contract that the platform has** (`capabilities`, since version 1.1). queve
+        has them all; another platform that speaks the contract (`platform-adapter/`) may not have one, and answers
+        501 `capability_absent` to what needs it. Without this field it is a queve of version 1.0: all.
+      x-queve-max-age: 300
+      parameters:
+        - $ref: "#/components/parameters/Service"
+      responses:
+        "200":
+          description: The model of each use.
+          headers:
+            Cache-Control: {$ref: "#/components/headers/CacheControl"}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [models]
+                additionalProperties: false
+                properties:
+                  models: {$ref: "#/components/schemas/Models"}
+                  reasoning:
+                    type: object
+                    description: |
+                      Of each model that reasons and can be asked not to, the fields that ask for it (`disable`, which
+                      depend on the model) and the types of request that go without reasoning with it (`without`). The
+                      compute catalog says it; a model that is not there reasons as it does.
+                    additionalProperties:
+                      type: object
+                      required: [disable, without]
+                      additionalProperties: false
+                      properties:
+                        disable: {type: object, additionalProperties: true}
+                        without: {type: array, items: {type: string}}
+                  capabilities:
+                    type: array
+                    items: {type: string, pattern: "^[a-z][a-z-]*@[0-9]+$"}
+                    description: |
+                      `jobs@1` (the jobs and the deferred calls), `prices@1` (the prices, the quota and the spending),
+                      `events@1` (the events and the answer to the deletion), `files@1` (the files of the platform),
+                      `pages@1` (the shell), `peers@1` (the API between services), `notices@1` (the notices when a job
+                      ends), `marking@1` (the marks of what is generated with AI) and those that a service declares
+                      (`served-models@1`, `federated-identity@1`, `anonymous-access@1`, `own-pages@1`). The rest of
+                      the contract is basic. A value that is not known is ignored.
+              example:
+                models: {chat: llm-chat, embedding: embedding}
+                reasoning:
+                  llm-chat:
+                    disable: {chat_template_kwargs: {enable_thinking: false}}
+                    without: [notebook-materials, notebook-chat]
+                capabilities: [events@1, files@1, jobs@1, marking@1, notices@1, pages@1, peers@1, prices@1]
+        "403": {$ref: "#/components/responses/NotHosted"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+  /data-keys:
+    post:
+      operationId: dataKeys
+      summary: The data keys of some owners, to encrypt and decrypt in the process
+      description: |
+        The encrypted columns of a service are encrypted **in the process** with the data key of their owner (a
+        project, or a person in a project), AES-256-GCM, and the stored value carries the identifier of its key
+        (`qvk1:…`). The Governance stores each key encrypted with its master key and gives it in clear, only through
+        the internal network, to the process that hosts a service with data of that owner. Several in one call: by
+        owner (to encrypt; it is created the first time) and by identifier (to decrypt what is stored).
+
+        When a project or a person is deleted, the Governance destroys their key: what is stored becomes unreadable
+        also in the backups. A destroyed key comes in `gone`, and the process treats what it encrypted as empty.
+
+        **Only those of the projects within reach of the service** (those that have it approved, also closed or being
+        deleted: the attribution check). Those of another project do not come, neither in `keys` nor in `gone`.
+      x-queve-max-age: 300
+      x-queve-invalidated-by: [project.deleting, project.deleted, member.removed, person.deleted]
+      parameters:
+        - $ref: "#/components/parameters/Service"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DataKeysRequest"}
+            example:
+              owners: [{project: "0000000042", subject: ""}, {project: "0000000042", subject: "f3c1…"}]
+              ids: ["k-81"]
+      responses:
+        "200":
+          description: The keys that exist, and those that no longer do.
+          headers:
+            Cache-Control: {$ref: "#/components/headers/CacheControl"}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DataKeys"}
+              example:
+                keys:
+                  - {id: "k-80", owner: {project: "0000000042", subject: ""}, key: "q0v3…=",
+                     expires_at: "2026-12-12T10:05:00Z"}
+                gone: ["k-81"]
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "403": {$ref: "#/components/responses/NotHosted"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+  /events:
+    post:
+      operationId: emitEvent
+      summary: An event that the service emits
+      description: |
+        One of those that its manifest declares (`[[event]]`), about a project, with its data (identifiers and states,
+        never content), which follow those that it declares. The Governance writes it in its outbox and delivers it to
+        who consumes it, in the platform or in another process (`hooks/events`). `id` makes the call idempotent: the
+        same event sent twice is delivered once. Only about a project within reach of the service (the attribution
+        check): if not, 404.
+      parameters:
+        - $ref: "#/components/parameters/Service"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/EventIn"}
+            example: {id: "6a0c7e0e-1d1b-4d0e-9a51-2f6f0c1b9d10", type: skill.changed, project: "0000000042",
+                      data: {skill: "p:7"}}
+      responses:
+        "202":
+          description: Received; it will be delivered.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: {type: string, format: uuid}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "403": {$ref: "#/components/responses/NotHosted"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "422":
+          description: >-
+            It is not an event that the manifest of the service declares (`unknown_event`) or its data do not follow
+            what is declared (`invalid_data`).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+
+  /deletion:
+    post:
+      operationId: deletion
+      summary: The service has deleted its data of a project
+      description: |
+        The answer to `project.deleting`: everything of its own of the project deleted, its files too. When all the
+        services that consume it have answered, the Governance asks each one whether something is left
+        (`hooks/remaining`, if it declares it) and ends the deletion (`project.deleted`). Idempotent. With `check`, it
+        ends the deletion now if all have already answered and nothing is left (for a service that deleted something
+        again after answering), and says whether it is deleted.
+      parameters:
+        - $ref: "#/components/parameters/Service"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DeletionRequest"}
+            example: {project: "0000000042", event: "6a0c7e0e-1d1b-4d0e-9a51-2f6f0c1b9d10"}
+      responses:
+        "200":
+          description: Recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted: {type: boolean, description: "Whether the project is already completely deleted."}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "403": {$ref: "#/components/responses/NotHosted"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /identities:
+    post:
+      operationId: identity
+      summary: The federated identity of a person in a project (made the first time)
+      description: |
+        Capability `federated-identity@1`: a service that integrates an application with its own sign-in (the chat)
+        needs one identity per project and person. The subject is opaque and stable per (service, project, person),
+        `identity`: the application receives it as `sub` of the OIDC client that queve gives to the service
+        (`/oauth/<service>`, `[federated_identity]` of its manifest), with the data of the project in the token, and
+        the service knows by it who it is without asking the Governance. With each request to the models on behalf of
+        that person, the service tells that subject to the door (header `X-Queve-Identity`), and the door and the
+        usage ledger know by it the project and the person. Only for who can use the service in that project now (403
+        `not_allowed`).
+      x-queve-max-age: 300
+      x-queve-invalidated-by: [member.removed, member.suspended, offer.changed, project.closed, project.deleting, person.deleted]
+      parameters:
+        - $ref: "#/components/parameters/Service"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project, subject]
+              properties:
+                project: {type: string}
+                subject: {type: string, description: "The subject of the person in queve."}
+            example: {project: "0000000042", subject: "f3c1…"}
+      responses:
+        "200":
+          description: Their identity.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Identity"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "403": {$ref: "#/components/responses/NotHosted"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    get:
+      operationId: identities
+      summary: The federated identities of the service in a project or of a person
+      description: >-
+        Those that exist, also those of who can no longer use it (with `left_at`), so that the service deletes in its
+        application who left (`left_before`). With `project` or `subject`, only those of the projects within its reach
+        (those that have it approved); with `left_before` alone, all its own, to forget them.
+      parameters:
+        - $ref: "#/components/parameters/Service"
+        - name: project
+          in: query
+          description: >-
+            The project; repeated, several at the same time, by their identifier (at most 100): who goes over all its
+            own does not make one request for each.
+          schema: {type: array, maxItems: 100, items: {type: string}}
+        - {name: subject, in: query, schema: {type: string}, description: "The subject of the person in queve."}
+        - {name: left_before, in: query, schema: {type: string, format: date-time}}
+      responses:
+        "200":
+          description: The identities.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [identities]
+                properties:
+                  identities: {type: array, items: {$ref: "#/components/schemas/Identity"}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "403": {$ref: "#/components/responses/NotHosted"}
+
+  /identities/{identity}:
+    delete:
+      operationId: forgetIdentity
+      summary: A federated identity, forgotten
+      description: When the service has deleted in its application the user of who left. Idempotent.
+      parameters:
+        - $ref: "#/components/parameters/Service"
+        - {name: identity, in: path, required: true, schema: {type: string}, description: "The federated subject (`identity`)."}
+      responses:
+        "204": {description: Forgotten (or it was not there).}
+        "403": {$ref: "#/components/responses/NotHosted"}
+
+  /audit:
+    post:
+      operationId: audit
+      summary: An audit entry that is not a request to the public API
+      description: |
+        What the service does on behalf of someone without going through the public API (what changes in its own data:
+        creating an expert, sharing a notebook). The requests to the public API with the delegated token are already
+        in the audit. `context` is the `audit` that `context` gave for that request (`AuditContext`).
+      parameters:
+        - $ref: "#/components/parameters/Service"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AuditEntry"}
+            example: {subject: "f3c1…", action: expert.created, target: "expert:k2j9…", project: "0000000042",
+                      details: {name: Mechanics}, context: {via: context, client: documents}}
+      responses:
+        "204": {description: Recorded.}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "403": {$ref: "#/components/responses/NotHosted"}
+
+  /files/{file}/content:
+    get:
+      operationId: fileContent
+      summary: The content of a file of queve that the service received
+      description: |
+        A file of queve (`file-…`) that the service received by its reference in a hook (`files` of
+        `jobs/{type}/create`; docs/backlog/large-files.md, 4.1), in pieces, and a range of it with `Range` (206). Only
+        those given to that service, of a project that has it; one that is not of those, or that has expired, does not
+        exist (404). The SDK reads it with `QueveFile.open()` and `local()`.
+      parameters:
+        - $ref: "#/components/parameters/Service"
+        - {name: file, in: path, required: true, schema: {type: string, pattern: "^file-"}}
+        - {name: Range, in: header, required: false, schema: {type: string}, description: "`bytes=<from>-<to>`."}
+      responses:
+        "200":
+          description: The whole file, with its SHA-256 in `X-Queve-File-Sha256`.
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        "206":
+          description: The range asked for (`Content-Range`).
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        "403": {$ref: "#/components/responses/NotHosted"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "416": {description: The range is not in the file.}
+
+  /files/{file}/location:
+    get:
+      operationId: fileLocation
+      summary: Where to read a file without its bytes going through queve
+      description: |
+        For a service that runs on another machine and reaches the repository of the file
+        (docs/backlog/large-files.md, 4.11): the ways to its encrypted bytes, the best first, and the key of that
+        object and of no other. The same files as `content`. The service says its reach (`reach`) and queve answers
+        the ways that are valid; if none is, 409 `not_reachable`, and it is asked for through `content`. The SDK does
+        it by itself (`QueveFile.open()` and `local()`, with `OBJECTS_REACH`).
+      parameters:
+        - $ref: "#/components/parameters/Service"
+        - {name: file, in: path, required: true, schema: {type: string, pattern: "^file-"}}
+        - name: reach
+          in: query
+          required: true
+          style: form
+          explode: false
+          description: "What the process reaches, in its order of preference: `<repository>=<way>`, separated by commas."
+          schema: {type: array, maxItems: 20, items: {type: string, pattern: "^[a-z][a-z0-9-]*=(signed|credential|mount)$"}}
+      responses:
+        "200":
+          description: "Its ways and what opens it. It is not stored anywhere (`Cache-Control: no-store`)."
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ServiceFileLocation"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "403": {$ref: "#/components/responses/NotHosted"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: No way reaches it (`not_reachable`).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+
+components:
+  securitySchemes:
+    processCredential:
+      type: apiKey
+      in: header
+      name: X-Queve-Service-Token
+      description: >-
+        The credential of the process that hosts the services, one per process (step 7 of the plan):
+        `<process>.<HMAC>`, derived from the secret of the Governance (`QUEVE_SERVICES_TOKEN`, which is never valid as
+        a credential) and from the name of the process (`portal`, `services`). The Governance knows by it which
+        process calls and which services it runs, and rejects (403 `service_not_hosted`) a call on behalf of a service
+        that this process does not run.
+
+  parameters:
+    Service:
+      name: X-Queve-Service
+      in: header
+      required: true
+      description: The service on whose behalf the call goes; one of those that the process hosts.
+      schema: {type: string, pattern: "^[a-z][a-z0-9_]*$"}
+
+  headers:
+    CacheControl:
+      description: "`private, max-age=N`: how long the process can keep it, never more than `x-queve-max-age`."
+      schema: {type: string, pattern: "^private, max-age=[0-9]+$"}
+
+  responses:
+    BadRequest:
+      description: The body is not valid (`invalid_request`).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NotHosted:
+      description: >-
+        Without the credential of a process (`forbidden`), or the service of `X-Queve-Service` is not in that process
+        (`service_not_hosted`), or it does not declare the capability of the operation (`capability_not_declared`).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    NotFound:
+      description: It does not exist (`not_found`).
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    Unavailable:
+      description: The Governance cannot answer now (`unavailable`); the process answers 503 to its request.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [message, type, code]
+          properties:
+            message: {type: string}
+            type: {type: string}
+            code: {type: ["string", "null"]}
+            param: {type: ["string", "null"]}
+
+    ServiceFileLocation:
+      type: object
+      required: [id, ways, expires_at, format, key, bytes, sha256, digests]
+      properties:
+        id: {type: string}
+        ways:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [repository, how]
+            properties:
+              repository: {type: string}
+              how: {enum: [signed, credential, mount]}
+              url: {type: string, description: "With `signed`: where to read them, with `GET` (it admits `Range`)."}
+              key: {type: string, description: "With the other two: `<folder>/<name>` inside the repository."}
+        expires_at: {type: integer, description: "Until when the URL is valid (Unix seconds)."}
+        format: {const: queve-sealed-1}
+        key: {type: string, description: "In base64: the header of the object (28 bytes) and its key (32). It opens only that file."}
+        bytes: {type: integer, description: Its size decrypted.}
+        sha256: {type: string, description: That of its decrypted content.}
+        digests: {type: ["string", "null"], description: "If others can write where it is, in base64: its encrypted size (8 bytes) and the SHA-256 of each encrypted MB."}
+
+    Person:
+      type: object
+      required: [subject, name, is_staff, is_active]
+      properties:
+        subject: {type: string, description: "The subject of the person (that of Keycloak)."}
+        name: {type: string}
+        email: {type: string}
+        is_staff: {type: boolean}
+        is_active: {type: boolean}
+
+    Project:
+      type: object
+      description: >-
+        What a service needs of a project in each request, with the names and the values of `ProjectForMember` of the
+        public API (`queve-v1.yaml`); the rest, in `GET /projects/{project}`.
+      required: [id, url, name, status, personal, address, ends_on, in_force, is_deleting, effective, storage_mb]
+      properties:
+        id: {type: string, description: "Its identifier (opaque, never reused)."}
+        url: {type: string, description: "Its page (`/p/<name or id>/`): the address to link it."}
+        address: {type: ["string", "null"], description: "The name in its address; null, only the identifier."}
+        name: {type: string}
+        status: {type: string, enum: [requested, active, closed, deleted]}
+        personal: {type: boolean}
+        in_force: {type: boolean, description: "Open and within its dates."}
+        is_deleting: {type: boolean}
+        ends_on: {type: ["string", "null"], format: date}
+        effective: {$ref: "#/components/schemas/Effective"}
+        storage_mb: {type: ["integer", "null"], description: "What it can store in its files; null, without a limit."}
+
+    Effective:
+      type: object
+      description: "The `Effective` of `queve-v1.yaml`: what the project really gives to its members now."
+      required: [services, api, members_create, chat_models, refusals, creation_refusals]
+      properties:
+        services: {type: array, items: {type: string}, description: On the web.}
+        api: {type: array, items: {type: string}, description: By API.}
+        members_create: {type: array, items: {type: string}}
+        chat_models: {type: array, items: {type: string}}
+        refusals:
+          type: object
+          additionalProperties: {type: string}
+          description: >-
+            Why it does not give each of the other services: the detail (its conditions, its quotas) only to who
+            manages it; to a member, a generic reason.
+        creation_refusals:
+          type: object
+          additionalProperties: {type: string}
+          description: Why its members do not create in a service that it offers; like `refusals`, the detail only to who manages it.
+
+    Permissions:
+      type: object
+      required: [view, manage, create]
+      properties:
+        view: {type: boolean}
+        manage: {type: boolean}
+        create: {type: array, items: {type: string}, description: "The services in which they can create."}
+
+    DelegatedToken:
+      type: object
+      required: [value, expires_at]
+      properties:
+        value: {type: string, description: "For `Authorization: Bearer` in the public API."}
+        expires_at: {type: string, format: date-time}
+
+    ContextRequest:
+      type: object
+      required: [request]
+      properties:
+        request:
+          type: object
+          required: [method, path]
+          properties:
+            method: {type: string}
+            path: {type: string}
+            query: {type: string}
+            headers:
+              type: object
+              description: >-
+                Those that identify the caller, in lower case; never the cookie of the session of the web (400 if it
+                arrives).
+              properties:
+                authorization: {type: string}
+                origin: {type: string}
+                x-forwarded-for: {type: string}
+              additionalProperties: false
+        project: {type: string, description: "The project of the address of the route (its id or its name), if it has one."}
+        scope: {type: string, description: "The permission that the route asks of a management token."}
+        keys: {type: boolean, description: "Whether the route accepts the API key of a member (with its limit per minute)."}
+        access: {type: string, description: "The signed link of the request (`?access=`), if it carries one."}
+        delegate: {type: boolean, description: "Whether it wants the delegated token."}
+
+    Models:
+      type: object
+      additionalProperties: {type: string}
+      description: >-
+        The default model of each use (`chat`, `reasoning`, `agent`, `embedding`, `rerank`, `stt`, `tts`, `image`…),
+        that of the compute catalog of this queve: the one that the service asks for when it does not choose another.
+    Context:
+      type: object
+      required: [via, person, project, role, seen_as, permissions, scopes, audit, models]
+      properties:
+        via: {$ref: "#/components/schemas/Via"}
+        person:
+          oneOf: [{$ref: "#/components/schemas/Person"}, {type: "null"}]
+        project:
+          oneOf: [{$ref: "#/components/schemas/Project"}, {type: "null"}]
+        project_refusal:
+          $ref: "#/components/schemas/Refusal"
+          description: If the project of the route does not exist or is not within their reach, its error, for when the route asks for it.
+        role:
+          type: ["string", "null"]
+          enum: [owner, member, null]
+          description: >-
+            Their role in the project, those of the public API: `owner` or `member`; null if they are not its member
+            (`seen_as` says it), without a person or without a project.
+        seen_as:
+          type: ["string", "null"]
+          enum: [admin, visitor, null]
+          description: >-
+            How who is not its member sees the project: `admin`, the administration; `visitor`, a person who sees it
+            without being its member (a signed link for them of a project in which they no longer are). null, a
+            member, without a person or without a project.
+        permissions: {$ref: "#/components/schemas/Permissions"}
+        scopes: {type: array, items: {type: string}, description: "The permissions of a management token."}
+        visitor: {type: string, description: "The fingerprint of who has no account (`anonymous-access@1`), never their address."}
+        audit: {$ref: "#/components/schemas/AuditContext"}
+        models: {$ref: "#/components/schemas/Models"}
+        token: {$ref: "#/components/schemas/DelegatedToken"}
+        job:
+          type: string
+          description: >-
+            Only when running a deferred call to this service (with the token of the run that queve sends): the job.
+            The SDK gives it as `ctx.deferred` and keeps with it the answer of each `Idempotency-Key`, so that a retry
+            does not repeat the effect.
+
+    Refusal:
+      type: object
+      required: [status, error]
+      properties:
+        status: {type: integer}
+        headers: {type: object, additionalProperties: {type: string}}
+        error: {$ref: "#/components/schemas/Error/properties/error"}
+
+    Refused:
+      type: object
+      required: [refusal]
+      properties:
+        refusal: {$ref: "#/components/schemas/Refusal"}
+
+    Via:
+      type: string
+      enum: [key, context, link, management, anonymous]
+      description: >-
+        How a request arrived, the same vocabulary in the whole contract (the context, its audit and the jobs): the
+        API key of a member, a context token (also the delegated one), a signed link, a management token or nobody.
+
+    AuditContext:
+      type: object
+      required: [via]
+      description: What each audit entry of this request carries; the service returns it as it is in `/audit`.
+      properties:
+        via: {$ref: "#/components/schemas/Via"}
+        client: {type: string, description: "The service or the application of the context token (`azp`)."}
+        token: {type: string, description: "The management token (its identifier), with `via: management`."}
+        token_name: {type: string}
+        origin: {type: string, description: "The origin of the management token, if it has one."}
+        actor: {type: string, description: "Who created the management token (their subject)."}
+
+    Owner:
+      type: object
+      required: [project, subject]
+      properties:
+        project: {type: string}
+        subject: {type: string, description: "The subject of the person, or \"\" for the key of the project."}
+
+    DataKeysRequest:
+      type: object
+      properties:
+        owners: {type: array, items: {$ref: "#/components/schemas/Owner"}}
+        ids: {type: array, items: {type: string}}
+
+    DataKeys:
+      type: object
+      required: [keys, gone]
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required: [id, owner, key, expires_at]
+            properties:
+              id: {type: string}
+              owner: {$ref: "#/components/schemas/Owner"}
+              key: {type: string, contentEncoding: base64, description: "AES-256 (32 bytes)."}
+              expires_at: {type: string, format: date-time, description: "Until when the process can keep it."}
+        gone: {type: array, items: {type: string}, description: "The keys asked for that no longer exist."}
+
+    EventIn:
+      type: object
+      required: [id, type, project, data]
+      properties:
+        id: {type: string, format: uuid}
+        type: {type: string}
+        project: {type: string}
+        data: {type: object}
+
+    DeletionRequest:
+      type: object
+      required: [project]
+      properties:
+        project: {type: string}
+        event: {type: string, description: "The `id` of the event `project.deleting` that it answers."}
+        check: {type: boolean}
+
+    Identity:
+      type: object
+      required: [project, subject, identity, claims]
+      properties:
+        project: {type: string}
+        subject: {type: string, description: "The subject of the person in queve."}
+        identity: {type: string, description: "The federated subject: opaque and stable per (service, project, person)."}
+        claims: {type: object, description: "What the application receives on sign-in (sub, name, preferred_username, email)."}
+        left_at: {type: ["string", "null"], format: date-time}
+
+    AuditEntry:
+      type: object
+      required: [action, target]
+      properties:
+        subject: {type: ["string", "null"], description: "The person on whose behalf it did it (their subject)."}
+        action: {type: string}
+        target: {type: string}
+        project: {type: string}
+        details: {type: object}
+        context: {$ref: "#/components/schemas/AuditContext"}

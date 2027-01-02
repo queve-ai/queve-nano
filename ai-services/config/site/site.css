@@ -1,0 +1,324 @@
+/* Style of the service: the public pages (the portal's web/landing.html, the guides and the page about
+   the name) and the base of the portal (portal.css adds its components). Served by the proxy at
+   /site/site.css. How it is made (tokens, themes, icons, colour of the projects):
+   docs/design/software-architecture.md, 2.10. The colour of action is the institution's:
+   config/branding/colors.css. */
+@import url("/branding/colors.css");
+
+/* Plus Jakarta Sans (SIL Open Font License, fonts/OFL.txt), served by queve: no request leaves it. */
+@font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* ---------- Tokens. light-dark(light, dark): the theme is that of the system, or the one chosen with
+   the button of the header (theme.js puts data-theme on <html>). ---------- */
+:root {
+  color-scheme: light dark;
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --bg: light-dark(#eef0f2, #111214);
+  --surface: light-dark(#ffffff, #1a1b1e);
+  --surface-2: light-dark(#e6e8eb, #232529);
+  --line: light-dark(#dfe2e6, #2d2f34);
+  --line-strong: light-dark(#cdd1d7, #3c3f45);
+  --track: light-dark(#e3e5e9, #2a2c31);
+  --header-bg: light-dark(#ffffff, #1a1b1e);
+  --nav-hover: light-dark(#eef0f2, #232529);
+  --ink: light-dark(#1f2333, #e3e6f1);
+  --ink-strong: light-dark(#12152a, #ffffff);
+  --muted: light-dark(#5d6479, #9aa1b9);
+  --link: var(--accent-link);
+  --on-accent: #ffffff;
+  --focus: light-dark(#1f6feb, #8ab4ff);
+
+  /* The menu: the active entry in a pill of the colour of action */
+  --nav-active-bg: light-dark(color-mix(in srgb, var(--accent) 10%, #fff), color-mix(in srgb, var(--accent) 16%, transparent));
+  --nav-active-ink: var(--accent-link);
+
+  /* States. --warn is for marks and bars; --warn-ink, for text (contrast AA on the surfaces). */
+  --ok: light-dark(#15803d, #4ade80);
+  --warn: light-dark(#d97706, #fbbf24);
+  --warn-ink: light-dark(#b45309, #fbbf24);
+  --err: light-dark(#dc2626, #f87171);
+  --queued: light-dark(#64748b, #94a3b8);
+  --later: light-dark(#4f46e5, #a5b4fc);     /* «cuando se pueda» */
+  --on-later: light-dark(#ffffff, #111214);
+
+  /* The services of AI: all in the colour of action (a page can give another one in --svc). */
+  --svc: var(--accent);
+  /* The meters of usage: neutral, never in the colour of the project. */
+  --meter: color-mix(in srgb, var(--ink) 70%, var(--muted));
+
+  --radius: 18px; --radius-sm: 12px; --ico-radius: 14px; --btn-radius: 22px; --nav-radius: 10px;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* ---------- Page ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--bg); font-family: var(--font); font-size: 1rem; line-height: 1.55;
+  -webkit-font-smoothing: antialiased; }
+a { color: var(--link); }
+h1, h2, h3 { color: var(--ink-strong); letter-spacing: -0.02em; }
+h1 { font-size: clamp(1.9rem, 3.2vw, 2.6rem); line-height: 1.1; font-weight: 800; margin: 0 0 10px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+.wrap.narrow { max-width: 860px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 12px; top: 12px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+.lead { color: var(--muted); font-size: 1.08rem; margin: 0 0 22px; max-width: 62ch; }
+.muted { color: var(--muted); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* ---------- Icons (/site/icons.svg) ---------- */
+.i { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.25em;
+  --duo: color-mix(in srgb, currentColor 20%, transparent); }
+/* The icon of a service: in the colour of action, on that colour at 13 % over the surface. */
+.svc-ico { --sz: 44px; width: var(--sz); height: var(--sz); flex: none; display: grid; place-items: center;
+  border-radius: var(--ico-radius); color: var(--svc); background: color-mix(in srgb, var(--svc) 13%, var(--surface)); }
+.svc-ico .i { width: 55%; height: 55%; }
+.svc-ico.sm { --sz: 34px; border-radius: 10px; }
+.svc-ico.lg { --sz: 52px; }
+.svc-ico.xl { --sz: 76px; border-radius: 21px; }
+
+/* ---------- Header ---------- */
+header.top { background: var(--header-bg); color: var(--ink); border-bottom: 1px solid var(--line); position: relative; z-index: 2; }
+header.top .wrap { display: flex; align-items: center; gap: 12px 28px; min-height: 68px; flex-wrap: wrap; }
+.brand { display: flex; color: var(--ink-strong); text-decoration: none; }
+/* Optical centring: the box includes the tail of the «q»; without it the glasses and the letters look high. */
+.brand .logo { height: 30px; width: 134px; translate: 0 12%; }
+header.top nav { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-right: auto; }
+header.top nav a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: var(--nav-radius);
+  color: var(--ink); text-decoration: none; font-weight: 500; font-size: 0.95rem; }
+header.top nav a .i { color: var(--muted); }
+header.top nav a:hover { background: var(--nav-hover); }
+header.top nav a[aria-current] { background: var(--nav-active-bg); color: var(--nav-active-ink); font-weight: 600; }
+header.top nav a[aria-current] .i { color: inherit; }
+.count { font-size: 0.72rem; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent); color: var(--on-accent); display: inline-grid; place-items: center; line-height: 1; }
+.user { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.8rem;
+  background: var(--accent); color: var(--on-accent); text-transform: uppercase; }
+.icon-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--nav-radius); border: 0;
+  background: none; color: var(--muted); cursor: pointer; padding: 0; font: inherit; }
+.icon-btn:hover { background: var(--nav-hover); color: var(--ink); }
+.icon-btn[hidden] { display: none; }
+form.inline { display: inline; margin: 0; }
+/* With many entries in the menu (the administration), the name gives way first; the initials stay. */
+@media (max-width: 1320px) { header.top .wrap:has(a[href="/admin/"]) { gap: 12px 20px; } header.top .wrap:has(a[href="/admin/"]) .who { display: none; } }
+@media (max-width: 860px) {
+  header.top .wrap { gap: 8px 12px; padding-block: 10px; }
+  header.top nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; margin-right: 0; }
+  .user { margin-left: auto; }
+  .who { display: none; }
+}
+
+/* ---------- Footer ---------- */
+footer.foot, body > footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; padding: 26px 0 40px; }
+body > footer a, footer.foot a { color: var(--muted); }
+.foot-mark { width: 26px; height: auto; vertical-align: -6px; margin-right: 6px; }
+
+/* ---------- Buttons ---------- */
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 600;
+  font-size: 1rem; line-height: 1.3; text-decoration: none; padding: 12px 22px; border-radius: var(--btn-radius);
+  border: 2px solid transparent; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.button.primary { background: var(--accent); color: var(--on-accent); }
+.button.primary:hover { background: var(--accent-dark); }
+.button.secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.button.secondary:hover { border-color: var(--accent); color: var(--link); }
+.button.small { padding: 7px 14px; font-size: 0.88rem; }
+.button .i { width: 1.15em; height: 1.15em; }
+header.top .button.primary, header.top .button.primary:hover { color: var(--on-accent); }
+
+/* ---------- Surfaces ---------- */
+.card, .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.card p { margin: 0; color: var(--muted); }
+a.card { color: inherit; text-decoration: none; transition: border-color .15s; }
+a.card:hover, a.card:focus-visible { border-color: color-mix(in srgb, var(--svc) 45%, var(--line)); }
+.panel-title { display: flex; align-items: center; gap: 8px; font-size: 1rem; margin: 0 0 14px; }
+.panel-title .i { color: var(--accent); }
+/* A note: a thin border, the same on the four sides, and an icon. */
+.note { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); padding: 14px 16px; color: var(--muted); margin: 24px 0 0; }
+.note > .i { color: var(--accent); margin-top: 3px; }
+.tags { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tags li { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; padding: 3px 10px; border-radius: 999px;
+  background: var(--surface-2); color: var(--muted); }
+.tags .i { width: 14px; height: 14px; }
+code { font-family: var(--font-mono); font-size: 0.86em; padding: 1px 6px; border-radius: 5px;
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); color: var(--ink-strong); }
+pre { font-family: var(--font-mono); background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); padding: 14px 16px; overflow-x: auto; font-size: 0.88rem; line-height: 1.5; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+
+/* ---------- Home page (web/landing.html) ---------- */
+/* The main band: the dark theme even when the page is light, with soft spots of the colour of action. */
+.hero { color-scheme: dark; color: var(--ink); padding: 72px 0 40px; position: relative; overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(520px 380px at 80% 28%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(420px 320px at 62% 88%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%),
+    radial-gradient(380px 300px at 98% 92%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(500px 360px at 10% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
+    var(--bg); }
+.hero-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
+.hero h1 { font-size: clamp(2rem, 3.6vw, 2.7rem); font-weight: 500; letter-spacing: -0.015em; }
+/* The logo of the institution in the same line: the capitals of its name are 47 % of the height of
+   the image and its baseline is at 86 %; at 1.65 em the letters measure 0.78 em and sit on the baseline
+   of the text. Shown only if the deployment has it (landing.html). */
+.hero .institution-logo { height: 1.65em; width: auto; margin: 0 0 0 0.12em; vertical-align: -0.23em; }
+.hero .institution-logo[hidden], .hero .institution-name[hidden] { display: none; }
+.hero .lead { font-size: 1.15rem; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+.hero-art { display: grid; place-items: center; min-height: 380px; color: var(--ink-strong); }
+.hero-art .logo-v { width: min(300px, 66%); aspect-ratio: 272 / 156; }
+/* The services, in a row of labels with their icon at the foot of the band. */
+.svc-strip { list-style: none; margin: 0; padding: 40px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.svc-strip a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 15px 8px 11px; border-radius: 999px;
+  text-decoration: none; font-size: 0.9rem; font-weight: 600; color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 65%, transparent); border: 1px solid var(--line);
+  transition: background-color .2s, border-color .2s; }
+.svc-strip a .i { width: 20px; height: 20px; color: var(--svc); }
+.svc-strip a:hover, .svc-strip a:focus-visible { border-color: var(--svc); background: color-mix(in srgb, var(--svc) 18%, var(--surface)); }
+.pillars { padding: 30px 0 0; }
+.pillars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.pillar { display: flex; gap: 14px; align-items: center; padding: 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.pillar > .i { width: 30px; height: 30px; color: var(--accent); }
+.pillar strong { display: block; color: var(--ink-strong); }
+.pillar span { color: var(--muted); font-size: 0.93rem; }
+.band { padding: 44px 0; }
+.band.alt { background: var(--surface-2); }
+.band h2, .section-title { font-size: 1.25rem; font-weight: 700; margin: 0 0 16px; }
+.band h2 + p { margin: -6px 0 16px; color: var(--muted); max-width: 75ch; }
+.cards-heading { font-size: 1rem; font-weight: 700; color: var(--muted); margin: 24px 0 12px; }
+.cards-heading:first-of-type { margin-top: 0; }
+.cards-heading + p { margin: -6px 0 12px; color: var(--muted); }
+.svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.svc { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: var(--radius); background: var(--surface);
+  border: 1px solid var(--line); text-decoration: none; color: inherit; transition: border-color .15s; }
+.svc:hover, .svc:focus-visible { border-color: color-mix(in srgb, var(--svc) 45%, var(--line)); }
+.svc-body strong { display: block; font-size: 1.05rem; margin-bottom: 2px; color: var(--ink-strong); }
+.svc-body span { color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.cards.pairs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+@media (min-width: 760px) { .cards.pairs { grid-template-columns: 1fr 1fr; } }
+.cards .card h3 { display: flex; align-items: center; gap: 10px; }
+.cards .card h3 .i { color: var(--accent); width: 22px; height: 22px; }
+.step-cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.step-cards li { position: relative; padding: 22px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 6px; }
+.step-cards li > .i { width: 30px; height: 30px; color: var(--accent); }
+.step-cards strong { color: var(--ink-strong); }
+.step-cards li > span:last-child { color: var(--muted); font-size: 0.93rem; }
+.step-n { position: absolute; right: 18px; top: 12px; font-size: 2.4rem; font-weight: 700; color: var(--line); line-height: 1; }
+.why { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+.why img { width: 100%; height: auto; display: block; border-radius: var(--radius); }
+.why p { margin: 0 0 12px; }
+@media (max-width: 980px) { .hero-grid { grid-template-columns: 1fr; } .hero-art { display: none; } }
+@media (max-width: 760px) {
+  .wrap { padding: 0 16px; }
+  .pillars-grid, .step-cards { grid-template-columns: 1fr; }
+  .why { grid-template-columns: 1fr; gap: 16px; }
+  .hero { padding-top: 40px; }
+}
+
+/* ---------- Documents: guides and the page about the name ---------- */
+main.doc { padding: 28px 0 56px; font-size: 1.02rem; line-height: 1.68; }
+main.doc h1 { margin: 0.2em 0 0.6em; }
+main.doc h2 { font-size: 1.5rem; line-height: 1.25; margin: 1.7em 0 0.55em; clear: both; }
+main.doc h3 { font-size: 1.1rem; margin: 1.6em 0 0.5em; }
+main.doc strong { color: var(--ink-strong); font-weight: 650; }
+main.doc a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+main.doc li { margin: 0.35em 0; }
+main.doc li::marker { color: var(--accent); }
+main.doc img { max-width: 100%; height: auto; border-radius: var(--radius-sm); float: right; margin: 0.3em 0 1em 1.5em; }
+/* The code of each screenshot (scripts/build-guides.py): only for whoever reviews the guide (#capturas). */
+main.doc .shot-code { display: none; }
+.show-shot-codes main.doc .shot-code { display: block; clear: both; margin: -0.6em 0 1em; font-size: 0.8rem; color: var(--muted); }
+/* Screenshots of the guides (scripts/media/record.py): a block of their own, with a frame. */
+main.doc img[src*="/guias/"] { float: none; display: block; margin: 0.8em 0 1.4em; max-width: 100%; border: 1px solid var(--line); }
+/* Diagrams (docs/img/*.svg): the whole width, without frame, on white in both themes. */
+main.doc img[src$=".svg"] { float: none; display: block; width: 100%; max-width: 100%; margin: 1em 0 1.4em; border-radius: 0; }
+main.doc hr { clear: both; border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+main.doc table { border-collapse: collapse; width: 100%; margin: 1.2em 0 1.4em; display: block; overflow-x: auto; font-size: 0.92rem; line-height: 1.5; }
+main.doc th, main.doc td { text-align: left; padding: 10px 14px; border: 1px solid var(--line); vertical-align: top; }
+main.doc th { background: var(--surface-2); font-weight: 600; }
+main.doc td { background: var(--surface); }
+.docs-more { margin: 24px 0 0; color: var(--muted); }
+main.doc .card h3 { margin-top: 0; }
+
+/* The documentation (scripts/build-guides.py), «lateral»: the header and the footer the whole width; the
+   menu of the guides in a grey column against the left edge, from top to bottom, with the active one on the
+   surface; the text on the surface, centred, up to 900 px, with its sections numbered in circles; «En
+   this page» on the right, fixed, with the current one in the colour of action and without a line. */
+body.docs { background: var(--surface); }
+body.docs header.top .wrap, body.docs > footer .wrap { max-width: none; }
+.docs-layout { display: grid; grid-template-columns: 256px minmax(0, 1fr) 236px; align-items: stretch; }
+.docs-nav { background: var(--surface-2); border-right: 1px solid var(--line); padding: 24px 14px 48px; font-size: 0.92rem; }
+.docs-nav ul { list-style: none; margin: 0; padding: 0; }
+.docs-nav a { display: flex; align-items: center; gap: 9px; padding: 6px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+.docs-nav a .i { width: 18px; height: 18px; color: var(--muted); }
+.docs-nav a:hover { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.docs-nav a[aria-current] { background: var(--surface); color: var(--ink-strong); font-weight: 600; }
+.docs-nav a[aria-current] .i { color: var(--accent); }
+.docs-home { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; color: var(--muted) !important; margin-bottom: 6px; }
+.docs-nav-tree > ul > li { margin: 1px 0; }
+.docs-nav-tree > ul > li.open > a { font-weight: 600; }
+.docs-pages { margin: 2px 0 8px 14px !important; }
+.docs-pages a .i { color: var(--svc); }
+.docs-nav-button { display: none; }
+.docs-layout main.doc { padding: 30px 48px 56px; max-width: 900px; width: 100%; justify-self: center; }
+.docs main.doc h1 { margin: 0.1em 0 0.5em; }
+.doc-hero { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
+.doc-hero h1 { margin: 0 !important; }
+main.doc .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--muted); margin-bottom: 14px; }
+main.doc .crumbs a { text-decoration: none; }
+main.doc h2 { display: flex; align-items: center; gap: 12px; scroll-margin-top: 20px; }
+main.doc h2 .n { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 0.95rem;
+  color: var(--accent-link); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+main.doc h3 { scroll-margin-top: 20px; }
+main.doc table { border-radius: var(--radius-sm); border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); }
+main.doc th, main.doc td { border: 0; border-bottom: 1px solid var(--line); }
+main.doc tr:last-child td { border-bottom: 0; }
+main.doc pre, main.doc code { background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
+/* Notes and quoted messages: a thin border, the same on the four sides. */
+main.doc blockquote { margin: 1.4em 0; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--later) 30%, var(--line));
+  border-radius: var(--radius-sm); background: color-mix(in srgb, var(--later) 6%, var(--surface)); }
+main.doc blockquote p { margin: 0 0 0.5em; }
+main.doc blockquote p:last-child { margin: 0; }
+.docs-toc { align-self: start; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 30px 24px 24px 0; font-size: 0.9rem; }
+.docs-toc-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.docs-toc a { display: block; padding: 5px 0; color: var(--muted); text-decoration: none; line-height: 1.4; }
+.docs-toc a:hover { color: var(--ink); }
+.docs-toc a.active { color: var(--link); font-weight: 600; }
+/* «Anterior» and «Siguiente» at the end of each page of the documentation. */
+.docs-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 2.2em 0 0; padding-top: 1.2em; border-top: 1px solid var(--line); clear: both; }
+.docs-pager a { display: block; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  color: var(--ink); text-decoration: none; font-weight: 600; line-height: 1.35; }
+.docs-pager a:hover, .docs-pager a:focus-visible { border-color: var(--accent); }
+.docs-pager a span { display: block; font-size: 0.8rem; font-weight: 400; color: var(--muted); margin-bottom: 2px; }
+.docs-pager a.next { text-align: right; grid-column: 2; }
+@media (max-width: 600px) { .docs-pager { grid-template-columns: 1fr; } .docs-pager a.next { grid-column: 1; } .docs-pager > span { display: none; } }
+@media (max-width: 1180px) { .docs-layout { grid-template-columns: 236px minmax(0, 1fr); } .docs-toc { display: none; } }
+@media (max-width: 860px) {
+  .docs-layout { grid-template-columns: minmax(0, 1fr); }
+  .docs-nav { border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 16px 0; }
+  .docs-layout main.doc { padding: 24px 16px 40px; }
+  .js .docs-nav-button { display: block; width: 100%; text-align: left; font: inherit; font-weight: 600; padding: 10px 14px;
+    margin-bottom: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); cursor: pointer; }
+  .js .docs-nav-button::after { content: " ▾"; }
+  .js .docs-nav:not(.open) .docs-nav-tree { display: none; }
+  .docs-nav-tree { padding-bottom: 12px; }
+}
+@media (max-width: 600px) {
+  main.doc img { float: none; display: block; margin: 0.5em auto 1em; max-width: 70%; }
+}

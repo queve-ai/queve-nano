@@ -73,6 +73,8 @@ In that page, you can also:
 You can also use the models **without programming**, in a [web chat](chat.md): you sign in with the same account, choose a model and write. It does not need a key, and what you ask is
 paid by your personal project.
 
+If the administrator has installed them, each project also has more [AI services](ai-services.md): experts that answer from documents, notebooks to study, transcription, images and others.
+
 ## Lend your GPU
 
 If you have a computer with Linux and a GPU, you can [share it with the other users](lend-your-gpu.md), with any of the three editions. You agree on it with the administrator, your own programs go first, and

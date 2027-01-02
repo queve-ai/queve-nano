@@ -1,0 +1,356 @@
+# The AI services beside a queve-nano (docs/design/platform-adapter.md, 6). It is published only on
+# this machine: the proxy of HTTPS that people reach goes before it.
+#   docker compose --env-file ~/.config/queve-services.env -f platform-adapter/container/compose.yaml up -d --build --wait
+# With COMPOSE_PROFILES=chat in those settings, also LibreChat, its database and the proxy that goes before both: then the proxy of
+# HTTPS goes to that one (CHAT_PORT), not to SERVICES_PORT.
+name: queve-services
+
+x-logging: &logging { driver: local }
+
+services:
+  services: &services
+    image: queve/services-container:0.1.0
+    build:
+      context: ../..
+      dockerfile: platform-adapter/container/Dockerfile
+      args: {SERVICES: "${SERVICES_IN_IMAGE:-summary_now,summary_page,summary_queue,hello}"}
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # What the services declare in their manifests ([[setting]], and the FEATURE_… of their functions), if something is changed.
+    env_file: [{path: "${SERVICES_SETTINGS:-/dev/null}"}]
+    environment:
+      # Those of env.example that are given; without the others, their value by default.
+      - SERVICES_URL
+      - SERVICES_TITLE
+      - QUEVE_LANGUAGE
+      - SERVICES_KEYS_URL
+      - SERVICES_PLATFORM_URL
+      - SERVICES_PLATFORM_PROJECT_URL
+      - SERVICES_PERIOD
+      - QUEVE_SERVICES=${QUEVE_SERVICES:-${SERVICES_IN_IMAGE:-summary_now,summary_page,summary_queue,hello}}
+      - SERVICES_JOBS_REQUESTS
+      - SERVICES_FILES_DAYS
+      - SERVICES_FILE_MB
+      - SERVICES_ROOM_MB
+      - SERVICES_EXECUTORS
+      - SERVICES_TOOLS
+      - SERVICES_INTERNAL_URL=${SERVICES_INTERNAL_URL:-http://services:8000}
+      - SERVICES_VOICES
+      - SERVICES_VIDEO_IMAGE
+      - SERVICES_MODEL_OPTIONS
+      - SERVICES_MARKING
+      - ADAPTER_BATCHES_URL
+      - ADAPTER_SERVICE_TOKEN
+      - ADAPTER_OPENAI_URL
+      - ADAPTER_OPENAI_KEY
+      - ADAPTER_MODELS
+      - ADAPTER_REASONING
+      - ADAPTER_SECRET
+      - ADAPTER_SOURCE
+      - ADAPTER_APPLICATIONS_URL
+      - ADAPTER_KEYCLOAK_URL
+      - ADAPTER_KEYCLOAK_PUBLIC_URL
+      - ADAPTER_KEYCLOAK_REALM
+      - ADAPTER_KEYCLOAK_CLIENT
+      - ADAPTER_KEYCLOAK_SECRET
+      - ADAPTER_PERSON_KEY
+      - ADAPTER_PERSON
+      - ADAPTER_PERSON_NAME
+      - ADAPTER_PERSON_EMAIL
+      - ADAPTER_PROJECT
+      - ADAPTER_PROJECT_NAME
+      - ADAPTER_CONFIDENTIAL
+      - SERVICE_DATABASE_URL
+      # Those of the chat (profile chat).
+      - CONNECTOR_DOMAINS
+      - CHAT_RETENTION_DAYS
+      - CHAT_JWT_SECRET
+      - CHAT_JWT_REFRESH_SECRET
+      - CHAT_CREDS_KEY
+      - CHAT_CREDS_IV
+      - CHAT_OIDC_SECRET
+      - CHAT_OIDC_SESSION_SECRET
+      - CHAT_GATEWAY_KEY
+      # With an address that has its user, there is no password apart.
+      - CHAT_MONGO_URI=${CHAT_MONGO_URI:-mongodb://mongodb:27017/LibreChat}
+      - CHAT_DB_PASSWORD
+      - MONGODB_ROOT_PASSWORD
+      - CHAT_INTERNAL_URL=http://librechat:3080
+      - SERVICES_INSIDE_URL=https://proxy:8443
+      - FEATURE_WEB_SEARCH=false
+    ports: ["127.0.0.1:${SERVICES_PORT:-8091}:8000"]
+    networks:
+      platform:
+      database:
+      tools:
+      # «door» is the name by which LibreChat asks the models, as in queve.
+      chat: {aliases: [door]}
+    volumes: [data:/data]
+    depends_on:
+      database: {condition: service_healthy, required: false}
+      # The tasks of the chat go to its database.
+      mongodb-init: {condition: service_completed_successfully, required: false}
+    # What the models are answering when it is stopped is waited for: it is already being paid (jobs/runner.py).
+    stop_grace_period: 45s
+
+  # The executors of the steps that are not a model: the same images as in queve, only with a service that orders their steps. Each one
+  # with its profile (COMPOSE_PROFILES) and its address in SERVICES_EXECUTORS. They reach the files of a part, and nothing else, with a
+  # token that the container gives them for it.
+  exec-media:
+    profiles: ["exec-media"]
+    build:
+      context: ../../worker
+      additional_contexts:
+        common: ../../packages/queve-common
+        media: ../../services/media/executor
+        speech: ../../gpu-services/speech/executor
+      target: exec-media
+    image: queve/exec-media:0.1.0
+    restart: unless-stopped
+    environment: &marking
+      WORK_DIR: /work
+      QUEVE_LANGUAGE: ${QUEVE_LANGUAGE:-}
+      # The marks of what is generated with AI (docs/design/content-marking.md): with SERVICES_MARKING and a signer; nobody outside is asked
+      # for the time of a signature.
+      CONTENT_MARKING_ENABLED: ${SERVICES_MARKING:-false}
+      CONTENT_SIGNING_CHAIN: ${CONTENT_SIGNING_CHAIN:-}
+      CONTENT_SIGNING_KEY: ${CONTENT_SIGNING_KEY:-}
+      CONTENT_WATERMARK_ENABLED: ${CONTENT_WATERMARK_ENABLED:-true}
+    networks: [platform]
+    volumes: [exec-media-work:/work]
+    healthcheck: &executor-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/steps', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 30
+
+  # Only with SERVICES_MARKING: it marks the images and the voices that a model answers to a request (content.mark). The clips and the music
+  # are asked by the container itself.
+  exec-calls:
+    profiles: ["exec-calls"]
+    build:
+      context: ../../worker
+      additional_contexts:
+        common: ../../packages/queve-common
+        video: ../../gpu-services/video/executor
+        music: ../../gpu-services/music/executor
+      target: exec-calls
+    image: queve/exec-calls:0.1.0
+    restart: unless-stopped
+    environment: *marking
+    networks: [platform]
+    volumes: [exec-calls-work:/work]
+    healthcheck: *executor-health
+
+  exec-documents:
+    profiles: ["exec-documents"]
+    build:
+      context: ../../worker
+      additional_contexts:
+        common: ../../packages/queve-common
+        documents: ../../services/documents/executor
+        conversion: ../../gpu-services/conversion/executor
+      target: exec-documents
+    image: queve/exec-documents:0.1.0
+    restart: unless-stopped
+    environment: {WORK_DIR: /work, QUEVE_LANGUAGE: "${QUEVE_LANGUAGE:-}"}
+    networks: [platform, tools]
+    volumes: [exec-documents-work:/work]
+    healthcheck: *executor-health
+
+  # The tools of the steps of the documents, those of queve (gpu-services/conversion/compose.yaml, which says what each one does and
+  # its limits of memory), each one with its profile and its name in SERVICES_TOOLS. On a network without a way out: they convert files
+  # of people. docling, what reads PDF, Word, PowerPoint, Excel and HTML: without it, only texts.
+  docling:
+    extends: {file: ../../gpu-services/conversion/compose.yaml, service: docling}
+    profiles: !override [docling]
+    networks: [tools]
+  # The model of its formulas, once (0.6 GB): it sees no file of anybody, and it is the only one with a way out. Then it ends.
+  docling-models:
+    extends: {file: ../../gpu-services/conversion/compose.yaml, service: docling-models}
+    profiles: !override [docling]
+    networks: [downloads]
+  # Gotenberg, the PDF of a Word or of a text in the viewer: without it, the viewer shows their text.
+  pdf-render:
+    extends: {file: ../../gpu-services/conversion/compose.yaml, service: pdf-render}
+    profiles: [pdf-render]
+    networks: [tools]
+  # GROBID, the references of the articles in «Documentos»: without it, a batch says that it does not have them.
+  grobid:
+    extends: {file: ../../gpu-services/conversion/compose.yaml, service: grobid}
+    profiles: !override [grobid]
+    networks: [tools]
+
+  # Only for the services that need it (the profile `database`): the documents, for the vectors of their search. The image is that
+  # of queve (compose.yaml of the root).
+  database:
+    image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    profiles: [database]
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${SERVICES_DATABASE_PASSWORD:-}
+    networks: [database]
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./database.sh:/docker-entrypoint-initdb.d/10-services.sh:ro
+    healthcheck:
+      # By TCP: while it is being made, it only listens on its socket.
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U services -d services"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # The chat: LibreChat, as in queve (compose.yaml of the root), with its database. Not in the network of queve-nano, which has a
+  # «chat» of its own.
+  chat-setup:
+    <<: *services
+    profiles: [chat]
+    command: [python, -m, services_container.chat_setup, write, /chat]
+    restart: "no"
+    ports: []
+    networks: [chat]
+    healthcheck: {disable: true}
+    volumes: [chat-config:/chat]
+
+  # Only without one that already exists (CHAT_MONGO_URI), such as the FerretDB of queve-nano: the profile `mongodb`.
+  mongodb:
+    profiles: [mongodb]
+    image: mongo:8.0.40@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
+    restart: unless-stopped
+    logging: *logging
+    # With less memory for what it has read: by default, half of that of the machine.
+    command: [mongod, --auth, --quiet, --wiredTigerCacheSizeGB, "0.25"]
+    networks: [chat]
+    volumes: [chat-database:/data/db]
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  mongodb-init:
+    profiles: [mongodb]
+    image: mongo:8.0.40@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
+    restart: "no"
+    network_mode: service:mongodb
+    environment: [MONGODB_ROOT_PASSWORD, CHAT_DB_PASSWORD]
+    volumes: ["../../config/mongodb/init.js:/init.js:ro"]
+    entrypoint: [mongosh, --quiet, --file, /init.js]
+    depends_on:
+      mongodb: {condition: service_healthy}
+
+  librechat:
+    profiles: [chat]
+    image: queve/chat:v0.8.9
+    build: ../../docker/chat
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3080"
+      NODE_ENV: production
+      APP_TITLE: ${SERVICES_TITLE:-AI services}
+      MONGO_URI: ${CHAT_MONGO_URI:-mongodb://librechat:${CHAT_DB_PASSWORD:-}@mongodb:27017/LibreChat}
+      SCHEDULES_SINGLE_PROCESS: "true"
+      DOMAIN_CLIENT: ${SERVICES_URL}/chat
+      DOMAIN_SERVER: ${SERVICES_URL}/chat
+      NO_INDEX: "true"
+      SEARCH: "false"
+      CREDS_KEY: ${CHAT_CREDS_KEY:-}
+      CREDS_IV: ${CHAT_CREDS_IV:-}
+      JWT_SECRET: ${CHAT_JWT_SECRET:-}
+      JWT_REFRESH_SECRET: ${CHAT_JWT_REFRESH_SECRET:-}
+      ALLOW_EMAIL_LOGIN: "false"
+      ALLOW_REGISTRATION: "false"
+      ALLOW_SOCIAL_LOGIN: "true"
+      ALLOW_SOCIAL_REGISTRATION: "true"
+      ALLOW_PASSWORD_RESET: "false"
+      OPENID_CLIENT_ID: chat
+      OPENID_CLIENT_SECRET: ${CHAT_OIDC_SECRET:-}
+      # The whole address, because the issuer has the public one: from inside, only this one is sure to be reached.
+      OPENID_ISSUER: https://proxy:8443/oauth/chat/.well-known/openid-configuration
+      OPENID_NAME_CLAIM: name
+      OPENID_SESSION_SECRET: ${CHAT_OIDC_SESSION_SECRET:-}
+      OPENID_SCOPE: openid profile email
+      OPENID_CALLBACK_URL: /oauth/openid/callback
+      OPENID_USE_PKCE: "true"
+      GATEWAY_API_KEY: ${CHAT_GATEWAY_KEY:-}
+      NODE_EXTRA_CA_CERTS: /chat/cert.pem
+      DEBUG_LOGGING: "false"
+      LOG_TO_FILE: "false"
+      CUSTOM_FOOTER: "${SERVICES_TITLE:-AI services} · [${CHAT_BACK:-Back to the project}](../../)"
+      TRUST_PROXY: "2"
+      LOGIN_MAX: "300"
+      ALLOW_SHARED_LINKS: "false"
+      SESSION_EXPIRY: 1000 * 60 * 5
+      # What chat-setup writes its configuration with: a change here makes it again.
+      CONFIGURED_WITH: "${ADAPTER_MODELS} ${CONNECTOR_DOMAINS:-} ${CHAT_RETENTION_DAYS:-} ${QUEVE_SERVICES:-${SERVICES_IN_IMAGE:-}}"
+      CONFIG_PATH: /chat/librechat.yaml
+    networks:
+      # The name that it has in the routes of the manifest of the chat; only in this network.
+      chat: {aliases: [chat]}
+      # Where its database can be (CHAT_MONGO_URI).
+      platform:
+    volumes:
+      - chat-config:/chat:ro
+      - chat-uploads:/app/uploads
+      - chat-images:/app/client/public/images
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3080/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 180s
+      start_interval: 2s
+    depends_on:
+      chat-setup: {condition: service_completed_successfully}
+      mongodb-init: {condition: service_completed_successfully, required: false}
+      # It asks for its provider when it starts.
+      proxy: {condition: service_started}
+      services: {condition: service_healthy}
+
+  proxy:
+    profiles: [chat]
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    logging: *logging
+    command: [caddy, run, --config, /chat/Caddyfile, --adapter, caddyfile]
+    read_only: true
+    tmpfs: [/config, /data]
+    environment:
+      CONFIGURED_WITH: ${SERVICES_URL}
+    ports: ["127.0.0.1:${CHAT_PORT:-8092}:8080"]
+    networks: [chat]
+    volumes: ["chat-config:/chat:ro"]
+    depends_on:
+      chat-setup: {condition: service_completed_successfully}
+      services: {condition: service_healthy}
+
+networks:
+  chat:
+  # That of queve-nano, which already exists.
+  platform:
+    name: ${SERVICES_NETWORK:-queve-nano_default}
+    external: true
+  # Of the container, the executor of the documents and its tools.
+  tools:
+    internal: true
+  # Of docling-models alone, with a way out.
+  downloads:
+  # Of the container and its database alone.
+  database:
+    internal: true
+
+volumes:
+  exec-media-work:
+  exec-calls-work:
+  exec-documents-work:
+  docling-models:
+  data:
+  database:
+  chat-config:
+  chat-database:
+  chat-uploads:
+  chat-images:

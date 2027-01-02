@@ -1,0 +1,24 @@
+{
+  "realm": "nano",
+  "clients": [
+    {
+      "clientId": "services",
+      "name": "Servicios IA",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "$(env:SERVICES_CLIENT_SECRET)",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": ["basic", "profile", "email"],
+      "redirectUris": ["$(env:SERVICES_URL)/sign-in/callback/"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "$(env:SERVICES_URL)/"
+      }
+    }
+  ]
+}

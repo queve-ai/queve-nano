@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from nano_batches.batch_file import parse
+from nano_batches.batch_file import ENDPOINTS, TYPES, parse
 
 ENDPOINT = "/v1/chat/completions"
 
@@ -52,3 +52,7 @@ def test_rejects_the_whole_file(content, code):
     requests, errors = parse(content, ENDPOINT, 10)
     assert requests == []
     assert [error["code"] for error in errors] == [code]
+
+
+def test_each_address_has_its_types():
+    assert set(TYPES) == set(ENDPOINTS)

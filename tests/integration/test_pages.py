@@ -1,5 +1,6 @@
 """The own pages, used by one person."""
 
+import hashlib
 import re
 import time
 from collections.abc import Callable
@@ -7,8 +8,8 @@ from collections.abc import Callable
 import httpx2
 
 from .browser import Browser
-from .conftest import Keycloak, Stack, chat
-from .test_projects import places
+from .conftest import MODEL, Keycloak, Stack, chat
+from .test_projects import places, query
 
 
 def enter(stack: Stack, username: str) -> Browser:
@@ -72,10 +73,10 @@ def test_an_owner_deletes_their_project(
 
         # Only an owner, from these pages, and who writes its name.
         for person in (bob, alice):
-            allowed = 404 if person is bob else 200
+            allowed = 403 if person is bob else 200
             assert person.http.get(f"{path}/delete").status_code == allowed
         good = {"name": "Old lab"}
-        assert bob.http.post(f"{path}/delete", data=good, headers=origin).status_code == 404
+        assert bob.http.post(f"{path}/delete", data=good, headers=origin).status_code == 403
         assert alice.http.post(f"{path}/delete", data=good).status_code == 403
         answer = alice.http.post(f"{path}/delete", data={"name": name}, headers=origin)
         assert answer.status_code == 422
@@ -178,10 +179,12 @@ def test_keys(stack: Stack, admin: httpx2.Client, public: httpx2.Client) -> None
 def stops(public: httpx2.Client, secret: str) -> bool:
     """The spend is recorded after each answer, so the next request can still pass. And if Redis
     has just failed, as in `test_limits.py`, LiteLLM takes some seconds to count it again."""
-    deadline = time.monotonic() + 30
-    while time.monotonic() < deadline:
+    start = time.monotonic()
+    while (waited := time.monotonic() - start) < 100:
         if chat(public, secret, "Hello").status_code == 422:
-            return True
+            # Too late is a fault too. How much says which memory of LiteLLM it was.
+            print(f"The limit has counted after {waited:.0f} seconds")
+            return waited < 30
         time.sleep(0.5)
     return False
 
@@ -210,7 +213,9 @@ def test_members(
 
         # A member who is not an owner can neither see nor change the others.
         for path in ("/members", f"/members/{bob_id}"):
-            assert bob.http.get(project + path).status_code == 404
+            denied = bob.http.get(project + path, headers={"Accept-Language": "en"})
+            assert denied.status_code == 403
+            assert "Only the owners of the project can do this" in denied.text
         assert "/members" not in bob.http.get(project).text
         forms = {"/members": {"emails": new, **editor}, "/cancel": {"email": new}}
         forms |= {
@@ -219,7 +224,7 @@ def test_members(
             f"/members/{bob_id}/remove": {},
         }
         for path, form in forms.items():
-            assert post(bob, path, **form) == 404
+            assert post(bob, path, **form) == 403
             assert alice.http.post(project + path, data=form).status_code == 403  # another site
 
         # The limit of Bob stops his keys, and not the ones of Alice.
@@ -273,7 +278,10 @@ def test_consumers(
         assert "New key" not in bob.http.get(project, headers=origin).text
         assert post(bob, "/keys", **key).status_code == 404
 
-        assert post(alice, "/consumers", limit="0.0000001", have_keys="yes").status_code == 303
+        assert (
+            post(alice, "/consumers", limit="0.0000001", have_keys="yes", models="chat").status_code
+            == 303
+        )
         secret = post(bob, "/keys", **key).text.partition('id="secret">')[2].partition("<")[0]
         assert stops(public, secret)
         # One of them can have another limit, and then the one of all does not change it.
@@ -282,7 +290,9 @@ def test_consumers(
         own = {"Authorization": f"Bearer {secret}"}
         found = public.get("/api/queve/v1/key", headers=own).json()["data"]
         assert (found["project"]["role"], found["limit"]) == ("consumer", 3)
-        assert post(alice, "/consumers", limit="0", have_keys="yes").status_code == 303
+        assert (
+            post(alice, "/consumers", limit="0", have_keys="yes", models="chat").status_code == 303
+        )
         assert chat(public, secret, "Hello").status_code == 200
 
         # Without keys for the consumers, the ones that they have end.
@@ -307,3 +317,97 @@ def test_invitation(stack: Stack, keycloak: Keycloak, name: str, nano: Callable[
     nano("people", "check")
     joined = places(stack, name)
     assert {people[person] for person in people if person in joined} == {early}
+
+
+def test_the_models_of_the_keys_of_the_consumers(
+    stack: Stack, admin: httpx2.Client, public: httpx2.Client, nano: Callable[..., str], name: str
+) -> None:
+    nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+    nano("projects", "role", name, "bob@example.org", "consumer")
+    path, origin = f"/portal/projects/{name}", {"Origin": stack.base_url}
+    with enter(stack, "alice") as alice, enter(stack, "bob") as bob:
+
+        def let(*models: str) -> None:
+            chosen = {"have_keys": "yes", "models": list(models), "limit": ""}
+            alice.http.post(f"{path}/consumers", data=chosen, headers=origin)
+
+        let("speech")
+        page = bob.http.post(f"{path}/keys", data={"name": "mine", "days": "30"}, headers=origin)
+        key = page.text[page.text.index("sk-") :].partition("<")[0]
+        rejected = chat(public, key, "Hello")
+        assert rejected.status_code == 403
+        assert "do not let this key use the models of the type chat" in rejected.text
+        mine = {"Authorization": f"Bearer {key}"}
+        assert public.get("/api/queve/v1/models", headers=mine).json()["data"] == []
+
+        # It counts for the keys that they already have.
+        let("speech", "chat")
+        assert chat(public, key, "Hello").status_code == 200
+        assert public.get("/api/queve/v1/models", headers=mine).json()["data"]
+        let("speech")
+        assert chat(public, key, "Hello").status_code == 403
+
+        # Once in the project, and not in each key. The ones from before 0.13 do not say whose they
+        # are until the first check of the people.
+        token = hashlib.sha256(key.encode()).hexdigest()
+        info = admin.get("/key/info", params={"key": token}).json()["info"]
+        assert info["metadata"]["consumer"]
+        admin.post("/key/update", json={"key": token, "metadata": {"name": "mine"}})
+        query(stack, f"UPDATE consumers SET marked = false WHERE project = '{name}'")  # noqa: S608
+        assert chat(public, key, "Hello").status_code == 200
+        nano("people", "check")
+        assert chat(public, key, "Hello").status_code == 403
+
+        # What a service asks for the person is not limited, and only the services can say it.
+        body = {"model": MODEL, "messages": [{"role": "user", "content": "Hello"}]}
+        for token, status in ((stack.secrets["NANO_SERVICE_TOKEN"], 200), ("invented", 403)):
+            asked = public.post(
+                "/api/openai/v1/chat/completions",
+                json=body,
+                headers={**mine, "x-nano-service": token},
+            )
+            assert asked.status_code == status
+
+        # Who becomes an editor keeps the key, now without that limit.
+        bob_id = personal(bob).rpartition("personal-")[2]
+        alice.http.post(f"{path}/members/{bob_id}", data={"role": "editor"}, headers=origin)
+        assert chat(public, key, "Hello").status_code == 200
+
+
+def test_a_key_of_the_project(
+    stack: Stack, admin: httpx2.Client, public: httpx2.Client, nano: Callable[..., str], name: str
+) -> None:
+    """For a program that works by itself: it is of nobody, and its owners manage it."""
+    nano("projects", "create", name, "--budget", "20", "--owner", "alice@example.org")
+    nano("projects", "role", name, "bob@example.org", "editor")
+    path, origin = f"/portal/projects/{name}", {"Origin": stack.base_url, "Accept-Language": "en"}
+    form = {"name": "Nightly job", "days": "30", "limit": "0.0000001"}
+    with enter(stack, "alice") as alice, enter(stack, "bob") as bob:
+        assert bob.http.post(f"{path}/project-keys", data=form, headers=origin).status_code == 403
+        page = alice.http.post(f"{path}/project-keys", data=form, headers=origin).text
+        secret = page.partition('id="secret">')[2].partition("<")[0]
+        about = public.get(
+            "/api/queve/v1/key", headers={"Authorization": f"Bearer {secret}"}
+        ).json()["data"]  # fmt: skip
+        assert (about["person"], about["project"]["id"]) == (None, name)
+        assert stops(public, secret)
+
+        # The other owners see it, and the ones that an administrator created, and nobody else.
+        body = {"team_id": name, "key_alias": f"old-{name}"}
+        admin.post("/key/generate", json=body).raise_for_status()
+        page = alice.http.get(path, headers=origin).text
+        assert "Nightly job" in page
+        assert f"old-{name}" in page
+        assert "alice@example.org" in page
+        assert "Nightly job" not in bob.http.get(path, headers=origin).text
+
+        token = re.findall(rf"{path}/keys/(\w+)", page)
+        assert len(token) == 2
+        for each in token:
+            denied = bob.http.post(f"{path}/keys/{each}", headers=origin)
+            assert denied.status_code == 403
+        # Another owner also revokes what she created.
+        nano("projects", "role", name, "bob@example.org", "owner")
+        for who, each in zip((bob, alice), token, strict=True):
+            assert who.http.post(f"{path}/keys/{each}", headers=origin).status_code == 303
+        assert chat(public, secret, "Hello").status_code == 401

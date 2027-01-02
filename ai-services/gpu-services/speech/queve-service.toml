@@ -1,0 +1,67 @@
+# The GPU service «speech» (docs/design/speech-and-images.md): Speaches, an image from outside, which serves the
+# transcription (faster-whisper) and the speech (Kokoro) behind the routes of OpenAI. One module for the engine, not
+# one per capacity: both go in the same container, process, GPU, port and key, and a change of Speaches changes both.
+# Its two aliases of the gateway (stt and tts), their prices and their queues are in its part of the catalog of compute
+# (compute.yaml). In the deferred mode, its executor (transcription.run, speech.run) asks the server of the slot; the
+# cut of the audio in its silences (transcription.split) is of the service media (services/media/executor) and the join of
+# the pieces of speech (speech.merge), of the platform (worker/executors/audio), both with ffmpeg
+# (independent-services.md, 9, decision 10 of the study).
+# Developed alone with scripts/gpu-service-dev.sh (docs/service-development-guide.md, 12); in queve, the Compose file
+# of each machine includes its files (in cpu, compose.cpu.yaml, its double; on Example, compose.yaml and
+# compose.example.org).
+# Without a feature of its own: the chat uses it, and the jobs of transcription and speech have theirs
+# (FEATURE_JOBS_TRANSCRIPTION, FEATURE_JOBS_SPEECH, of services/media/queve-service.toml).
+
+level = "gpu"
+name = "Speech"
+description = "Transcription (Whisper) and voice (Kokoro) with Speaches, compatible with the OpenAI API."
+
+[gpu]
+# Its Compose service, its port in the container and the variable of its key (Speaches asks for it on every route,
+# /health included). In queve the key is that of the model servers (MODEL_SERVERS_KEY, the default of SPEECH_API_KEY
+# in its compose.yaml); the tool makes a new one.
+service = "speech"
+port = 8000
+key = "SPEECH_API_KEY"
+# Compatible with OpenAI: the routes that it serves, with its version; the subset of them that queve uses, in
+# api.yaml (whose info.version is the same).
+api = "openai:audio/transcriptions,audio/speech@1"
+# Its image (image/Dockerfile): the targets of the real engine, CUDA 12 for Example (sm_70) and with CTranslate2 4.9.1
+# for the classrooms (sm_120), and the simulated one, the same Speaches on the CPU (cpu: the contract without a GPU).
+# Every one from outside, by its digest, with a module of queve for the Spanish of its voice (image/queve_spanish.py). The cpu environment runs its stage double (queve_common.model_doubles: its
+# text said as tones that its transcription reads back; software-architecture.md, 2.17).
+image = { build = "image", targets = ["cuda", "blackwell"], fake = "cpu", arch = ["amd64"], gpus = ["sm_70", "sm_120"] }
+# Whisper large-v3 turbo in float16 (about 1.6 GB) and Kokoro (about 0.3 GB), with what they use when they work: it
+# shares GPU 6 of Example with the embeddings, the reranker and the OCR, and on a classroom it has the 4 GB that the small LLM
+# leaves. An estimate until its measurement.
+memory = { gpu_gb = 4, whole_gpu = false }
+# No metrics of load: the picker of the gateway and the scheduler count what they send to it (server_kinds.speaches:
+# activity and models).
+# Its executor for the deferred mode: the steps that ask its server, over queve_common.executors. Named after the
+# services of the catalog that they serve (transcription and speech), not after the module: its prefixes.
+executor = { module = "executor", steps = ["transcription.run", "speech.run"], prefixes = ["transcription", "speech"] }
+
+# Each model with the recipes that load it (recipes: <machine>/<Compose service> of its compose.<machine>.yaml
+# for a kind of machine of the nodes; scripts/compute-config.py recipes, docs/backlog/gpu-runners.md, 4.4).
+[[model]]
+name = "Whisper large-v3 turbo (faster-whisper)"
+source = "huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2 (STT_MODEL of env/services.env), converted from openai/whisper-large-v3-turbo"
+revision = "main (Speaches looks its models up by name)"
+license = "MIT"
+recipes = ["classroom/speech"]
+
+[[model]]
+name = "Whisper tiny (faster-whisper), only in its contract on the CPU"
+source = "huggingface.co/Systran/faster-whisper-tiny (SPEECH_TEST_STT_MODEL of tests/conftest.py)"
+revision = "main (Speaches looks its models up by name)"
+license = "MIT"
+
+[[model]]
+name = "Kokoro-82M v1.0 (ONNX)"
+source = "huggingface.co/speaches-ai/Kokoro-82M-v1.0-ONNX (TTS_MODEL), from hexgrad/Kokoro-82M; its runtime loads espeak-ng (GPL-3.0), a separate program"
+revision = "main (Speaches looks its models up by name)"
+license = "Apache-2.0"
+recipes = ["classroom/speech"]
+
+[data]
+keeps = "nothing: it transcribes the audio or says the text and answers; the models, in its volume"

@@ -1,0 +1,14 @@
+# The build context "common" of the images of the own pieces (docs/design/software-architecture.md, 2.6): only what
+# pip install needs (the package, and the sums of the dependencies of its extras "marking" and "watermark"). Whatever else is in the
+# folder (the bytecode that a Python on the host writes, which carries the time of its source and differs in each
+# working tree, the caches of the tests, the tests and the lock of uv) would change the context, and with it the step
+# that installs the package, the image and the container of every piece built with it (the doubles of the models, the
+# door, the worker...) at each scripts/up.sh from another working tree. tests/test_build_context.py checks it.
+*
+!pyproject.toml
+!requirements-marking.txt
+!requirements-watermark.txt
+!requirements-watermark-build.txt
+!queve_common
+**/__pycache__
+**/*.pyc

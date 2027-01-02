@@ -1,0 +1,43 @@
+# The GPU service «video» (docs/design/video-audio.md): Wan2.2 TI2V-5B, a clip of about five seconds from a text (and
+# an image), behind the contract of the engines of long jobs (queve_common.engines: one request at a time, the model in
+# a child process that a cancellation ends). Only the deferred mode: its executor (video.run) asks the engine of its
+# slot for the clip; the review of the request with an LLM (video.split) and the merge with the narration and the
+# music (video.merge) are steps of the service media (services/media/executor; independent-services.md, 9, decision 10 of
+# the study). Developed alone with scripts/gpu-service-dev.sh (docs/service-development-guide.md, 12); in queve, the
+# Compose files of cpu and sim include its simulated engine, and the classrooms run the real one
+# (compose.classroom.yaml, the profile media). Its feature, FEATURE_JOBS_VIDEO, is of the type of job video
+# (services/media/queve-service.toml).
+
+level = "gpu"
+name = "Video"
+description = "A clip of about five seconds from a text (and a starting image), with Wan2.2 TI2V-5B."
+
+[gpu]
+# Its Compose service with the API, its port in the container and the variable of its key. In queve the key is that of the model servers (MODEL_SERVERS_KEY, the default of
+# VIDEO_API_KEY in compose.yaml); the tool makes a new one.
+service = "video"
+port = 8000
+key = "VIDEO_API_KEY"
+# Its own contract (api.yaml): /health and /v1/jobs, that of the engines of long jobs with the request of a clip.
+api = "video@1"
+# Its image: the target of the real engine (wan: PyTorch 2.11 for CUDA 13.0, which has Blackwell) and the simulated one
+# (fake: a test pattern made by ffmpeg, in cpu and sim and in the tests).
+image = { build = "image", targets = ["wan"], fake = "fake", arch = ["amd64"], gpus = ["sm_120"] }
+# Measured on a classroom machine: a peak of 23.9 GB with clips of 121 frames at 1280 × 704, all that its GPU has, with the
+# transformer in bf16 taken to the memory of the machine for the VAE, and the text encoder on the CPU.
+memory = { gpu_gb = 24, whole_gpu = true }
+# No metrics of load: one request at a time, with the limits of its slot (server_kinds.engine has none).
+# Its executor for the deferred mode: video.run, over queve_common.executors.
+executor = { module = "executor", steps = ["video.run"] }
+# Its measurement (scripts/gpu-service-dev.sh bench): seconds, memory and NaN of each clip.
+bench = "bench/run.py"
+
+[[model]]
+name = "Wan2.2 TI2V-5B"
+source = "huggingface.co/Wan-AI/Wan2.2-TI2V-5B (ENGINE_MODEL_WAN), with the reference code github.com/Wan-Video/Wan2.2 at 1ea34ff4 (WAN_COMMIT)"
+revision = "921dbaf3f1674a56f47e83fb80a34bac8a8f203e"
+license = "Apache-2.0"
+recipes = ["classroom/video"]
+
+[data]
+keeps = "the clip of each order in its work volume until the worker deletes it when it downloads it, or an hour if nobody deletes it (ENGINE_KEEP_SECONDS); when it starts, it deletes those from before"

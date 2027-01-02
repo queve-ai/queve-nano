@@ -1,0 +1,268 @@
+# The catalog of the events of queve, with the data of each one: part of the contract of the services (docs/design/
+# software-architecture.md, 2.18; docs/backlog/service-sdk.md). The names and their descriptions are those of
+# portal/events/catalog.py; here, what each one carries, as JSON Schema (draft 2020-12). The events of a service are
+# declared in its manifest ([[event]], with `data`: queve-manifest-v1.schema.json); queve joins them to these.
+# portal/tests/test_service_contract.py checks that the names are those of the catalog and that what the Governance
+# emits follows these schemas: change both at once.
+#
+# Rules of the contract (version x-queve-contract): data are identifiers and states, never content; a minor version
+# only adds (an event, an optional field), so a consumer ignores what it does not know; a field is never removed nor
+# changes its type without a major version.
+x-queve-contract: "1.2"
+title: The events of queve
+description: |
+  What happens in the Governance and in the services, with a name and with its data. A service receives them through
+  its call back `POST /internal/<service>/v1/hooks/events` (`queve-hooks-v1.yaml`) if its manifest consumes them
+  (`[[consumer]]`), and emits its own with `POST /internal/v1/events` (`queve-internal-v1.yaml`). Who receives an
+  event may receive it twice: the second time must have no effect (`id` is the same in each attempt).
+
+  `audience` says who can consume it: `services`, any service; `platform`, only the platform (those of the jobs, which
+  the Distribution turns into the hooks of their type, and the deletion already confirmed).
+
+# What every delivery carries (the body of hooks/events).
+envelope:
+  type: object
+  required: [id, type, project, data, created_at]
+  properties:
+    id: {type: string, format: uuid, description: "The same in each attempt of delivery."}
+    type: {type: string, pattern: "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9_-]*$"}
+    project:
+      type: ["string", "null"]
+      description: >-
+        The identifier of the project of the event (opaque, never reused), or null if it is not of a project (those of
+        the jobs, of the prices and of the compute catalog). Never the internal number of the project.
+    data: {type: object}
+    created_at: {type: string, format: date-time}
+
+$defs:
+  slug:
+    type: string
+    minLength: 1
+    description: The identifier of the project (the same as `project` of the delivery).
+  subject:
+    type: string
+    description: The subject of the person (that of Keycloak), or "" if they have not entered queve yet.
+  role: {type: string, enum: [owner, member]}
+  member_status: {type: string, enum: [pending, active, suspended]}
+  project_data:
+    type: object
+    required: [slug]
+    properties:
+      slug: {$ref: "#/$defs/slug"}
+  member_data:
+    type: object
+    required: [slug, membership, subject, role, status]
+    properties:
+      slug: {$ref: "#/$defs/slug"}
+      membership: {type: integer, description: "The number of the membership (opaque)."}
+      subject: {$ref: "#/$defs/subject"}
+      role: {$ref: "#/$defs/role"}
+      status: {$ref: "#/$defs/member_status"}
+  job_data:
+    type: object
+    required: [job, type]
+    properties:
+      job: {type: string, description: "The identifier of the job."}
+      type: {type: string, description: "Its type of job."}
+      part: {type: integer, description: "The number of the part, in those of a part."}
+  job_reservation:
+    type: object
+    description: >-
+      What a job takes of the quota, whole and with totals, never with increments: who already has a later change
+      (`sequence`) does nothing with it.
+    required: [job, project, person, at, reserved, spent, very_low, closed, sequence]
+    properties:
+      job: {type: string, description: "The identifier of the job."}
+      project: {type: integer, description: "The number of the project."}
+      person: {type: [integer, "null"], description: "The number of who asked for it."}
+      at: {type: string, format: date-time, description: "When it was asked for: it counts in that week."}
+      reserved: {type: string, description: "The reserved credits."}
+      spent: {type: string, description: "The spent credits."}
+      very_low: {type: boolean, description: "Of very low priority: it does not count in the quota."}
+      closed: {type: boolean, description: "The job ended: what was spent counts."}
+      sequence: {type: integer, description: "The number of the change in the job."}
+  quota_data:
+    type: object
+    required: [job, type, reservation]
+    properties:
+      job: {type: string, description: "The identifier of the job."}
+      type: {type: string, description: "Its type of job."}
+      part: {type: integer, description: "The number of the part, in `part.charged`."}
+      reservation: {$ref: "#/$defs/job_reservation"}
+      charge:
+        type: object
+        description: >-
+          The entry of the part in the log and in the usage ledger (`portal/ledger/deferred.py`), in `part.charged`.
+          It is missing if what it cost is already in the ledger (a call to a service).
+
+events:
+  project.created:
+    audience: services
+    description: A project is created, with its first owner.
+    data: {$ref: "#/$defs/project_data"}
+  project.approved:
+    audience: services
+    description: The administration approves a requested project; it becomes active.
+    data: {$ref: "#/$defs/project_data"}
+  project.changed:
+    audience: services
+    description: The administration changes a project (the fields of `fields`), not what it offers.
+    data:
+      type: object
+      required: [slug, fields]
+      properties:
+        slug: {$ref: "#/$defs/slug"}
+        fields: {type: array, items: {type: string}}
+  project.closing:
+    audience: services
+    description: The owners are told that the project closes on its end date (`ends_on`).
+    data:
+      type: object
+      required: [slug, ends_on]
+      properties:
+        slug: {$ref: "#/$defs/slug"}
+        ends_on: {type: string, format: date}
+  project.closed:
+    audience: services
+    description: The project closes; no service can be used and the data are kept.
+    data: {$ref: "#/$defs/project_data"}
+  project.reopened:
+    audience: services
+    description: The administration reopens a closed project.
+    data: {$ref: "#/$defs/project_data"}
+  project.deleting:
+    audience: services
+    description: >-
+      The data of the project are deleted: each service that consumes it deletes its own (its files too) and confirms
+      it with `POST /internal/v1/deletion`.
+    data: {$ref: "#/$defs/project_data"}
+  project.data_deleted:
+    audience: platform
+    description: A service (`service`) has deleted the data of the project.
+    data:
+      type: object
+      required: [slug, service]
+      properties:
+        slug: {$ref: "#/$defs/slug"}
+        service: {type: string}
+  project.deleted:
+    audience: services
+    description: All the services have deleted the data of the project and it has been checked; the project is deleted.
+    data: {$ref: "#/$defs/project_data"}
+  offer.changed:
+    audience: services
+    description: What the project offers to its members (services, API, models) changed.
+    data: {$ref: "#/$defs/project_data"}
+  member.added:
+    audience: services
+    description: A membership is created.
+    data: {$ref: "#/$defs/member_data"}
+  member.activated:
+    audience: services
+    description: A membership becomes active (its person entered, it was accepted or it is no longer suspended), or the account of its person is reactivated.
+    data: {$ref: "#/$defs/member_data"}
+  member.suspended:
+    audience: services
+    description: A membership is suspended, or the account of its person is deactivated (`status` is `suspended` in both cases).
+    data: {$ref: "#/$defs/member_data"}
+  member.role-changed:
+    audience: services
+    description: The role of a membership changes (`role`).
+    data: {$ref: "#/$defs/member_data"}
+  member.removed:
+    audience: services
+    description: A person leaves the project (`subject`, empty if they had not entered).
+    data:
+      type: object
+      required: [slug, subject]
+      properties:
+        slug: {$ref: "#/$defs/slug"}
+        subject: {$ref: "#/$defs/subject"}
+  person.deleted:
+    audience: services
+    description: >-
+      The account of a person was deleted (`subject`; `person`, their number). Who keeps something of them deletes
+      what is only theirs and leaves the rest without a person. It is not of any project.
+    data:
+      type: object
+      required: [subject, person]
+      properties:
+        subject: {$ref: "#/$defs/subject"}
+        person: {type: integer}
+  key.created:
+    audience: platform
+    description: >-
+      Another person (an owner, the administration) created an API key in the name of a member, or gave it a new
+      secret; the member gets a notice (`membership`, `key` and `by`, the person who created it, by their numbers).
+    data:
+      type: object
+      required: [slug, membership, key, by]
+      properties:
+        slug: {$ref: "#/$defs/slug"}
+        membership: {type: integer}
+        key: {type: integer}
+        by: {type: integer}
+  part.completed:
+    audience: platform
+    description: A part of a job ended well; the Distribution calls the hook `on_part_done` of its type.
+    data: {$ref: "#/$defs/job_data"}
+  part.failed:
+    audience: platform
+    description: A part of a job failed for good and the job goes on; the Distribution calls the hooks of its type.
+    data: {$ref: "#/$defs/job_data"}
+  job.reserved:
+    audience: platform
+    description: >-
+      A job takes a different amount of the quota (it was created, it added parts, a held one was discarded); the
+      Governance writes it in its reservation.
+    data: {$ref: "#/$defs/quota_data"}
+  part.charged:
+    audience: platform
+    description: What a part cost is known, or is corrected; the Governance writes it in the log, the ledger and the reservation.
+    data: {$ref: "#/$defs/quota_data"}
+  job.merging:
+    audience: platform
+    description: A job waits for its merge with nothing pending; the Distribution calls the hook `on_merge`.
+    data: {$ref: "#/$defs/job_data"}
+  job.timed_out:
+    audience: platform
+    description: A job used up its time limit with nothing in progress; the Distribution calls the hook `finish`.
+    data: {$ref: "#/$defs/job_data"}
+  job.finished:
+    audience: platform
+    description: A job ended; the notice to its person (the hook `notice`) and the closing of its quota reservation.
+    data: {$ref: "#/$defs/quota_data"}
+  audit.recorded:
+    audience: platform
+    description: >-
+      An audit entry of something that the Distribution did, which is in another database
+      (`portal/jobs/base/outbox.py`); the Governance writes it in its log.
+    data:
+      type: object
+      required: [actor, action, target, details, ok, at]
+      properties:
+        actor: {type: [integer, "null"], description: "The number of who did it."}
+        action: {type: string}
+        target: {type: string}
+        details: {type: object}
+        ok: {type: boolean}
+        at: {type: string, format: date-time}
+  prices.changed:
+    audience: services
+    description: >-
+      The administration published or withdrew a price list (`number`, from `valid_from`). A process forgets what it
+      keeps of `GET /prices`; a list that starts later is brought by its `x-queve-max-age`.
+    data:
+      type: object
+      required: [number, valid_from]
+      properties:
+        number: {type: integer}
+        valid_from: {type: string, format: date-time}
+  compute.changed:
+    audience: platform
+    description: The administration changed values of the compute catalog (`keys`, their paths in the file).
+    data:
+      type: object
+      required: [keys]
+      properties:
+        keys: {type: array, items: {type: string}}

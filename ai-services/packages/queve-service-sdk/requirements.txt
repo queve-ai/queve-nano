@@ -1,0 +1,8 @@
+# What the SDK needs to run a service alone and its tests, with the versions of the portal (portal/requirements.txt and
+# requirements-test.txt; portal/tests/test_service_sdk.py compares them). queve-common, from packages/queve-common.
+Django==5.2.20
+# The keys of the data in the process (queve_service.datakeys).
+cryptography==51.0.0
+httpx==0.28.1
+pytest==9.2.0
+pytest-django==4.14.0

@@ -1,0 +1,196 @@
+# The contract of the API of the GPU service «video» (docs/design/video-audio.md, 3.1): the contract of the engines
+# of long jobs (queve_common.engines.server) with the request of a clip. Its tests check against it the simulated
+# engine (scripts/test.sh quick gpu) and the real one (scripts/gpu-service-dev.sh contract gpu-services/video
+# --host …). Its client is its executor (video.run: executor/steps.py), with the key of the model servers.
+openapi: 3.1.0
+info:
+  title: video, a clip from a text (and an image)
+  version: "1"
+paths:
+  /health:
+    get:
+      summary: Whether its model is loaded, the request in progress and the version of its API (without a key)
+      responses:
+        "200":
+          description: It takes requests (ready says whether its model is loaded; if it is not, the next request loads it)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Health"}
+        "503":
+          description: Its model is loading (status loading)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Health"}
+        "500":
+          description: Its model could not be loaded (status failed, load_error says why)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Health"}
+  /v1/jobs:
+    post:
+      summary: A clip, one at a time; the engine answers at once and makes it in the background
+      security: [{key: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Request"}
+      responses:
+        "202":
+          description: Accepted, queued
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "400":
+          description: Outside the limits of the engine, or of another task
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "401":
+          description: Without the key, or another one
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "409":
+          description: Another request is in progress (error.current says which)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "413":
+          description: A body above 25 MB
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+  /v1/jobs/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, pattern: "^[a-z0-9]{8,40}$"}}
+    get:
+      summary: Its status, its progress, its error and what was made
+      security: [{key: []}]
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "401":
+          description: Without the key, or another one
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "404":
+          description: No such request (forgotten, or of before a restart)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+    delete:
+      summary: Cancels it (the model process ends) or forgets it and its file
+      security: [{key: []}]
+      responses:
+        "200":
+          description: Cancelled or forgotten
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Job"}
+        "401":
+          description: Without the key, or another one
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "404":
+          description: No such request
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+  /v1/jobs/{id}/result:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, pattern: "^[a-z0-9]{8,40}$"}}
+    get:
+      summary: The clip (H.264 in MP4), once done
+      security: [{key: []}]
+      responses:
+        "200":
+          description: The clip
+          content:
+            video/mp4:
+              schema: {type: string, format: binary}
+        "401":
+          description: Without the key, or another one
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "404":
+          description: No such request
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "409":
+          description: Not done yet (or failed, or cancelled)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+components:
+  securitySchemes:
+    key: {type: http, scheme: bearer}
+  schemas:
+    Health:
+      type: object
+      required: [status, version, backend, task, ready, busy, load_error]
+      additionalProperties: false
+      properties:
+        status: {enum: [ok, loading, failed]}
+        version: {type: string}
+        backend: {enum: [fake, wan]}
+        task: {const: video}
+        ready: {type: boolean}
+        busy: {type: [string, "null"]}
+        load_error: {type: [string, "null"]}
+    Request:
+      type: object
+      required: [task, prompt, width, height, frames]
+      properties:
+        task: {const: video}
+        prompt: {type: string, minLength: 1, maxLength: 4000}
+        negative_prompt: {type: string}
+        width: {type: integer, minimum: 256, maximum: 2048, multipleOf: 32}
+        height: {type: integer, minimum: 256, maximum: 2048, multipleOf: 32}
+        frames: {type: integer, minimum: 5, description: "4n+1, at most ENGINE_MAX_FRAMES (121)"}
+        fps: {type: integer, minimum: 8, maximum: 30, default: 24}
+        steps: {type: integer, minimum: 1, description: "At most ENGINE_MAX_STEPS (60)", default: 50}
+        seed: {type: integer, minimum: 0, maximum: 2147483647}
+        guide_scale: {type: number}
+        shift: {type: number}
+        image: {type: string, description: "The first frame, PNG or JPEG in base64 (image to video)"}
+    Job:
+      type: object
+      required: [id, status, progress, error, error_kind, info]
+      additionalProperties: false
+      properties:
+        id: {type: string}
+        status: {enum: [queued, running, done, failed, cancelled]}
+        progress: {type: number, minimum: 0, maximum: 1}
+        error: {type: [string, "null"]}
+        error_kind:
+          description: "What failed: invalid and nan are not retried; oom, crash, load (its model could not be loaded) and internal may be"
+          enum: [invalid, nan, oom, crash, load, internal, null]
+        info:
+          description: What was made, once done
+          type: object
+          properties:
+            file: {const: video.mp4}
+            seconds: {type: number}
+            width: {type: integer}
+            height: {type: integer}
+            frames: {type: integer}
+            seed: {type: integer}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [message, kind]
+          properties:
+            message: {type: string}
+            kind: {enum: [invalid, unauthorised, not_found, busy, not_done]}
+            current: {type: string}

@@ -1,6 +1,6 @@
 # Releases
 
-Merging to `main` publishes the `queveai/queve-nano:edge` image on Docker Hub,
+Merging to `main` publishes the `edge` images on Docker Hub (the ones of `docker-bake.hcl`),
 unless only documentation changed. release-please keeps a pull request open with
 the next version and its changelog; merging it creates the tag, the GitHub release
 and the `:X.Y.Z` and `:latest` images, and adds to the release the script `queve-nano` and the

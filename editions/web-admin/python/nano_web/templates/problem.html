@@ -4,6 +4,9 @@
 {% if status == 404 %}
 <h1>{{ _("This page does not exist") }}</h1>
 <p class="lead">{{ _("Or it is of a project in which you are not.") }}</p>
+{% elif only_owners %}
+<h1>{{ _("Only the owners of the project can do this") }}</h1>
+<p class="lead">{{ _("They manage its people, their limits and its keys. Ask one of them.") }}</p>
 {% elif status == 403 %}
 <h1>{{ _("You cannot enter") }}</h1>
 <p class="lead">{{ _("Your email is not of an organization with access, or the request came from another site.") }}</p>

@@ -1,0 +1,11 @@
+/* The colour of action of the institution: the public pages, the portal and the app of the
+   assistants take it from here (the proxy serves it at /branding/colors.css). Each pair is
+   light-dark(light theme, dark theme) (docs/design/software-architecture.md, 2.10):
+   --accent        buttons, icons of the services, active marks (the red of the logo in both themes)
+   --accent-dark   its hover (darker in light, lighter in dark)
+   --accent-link   links and text in the colour of action (readable on the background of each theme) */
+:root {
+  --accent: light-dark(#cb0017, #cb0017);
+  --accent-dark: light-dark(#a30013, #e3263f);
+  --accent-link: light-dark(#a30013, #ff8593);
+}

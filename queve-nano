@@ -23,11 +23,13 @@ Usage: ./queve-nano <command>
   restore <copy>           Go back to one of those copies, and to its version
   upgrade [version]        Copy them, and go to the latest version, or to that one
   project create [...]     Create a project (--help for its options)
+  project open <id> [...]  Let people join a project by themselves (--help)
   node add <name> [...]    Use the engine of another machine (node --help for the others)
   connect <address> [...]  Use the models of another queve-nano (--help for its options)
   connect status           What it is connected to, and what is left to each key
   disconnect <address>     Remove the models of that one
   application add <name> [...]  An application that spends in the name of people (--help)
+  services                 How each AI service is, and the models that it lacks
   people check             Block now whoever is disabled in Keycloak
   uninstall [--delete-data]  Remove it. The data stays without that option
 
@@ -92,7 +94,7 @@ option() {
 
 # The ones that are written with commas.
 list() {
-  option "$1" | tr , "\n"
+  option "$1" | tr , "\n" | sed "/^$/d"
 }
 
 installed() {
@@ -277,17 +279,21 @@ install() {
 # Copy the databases, and what is needed to go back to this version. The copies have the files
 # of PostgreSQL, because DocumentDB does not keep its content in a dump.
 backup() {
-  local target services
+  local target services writers status=0
   target=backups/$(date +%Y%m%d-%H%M%S)
   mapfile -t services < <(list DATABASES)
+  # Who writes in a volume stops, so that what it has there and in its database are of the same moment.
+  mapfile -t writers < <(list VOLUMES | cut -d: -f1 | sort -u)
   compose up --detach --wait "${services[@]}"
+  [ ${#writers[@]} -eq 0 ] || compose stop "${writers[@]}"
   (umask 077 && cd "$directory" && write_copy "$target.part" "${services[@]}" \
-    && mv "$target.part" "$target") \
-    || {
-      rm -rf "${directory:?}/$target.part"
-      fail "The databases could not be copied, so nothing has changed."
-    }
-  echo "Databases copied to $directory/$target"
+    && mv "$target.part" "$target") || status=1
+  [ ${#writers[@]} -eq 0 ] || compose start "${writers[@]}"
+  [ $status -eq 0 ] || {
+    rm -rf "${directory:?}/$target.part"
+    fail "The data could not be copied, so nothing has changed."
+  }
+  echo "Data copied to $directory/$target"
 }
 
 # Without "set -e", which does not act in a condition: each command checks the previous one.
@@ -303,6 +309,17 @@ write_copy() {
       --pgdata - --format tar --wal-method fetch --checkpoint fast' \
       | gzip > "$target/$service.tar.gz" || return
   done
+  while IFS=: read -r service file; do
+    # Its container is stopped. Without a log, where Docker would write all of it again.
+    docker run --rm --log-driver none --user 0 --network none --entrypoint tar \
+      --volumes-from "$(docker compose ps --all --quiet "$service"):ro" \
+      "$(docker inspect --format '{{.Image}}' "$(docker compose ps --all --quiet "$service")")" \
+      -C "$file" -cf - . < /dev/null | gzip > "$target/$(volume_file "$service" "$file")" || return
+  done < <(list VOLUMES)
+}
+
+volume_file() {
+  echo "volume-$1${2//\//-}.tar.gz"
 }
 
 restore() {
@@ -325,6 +342,13 @@ restore() {
       | compose run --rm --no-deps -T --user postgres --entrypoint sh "$service" -c '
         mkdir -p "$PGDATA" && rm -rf "${PGDATA:?}"/* && tar x -C "$PGDATA" && chmod 700 "$PGDATA"'
   done
+  while IFS=: read -r service file; do
+    [ -f "$copy/$(volume_file "$service" "$file")" ] || continue
+    # shellcheck disable=SC2016  # the variables are the ones of the container
+    gunzip --stdout "$copy/$(volume_file "$service" "$file")" \
+      | compose run --rm --no-deps -T --user 0 --cap-add DAC_OVERRIDE --cap-add CHOWN --cap-add FOWNER \
+        --entrypoint sh "$service" -c 'find "$0" -mindepth 1 -delete && tar x -p -C "$0"' "$file"
+  done < <(list VOLUMES)
   # The spend that the gateway remembers is the one of before.
   compose run --rm --no-deps -T --user redis --entrypoint sh redis -c 'rm -rf /data/*'
   # Not with "start": the copy already has what it calculates.
@@ -379,19 +403,19 @@ connection() {
   compose exec litellm python3 /etc/litellm/connect.py "$@"
 }
 
-# Only this command has the password of the administrator of Keycloak, and not the service.
-application() {
+# Only these commands have the password of the administrator of Keycloak, and not the service.
+with_keycloak() {
   needs_installation
   KEYCLOAK_ADMIN_PASSWORD=$(option KEYCLOAK_ADMIN_PASSWORD)
   export KEYCLOAK_ADMIN_PASSWORD
-  compose exec --env KEYCLOAK_ADMIN_PASSWORD web nano applications "$@"
+  compose exec --env KEYCLOAK_ADMIN_PASSWORD web nano "$@"
 }
 
 command=${1:-help}
 [ $# -eq 0 ] || shift
 case $command in
   help | -h | --help) usage; exit ;;
-  install | start | stop | status | logs | backup | restore | upgrade | project | people | application | node | connect | disconnect | uninstall) needs_docker ;;
+  install | start | stop | status | logs | backup | restore | upgrade | project | people | application | services | node | connect | disconnect | uninstall) needs_docker ;;
   *) usage >&2; exit 2 ;;
 esac
 case "$command ${1:-}" in
@@ -412,9 +436,13 @@ case $command in
   stop) needs_installation; compose --profile '*' stop ;;
   status) needs_installation; compose ps ;;
   logs) needs_installation; compose logs --follow --tail 100 "$@" ;;
-  project) needs_installation; compose exec web nano projects "$@" ;;
+  project) with_keycloak projects "$@" ;;
   node) needs_installation; compose exec nodes nano nodes "$@" ;;
   people) needs_installation; compose exec web nano people "$@" ;;
-  application) application "$@" ;;
+  application) with_keycloak applications "$@" ;;
+  services)
+    needs_installation
+    case $(compose config --services) in *services-entry*) ;; *) fail "The AI services are not installed." ;; esac
+    compose exec services python -m django state ;;
   connect | disconnect) connection "$command" "$@" ;;
 esac

@@ -76,14 +76,22 @@ services:
       GRACEFUL_SHUTDOWN_TIMEOUT: "600"
       FLEX_PRICE: ${FLEX_PRICE:-0.5}
       BATCH_PRICE: ${BATCH_PRICE:-0.25}
+      # LiteLLM loads each file alone: for what one of them takes from another.
+      PYTHONPATH: /app:/etc/litellm
       NANO_BATCH_TOKEN: ${NANO_BATCH_TOKEN}
+      NANO_SERVICE_TOKEN: ${NANO_SERVICE_TOKEN}
       REDIS_HOST: redis
+      # After Redis fails, LiteLLM does not ask it for this long, and the limits of the people do not
+      # count meanwhile. By default, a minute, and another one if the first attempt fails.
+      REDIS_CIRCUIT_BREAKER_RECOVERY_TIMEOUT: "10"
       REDIS_PORT: "6379"
     configs:
       - source: litellm
         target: /etc/litellm/config.yaml
       - source: models-${MODELS:-external}
         target: /etc/litellm/models.yaml
+      - source: availability
+        target: /etc/litellm/availability.py
       - source: catalogue
         target: /etc/litellm/catalogue.py
       - source: connect
@@ -171,6 +179,8 @@ configs:
     file: editions/models-api/caddy/locale/es.json
   create-database:
     file: editions/models-api/database/create-database.sh
+  availability:
+    file: editions/models-api/litellm/availability.py
   catalogue:
     file: editions/models-api/litellm/catalogue.py
   connect:

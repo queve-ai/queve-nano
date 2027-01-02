@@ -1,0 +1,106 @@
+# The service of low level «conversion» (docs/design/conversion.md; docs/design/documents.md, 4): documents to
+# Markdown with docling (with the full reading of the GPU service «ocr» when the part goes to its slot), their header
+# and their references with GROBID, and their PDF with Gotenberg. It has no GPU: its engines are images from outside
+# that run on the CPU of the services VM, the same in every environment, so it has no simulated engine; but it has
+# the shape of a GPU service (docs/backlog/independent-services.md, 9, decision 7 of the study): the software that
+# runs in the compute, with its API (api.yaml), its part of the catalog (its three resources), its Compose services
+# and its executor for the deferred mode (the steps of the documents, with the names that the parts and the costs of
+# the types of job already give them). Developed alone with scripts/gpu-service-dev.sh, in the local Docker or on any
+# machine (docs/service-development-guide.md, 12); in queve, compose.yaml includes its compose.yaml, and the image of
+# the executor of the documents (exec-documents) brings its executor. Its clients are the experts, the notebooks and
+# «Documentos», by the Distribution, and, by the API of queve, the public type of job «conversion» (portal/jobs/
+# conversion.py), which this manifest declares with its service of the catalog, its feature and its prices.
+
+level = "gpu"
+name = "Document conversion"
+description = "Documents to Markdown with their structure (docling, and OCR in the full reading), their references (GROBID) and their PDF (Gotenberg)."
+
+[gpu]
+# The Compose service of its API (docling-serve) and its port in the container; GROBID and Gotenberg start beside it
+# (sidecars), each with its port. On the network of queve, without a key (only the worker and the portal reach them).
+service = "docling"
+port = 5001
+key = ""
+sidecars = { grobid = 8070, pdf-render = 3000 }
+# Its contract (api.yaml): the routes of the three engines that its executor uses.
+api = "conversion@1"
+# Its images, from outside and by their digest in compose.yaml: nothing to build, and the same in every environment.
+image = { pull = ["docling", "grobid", "pdf-render"], arch = ["amd64"] }
+# No GPU: the CPU and the memory of the services VM (DOCLING_CPUS, DOCLING_MEMORY, GROBID_MEMORY…; env/common.env).
+memory = { gpu_gb = 0 }
+# Its executor for the deferred mode, with the names that its steps had when they were of the documents (the parts
+# queued and the costs of the types of job name them): document.* and documents.*.
+executor = { module = "executor", steps = ["document.convert", "document.render", "documents.pages", "documents.references", "documents.doi"], prefixes = ["document", "documents"] }
+
+# GROBID with its CRF models (no deep learning), in its image. The models of docling (its layout and its tables) come
+# in the image of docling-serve; their licenses are to be declared here once checked (docs/design/conversion.md, 6).
+# The one of its formulas does not come there: docling-models downloads it to a volume.
+[[model]]
+name = "GROBID (CRF)"
+source = "the image grobid/grobid:0.9.1-crf (github.com/kermitt2/grobid), its models included"
+revision = "0.9.1-crf"
+license = "Apache-2.0"
+
+[[model]]
+name = "CodeFormulaV2"
+source = "https://huggingface.co/docling-project/CodeFormulaV2"
+revision = "ecedbe111d15c2dc60bfd4a823cbe80127b58af4"
+license = "CDLA-Permissive-2.0"
+
+[data]
+keeps = "nothing: each engine reads the document of the request and forgets it when it answers; the executor, in the work folder of the part, which the worker deletes"
+
+# -- What the API of queve offers of it directly (docs/backlog/independent-services.md, 8, step 10) ------------------
+# The public type of job «conversion»: one document to Markdown (and its elements, with their page and their box), by
+# POST /api/queve/v1/jobs with the key of a project, for the services in development and for any client. Its class
+# is of the Distribution (portal/jobs/calls/conversion.py), as a type of the platform; this manifest declares its feature,
+# its service of the catalog, its cost and its prices, read by portal/config/manifests.py as the platform's.
+
+# Its feature: the public type, which needs the deferred mode. It starts docling (the same profile as the experts).
+[[feature]]
+name = "conversion"
+variable = "FEATURE_CONVERSION"
+default = false
+needs = "jobs"
+description = "the public conversion of documents: the type of job conversion of /api/queve/v1/jobs"
+compose_profiles = { documents = ["docling", "docling-models"], exec-documents = ["exec-documents"] }
+
+[[service]]
+id = "conversion"
+name = "Document conversion"
+group = "Documents"
+order = 85
+web = false
+api = true
+feature = "conversion"
+note = "Only by API and deferred: a document to Markdown, with its structure."
+
+[[job_type]]
+name = "conversion"
+pattern = "map-merge"
+feature = "conversion"
+service = "conversion"
+
+# Each page read, with what it was read with (the fast reading, docling; the full one, the OCR service, or docling with
+# its formulas when it is not there), and each figure described: what the executor writes in the usage of the part,
+# with the prices that the part brings (portal/jobs/calls/conversion.py, PRICES).
+[[job_type.cost]]
+part = "documents.pages"
+when = "usage.price"
+model = "usage.price"
+pages = "usage.billed_pages"
+images = "usage.images"
+
+# Its prices, with their base (in credits, as those of «Documentos» in the first list), which the administration
+# changes in /admin/prices/. The full reading, an estimate until the OCR is measured on a GPU
+# (docs/backlog/independent-services.md, 8.1, G3).
+[[price]]
+id = "conversion"
+name = "Document conversion (API, deferred only)"
+group = "Documents"
+gateway = false
+concepts = [
+  { id = "fast_page", name = "Page with fast reading", field = "input_cost_per_page", per = 100, unit = "100 pages", noun = "pages", one = "page", models = ["conversion-fast"], base = 5 },
+  { id = "full_page", name = "Page with full reading", field = "input_cost_per_page", per = 100, unit = "100 pages", noun = "pages", one = "page", models = ["conversion-full"], base = 20 },
+  { id = "figure", name = "Described figure", field = "output_cost_per_image", per = 1, unit = "figure", noun = "figures", one = "figure", models = ["conversion-fast", "conversion-full"], base = 0.22 },
+]

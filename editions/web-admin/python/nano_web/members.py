@@ -11,10 +11,10 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 
 from nano.database import Pool
-from nano.gateway import Gateway, administer
+from nano.gateway import Gateway, Row, administer
 from psycopg import sql
 
-from nano_web import limits, people, roles
+from nano_web import limits, offers, people, roles
 from nano_web.roles import Role
 from nano_web.settings import Settings
 
@@ -129,10 +129,22 @@ async def cancel(pool: Pool, project: str, email: str, owner: str) -> None:
     log.info("Person %s: cancelled the invitation of %s to %s", owner, email, project)
 
 
+async def keys_in(gateway: Gateway, place: roles.Place) -> list[Row]:
+    return [key for key in await gateway.keys(place.person) if key["team_id"] == place.project]
+
+
 async def end_keys(gateway: Gateway, project: str, person: str) -> None:
     found = [key["token"] for key in await gateway.keys(person) if key["team_id"] == project]
     if found:
         await gateway.post("/key/delete", {"keys": found})
+
+
+async def end_keys_of(gateway: Gateway, project: str, people: set[str]) -> None:
+    """Most of them do not have any."""
+    keys = await gateway.project_keys(project) if people else []
+    found = [key["token"] for key in keys if key["user_id"] in people]
+    for start in range(0, len(found), PAGE):
+        await gateway.post("/key/delete", {"keys": found[start : start + PAGE]})
 
 
 async def change(  # noqa: PLR0913, PLR0917
@@ -150,6 +162,11 @@ async def change(  # noqa: PLR0913, PLR0917
         await limits.apply(gateway, after)
         if not rules.can_have_keys(role):
             await end_keys(gateway, before.project, before.person)
+        elif role is Role.CONSUMER:
+            await offers.write_types(gateway, before.project, rules.models)
+            await offers.mark(gateway, await keys_in(gateway, before), consumer=True)
+        elif before.role is Role.CONSUMER:
+            await offers.mark(gateway, await keys_in(gateway, before), consumer=False)
     log.info(
         "Person %s: %s in %s: %s, limit %s", owner, before.person, before.project, role, credit
     )
@@ -162,22 +179,34 @@ async def set_rules(
     await roles.set_rules(pool, project, new)
     async with administer(settings) as gateway:
         await limits.write(gateway, limits.consumers(project), new.credit)
+        if before.credit != new.credit:
+            people = await roles.consumers(pool, project, without_their_own=True)
+            await limits.remind(gateway, project, people)
         if before.have_keys and not new.have_keys:
-            # Most of the consumers do not have any.
-            consumers = await roles.consumers(pool, project)
-            keys = await gateway.project_keys(project)
-            found = [key["token"] for key in keys if key["user_id"] in consumers]
-            for start in range(0, len(found), PAGE):
-                await gateway.post("/key/delete", {"keys": found[start : start + PAGE]})
+            await end_keys_of(gateway, project, await roles.consumers(pool, project))
+        elif new.have_keys and before.models != new.models:
+            await offers.write_types(gateway, project, new.models)
     log.info("Person %s: consumers of %s: %s", owner, project, new)
 
 
 async def remove(settings: Settings, pool: Pool, project: str, person: str, owner: str) -> None:
     """First here, so that they cannot create another key, and then the ones that they have."""
+    await roles.leave_out(pool, project, person)
     await roles.remove(pool, project, person)
     async with administer(settings) as gateway:
         await end_keys(gateway, project, person)
     log.info("Person %s: removed %s from the project %s", owner, person, project)
+
+
+async def leave_out(settings: Settings, pool: Pool, project: str, email: str, owner: str) -> None:
+    """Somebody who fulfils a rule of an open project, by their email, also before they join."""
+    place = await roles.by_email(pool, project, email)
+    if place and not place.by_rule:
+        return  # they are in the list, and are removed there
+    for person in (await people.read_people(settings, email=email, exact="true")).values():
+        await roles.leave_out(pool, project, person.id)
+    if place:
+        await remove(settings, pool, project, place.person, owner)
 
 
 async def delete(settings: Settings, pool: Pool, project: str, owner: str) -> None:
@@ -185,7 +214,7 @@ async def delete(settings: Settings, pool: Pool, project: str, owner: str) -> No
     async with administer(settings) as gateway:
         await gateway.post("/team/delete", {"team_ids": [project]})
     async with pool.connection() as connection, connection.transaction():
-        for table in ("invitations", "places", "consumers"):
+        for table in ("invitations", "places", "consumers", "left_out"):
             query = sql.SQL("DELETE FROM {} WHERE project = %s").format(sql.Identifier(table))
             await connection.execute(query, (project,))
     log.info("Person %s: deleted the project %s", owner, project)

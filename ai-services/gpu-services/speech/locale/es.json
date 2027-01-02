@@ -1,0 +1,7 @@
+{
+  "Kokoro-82M v1.0 (ONNX)": "Kokoro-82M v1.0 (ONNX)",
+  "Speech": "Voz",
+  "Transcription (Whisper) and voice (Kokoro) with Speaches, compatible with the OpenAI API.": "La transcripción (Whisper) y la locución (Kokoro) con Speaches, compatibles con la API de OpenAI.",
+  "Whisper large-v3 turbo (faster-whisper)": "Whisper large-v3 turbo (faster-whisper)",
+  "Whisper tiny (faster-whisper), only in its contract on the CPU": "Whisper tiny (faster-whisper), solo en su contrato en la CPU"
+}

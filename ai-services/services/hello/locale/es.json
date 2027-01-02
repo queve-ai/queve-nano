@@ -1,0 +1,19 @@
+{
+  "1,000 characters": "1.000 caracteres",
+  "At least one name is missing (a list in «names»).": "Falta al menos un nombre (una lista en «names»).",
+  "At once": "Al momento",
+  "Examples": "Ejemplos",
+  "Greeting for {0}": "Saludo a {0}",
+  "Greeting kept": "Saludo guardado",
+  "Greetings": "Saludos",
+  "Greetings for {0} people": "Saludos a {0} personas",
+  "Greetings in a batch": "Saludos en lote",
+  "Greetings kept": "Saludos guardados",
+  "Service of example: a model greets whoever you say.": "Servicio de ejemplo: un modelo saluda a quien le digas.",
+  "Text kept": "Texto guardado",
+  "The project does not offer «Greetings». {0}": "El proyecto no ofrece «Saludos». {0}",
+  "Write whom to greet, with {0} characters at most.": "Escribe a quién saludar, con {0} caracteres como mucho.",
+  "character": "carácter",
+  "characters": "caracteres",
+  "Write a short and kind greeting, of one sentence, in English, for the person or the group that you are given.": "Escribe un saludo breve y amable, de una sola frase, en castellano, para la persona o el grupo que te digan."
+}

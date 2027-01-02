@@ -1,0 +1,158 @@
+# The contract of the API of the service of low level «conversion» (docs/design/conversion.md): what its executor
+# (executor/) asks of its three engines, images from outside by their digest, and what it reads of their answers. Its
+# tests check against it the doubles of the tests of the executor (scripts/test.sh quick gpu) and the real images
+# (scripts/gpu-service-dev.sh contract gpu-services/conversion, on any machine: they run on the CPU). Three servers:
+# docling-serve (the service of its API, /health and /v1/convert/file), GROBID (/api/…) and Gotenberg (/forms/…, its
+# /health at /health too, but that of docling is the one here: the tests ask each server for its own). On the network
+# of queve, without a key.
+openapi: 3.1.0
+info:
+  title: conversion, documents to Markdown, their references and their PDF
+  version: "1"
+servers:
+  - url: http://docling:5001
+    description: docling-serve (DOCLING_URL)
+  - url: http://grobid:8070
+    description: GROBID (GROBID_URL)
+  - url: http://pdf-render:3000
+    description: Gotenberg (PDF_RENDER_URL)
+paths:
+  /health:
+    get:
+      summary: Whether docling (or Gotenberg) is ready
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema: {type: object, required: [status], properties: {status: {type: string}}}
+  /v1/convert/file:
+    post:
+      summary: docling converts one document (PDF, DOCX, PPTX, XLSX, HTML, images) to Markdown, with its structure
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files: {type: string, format: binary}
+                to_formats: {type: array, items: {enum: [md, json]}}
+                image_export_mode: {enum: [placeholder, embedded]}
+                md_page_break_placeholder: {type: string}
+                do_ocr: {type: string}
+                pdf_backend: {enum: [pypdfium2], description: "Another way of reading the letters of a PDF, for those that have no name (Type 3)"}
+                abort_on_error: {type: string}
+                include_images: {type: string}
+                do_formula_enrichment: {type: string, description: The formulas in LaTeX (the full reading)}
+                page_range: {type: array, items: {type: string}, minItems: 2, maxItems: 2}
+                include_page_images: {type: string, description: "The image of each page, for describing a slide that is a diagram and for reading a scanned page (the executor does it, not docling)"}
+                images_scale: {type: string}
+      responses:
+        "200":
+          description: "The conversion (also when it failed: its status and its errors say so)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Conversion"}
+        "4XX":
+          description: A document that it cannot take (400, 415, 422)
+  /api/isalive:
+    get:
+      summary: Whether GROBID is ready (text, "true")
+      responses:
+        "200":
+          description: Ready
+          content:
+            text/plain:
+              schema: {type: string}
+  /api/processFulltextDocument:
+    post:
+      summary: GROBID reads the header and the references of a PDF, without consolidating (it calls nothing outside)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [input]
+              properties:
+                input: {type: string, format: binary}
+                consolidateHeader: {const: "0"}
+                consolidateCitations: {const: "0"}
+                includeRawCitations: {type: string}
+                segmentSentences: {type: string}
+      responses:
+        "200":
+          description: The document in TEI
+          content:
+            application/xml:
+              schema: {type: string}
+        "204":
+          description: Nothing found (not an error)
+        "4XX":
+          description: Not a PDF that it can read (400, 406, 415)
+  /forms/chromium/convert/html:
+    post:
+      summary: Gotenberg prints a page (index.html, with everything inline) to PDF with Chromium
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files: {type: string, format: binary}
+                printBackground: {type: string}
+                preferCssPageSize: {type: string}
+                skipNetworkIdleEvent: {type: string}
+      responses:
+        "200":
+          description: The PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        "4XX":
+          description: What it cannot print
+  /forms/libreoffice/convert:
+    post:
+      summary: Gotenberg converts an office document to PDF with LibreOffice
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files: {type: string, format: binary}
+      responses:
+        "200":
+          description: The PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        "4XX":
+          description: What it cannot convert
+components:
+  schemas:
+    Conversion:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, description: "success, partial_success or failure"}
+        errors: {type: array}
+        processing_time: {type: [number, "null"]}
+        document:
+          type: object
+          properties:
+            md_content: {type: [string, "null"]}
+            json_content:
+              type: [object, "null"]
+              description: The structured document of docling (its pages, texts, tables and pictures, with their provenance)
+              properties:
+                pages: {type: object}
+                texts: {type: array}
+                tables: {type: array}
+                pictures: {type: array}

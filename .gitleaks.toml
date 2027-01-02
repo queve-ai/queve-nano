@@ -1,0 +1,12 @@
+# What the rules of gitleaks take for a secret and is not one. Only the exact text, not files nor rules.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "A call in the code, an invented signature of a test, and the key of the example that runs alone"
+regexTarget = "line"
+regexes = [
+  '''return Api\(self\.connection, self\.token, person=self\.person\.subject if self\.person else "",''',
+  '''SECRET = "X-Amz-Signature=0123456789abcdef"''',
+  '''-H 'Authorization: Bearer sk-standalone\b''',
+]

@@ -40,7 +40,15 @@ class Gateway:
     async def team(self, name: str) -> Row | None:
         """Without its keys, that can be thousands and that `/team/info` always gives."""
         found = await self.pages("/v2/team/list", "teams", team_id=name)
-        return next((team for team in found if team["team_id"] == name), None)
+        team = next((team for team in found if team["team_id"] == name), None)
+        return team and {**team, "spend": await self.spent("project", name, team["spend"])}
+
+    async def spent(self, of: str, name: str, known: float | None) -> float:
+        """Now: in what LiteLLM says of a project or of a person in it, `known`, the last minute is
+        missing. See `credit.py`."""
+        answer = await self.get("/api/v1/spent", of=of, name=name, known=str(known or 0))
+        spend: float = answer["spend"]
+        return spend
 
     async def users(self) -> list[Row]:
         return await self.pages("/user/list", "users", page_size=str(PAGE))
@@ -52,6 +60,11 @@ class Gateway:
     async def project_keys(self, project: str) -> list[Row]:
         options = {"team_id": project, "return_full_object": "true", "size": str(PAGE)}
         return await self.pages("/key/list", "keys", **options)
+
+    async def keys_of_nobody(self, project: str) -> list[Row]:
+        """See `credit.py`."""
+        found: list[Row] = (await self.get("/api/v1/keys-of-nobody", project=project))["keys"]
+        return found
 
     async def info(self, person: str) -> dict[str, list[Row]]:
         """Their projects and their keys. With many projects, `/user/info` is much slower."""

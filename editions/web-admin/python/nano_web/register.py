@@ -19,12 +19,11 @@ from urllib.parse import urlsplit
 
 import httpx2
 from nano.database import Pool, create_pool
-from nano.gateway import PAGE, Gateway, administer
+from nano.gateway import PAGE, administer
 
-from nano_web import access
+from nano_web import access, members, roles
 from nano_web.applications import ALL, ANYWHERE, PERSONAL
-from nano_web.people import read_people
-from nano_web.projects import WEEK, budget, identifier
+from nano_web.people import budget, identifier, read_people
 from nano_web.settings import Settings
 
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
@@ -83,11 +82,15 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     )  # fmt: skip
     where.add_argument(
         "--own-project", action="store_true",
-        help="it spends its own credits, and not the ones of each person, who is not asked",
+        help="it creates a project with its name, where it spends. It is a project as any other",
+    )  # fmt: skip
+    add.add_argument(
+        "--owner", action="append", metavar="EMAIL",
+        help="with --own-project: who manages its people and their limits. Repeat it for more",
     )  # fmt: skip
     add.add_argument(
         "--each-user", type=budget, metavar="CREDITS",
-        help="with --own-project: the most that each person can spend each week",
+        help="with --own-project: the most that each consumer can spend each week",
     )  # fmt: skip
     add.add_argument(
         "--budget", type=whole_budget, metavar="CREDITS",
@@ -146,8 +149,7 @@ def client(args: argparse.Namespace) -> dict[str, Any]:
             "display.on.consent.screen": "true",
             "consent.screen.text": f"${{nanoSpend{where}}}",
         },
-        # Its own credits have nothing to accept: an administrator has given them.
-        "consentRequired": not args.trusted and not args.own_project,
+        "consentRequired": not args.trusted,
         "defaultClientScopes": ["basic", "profile", "email"],
         "optionalClientScopes": [OFFLINE] if args.offline else [],
         # Keycloak only tells a client about the tokens that are for it.
@@ -284,46 +286,36 @@ async def end_keys(settings: Settings, application: str) -> None:
             await gateway.post("/key/delete", {"keys": found})
 
 
-async def write_project(gateway: Gateway, args: argparse.Namespace) -> bool:
-    """Create the project of an application, or change its limits. Return if it has one for all."""
-    answer = await gateway.client.get("/team/info", params={"team_id": identifier(args.name)})
-    found = None
-    if answer.status_code != HTTPStatus.NOT_FOUND:
-        found = answer.raise_for_status().json()["team_info"]
-        if (found["metadata"] or {}).get("application") != args.name:
-            message = f"The project {args.name} already exists, and is something else."
-            raise ValueError(message)
-    elif args.each_user is None:
-        message = "Write also what each person can spend each week, such as --each-user 2"
+async def create_project(args: argparse.Namespace, settings: Settings) -> None:
+    """As any other. What is changed later is changed in it, and not here."""
+    from nano_web import projects  # noqa: PLC0415 - it also uses this one
+
+    if args.each_user is None or not args.owner:
+        message = (
+            "Write also what each person can spend each week and who manages its project, such as"
+            " --each-user 2 --owner ana@example.org"
+        )
         raise ValueError(message)
-    limits: dict[str, Any] = {}
-    if args.each_user is not None:
-        # LiteLLM keeps it once for all the members, also for the next ones.
-        limits |= {"team_member_budget": args.each_user, "team_member_budget_duration": WEEK}
-    if args.budget is not None:
-        whole = None if args.budget == math.inf else args.budget
-        limits |= {"max_budget": whole, "budget_duration": WEEK}
-    if found:
-        if limits:
-            await gateway.post("/team/update", {"team_id": args.name, **limits})
-        return bool((found | limits)["max_budget"])
-    project = {
-        "team_id": args.name, "team_alias": args.name, "budget_duration": WEEK,
-        "metadata": {"application": args.name},
-        # Nobody spends it in something else.
-        "team_member_permissions": ["/key/info"],
-    }  # fmt: skip
-    await gateway.post("/team/new", project | limits)
-    return bool(limits.get("max_budget"))
+    budget = None if args.budget == math.inf else args.budget
+    new = argparse.Namespace(
+        id=identifier(args.name), name=args.name, budget=budget, owner=args.owner, model=[],
+        label=[], trusted_nodes=False,
+    )  # fmt: skip
+    try:
+        await projects.create_project(new, settings)
+    except ValueError as problem:
+        message = f"{problem} If it is for this application, write --projects {args.name}"
+        raise ValueError(message) from problem
+    async with create_pool(settings.database_url) as pool:
+        rules = roles.Rules(credit=args.each_user)
+        await members.set_rules(settings, pool, args.name, rules, projects.ADMINISTRATOR)
+        await roles.set_application(pool, args.name, args.name)
 
 
 def check(args: argparse.Namespace) -> None:
-    if args.own_project and args.trusted is not None:
-        message = "With --own-project nobody is asked, so --trusted and --no-trusted say nothing."
-        raise ValueError(message)
-    if not args.own_project and (args.each_user, args.budget) != (None, None):
-        message = "--each-user and --budget are only for an application with --own-project."
-        raise ValueError(message)
+    if not args.own_project and (args.each_user, args.budget, args.owner) != (None, None, None):
+        message = "--each-user, --budget and --owner are only to create its project, with"
+        raise ValueError(f"{message} --own-project.")
 
 
 async def add(args: argparse.Namespace, settings: Settings, pool: Pool, identity: Identity) -> str:
@@ -341,19 +333,13 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool, identity
             if answer.status_code == HTTPStatus.NOT_FOUND:
                 message = f"The project {project} does not exist."
                 raise ValueError(message)
-            owner = (answer.raise_for_status().json()["team_info"]["metadata"] or {}).get(
-                "application"
-            )
-            if owner:
-                message = f"The project {project} is only for the application {owner}."
-                raise ValueError(message)
+            answer.raise_for_status()
     if not projects:
         message = "Write at least one project."
         raise ValueError(message)
     async with pool.connection() as connection:
         rows = await connection.execute(
-            "SELECT projects, own_project, rules, sources, trusted FROM applications"
-            " WHERE name = %s",
+            "SELECT projects, rules, sources, trusted FROM applications WHERE name = %s",
             (args.name,),
         )
         known = await rows.fetchone()
@@ -361,26 +347,24 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool, identity
             message = f"{args.name} already exists in Keycloak, and is something else."
             raise ValueError(message)
         if args.own_project:
-            async with administer(settings) as gateway:
-                args.whole = await write_project(gateway, args)
+            await create_project(args, settings)
         # What is not said stays as it was.
-        before = known or {"rules": [], "sources": [], "trusted": False}
+        # Nobody has to accept what an organization gives them.
+        before = known or {"rules": [], "sources": [], "trusted": args.own_project}
         args.allow = before["rules"] if args.allow is None else args.allow
         args.allow = [] if access.ANYBODY in args.allow else list(dict.fromkeys(args.allow))
         args.sources = before["sources"] if args.sources is None else args.sources
         args.trusted = before["trusted"] if args.trusted is None else args.trusted
         # First here: if the rest fails, repeating the command ends it.
         await connection.execute(
-            "INSERT INTO applications (name, url, projects, own_project, rules, sources,"
-            " trusted) VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT (name) DO UPDATE"
-            " SET url = excluded.url, projects = excluded.projects,"
-            " own_project = excluded.own_project, rules = excluded.rules,"
+            "INSERT INTO applications (name, url, projects, rules, sources, trusted)"
+            " VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (name) DO UPDATE"
+            " SET url = excluded.url, projects = excluded.projects, rules = excluded.rules,"
             " sources = excluded.sources, trusted = excluded.trusted",
             (
                 args.name,
                 args.url,
                 projects,
-                args.own_project,
                 args.allow,
                 args.sources,
                 args.trusted,
@@ -389,7 +373,7 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool, identity
     await identity.keep(await needed(pool))
     await identity.write_texts()
     secret = await identity.write(client(args))
-    asks = not args.trusted and not args.own_project
+    asks = not args.trusted
     if known and asks and set(known["projects"]) != set(projects):
         await identity.forget_consents(settings, args.name)
     if known:  # What is allowed may be less now. It asks for other ones.
@@ -399,8 +383,18 @@ async def add(args: argparse.Namespace, settings: Settings, pool: Pool, identity
 
 async def needed(pool: Pool) -> set[str]:
     async with pool.connection() as connection:
-        rows = await connection.execute("SELECT rules FROM applications")
+        rows = await connection.execute(
+            "SELECT rules FROM applications UNION ALL SELECT open FROM consumers"
+        )
         return {claim async for row in rows for claim in access.claims(row["rules"])}
+
+
+async def learn(settings: Settings, pool: Pool) -> None:
+    """Keycloak keeps of each person what the rules need, also the ones of the open projects."""
+    async with httpx2.AsyncClient(base_url=settings.identity_url, timeout=30) as http:
+        identity = Identity(http)
+        await identity.sign_in()
+        await identity.keep(await needed(pool))
 
 
 async def exists(pool: Pool, application: str) -> None:
@@ -413,19 +407,14 @@ async def exists(pool: Pool, application: str) -> None:
             raise ValueError(message)
 
 
-async def remove(settings: Settings, pool: Pool, identity: Identity, application: str) -> bool:
-    """Return if it had its own project, which stays."""
+async def remove(settings: Settings, pool: Pool, identity: Identity, application: str) -> None:
     await exists(pool, application)
     if existing := await identity.find(application):
         await identity.call("DELETE", f"clients/{existing}")
     await end_keys(settings, application)
     async with pool.connection() as connection:
-        rows = await connection.execute(
-            "DELETE FROM applications WHERE name = %s RETURNING own_project", (application,)
-        )
-        row = await rows.fetchone()
+        await connection.execute("DELETE FROM applications WHERE name = %s", (application,))
     await identity.keep(await needed(pool))
-    return bool(row and row["own_project"])
 
 
 async def execute(args: argparse.Namespace, settings: Settings) -> None:
@@ -438,8 +427,7 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
                 rows = await connection.execute("SELECT * FROM applications ORDER BY name")
                 async for row in rows:
                     asked = "trusted" if row["trusted"] else "each person accepts it"
-                    asked = "nobody is asked" if row["own_project"] else asked
-                    where = "its own project" if row["own_project"] else ",".join(row["projects"])
+                    where = ",".join(row["projects"])
                     sources = ",".join(row["sources"]) or "internal network"
                     who = " or ".join(row["rules"]) or "everybody"
                     print(row["name"], row["url"], where, sources, asked, who,
@@ -448,10 +436,8 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
         identity = Identity(http)
         await identity.sign_in()
         if args.action == "remove":
-            own = await remove(settings, pool, identity, args.name)
-            print(f"Application removed: {args.name}")
-            if own:
-                print(f"Its project, {args.name}, is still in LiteLLM, with what was spent.")
+            await remove(settings, pool, identity, args.name)
+            print(f"Application removed: {args.name}. Its projects are still there.")
             return
         if args.action == "secret":
             await exists(pool, args.name)
@@ -474,7 +460,8 @@ async def execute(args: argparse.Namespace, settings: Settings) -> None:
             "\nIt receives the name and the email of who signs in, and the platform does not ask"
             " them: the application has to tell them."
         )
-        if not args.whole:
+        print(f"\nIts owners manage its people in {settings.base_url}/portal/projects/{args.name}")
+        if args.budget in {None, math.inf}:
             print(
                 "There is no limit for all of them together. For safety, write one, such as"
                 " --budget 200"

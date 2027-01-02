@@ -1,0 +1,7 @@
+# What the tests of «speech» need besides pytest and queve-common (scripts/test.sh quick gpu, gpu-service-dev.sh).
+httpx==0.28.1
+PyYAML==6.0.3
+jsonschema==4.26.0
+# A signed audio, as the marking proxy gives it: those of packages/queve-common/requirements-marking.txt.
+c2pa-python==0.39.2
+cryptography==51.0.0

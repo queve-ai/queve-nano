@@ -52,11 +52,14 @@ def choose(chosen: str | None, header: str) -> str:
 def number(value: float, language: str, whole: float | None = None) -> str:
     """With one decimal, or two figures if it is so small that it would look like nothing.
 
-    What is spent of a normal budget does not need them, and `whole` is that budget.
+    What is spent of a normal budget does not need them, and `whole` is that budget: then it only
+    says that it is not zero.
     """
     small = 0 < abs(value if whole is None else whole) < 0.1  # noqa: PLR2004
     if small:
         value = float(f"{value:.1e}")
+    elif 0 < value < 0.05:  # noqa: PLR2004
+        return "<" + format_decimal(0.1, "0.0", locale=language)
     return format_decimal(value, "0.0#########" if small else "#,##0.0", locale=language)
 
 

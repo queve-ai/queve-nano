@@ -42,4 +42,38 @@
 {% else %}
 <p>{{ _("An owner of this project decides if its consumers can have keys, and now they cannot.") }}</p>
 {% endif %}
+{% if not project.personal and not project.owner %}
+<p class="help">{{ _("The owners of the project see who you are and how much you spend, not what you ask or generate.") }}</p>
+{% endif %}
+{% if project.owner %}
+<h2>{{ _("Keys of the project") }}</h2>
+<p class="help">{{ _("They are of nobody, for what works by itself, such as a job every night. They go on when who created them leaves, and any owner can revoke them.") }}</p>
+{% if its_keys %}
+<div class="table-scroll"><table>
+<thead><tr><th>{{ _("Name") }}</th><th>{{ _("Key") }}</th><th>{{ _("Created by") }}</th><th>{{ _("Expires") }}</th><th>{{ _("Spent this week") }}</th><th><span class="visually-hidden">{{ _("Revoke") }}</span></th></tr></thead>
+<tbody>
+{% for key in its_keys %}
+<tr>
+<td><b>{{ key.name }}</b>{% if key.blocked %} <span class="badge warn">{{ _("Blocked") }}</span>{% endif %}</td>
+<td data-label="{{ _("Key") }}"><code class="hint">{{ key.hint }}</code></td>
+<td data-label="{{ _("Created by") }}">{{ key.by or _("An administrator") }}</td>
+<td data-label="{{ _("Expires") }}">{{ date(key.expires) if key.expires else _("Never") }}</td>
+<td data-label="{{ _("Spent this week") }}">{{ number(key.spend, key.limit or project.budget or 1) }}{% if key.limit is not none %} {{ _("of %(limit)s", limit=number(key.limit)) }}{% endif %}</td>
+<td><a href="/portal/projects/{{ project.id }}/keys/{{ key.token }}" aria-label="{{ _("Revoke %(name)s", name=key.name) }}">{{ _("Revoke") }}</a></td>
+</tr>
+{% endfor %}
+</tbody>
+</table></div>
+{% endif %}
+<form class="row-form" method="post" action="/portal/projects/{{ project.id }}/project-keys">
+<div><label for="its-name">{{ _("Name of the key") }}</label><input id="its-name" name="name" required maxlength="{{ name_size }}" autocomplete="off" placeholder="{{ _("For example, Nightly job") }}"></div>
+<div><label for="its-limit">{{ _("Weekly limit (credits), optional") }}</label><input id="its-limit" name="limit" type="number" min="0" step="any"></div>
+<div><label for="its-days">{{ _("Expires in") }}</label><select id="its-days" name="days">
+{% for period in periods %}
+<option value="{{ period }}"{% if period == 180 %} selected{% endif %}>{{ ngettext("%(num)s day", "%(num)s days", period) }}</option>
+{% endfor %}
+</select></div>
+<button>{{ _("Create key of the project") }}</button>
+</form>
+{% endif %}
 {% endblock %}
