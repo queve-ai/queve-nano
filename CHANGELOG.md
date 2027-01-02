@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/queve-ai/queve-nano/compare/v0.13.0...v0.13.1) (2027-01-02)
+
+
+### Bug fixes
+
+* a request that is too large does not reach the gateway ([#296](https://github.com/queve-ai/queve-nano/issues/296)) ([1988eed](https://github.com/queve-ai/queve-nano/commit/1988eed42287dadf44f7827cb3719cf822c4a658))
+
 ## [0.13.0](https://github.com/queve-ai/queve-nano/compare/v0.12.0...v0.13.0) (2027-01-02)
 
 
