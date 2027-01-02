@@ -420,8 +420,8 @@ msgstr "Quien tenga ese correo no puede usar el proyecto."
 msgid "Do not let somebody in, by their email"
 msgstr "No dejar entrar a alguien, por su correo"
 
-msgid "Take out"
-msgstr "Quitar"
+msgid "Keep out"
+msgstr "No dejar entrar"
 
 msgid "Models by the API, for their programs"
 msgstr "Modelos por API, para sus programas"

@@ -43,7 +43,7 @@
 {% if left_out %}<ul class="messages" role="status"><li class="success">{{ _("Whoever has that email cannot use the project.") }}</li></ul>{% endif %}
 <form class="row-form" method="post" action="{{ address }}/left-out">
 <div><label for="left-out">{{ _("Do not let somebody in, by their email") }}</label><input id="left-out" name="email" type="email" required></div>
-<button class="secondary">{{ _("Take out") }}</button>
+<button class="secondary">{{ _("Keep out") }}</button>
 </form>
 {% endif %}
 {% if invitations %}
