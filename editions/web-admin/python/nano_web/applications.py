@@ -225,7 +225,7 @@ async def describe(
         "name": info["team_alias"] or project,
         "personal": personal,
         "role": role,
-        # For the applications that were made before the roles. Remove it in 0.13.
+        # For the applications that were made before the roles. Remove it in 0.14.
         "owner": role is roles.Role.OWNER,
         "trusted_nodes": bool(metadata.get("trusted_nodes")),
         "models": models,
