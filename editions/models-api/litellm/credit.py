@@ -37,6 +37,7 @@ WINDOW = re.compile(
 # adapter of the AI services reads these ones too.
 WHOSE = (
     ("End User=", "You have spent your limit in this project"),
+    ("EndUser=", "You have spent your limit in this project"),
     ("TeamMember=", "You have spent your limit in this project"),
     ("Team=", "The credits of the project are spent"),
     ("Key=", "The limit of this key is spent"),

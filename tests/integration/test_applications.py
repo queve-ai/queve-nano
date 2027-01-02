@@ -296,6 +296,7 @@ def test_with_a_project_for_it(
         key = application.key(bob, name).raise_for_status().json()["key"]
         _, rejected = first_rejection(public, [key])
         assert rejected.json()["error"]["type"] == "budget_exceeded"
+        assert "You have spent your limit in this project" in rejected.json()["error"]["message"]
         # At once: the application and the owner read what has stopped him.
         assert application.projects(bob)[name]["limit_remaining"] == 0
         # She gives more to all of them, and he goes on.
