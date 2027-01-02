@@ -87,7 +87,7 @@ def test_the_chat_and_the_keys_share_the_personal_budget(
             assert time.monotonic() - start < 20
             return str(content.get("error", ""))
 
-        assert "budget" in wait_for(rejection).lower()
+        assert "credits of the project are spent" in wait_for(rejection).lower()
         assert chat(public, secret, "Hello").status_code == 422
     finally:
         admin.post("/team/update", json={"team_id": team, "max_budget": 5}).raise_for_status()
