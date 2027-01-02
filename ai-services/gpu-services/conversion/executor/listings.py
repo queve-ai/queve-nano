@@ -357,3 +357,25 @@ def keep_shape(path: Path, md: str, document: dict) -> str:
 def _paragraphs(md: str, put) -> str:
     """docling escapes what Markdown would read in a text."""
     return "\n\n".join(put(re.sub(r"\\([\\`*_{}\[\]()#+.!|~-])", r"\1", html.unescape(part)), part) for part in md.split("\n\n"))
+
+
+def titles_above(md: str, document: dict) -> str:
+    """The Markdown, with the title of each block of code before it, if that is where it is in the page: docling always writes it after."""
+    texts = document.get("texts") or []
+    for item in texts:
+        if item.get("label") != "code":
+            continue
+        for index in (str(ref.get("$ref") or "").rpartition("/")[2] for ref in item.get("captions") or []):
+            title = texts[int(index)] if index.isdigit() and int(index) < len(texts) else {}
+            places = [(one.get("prov") or [{}])[0] for one in (title, item)]
+            if not title.get("text") or places[0].get("page_no") != places[1].get("page_no"):
+                continue
+            (_, above), (_, below) = (top_left(page_sizes(document), place) for place in places)
+            if above[1] >= below[1]:
+                continue
+            for block in FENCE.finditer(md):
+                after = re.match(r"\s*" + re.escape(title["text"]) + r"[ \t]*(?=\n|\Z)", md[block.end():])
+                if after:
+                    md = f"{md[:block.start()]}{title['text']}\n\n{block[0]}{md[block.end() + after.end():]}"
+                    break
+    return md

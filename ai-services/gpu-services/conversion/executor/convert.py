@@ -327,7 +327,7 @@ def _convert(ctx: Context):
     if status == "failure" or not md.strip():
         raise Permanent("docling could not convert the document: " + ("; ".join(errors)[:300] or status or "empty"))
     md = false_headings(md)
-    md = first_title(listings.keep_shape(ctx.input, md, document), document)
+    md = first_title(listings.titles_above(listings.keep_shape(ctx.input, md, document), document), document)
     count = 0
     if ctx.params.get("describe_figures"):
         endpoint = figures_endpoint(ctx)
