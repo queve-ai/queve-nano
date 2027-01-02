@@ -373,9 +373,14 @@ def titles_above(md: str, document: dict) -> str:
             (_, above), (_, below) = (top_left(page_sizes(document), place) for place in places)
             if above[1] >= below[1]:
                 continue
-            for block in FENCE.finditer(md):
+            blocks = list(FENCE.finditer(md))
+            for n, block in enumerate(blocks):
                 after = re.match(r"\s*" + re.escape(title["text"]) + r"[ \t]*(?=\n|\Z)", md[block.end():])
                 if after:
-                    md = f"{md[:block.start()]}{title['text']}\n\n{block[0]}{md[block.end() + after.end():]}"
+                    # A code in two columns is two blocks, one after the other.
+                    while n and not md[blocks[n - 1].end():blocks[n].start()].strip() and same(blocks[n - 1]["code"]) in same(str(item.get("text") or "")):
+                        n -= 1
+                    start = blocks[n].start()
+                    md = f"{md[:start]}{title['text']}\n\n{md[start:block.end()]}{md[block.end() + after.end():]}"
                     break
     return md

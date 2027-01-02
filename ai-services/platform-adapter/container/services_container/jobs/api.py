@@ -222,8 +222,11 @@ class Api:
         jobs = Job.objects.all()
         if asked.service:
             jobs = jobs.filter(service=asked.service)
-        if asked.who is not None:
-            jobs = jobs.filter(subject=asked.who.subject, project=asked.who.project)
+        if (who := asked.who) is not None:
+            # With `team`, those of the others of their team, as the page of the jobs: only for who sees them (_seen).
+            team, sees = one("team") in ("1", "true"), who.owner and not who.personal
+            jobs = jobs.filter(project=who.project)
+            jobs = (jobs.filter(team=True).exclude(subject=who.subject) if sees else jobs.none()) if team else jobs.filter(subject=who.subject)
         return adapters.answer(self.page(asked, jobs, ids, one("type"), one("after"), int(one("limit") or 20)), 0)
 
     def page(self, asked: Asked, jobs, ids: tuple[str, ...] | list[str] = (), type_: str = "", after: str = "", limit: int = 20) -> dict:

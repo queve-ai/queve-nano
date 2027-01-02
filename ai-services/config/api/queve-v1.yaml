@@ -177,6 +177,11 @@ paths:
         in: query
         schema:
           type: string
+      - name: team
+        in: query
+        description: With `true`, instead of one's own, those of the others of the team in the project. Only for its owners and its editors.
+        schema:
+          type: boolean
       responses:
         '200':
           content:

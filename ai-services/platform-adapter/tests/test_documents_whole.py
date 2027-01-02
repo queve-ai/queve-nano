@@ -282,10 +282,13 @@ def test_the_team_reads_its_jobs_by_the_api_too(place, eva):
     try:
         other = Person(people, url, OTHER)
         assert other.api.get(f"{JOBS}/{made['id']}").status_code == 404
+        assert other.api.get(f"{JOBS}?team=true").json()["data"] == []
         other.close()
         project["members"] = (OTHER, SUBJECT)
         other = Person(people, url, OTHER)
         assert other.api.get(f"{JOBS}/{made['id']}").json()["status"] == "completed"
+        assert made["id"] in [j["id"] for j in other.api.get(f"{JOBS}?team=true").json()["data"]]
+        assert made["id"] not in [j["id"] for j in other.api.get(JOBS).json()["data"]]
         assert other.api.get(f"{JOBS}/{made['id']}/result").status_code == 200
         assert other.api.post(f"{JOBS}/{made['id']}/cancel").status_code == 404
         other.close()

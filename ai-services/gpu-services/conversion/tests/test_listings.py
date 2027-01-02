@@ -176,3 +176,16 @@ def test_the_title_of_a_block_goes_where_it_is_in_the_page(top, expected):
     document = {"pages": {"1": {"page_no": 1, "size": {"width": 600, "height": 800}}},
                 "texts": [{"label": "code", "text": "a = 1", "captions": [{"$ref": "#/texts/1"}], "prov": at(600)}, {"label": "caption", "text": "Listado 1. Suma", "prov": at(top)}]}
     assert titles_above("```\na = 1\n```\n\nListado 1. Suma\n\nDespués", document) == expected
+
+
+def test_the_title_of_a_code_in_two_columns_goes_before_both():
+    """And not before the block of another one, that is just above."""
+    from executor.listings import titles_above
+
+    def at(high):
+        return [{"page_no": 1, "bbox": {"l": 10, "t": high, "r": 90, "b": high - 10, "coord_origin": "BOTTOMLEFT"}}]
+    document = {"pages": {"1": {"page_no": 1, "size": {"width": 600, "height": 800}}},
+                "texts": [{"label": "code", "text": "otro = 0", "prov": at(700)}, {"label": "code", "text": "a = 1\nb = 2", "captions": [{"$ref": "#/texts/2"}], "prov": at(500)},
+                          {"label": "caption", "text": "Listado 3", "prov": at(600)}]}
+    other, left, right = "```\notro = 0\n```", "```\na = 1\n```", "```\nb = 2\n```"
+    assert titles_above(f"{other}\n\n{left}\n\n{right}\n\nListado 3", document) == f"{other}\n\nListado 3\n\n{left}\n\n{right}"
