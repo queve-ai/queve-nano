@@ -14,7 +14,7 @@ part says which one it is.
     <!-- x-release-please-start-version -->
 
     ```bash
-    curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.12.0 sh -s -- --deployment trial
+    curl -fsSL https://raw.githubusercontent.com/queve-ai/queve-nano/main/install.sh | QUEVE_NANO_VERSION=0.13.0 sh -s -- --deployment trial
     ```
 
     <!-- x-release-please-end -->
