@@ -8,7 +8,7 @@ An administrator SHALL be able to open a project, so that whoever fulfils a rule
 
 - **WHEN** a person who fulfils a rule of an open project uses it for the first time
 - **THEN** they are in the project as a consumer, with the limit of the consumers
-- **AND** its owners see how many people have joined, and not who they are
+- **AND** its owners see them in the list, with what they have spent, and can change their limit or remove them
 
 #### Scenario: Somebody who has not used it
 

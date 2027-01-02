@@ -198,7 +198,7 @@ async def check_project(gateway: Gateway, project: str) -> None:
 async def list_people(gateway: Gateway, pool: Pool, project: str) -> None:
     number = 1
     while True:
-        page = await members.read(gateway, pool, project, "", number, everybody=True)
+        page = await members.read(gateway, pool, project, "", number)
         for member in page.members:
             limit = "no limit" if member.limit is None else f"{member.limit:g}"
             print(member.email, member.role, f"{member.spend:.2f}", limit, sep="\t")

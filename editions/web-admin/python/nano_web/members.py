@@ -74,14 +74,10 @@ async def complete(gateway: Gateway, place: roles.Place, rules: roles.Rules) -> 
     )
 
 
-async def read(  # noqa: PLR0913
-    gateway: Gateway, pool: Pool, project: str, search: str, number: int, *, everybody: bool = False
-) -> Page:
+async def read(gateway: Gateway, pool: Pool, project: str, search: str, number: int) -> Page:
     """First the owners, and then the editors. With thousands of people, by pages."""
     rules = await roles.rules(pool, project)
-    places, total = await roles.search(
-        pool, project, search, PAGE, (number - 1) * PAGE, everybody=everybody
-    )
+    places, total = await roles.search(pool, project, search, PAGE, (number - 1) * PAGE)
     found = await asyncio.gather(*(complete(gateway, place, rules) for place in places))
     return Page(list(found), total, number)
 
@@ -212,7 +208,7 @@ async def remove(settings: Settings, pool: Pool, project: str, person: str, owne
 
 
 async def leave_out(settings: Settings, pool: Pool, project: str, email: str, owner: str) -> None:
-    """Somebody of an open project, by their email. Nothing says if they were in it."""
+    """Somebody who fulfils a rule of an open project, by their email, also before they join."""
     place = await roles.by_email(pool, project, email)
     if place and not place.by_rule:
         return  # they are in the list, and are removed there

@@ -257,6 +257,17 @@ def test_an_open_project(
     assert sorted(places(stack, name).values()) == ["consumer", "owner"]
     assert "bob@example.org\tconsumer\t0.00\t2" in nano("projects", "people", name)
 
+    # A teacher sees their students, also who joined by themselves, and can give one another limit.
+    who = next(person for person, role in places(stack, name).items() if role == "consumer")
+    path, origin = f"/portal/projects/{name}", {"Origin": stack.base_url, "Accept-Language": "en"}
+    with enter(stack, "alice") as alice, enter(stack, "bob") as browser:
+        assert "<b>bob@example.org</b>" in alice.http.get(f"{path}/members", headers=origin).text
+        form = {"role": "consumer", "limit": "3"}
+        answer = alice.http.post(f"{path}/members/{who}", data=form, headers=origin)
+        assert answer.status_code == 303
+        assert "see who you are" in browser.http.get(path, headers=origin).text
+    assert service.projects(bob)[name]["limit"] == 3
+
     nano("projects", "remove", name, "bob@example.org")
     assert name not in service.projects(bob)
     assert "0 people" in nano("projects", "close", name)

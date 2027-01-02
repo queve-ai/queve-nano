@@ -140,18 +140,17 @@ async def rules(pool: Pool, project: str) -> Rules:
     )
 
 
-async def search(  # noqa: PLR0913
-    pool: Pool, project: str, text: str, most: int, skip: int, *, everybody: bool = False
+async def search(
+    pool: Pool, project: str, text: str, most: int, skip: int
 ) -> tuple[list[Place], int]:
-    """Those whose email has a text, and how many there are. Without who joined an open project by
-    themselves, unless it is for the administrator: its owners do not know who they are."""
+    """Those whose email has a text, and how many there are."""
     async with pool.connection() as connection:
         rows = await connection.execute(
             "SELECT *, count(*) OVER () AS total FROM places"
-            " WHERE project = %s AND strpos(email, %s) > 0 AND (%s OR NOT by_rule)"
+            " WHERE project = %s AND strpos(email, %s) > 0"
             " ORDER BY array_position(ARRAY['owner', 'editor', 'consumer'], role), email"
             " LIMIT %s OFFSET %s",
-            (project, text.lower(), everybody, most, skip),
+            (project, text.lower(), most, skip),
         )
         found = [row async for row in rows]
     return [place(row) for row in found], found[0]["total"] if found else 0

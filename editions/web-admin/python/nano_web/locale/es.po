@@ -411,14 +411,14 @@ msgstr "Este proyecto está abierto"
 msgid "Who fulfils one of these rules can use it as a consumer, without being added: %(rules)s. An administrator decides it."
 msgstr "Quien cumple una de estas reglas lo puede usar como consumidor, sin que nadie le añada: %(rules)s. Lo decide un administrador."
 
-msgid "Their spend is in the one of the project. You do not see who they are."
-msgstr "Su gasto está en el del proyecto. No ves quiénes son."
+msgid "They are in the list of above."
+msgstr "Están en la lista de arriba."
 
 msgid "Whoever has that email cannot use the project."
 msgstr "Quien tenga ese correo no puede usar el proyecto."
 
-msgid "Take somebody out, by their email"
-msgstr "Quitar a alguien, por su correo"
+msgid "Do not let somebody in, by their email"
+msgstr "No dejar entrar a alguien, por su correo"
 
 msgid "Take out"
 msgstr "Quitar"
@@ -488,3 +488,6 @@ msgstr "Esto solo lo pueden hacer los propietarios del proyecto"
 
 msgid "They manage its people, their limits and its keys. Ask one of them."
 msgstr "Ellos gestionan sus personas, sus límites y sus claves. Pídeselo a uno de ellos."
+
+msgid "The owners of the project see who you are and how much you spend, not what you ask or generate."
+msgstr "Los propietarios del proyecto ven quién eres y cuánto gastas, no lo que preguntas ni lo que generas."

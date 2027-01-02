@@ -320,8 +320,7 @@ async def own_project(request: Request) -> session.Data:
 async def find_member(request: Request) -> roles.Place:
     project, member = request.path_params["project"], request.path_params["member"]
     found = await roles.find(request.app.state.pool, project, member)
-    # Its owners do not know who has joined an open project by themselves.
-    if not found or found.by_rule:
+    if not found:
         raise HTTPException(404)
     return found
 

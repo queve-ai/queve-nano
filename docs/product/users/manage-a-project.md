@@ -32,7 +32,7 @@ sign in.
 
 The platform does not send emails: tell them the address.
 
-An administrator can also [open a project](../administrators/projects.md#let-people-join-by-themselves), for example to everybody with an email of your organization. Each one joins by themselves, as a consumer, the first time that they use it. In *People* you see how many have joined, and not who they are; their spend is in the one of the project. To take somebody out, write their email: they will not be able to use it again.
+An administrator can also [open a project](../administrators/projects.md#let-people-join-by-themselves), for example to everybody with an email of your organization. Each one joins by themselves, as a consumer, the first time that they use it. From then on they are in *People*, as the others, with what they have spent, and you can give them another limit or remove them: they will not be able to use it again. To keep out somebody who has not joined yet, write their email.
 
 To change the role of somebody, press *Change* next to them.
 

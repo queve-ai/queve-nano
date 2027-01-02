@@ -98,7 +98,7 @@ A project can be open, so that its owners do not have to add thousands of people
 - **Who fulfils a rule can use it as a consumer.** They find it in the [AI services](ai-services.md), or open a link to one of its experts. They join the first time that they use it, and until then its owners do not see them. The others do not see the project.
 - `--allow` is `any`, for everybody who can sign in, or one of [the rules of the applications](applications.md#who-can-use-it): an email domain, a group, or what the provider of your organization sends. Repeat it for more: one is enough.
 - `--each-user` is the credits that each consumer can spend each week. It is needed, unless the owners have already written a limit.
-- **Only an administrator can open a project.** Its owners see it in *People*, with the rules and how many people have joined, but not who they are. They still choose [what the consumers can use](../users/manage-a-project.md#what-the-consumers-can-use), and can take somebody out by their email, who then does not come back. `./queve-nano project people` does show them to you.
+- **Only an administrator can open a project.** Its owners see it in *People*, with the rules, who has joined and what each one spends. They still choose [what the consumers can use](../users/manage-a-project.md#what-the-consumers-can-use), and can remove somebody, who then does not come back.
 - If somebody stops fulfilling the rules, they leave the project the next time that they use it.
 
 To change the rules, run the command again with all of them. To close it:

@@ -42,6 +42,9 @@
 {% else %}
 <p>{{ _("An owner of this project decides if its consumers can have keys, and now they cannot.") }}</p>
 {% endif %}
+{% if not project.personal and not project.owner %}
+<p class="help">{{ _("The owners of the project see who you are and how much you spend, not what you ask or generate.") }}</p>
+{% endif %}
 {% if project.owner %}
 <h2>{{ _("Keys of the project") }}</h2>
 <p class="help">{{ _("They are of nobody, for what works by itself, such as a job every night. They go on when who created them leaves, and any owner can revoke them.") }}</p>
