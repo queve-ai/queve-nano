@@ -18,7 +18,7 @@ import pytest
 from queve_common.model_doubles import running
 
 HERE = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(HERE)]                          # its executor
+sys.path[:0] = [str(HERE), str(HERE / "tests")]                          # its executor
 STT = os.environ.get("SPEECH_TEST_STT_MODEL", "Systran/faster-whisper-tiny")
 TTS = os.environ.get("SPEECH_TEST_TTS_MODEL", "speaches-ai/Kokoro-82M-v1.0-ONNX")
 VOICE = "ef_dora"                                   # JOBS_TTS_DEFAULT_VOICE (portal/jobs/conf.py)

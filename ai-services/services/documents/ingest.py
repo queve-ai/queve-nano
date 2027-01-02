@@ -343,6 +343,17 @@ def describes_figures(collection, name: str, data: bytes, ext: str) -> bool:
     return analysis.analyse(name, data).many_images
 
 
+def scanned(model: str, name: str, data: bytes, ext: str) -> dict:
+    """The params of the conversion for a PDF with scanned pages, if there is a model that sees images: it reads them much better than
+    the OCR, above all what is written by hand (gpu-services/conversion/executor/pages.py)."""
+    if ext != "pdf" or model not in getattr(settings, "CHAT_PROCESSOR_VISION", set()):
+        return {}
+    from . import analysis
+
+    pages = analysis.analyse(name, data).scanned_pages
+    return {"scanned_pages": pages, "pages_model": model} if pages else {}
+
+
 def start_conversion(user, version_id: int) -> None:
     start_render(user, version_id)
     version = DocumentVersion.objects.select_related("document__collection").get(pk=version_id)
@@ -370,7 +381,8 @@ def start_conversion(user, version_id: int) -> None:
                                     "figures_model": figures_model(collection) if describe else "",
                                     # Where each text is, for the fragments of a scanned PDF (locate.py), and the
                                     # elements of the conversion, to cite one of them (locate.place_elements).
-                                    "layout": ext == "pdf", "elements": True, "prices": PRICES})])
+                                    "layout": ext == "pdf", "elements": True, "prices": PRICES,
+                                    **(scanned(figures_model(collection), version.original_name, data, ext) if resource == "docling" else {})})])
         DocumentVersion.objects.filter(pk=version.pk).update(convert_job_id=job.id,
                                                              converter="ocr" if resource == "ocr" else "docling")
     except (IngestError, JobRefused) as e:

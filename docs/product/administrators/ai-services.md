@@ -167,13 +167,15 @@ SERVICES_CONTEXTS=qwen3-8b:32768
 
 ### Models that see images
 
-`SERVICES_VISION` says which ones they are. They describe the figures of the documents, and the chat lets users attach images to them:
+`SERVICES_VISION` says which ones they are. They read the scanned pages and describe the figures of the documents, and the chat lets users attach images to them:
 
 ```bash
 SERVICES_VISION=qwen3-vl-8b
 ```
 
 > [!IMPORTANT]
+> Without one, the scanned pages are read by an OCR that is fine with what is printed, and not with what is written by hand.
+>
 > A model that is in `SERVICES_CONTEXTS` and not in `SERVICES_VISION` cannot receive images in the chat.
 
 ### Video, music, and what waits

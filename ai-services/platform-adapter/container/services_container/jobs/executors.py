@@ -89,9 +89,9 @@ class Executors:
             tools[part.resource]["server"] = part.resource      # its kind: a step that more than one can do looks at it
         slot = tools.get(part.resource) or ({} if part.resource == "cpu" else {"url": self._address(part, "v1"),
                                                                                          "model": self._models.get(part.resource, part.resource)})
-        # What describes the figures of a document, which its step looks for among the slots.
-        if figures := part.params.get("figures_model"):
-            tools[figures] = {"resource": figures, "url": self._address(part, "v1")}
+        # What describes the figures of a document, and what reads its scanned pages: its step looks for them among the slots.
+        for seeing in {part.params.get("figures_model"), part.params.get("pages_model")} - {None, ""}:
+            tools[seeing] = {"resource": seeing, "url": self._address(part, "v1")}
         return slot, tools
 
     def run(self, part: Part, stopped: Callable[[], bool]) -> tuple[str, dict]:

@@ -1,5 +1,19 @@
 ## ADDED Requirements
 
+### Requirement: Scanned pages
+
+When there is a model that sees images, it SHALL read the scanned pages of the documents of the experts and those of the full reading, and who asks for it SHALL pay for it as for any other use of a model. A page that the model cannot read MUST stay as the OCR read it, and the conversion MUST say so.
+
+#### Scenario: Notes written by hand
+
+- **WHEN** a person converts, with the full reading, a PDF with scanned notes that have formulas
+- **THEN** the result has the text and the formulas in LaTeX, and its pages are marked to be checked
+
+#### Scenario: No model sees images
+
+- **WHEN** the platform has none
+- **THEN** the OCR reads those pages
+
 ### Requirement: Experts without documents
 
 An expert without published documents SHALL answer only if who manages it has turned it on, and then only with its instructions and without citing anything. Otherwise nobody MUST be able to ask it, because it may be one that is still being prepared.

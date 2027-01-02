@@ -41,6 +41,8 @@ Each document appears in the list as soon as it ends: what it is about, its summ
 
 *Only mine* has what you attach in your chat, which nobody else sees.
 
+**What is written by hand, and its formulas,** is read well if your administrator has a model that sees images. Scan it as a PDF and choose *Full reading*.
+
 **What is doubtful is marked**, for you to check it: scanned pages, formulas, and tables that do not add up. The summary can be wrong too.
 
 - *Review the conversion* lets you correct the text. Then, *Download with the corrections* makes the ZIP again.

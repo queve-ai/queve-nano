@@ -396,11 +396,14 @@ def page_parts(row: dict, opts: dict) -> list[PartSpec]:
     ranges = ([(a, min(a + stretch - 1, last)) for a in range(first, last + 1, stretch)]
               if row["kind"] == "pdf" and (pages > stretch or row.get("page_range")) else [None])
     describe = opts["figures"] == "describe"
+    # The full reading of the scanned pages is that of a model that sees images, if there is one: ingest.scanned.
+    seen = settings.JOBS_DOCUMENTS_AI_MODEL in getattr(settings, "CHAT_PROCESSOR_VISION", set()) and resource == "docling" and row["reading"] == "full"
+    scanned = {"scanned_pages": row["scanned_pages"], "pages_model": settings.JOBS_DOCUMENTS_AI_MODEL} if seen and row.get("scanned_pages") else {}
     return [PartSpec(kind="documents.pages", resource=resource, input_path=row["input"],
                      units=(r[1] - r[0] + 1) if r else pages,
                      params={"n": row["n"], "stretch": i, "stretches": len(ranges), "filename": f"document.{row['kind']}",
                              "reading": row["reading"], "figures": opts["figures"], "describe_figures": describe,
                              "figures_model": settings.JOBS_DOCUMENTS_AI_MODEL if describe else "",
-                             "elements": True, "layout": row["kind"] == "pdf", "prices": PRICES,
+                             "elements": True, "layout": row["kind"] == "pdf", "prices": PRICES, **scanned,
                              **({"page_range": list(r)} if r else {})})
             for i, r in enumerate(ranges)]

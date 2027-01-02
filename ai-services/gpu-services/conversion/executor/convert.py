@@ -34,6 +34,7 @@ from queve_common.documents import PAGE_BREAK
 from queve_common.executors import Context, Permanent, handler
 from queve_common.texts import texts_of
 
+from . import pages
 from .figures import FIGURE_PROMPT, FIGURES_AREA, FIGURES_TOKENS  # noqa: F401 - also for the OCR reading
 from . import figures as figure_text, listings
 from .boxes import page_sizes, top_left
@@ -62,11 +63,11 @@ def model_server(ctx: Context, model: str) -> str:
     return found or (os.environ.get(MODEL_URLS[model], "") if model in MODEL_URLS else "")
 
 
-def figures_endpoint(ctx: Context) -> tuple[str, dict] | None:
+def figures_endpoint(ctx: Context, model: str = "") -> tuple[str, dict] | None:
     """The address and the headers for describing the figures with the model of the part (figures_model): its
     admission queue in the door, with the ticket of the part, when the service has one (the part brings figures_queue, from
     the jobs service), or its server; None if this worker has neither (docs/design/ocr.md, 4)."""
-    model = ctx.params.get("figures_model") or ""
+    model = model or ctx.params.get("figures_model") or ""
     queue = ctx.part.get("figures_queue") or {}
     url = queue.get("url") or model_server(ctx, model)
     if not url:
@@ -93,6 +94,11 @@ def options(ctx: Context) -> dict:
         # text is.
         data.update({"include_images": "true", "image_export_mode": "embedded", "include_page_images": "true",
                      "images_scale": "2", "to_formats": ["md", "json"]})
+    if ctx.params.get("pages_model") and ctx.params.get("scanned_pages"):       # a model reads them: pages.py
+        data.update({"include_page_images": "true", "images_scale": "2", "to_formats": ["md", "json"]})
+        first, last = ctx.params.get("page_range") or (1, ctx.part.get("units") or 0)
+        if set(range(first, last + 1)) <= set(ctx.params["scanned_pages"]):
+            data.pop("do_formula_enrichment", None)     # slow, and for nothing: the model also reads the formulas
     return data
 
 
@@ -304,21 +310,23 @@ def first_title(md: str, document: dict) -> str:
 
 
 def _convert(ctx: Context):
-    name = ctx.params.get("filename") or "document.pdf"
-    with ctx.input.open("rb") as f:
-        r = ctx.models.post(f"{ctx.slot['url'].rstrip('/')}/v1/convert/file", data=options(ctx),
-                            files={"files": (name, f, "application/octet-stream")})
-    if r.status_code in (400, 415, 422):
-        raise Permanent(f"docling rejected the document: {r.status_code} {r.text[:300]}")
-    r.raise_for_status()
-    body = r.json()
+    body = _docling(ctx, options(ctx))
+    if (ctx.params.get("filename") or "document.pdf").endswith(".pdf"):
+        def undecoded(found: dict) -> bool:
+            return pages.undecoded(ctx.input, (found.get("document") or {}).get("md_content") or "", ctx.params.get("page_range"))
+
+        if undecoded(body) and not undecoded(other := _docling(ctx, {**options(ctx), "pdf_backend": "pypdfium2"})):
+            body = other
     status = body.get("status", "")
     md = (body.get("document") or {}).get("md_content") or ""
     errors = [str(e.get("error_message", e)) if isinstance(e, dict) else str(e) for e in body.get("errors") or []]
+    document = (body.get("document") or {}).get("json_content") or {}
+    read: dict[int, str] = {}
+    if status != "failure" and ctx.params.get("pages_model"):
+        md, read = pages.read(ctx, figures_endpoint(ctx, ctx.params["pages_model"]), md, document, errors)
     if status == "failure" or not md.strip():
         raise Permanent("docling could not convert the document: " + ("; ".join(errors)[:300] or status or "empty"))
     md = false_headings(md)
-    document = (body.get("document") or {}).get("json_content") or {}
     md = first_title(listings.keep_shape(ctx.input, md, document), document)
     count = 0
     if ctx.params.get("describe_figures"):
@@ -333,14 +341,25 @@ def _convert(ctx: Context):
         result["layout"] = layout((body.get("document") or {}).get("json_content") or {})
     if ctx.params.get("elements"):
         result["elements"] = elements((body.get("document") or {}).get("json_content") or {})
+    pages.replaced(result, read)
     out = ctx.output("conversion.json")
     out.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     # The pages read: those of its structured document or, without it, its page breaks.
-    pages = len(document.get("pages") or {}) or md.count(PAGE_BREAK) + 1
-    usage = {"characters": len(md), "pages": pages}
+    usage = {"characters": len(md), "pages": len(document.get("pages") or {}) or md.count(PAGE_BREAK) + 1}
     if ctx.params.get("describe_figures"):
         usage["images"] = count                        # each description is charged
     return out, usage
+
+
+def _docling(ctx: Context, asked: dict) -> dict:
+    name = ctx.params.get("filename") or "document.pdf"
+    with ctx.input.open("rb") as f:
+        r = ctx.models.post(f"{ctx.slot['url'].rstrip('/')}/v1/convert/file", data=asked,
+                            files={"files": (name, f, "application/octet-stream")})
+    if r.status_code in (400, 415, 422):
+        raise Permanent(f"docling rejected the document: {r.status_code} {r.text[:300]}")
+    r.raise_for_status()
+    return r.json()
 
 
 def elements(document: dict) -> dict:

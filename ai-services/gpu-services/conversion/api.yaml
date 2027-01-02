@@ -42,11 +42,12 @@ paths:
                 image_export_mode: {enum: [placeholder, embedded]}
                 md_page_break_placeholder: {type: string}
                 do_ocr: {type: string}
+                pdf_backend: {enum: [pypdfium2], description: "Another way of reading the letters of a PDF, for those that have no name (Type 3)"}
                 abort_on_error: {type: string}
                 include_images: {type: string}
                 do_formula_enrichment: {type: string, description: The formulas in LaTeX (the full reading)}
                 page_range: {type: array, items: {type: string}, minItems: 2, maxItems: 2}
-                include_page_images: {type: string, description: "The image of each page, for describing a slide that is a diagram (the executor describes the figures, not docling)"}
+                include_page_images: {type: string, description: "The image of each page, for describing a slide that is a diagram and for reading a scanned page (the executor does it, not docling)"}
                 images_scale: {type: string}
       responses:
         "200":

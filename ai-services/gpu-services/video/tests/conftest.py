@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(HERE / "image"), str(HERE)]     # its engine and its executor
+sys.path[:0] = [str(HERE / "image"), str(HERE), str(HERE / "tests")]     # its engine and its executor
 KEY = "test-key"
 
 

@@ -27,6 +27,7 @@ WRONG = (
 OUT = (litellm.InternalServerError, litellm.APIConnectionError, litellm.ServiceUnavailableError)
 # What the clients of LiteLLM say if nobody takes the connection.
 GONE = ("Connection error", "Cannot connect to host")
+SPENT = ("budget", "limit_reset")  # what another platform says, of before credit.py and with it
 PAUSED = "Model is blocked"  # what LiteLLM says of a model whose machines are paused
 Row = dict[str, Any]
 
@@ -140,7 +141,8 @@ class Connections(CustomLogger):
             getattr(original_exception, "llm_provider", "")
             and not isinstance(original_exception, litellm.BudgetExceededError)
             and (
-                isinstance(original_exception, WRONG) or "budget" in str(original_exception).lower()
+                isinstance(original_exception, WRONG)
+                or any(word in str(original_exception).lower() for word in SPENT)
             )
         )
         model = request_data.get("model")

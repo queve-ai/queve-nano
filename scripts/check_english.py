@@ -41,7 +41,7 @@ EXCLUDED = re.compile(
     r"|ai-services/services/(agentplugins/platform|media/(executor/montage|conf|create))\.py$"
     r"|ai-services/packages/queve-common/queve_common/(figures|(model_doubles|calibration)/\w+)\.py$"
     r"|ai-services/packages/queve-service-sdk/queve_service/model_contract\.py$"
-    r"|ai-services/gpu-services/conversion/executor/(figures|convert)\.py$"
+    r"|ai-services/gpu-services/conversion/executor/(figures|convert|pages)\.py$"
     r"|ai-services/(config/chat/librechat\.yaml|frontend/ui-kit/src/credits\.json)$"
     r"|ai-services/frontend/src/container/LanguageSelect\.tsx$"
     r"|ai-services/services/documents/frontend/src/notebook/materials\.tsx$"

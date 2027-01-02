@@ -60,7 +60,7 @@ def test_budget_of_some_hours(public: httpx2.Client, admin: httpx2.Client) -> No
     _, rejection = first_rejection(public, [key])
     error = rejection.json()["error"]
     assert (rejection.status_code, error["type"]) == (422, "budget_exceeded"), rejection.text
-    assert "5h" in error["message"]
+    assert error["message"].startswith("The limit of this key is spent for these 5h. ")
 
 
 @pytest.mark.parametrize("scope", ["key", "team"])

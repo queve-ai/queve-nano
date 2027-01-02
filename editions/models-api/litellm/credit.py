@@ -7,6 +7,7 @@ models. Only about the key of who calls, so nobody sees another one.
 
 import hashlib
 import os
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -19,6 +20,8 @@ from litellm.proxy.proxy_server import app
 
 GATEWAY = "http://127.0.0.1:4000"  # this same process
 NOT_FOUND = 404
+# The one of some hours, which a key or a project can have besides the one of the week.
+WINDOW = re.compile(r"\b(?P<whose>Key|Team) over (?P<window>\w+) budget")
 # How LiteLLM says whose budget is over, with its identifier and its figures, and what is read. The
 # adapter of the AI services reads these ones too.
 WHOSE = (
@@ -124,7 +127,11 @@ async def credit(request: Request) -> JSONResponse:
 
 def explain(said: str) -> str:
     """Trying again does not help, which is why it is not a 429: the libraries would repeat it."""
-    spent = next((text for name, text in WHOSE if name in said), "There are no credits left")
+    window = WINDOW.search(said)
+    name = f"{window['whose']}=" if window else said
+    spent = next((text for start, text in WHOSE if start in name), "There are no credits left")
+    if window:
+        spent += f" for these {window['window']}"
     return f"{spent}. GET /api/queve/v1/key says when it is renewed, in limit_reset."
 
 
