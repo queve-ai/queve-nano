@@ -60,6 +60,16 @@
 	request_body @upload {
 		max_size 25MB
 	}
+	# LiteLLM reads the whole request in memory, and before looking at the key. As in the API of OpenAI,
+	# so that several images fit in a chat.
+	@whole {
+		path /api/openai/v1/* /api/anthropic/v1/* /api/queve/v1/*
+		not path /api/openai/v1/audio/transcriptions /api/openai/v1/images/edits
+		not path /api/openai/v1/files /api/openai/v1/files/*
+	}
+	request_body @whole {
+		max_size 50MB
+	}
 	# The list, without what the key cannot use: see catalogue.py.
 	@names path /api/openai/v1/models
 	handle @names {

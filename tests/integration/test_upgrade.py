@@ -17,7 +17,7 @@ from .test_release import IMAGE, Release, free_port, run
 
 # The first one of the previous minor version, and the last one that is published.
 # The ones before cannot be upgraded. Afterwards, the first one of the previous minor version.
-FIRST_WITH_EDITIONS = (0, 10, 0)
+FIRST_WITH_EDITIONS = (0, 13, 0)
 LATEST = "https://github.com/queve-ai/queve-nano/releases/latest"
 # Seconds without an answer: what the entry takes to be created again, if it changes.
 CUT = 10
@@ -251,10 +251,10 @@ def with_an_application(deployment: Release) -> tuple[Application, str]:
         variables = [word for name, value in options.items() for word in ("-e", f"{name}={value}")]
         return deployment.compose("exec", "-T", *variables, "web", "nano", *args)
 
-    limits = ("--each-user", "3", "--budget", "50", "--allow", "@example.org")
+    limits = ("--each-user", "3", "--budget", "50", "--owner", "alice@example.org")
     options = ("--own-project", *limits, "--from", "any")
-    # That release does not accept `--trusted` with its own project.
-    application = Application(deployment, nano, "notes", "--third-party", *options)
+    application = Application(deployment, nano, "notes", *options)
+    nano("projects", "role", "notes", "bob@example.org", "consumer")
     return application, the_key_of_bob(deployment, application)
 
 
@@ -267,7 +267,7 @@ def the_key_of_bob(deployment: Release, application: Application) -> str:
 
 
 def the_application_goes_on(deployment: Release, application: Application, key: str) -> None:
-    """Its project is now as the others: its people stay, and it can have an owner."""
+    """Its project is as the others: its people stay, and its owner sees them."""
     token = {"X-Person-Token": application.token("bob")}
     body = {"model": deployment.model, "messages": [{"role": "user", "content": "Hello"}]}
     with deployment.client() as client:
@@ -278,7 +278,6 @@ def the_application_goes_on(deployment: Release, application: Application, key: 
         for secret in (key, the_key_of_bob(deployment, application)):
             headers = {"Authorization": f"Bearer {secret}"}
             assert client.post(ANSWERS, headers=headers, json=body).status_code == 200
-    application.nano("projects", "role", "notes", "alice@example.org", "owner")
     with enter(deployment, "alice") as alice:
         page = alice.http.get("/portal/projects/notes/members")
         assert page.status_code == 200
