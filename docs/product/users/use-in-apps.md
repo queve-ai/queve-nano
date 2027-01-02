@@ -40,7 +40,7 @@ For another one, look in its guide for *OpenAI compatible* or *custom base URL*.
           "name": "queve-nano",
           "env": ["NANO_API_KEY"],
           "settings": { "baseURL": "https://ai.example.org/api/openai/v1" },
-          "discovery": { "format": "openai" }
+          "discovery": { "format": "litellm" }
         }
       },
       "policies": [
@@ -60,7 +60,9 @@ For another one, look in its guide for *OpenAI compatible* or *custom base URL*.
 
     With the second line it does not connect to `models.opencode.ai` when it starts, to ask for the list of the models of other companies. You do not need that list.
 
-3. Choose a model with `/models`. It reads the list from the platform.
+3. Choose a model with `/models`. It reads the list from the platform, with the context that each model has. Choose it the first time: the one that it proposes may not be a chat model.
+
+To use it in a script, run `opencode models` once before `opencode run`. Until then `opencode run` has no list, and says `Model unavailable`. It says the same when the key is not valid.
 
 > [!IMPORTANT]
 > **Do not leave out `policies`.** OpenCode also has models of its own, outside your organization. Without that part, if it does not find the ones of the platform it uses them without asking, and your code goes there.
