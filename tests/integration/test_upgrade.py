@@ -252,7 +252,9 @@ def with_an_application(deployment: Release) -> tuple[Application, str]:
         return deployment.compose("exec", "-T", *variables, "web", "nano", *args)
 
     limits = ("--each-user", "3", "--budget", "50", "--allow", "@example.org")
-    application = Application(deployment, nano, "notes", "--own-project", *limits, "--from", "any")
+    options = ("--own-project", *limits, "--from", "any")
+    # That release does not accept `--trusted` with its own project.
+    application = Application(deployment, nano, "notes", "--third-party", *options)
     return application, the_key_of_bob(deployment, application)
 
 
