@@ -1,3 +1,4 @@
+import subprocess
 import time
 import uuid
 from typing import Any
@@ -146,3 +147,46 @@ def test_usage_log_without_content(
     stack.compose("exec", "-T", "redis", "redis-cli", "save")
     assert marker not in stack.compose("exec", "-T", "redis", "sh", "-c", "strings /data/dump.rdb")
     assert marker not in stack.compose("logs")
+
+
+LEAVING = """
+import http.client, os, signal, sys, threading, time
+paths = ["/api/v1/openai/models", "/api/v1/models", "/api/v1/key"]
+opened = [http.client.HTTPConnection("127.0.0.1", 4000, timeout=20) for _ in paths]
+for connection in opened:
+    connection.connect()
+time.sleep(0.2)
+os.kill(1, signal.SIGTERM)
+time.sleep(0.4)
+try:
+    http.client.HTTPConnection("127.0.0.1", 4000, timeout=5).connect()
+    print("it still takes connections")
+except OSError:
+    pass
+def ask(connection, path):
+    connection.request("GET", path, headers={"Authorization": "Bearer " + sys.argv[1]})
+    print(path, connection.getresponse().status, flush=True)
+asking = [threading.Thread(target=ask, args=each) for each in zip(opened, paths)]
+for thread in asking:
+    thread.start()
+for thread in asking:
+    thread.join()
+"""
+
+
+def test_what_had_arrived_is_answered_when_the_gateway_leaves(
+    stack: Stack, public: httpx2.Client, key: dict[str, Any]
+) -> None:
+    """Some answers ask the gateway itself, which then takes no more connections."""
+    try:
+        said = stack.compose("exec", "-T", "litellm", "python", "-c", LEAVING, key["key"])
+    except subprocess.CalledProcessError as error:  # the gateway ends, and this with it
+        said = error.stdout
+    finally:
+        deadline = time.monotonic() + 120  # Docker starts it again
+        while chat(public, key["key"], "Hello").status_code != 200:
+            assert time.monotonic() < deadline
+            time.sleep(1)
+    assert sorted(said.splitlines()) == [
+        "/api/v1/key 200", "/api/v1/models 200", "/api/v1/openai/models 200",
+    ]  # fmt: skip

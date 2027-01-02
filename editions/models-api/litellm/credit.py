@@ -26,7 +26,6 @@ from litellm.proxy.auth.auth_checks import (
 )
 from litellm.proxy.proxy_server import app, get_current_spend
 
-GATEWAY = "http://127.0.0.1:4000"  # this same process
 UNAUTHORIZED, NOT_FOUND = 401, 404
 NOBODY = ["", "default_user_id"]  # the last one is what LiteLLM writes from its own page
 SHOWN = {
@@ -141,12 +140,21 @@ def identity(info: dict[str, Any], person: dict[str, Any] | None) -> dict[str, A
     }
 
 
+def itself(headers: dict[str, str]) -> httpx.AsyncClient:
+    """To ask this same gateway, inside the process. By its port, a request that was being answered
+    when the gateway leaves would fail: it takes no more connections (see leaving.py)."""
+    inside = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    return httpx.AsyncClient(
+        transport=inside, base_url="http://127.0.0.1", headers=headers, timeout=30
+    )
+
+
 @app.get("/api/v1/key")
 async def credit(request: Request) -> JSONResponse:
     own = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
     headers = {"Authorization": f"Bearer {os.environ['LITELLM_MASTER_KEY']}"}
     try:
-        async with httpx.AsyncClient(base_url=GATEWAY, headers=headers, timeout=30) as gateway:
+        async with itself(headers) as gateway:
             # As LiteLLM stores it, so that the key itself is not in any log.
             stored = hashlib.sha256(own.encode()).hexdigest()
             answer = await gateway.get("/key/info", params={"key": stored})

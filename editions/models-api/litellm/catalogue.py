@@ -15,14 +15,13 @@ from typing import Any
 import httpx
 import litellm
 from availability import everything, watch  # the file next to this one: see PYTHONPATH
-from credit import types_of
+from credit import itself, types_of
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 from litellm.integrations.custom_logger import CustomLogger
 from litellm.proxy import proxy_server
 from litellm.proxy.auth.auth_checks import get_team_object
 
-GATEWAY = "http://127.0.0.1:4000"  # this same process
 UNAUTHORIZED = 401
 Row = dict[str, Any]
 MILLION = 1_000_000
@@ -185,7 +184,7 @@ async def catalogue(request: Request) -> JSONResponse:
     watch.start()
     headers = {"Authorization": request.headers.get("authorization", "")}
     try:
-        async with httpx.AsyncClient(base_url=GATEWAY, headers=headers, timeout=30) as gateway:
+        async with itself(headers) as gateway:
             # The one of credit.py, which also says if the key is valid.
             key = await gateway.get("/api/v1/key")
             if key.status_code == UNAUTHORIZED:
@@ -222,7 +221,7 @@ async def names_of_openai(request: Request) -> JSONResponse:
     `RightType`. The programs offer there whatever they read."""
     headers = {"Authorization": request.headers.get("authorization", "")}
     try:
-        async with httpx.AsyncClient(base_url=GATEWAY, headers=headers, timeout=30) as gateway:
+        async with itself(headers) as gateway:
             answer = await gateway.get("/v1/models", params=request.query_params)
             found = answer.json()
             if answer.is_success and not of_a_service(request.headers):

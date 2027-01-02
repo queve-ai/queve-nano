@@ -179,10 +179,12 @@ def test_keys(stack: Stack, admin: httpx2.Client, public: httpx2.Client) -> None
 def stops(public: httpx2.Client, secret: str) -> bool:
     """The spend is recorded after each answer, so the next request can still pass. And if Redis
     has just failed, as in `test_limits.py`, LiteLLM takes some seconds to count it again."""
-    deadline = time.monotonic() + 30
-    while time.monotonic() < deadline:
+    start = time.monotonic()
+    while (waited := time.monotonic() - start) < 100:
         if chat(public, secret, "Hello").status_code == 422:
-            return True
+            # Too late is a fault too. How much says which memory of LiteLLM it was.
+            print(f"The limit has counted after {waited:.0f} seconds")
+            return waited < 30
         time.sleep(0.5)
     return False
 
