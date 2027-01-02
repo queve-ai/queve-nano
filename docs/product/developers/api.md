@@ -314,6 +314,7 @@ For what can wait hours, [a batch](batches.md) costs less.
 | 400, `This model is of the type` | The model is not for this address: for example, one of transcription in the chat | Use the address that the message says, or a model of the right type |
 | 401 | The key is missing, wrong or expired | Check the key |
 | 403, `of the type` | The owners of the project have not allowed this key that type of model. It does not appear in the lists either | Ask one of them |
+| 413 | The request is larger than 50 MB, or than 25 MB with a file | Send smaller images, or fewer. For a long recording, use [a batch](batches.md#transcribe-a-long-recording) |
 | 422, type `budget_exceeded` | The message says what is spent: your limit in the project, the credits of the project or the limit of the key | Wait until [it is renewed](#budget); trying again does not help |
 | 503, `Model is blocked` | The machines that have this model are paused or off now | Use another model, or try again after the seconds in `Retry-After` |
 | 429 | Too many requests or tokens per minute | Try again after the seconds in `Retry-After` |

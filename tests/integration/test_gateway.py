@@ -149,6 +149,16 @@ def test_usage_log_without_content(
     assert marker not in stack.compose("logs")
 
 
+@pytest.mark.parametrize("path", ["openai/v1/chat/completions", "anthropic/v1/messages"])
+def test_a_request_that_is_too_large_does_not_reach_the_gateway(
+    public: httpx2.Client, path: str
+) -> None:
+    """It reads all of it in memory, also if the key is not valid."""
+    content = b'{"model": "' + b"x" * 51_000_000 + b'"}'
+    headers = {"Authorization": "Bearer sk-not-a-key", "Content-Type": "application/json"}
+    assert public.post(f"/api/{path}", headers=headers, content=content).status_code == 413
+
+
 LEAVING = """
 import http.client, os, signal, sys, threading, time
 paths = ["/api/v1/openai/models", "/api/v1/models", "/api/v1/key"]
